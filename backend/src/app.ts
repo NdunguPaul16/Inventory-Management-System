@@ -12,6 +12,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { roleRoutes } from './modules/roles/routes.js';
 import { supplierRoutes } from './modules/suppliers/routes.js';
+import { auditRoutes } from './modules/audit/routes.js';
 import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
@@ -56,6 +57,7 @@ export function createApp(options: AppOptions): Express {
   api.use('/auth', authRoutes(options.auth));
   api.use('/users', userRoutes);
   api.use('/roles', roleRoutes);
+  api.use('/audit-logs', auditRoutes);
   api.use('/inventory', inventoryRoutes);
   api.use('/suppliers', supplierRoutes);
   app.use('/api/v1', api);
