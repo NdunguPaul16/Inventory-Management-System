@@ -15,6 +15,7 @@ import { OpeningStockPage } from '../modules/inventory/pages/OpeningStockPage';
 import { StockReconciliationPage } from '../modules/inventory/pages/StockReconciliationPage';
 import { MasterDataPage } from '../modules/inventory/pages/MasterDataPage';
 import { SuppliersPage } from '../modules/suppliers/pages/SuppliersPage';
+import { AuditHistoryPage } from '../modules/audit/pages/AuditHistoryPage';
 import { AppLayout } from './AppLayout';
 import { PLACEHOLDER_ROUTES, SYSTEM_STATUS_PATH } from './navigation';
 
@@ -57,6 +58,14 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate permission="users.read">
                 <UsersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/audit',
+            element: (
+              <PermissionGate permission="audit.read">
+                <AuditHistoryPage />
               </PermissionGate>
             ),
           },
@@ -139,6 +148,7 @@ export const routes: RouteObject[] = [
                 '/inventory/adjustments',
                 '/inventory/opening-stock',
                 '/purchasing/suppliers',
+                '/audit',
               ].includes(path),
           ).map(({ path, label, phase, permission }) => ({
             path,
