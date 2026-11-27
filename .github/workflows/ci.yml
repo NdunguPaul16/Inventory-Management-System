@@ -46,5 +46,8 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Stock-count index migration test
+        run: npm run test:stock-index-migration -w backend
+
       - name: Build
         run: npm run build

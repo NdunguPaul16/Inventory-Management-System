@@ -28,7 +28,7 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { Role } from '../src/modules/roles/model.js';
 import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp, snapshotStockState } from './helpers.js';
 
 const app = createTestApp();
 const storekeeper = new Types.ObjectId();
@@ -438,6 +438,40 @@ describe('stock counts', () => {
     expect((await frozen()).status).toBe('FROZEN');
   });
 
+  it('rejects an Admin approving their own count through the API without posting stock', async () => {
+    const adminRole = await Role.create(DEFAULT_ROLES.find((role) => role.name === 'Admin')!);
+    const admin = await User.create({
+      name: 'Count administrator',
+      email: `count-admin-${randomUUID()}@example.com`,
+      passwordHash: 'unused',
+      roleIds: [adminRole._id],
+    });
+    const token = jwt.sign(
+      { type: 'access' },
+      'test-access-token-secret-that-is-at-least-32-characters',
+      { subject: String(admin._id), expiresIn: 60 },
+    );
+    const authorization = `Bearer ${token}`;
+    const frozen = await request(app)
+      .post('/api/v1/inventory/counts')
+      .set('Authorization', authorization)
+      .send({ itemId: String(itemId), locationId: String(locationId) })
+      .expect(201);
+    const countId = frozen.body.data.id as string;
+    await request(app)
+      .patch(`/api/v1/inventory/counts/${countId}/entry`)
+      .set('Authorization', authorization)
+      .send({ countedQuantity: '0', reason: 'Counted empty shelf' })
+      .expect(200);
+    const before = await snapshotStockState();
+    await request(app)
+      .post(`/api/v1/inventory/counts/${countId}/approve`)
+      .set('Authorization', authorization)
+      .expect(403);
+    expect((await StockCount.findById(countId))?.status).toBe('PENDING_APPROVAL');
+    expect(await snapshotStockState()).toEqual(before);
+  });
+
   it('can cancel an abandoned frozen count so another count may start', async () => {
     const count = await frozen();
     await rejectStockCount(count.id, String(manager), 'Count not completed');
@@ -768,7 +802,8 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [customRole._id],
     });
-    for (const operation of ['approve', 'reject', 'post'] as const) {
+    const beforeApproval = await snapshotStockState();
+    for (const operation of ['approve', 'reject'] as const) {
       const call = (targetId: string) =>
         request(app)
           .post(`/api/v1/inventory/counts/${targetId}/${operation}`)
@@ -777,11 +812,23 @@ describe('stock counts', () => {
       const existing = await call(countId).expect(403);
       const missing = await call(String(new Types.ObjectId())).expect(403);
       expect(existing.body).toEqual(missing.body);
+      await request(app).post(`/api/v1/inventory/counts/${countId}/${operation}`).expect(401);
     }
+    expect(await snapshotStockState()).toEqual(beforeApproval);
     await request(app)
       .post(`/api/v1/inventory/counts/${countId}/approve`)
       .set('Authorization', `Bearer ${token(manager)}`)
       .expect(200);
+    const beforePosting = await snapshotStockState();
+    const postCount = () => request(app).post(`/api/v1/inventory/counts/${countId}/post`);
+    await postCount().expect(401);
+    await postCount()
+      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .expect(403);
+    await postCount()
+      .set('Authorization', `Bearer ${token(customUser._id)}`)
+      .expect(403);
+    expect(await snapshotStockState()).toEqual(beforePosting);
     const posted = await request(app)
       .post(`/api/v1/inventory/counts/${countId}/post`)
       .set('Authorization', `Bearer ${token(manager)}`)
@@ -824,12 +871,14 @@ describe('stock counts', () => {
     const secret = 'test-access-token-secret-that-is-at-least-32-characters';
     const token = (id: Types.ObjectId) =>
       jwt.sign({ type: 'access' }, secret, { subject: String(id), expiresIn: 60 });
+    const before = await snapshotStockState();
     await request(app).get('/api/v1/inventory/reconciliation').expect(401);
     const denied = await request(app)
       .get('/api/v1/inventory/reconciliation')
       .set('Authorization', `Bearer ${token(storekeeper)}`)
       .expect(403);
     expect(denied.body).not.toHaveProperty('data');
+    expect(await snapshotStockState()).toEqual(before);
     const allowed = await request(app)
       .get('/api/v1/inventory/reconciliation')
       .set('Authorization', `Bearer ${token(manager)}`)

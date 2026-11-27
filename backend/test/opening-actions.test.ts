@@ -18,7 +18,7 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { Role } from '../src/modules/roles/model.js';
 import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp, snapshotStockState } from './helpers.js';
 
 const app = createTestApp();
 let adminId: Types.ObjectId;
@@ -97,7 +97,7 @@ beforeEach(async () => {
   authorization = `Bearer ${token}`;
 });
 
-async function approvedOpening() {
+async function pendingOpening() {
   const created = await request(app)
     .post('/api/v1/inventory/opening-stock')
     .set('Authorization', authorization)
@@ -111,7 +111,11 @@ async function approvedOpening() {
     })
     .expect(201);
   expect(created.body.data.status).toBe('PENDING_APPROVAL');
-  const actionId = created.body.data.id as string;
+  return created.body.data.id as string;
+}
+
+async function approvedOpening() {
+  const actionId = await pendingOpening();
   const approved = await request(app)
     .post(`/api/v1/inventory/requests/${actionId}/approve`)
     .set('Authorization', authorization)
@@ -177,10 +181,27 @@ describe('stock request quantity validation', () => {
 
 describe('stock request authorization before lookup', () => {
   it.each(['approve', 'reject', 'post'] as const)(
+    'rejects anonymous %s without revealing request existence or changing stock state',
+    async (operation) => {
+      const actionId = operation === 'post' ? await approvedOpening() : await pendingOpening();
+      const before = await snapshotStockState();
+      const call = (requestId: string) =>
+        request(app)
+          .post(`/api/v1/inventory/requests/${requestId}/${operation}`)
+          .send(operation === 'reject' ? { reason: 'Not authorised' } : {});
+      const existing = await call(actionId).expect(401);
+      const missing = await call(String(new Types.ObjectId())).expect(401);
+      expect(existing.body).toEqual(missing.body);
+      expect(await snapshotStockState()).toEqual(before);
+    },
+  );
+
+  it.each(['approve', 'reject', 'post'] as const)(
     'denies %s for existing and nonexistent requests without disclosing existence',
     async (operation) => {
-      const actionId = await approvedOpening();
+      const actionId = operation === 'post' ? await approvedOpening() : await pendingOpening();
       const restricted = await authorizationWithPermissions(['inventory.requests.read']);
+      const before = await snapshotStockState();
       const call = (requestId: string) =>
         request(app)
           .post(`/api/v1/inventory/requests/${requestId}/${operation}`)
@@ -189,7 +210,7 @@ describe('stock request authorization before lookup', () => {
       const existing = await call(actionId).expect(403);
       const missing = await call(String(new Types.ObjectId())).expect(403);
       expect(existing.body).toEqual(missing.body);
-      expect((await StockAction.findById(actionId))?.status).toBe('APPROVED');
+      expect(await snapshotStockState()).toEqual(before);
     },
   );
 
@@ -235,6 +256,65 @@ describe('stock request authorization before lookup', () => {
       expect((await StockAction.findById(actionId))?.status).toBe('APPROVED');
     },
   );
+});
+
+describe('adjustment approval and source references', () => {
+  it('requires another system approver and keeps repeated human references as distinct actions', async () => {
+    const manager = await authorizationWithPermissions(
+      ['inventory.adjustments.approve', 'inventory.adjustments.post'],
+      true,
+    );
+    const create = () =>
+      request(app)
+        .post('/api/v1/inventory/adjustments')
+        .set('Authorization', authorization)
+        .send({
+          itemId: String(itemId),
+          locationId: String(locationId),
+          quantity: '1',
+          direction: 'IN',
+          unitCost: 100,
+          reason: 'Staging source reference review',
+          sourceDoc: {
+            type: 'ADJUSTMENT_REQUEST',
+            id: randomUUID(),
+            number: 'STG-ACC-TRF-001',
+          },
+        });
+    const first = await create().expect(201);
+    const firstId = first.body.data.id as string;
+    await request(app)
+      .post(`/api/v1/inventory/requests/${firstId}/approve`)
+      .set('Authorization', authorization)
+      .expect(403);
+    expect((await StockAction.findById(firstId))?.status).toBe('PENDING_APPROVAL');
+    expect(await StockMovement.countDocuments()).toBe(0);
+
+    const second = await create().expect(201);
+    const secondId = second.body.data.id as string;
+    expect(firstId).not.toBe(secondId);
+    for (const actionId of [firstId, secondId]) {
+      await request(app)
+        .post(`/api/v1/inventory/requests/${actionId}/approve`)
+        .set('Authorization', manager)
+        .expect(200);
+      await request(app)
+        .post(`/api/v1/inventory/requests/${actionId}/post`)
+        .set('Authorization', manager)
+        .expect(201);
+    }
+    const actions = await StockAction.find({ _id: { $in: [firstId, secondId] } }).lean();
+    expect(
+      actions.map(
+        (action) => (action.payload as { sourceDoc: { number: string } }).sourceDoc.number,
+      ),
+    ).toEqual(['STG-ACC-TRF-001', 'STG-ACC-TRF-001']);
+    const movements = await StockMovement.find({ itemId, locationId }).lean();
+    expect(movements).toHaveLength(2);
+    expect(new Set(movements.map((movement) => movement.sourceDoc.id)).size).toBe(2);
+    expect(new Set(movements.map((movement) => movement.idempotencyKey)).size).toBe(2);
+    expect((await StockBalance.findOne({ itemId, locationId }))?.value).toBe(200);
+  });
 });
 
 describe('opening stock approval and posting', () => {

@@ -13,6 +13,7 @@
     "reconcile:stock": "node dist/jobs/reconcile-stock.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:stock-index-migration": "node --test scripts/migrate-stock-count-indexes.test.mjs",
     "test:engine:coverage": "vitest run --coverage",
     "test:watch": "vitest"
   },
