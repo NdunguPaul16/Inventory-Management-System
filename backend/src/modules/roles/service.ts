@@ -45,7 +45,14 @@ export const DEFAULT_ROLES: Array<
   {
     name: 'Purchasing Officer',
     description: 'Purchasing and import workflows',
-    permissions: ['suppliers.*', 'purchasing.*', 'inventory.balances.read'],
+    permissions: [
+      'suppliers.read',
+      'suppliers.create',
+      'suppliers.update',
+      'suppliers.activity.read',
+      'purchasing.*',
+      'inventory.balances.read',
+    ],
     isSystem: true,
   },
   {
