@@ -223,7 +223,7 @@ Frontend:
 **Goal:** goods come in at the correct landed KES cost. (§6, §5.3)
 
 Backend:
-- [ ] Suppliers (basic profile; KYC documents arrive in Phase 8)
+- [ ] Phase 3.1 supplier management — implementation is on `feature/phase-3-suppliers`; full automated verification and manual acceptance remain open (see [`phase-3-procurement.md`](./phase-3-procurement.md)). KYC documents remain Phase 8.
 - [ ] Purchase orders with approval threshold; multi-currency lines
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
 - [ ] GRN: receive full or partial quantities against a PO, choose location, convert at the GRN exchange rate, post → engine `IN`
