@@ -136,7 +136,16 @@ describe('supplier lifecycle API', () => {
 
   it('searches, filters status and pages deterministically', async () => {
     for (const name of ['Acacia Boards', 'Acacia Timber', 'Bamboo Works'])
-      await createSupplier({ name, email: undefined, kraPin: undefined, supportedCurrencies: ['KES'], paymentTermsDays: 0 }, actorId);
+      await createSupplier(
+        {
+          name,
+          email: undefined,
+          kraPin: undefined,
+          supportedCurrencies: ['KES'],
+          paymentTermsDays: 0,
+        },
+        actorId,
+      );
     const first = await request(app)
       .get('/api/v1/suppliers')
       .query({ q: 'Acacia', status: 'active', limit: 1 })
@@ -156,7 +165,13 @@ describe('supplier lifecycle API', () => {
 
   it('paginates activity with equal timestamps and a unique id tie-breaker', async () => {
     const supplier = await createSupplier(
-      { name: 'Timestamp Vendor', email: undefined, kraPin: undefined, supportedCurrencies: ['KES'], paymentTermsDays: 0 },
+      {
+        name: 'Timestamp Vendor',
+        email: undefined,
+        kraPin: undefined,
+        supportedCurrencies: ['KES'],
+        paymentTermsDays: 0,
+      },
       actorId,
     );
     for (let i = 0; i < 3; i++)
@@ -188,7 +203,13 @@ describe('supplier lifecycle API', () => {
     const before = await Supplier.countDocuments();
     await expect(
       createSupplier(
-        { name: 'Must Roll Back', email: undefined, kraPin: undefined, supportedCurrencies: ['KES'], paymentTermsDays: 0 },
+        {
+          name: 'Must Roll Back',
+          email: undefined,
+          kraPin: undefined,
+          supportedCurrencies: ['KES'],
+          paymentTermsDays: 0,
+        },
         actorId,
       ),
     ).rejects.toBeTruthy();
