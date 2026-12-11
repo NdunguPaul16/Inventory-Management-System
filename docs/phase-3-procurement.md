@@ -25,3 +25,7 @@ Indexes support normalized-name ordering and filtering, exact normalized PIN uni
 - Automated verification is complete on the feature branch; test counts and build notices are recorded in the development journal.
 - Manual staging acceptance after the feature branch and target are reviewed.
 - Phase 2 production readiness remains unverified; do not claim this increment or Phase 2 is production-ready.
+
+See [Phase 3.1 stabilization and integration handoff](phase-3.1-stabilization.md)
+for the dependency advisory review, remediated versions, refreshed test-count
+comparison, prepared GitHub pull request, and the still-pending staging checklist.
