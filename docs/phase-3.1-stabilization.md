@@ -2,9 +2,10 @@
 
 **Updated:** 2026-12-11
 **Baseline candidate:** `050cf7dd5f22a767afdeda1cc555eaa8c8dda856`
-**Working branch:** `security/phase-3-dependency-remediation`
+**Local remediation branch:** `security/phase-3-dependency-remediation`
+**Published review branch:** `integration/phase-3.1-release-candidate`
 **Security dependency commit:** `b7eff5a76f6433b9bbc6d6bfd12f357ea2cb1a9f`
-**State:** local changes verified; not pushed, deployed, or manually accepted in staging.
+**State:** published to a dedicated review branch; draft PR open; staging acceptance remains incomplete.
 
 ## Executive summary
 
@@ -168,27 +169,31 @@ and [consistent dump/restore guide](https://www.mongodb.com/docs/database-tools/
 The only repository workflow found is `.github/workflows/ci.yml`; push and pull
 request events run CI. `render.yaml` targets the `dfstock` branch and sets
 `autoDeployTrigger: off`, so the Render blueprint itself does not auto-deploy on
-push. Vercel/GitHub preview or production deployment behavior is configured
-outside this repository and cannot be confirmed from the checked-in files.
+push. GitHub's Vercel bot confirmed that the candidate generated Preview
+deployments, not Production deployments. The external Vercel Production Branch
+setting remains inaccessible for direct inspection. The checked-in
+`frontend/vercel.json` rewrites `/api/*` to the Render backend URL, so do not
+use the candidate preview for supplier/API acceptance until that route is
+pointed at a non-production backend.
 
-Proposed publication target after approval:
+The local security branch is retained. The candidate was published through the
+dedicated review branch below using a normal non-forced push.
 
-```powershell
-git push origin security/phase-3-dependency-remediation:refs/heads/security/phase-3-dependency-remediation
-```
-
-Then open a pull request from `security/phase-3-dependency-remediation` into
-`dfstock`. Do not push to `dfstock`, use `--all`, or force push. The dependency
-The candidate history is 35 commits ahead of `origin/dfstock` after the
-development dependency remediation; this documentation handoff commit follows
-it. The branch has not been published.
+The candidate is now published as `integration/phase-3.1-release-candidate` at
+`e28fce8d0de447aa9c6fd3831cc0c49a982a4479`, 38 commits ahead of `origin/dfstock`
+and zero behind. Its local branch tracks the remote; the local
+`security/phase-3-dependency-remediation` branch remains intact. Draft PR #2
+targets `dfstock`: https://github.com/NdunguPaul16/Inventory-Management-System/pull/2.
+The push and pull-request CI runs at that SHA both passed. Vercel reported both
+candidate deployments as Preview. Do not push to `dfstock`, use `--all`, or
+force push.
 The original candidate, Phase 2 release, staging/security, and stock-count
 worktrees are preserved. Staging-only diagnostics, local scratch files,
 environment files, and checkpoint refs are excluded.
 
-### Pull request draft
+### Draft pull request #2
 
-**Title:** `feat(procurement): add supplier management and harden dependencies`
+**Title:** `feat(procurement): add Phase 3.1 supplier management and integrate Phase 2`
 
 **Description:**
 
@@ -200,18 +205,19 @@ environment files, and checkpoint refs are excluded.
 > writes and applies only to explicitly approved disposable test databases.
 >
 > Updates production and development dependencies to patched compatible
-> releases. Verification: 223 workspace tests; 5 supplier and 5 stock-index
-> migration tests; doctor 4/4; typecheck, lint and production build passed; both
-> `npm audit` and `npm audit --omit=dev` report zero vulnerabilities. The test
-> MongoDB binary is pinned to 8.2.11 for reproducibility. Details and remaining
-> operational limits are in `docs/phase-3.1-stabilization.md`.
+> releases. Verification: 223 workspace tests; doctor 4/4; supplier and
+> stock-index migration tests 5/5 each; typecheck, lint, format check, and build
+> passed; both full and production-only npm audits report zero vulnerabilities.
+> GitHub Actions push and PR CI runs both passed. A disposable dump/restore
+> smoke test passed; it does not establish a business backup schedule or
+> replica-set recovery readiness.
 >
 > Before staging acceptance, set a protected non-production DB target, align its
 > `MONGODB_DB_NAME` and auth source, run the supplier migration check, and record
-> the manual checklist. Do not run migration apply against shared staging or
-> production without separate approval. Roll back by redeploying the previous
-> application SHA; the additive indexes are not automatically dropped. Restore
-> a database backup only under a separate recovery decision.
+> the manual checklist. Vercel produced Preview deployments, but the current
+> `/api` rewrite points to the Render backend URL; do not use those previews for
+> API acceptance. No migration apply or production deployment occurred. Do not
+> merge until the manual acceptance and release gates are complete.
 
 ## Beginner learning notes
 
@@ -240,7 +246,8 @@ environment files, and checkpoint refs are excluded.
 
 ## Remaining gates and Phase 3.2
 
-- Record the final remediation commit SHA and obtain approval before publishing.
+- Publication and draft PR are complete; keep the PR unmerged until the open
+  staging, backup and release gates below are closed.
 - Resolve the staging target and app credentials privately, then run the guarded
   migration check and manual acceptance.
 - Review the 606 kB frontend chunk warning as a performance follow-up; it does
@@ -282,7 +289,28 @@ off-site retention, a real application database, or disaster recovery readiness.
 
 These checks use local dependencies and disposable MongoDB test instances. They
 do not verify the app-specific MongoDB account, a staging database, backups or
-restore for a business database, manual user acceptance, deployment-provider
+restore for a business database, manual user acceptance, all deployment-provider
 settings, or Phase 2 production readiness. No application database or production
-data was contacted; no migration apply, push, PR creation, merge, or deployment
-occurred at the time of this report.
+data was contacted; no migration apply, merge, or production deployment occurred.
+The review branch and draft PR were published, GitHub CI passed, and Vercel
+created two Preview deployments. Do not use those previews for API acceptance
+while their `/api` rewrite points at the Render backend URL.
+
+## Controlled publication and CI — 2026-12-11
+
+- Published exact candidate commit `e28fce8d0de447aa9c6fd3831cc0c49a982a4479`
+  to `integration/phase-3.1-release-candidate` with a normal non-forced push.
+  The branch is 38 commits ahead of `dfstock`, zero behind, and has matching
+  local upstream tracking. The original security branch remains available.
+- Opened [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2)
+  into `dfstock`; it is open, unmerged, and marked draft.
+- GitHub Actions push run #21 and pull-request run #22 both passed every step:
+  install, workspace verification, lint, format, typecheck, full tests,
+  stock-index migration tests, and build.
+- Both Vercel project checks reported **Preview / Ready**. Render's checked-in
+  branch remains `dfstock` with auto-deploy disabled. The preview frontend still
+  rewrites API calls to the Render backend URL, so API acceptance on preview is
+  blocked until its target is changed to a protected non-production service.
+- `dfstock` currently has branch protection disabled and no required status
+  checks. Keep the PR draft and do not merge until the operational acceptance
+  gates are complete and branch protection is configured.
