@@ -31,3 +31,9 @@
 - **Staging and release status:** no `.env` or runtime DB/token settings are present, so no app-account or staging connection test and no staging migration check was run. No manual acceptance, migration apply, push, PR, or deployment occurred. The proposed local DB name `ims_local` must be set explicitly because the project default is `ims`.
 - **Learning:** see the beginner guide in the stabilization report for direct/transitive dependencies, semver, lockfiles, advisories, regression tests, pull requests, CI, gates, and rollback.
 - **Next:** review the final docs commit, seek approval before publishing, configure a protected non-production target, perform manual supplier acceptance, and close Phase 2 release gates independently. Do not begin Phase 3.2.
+
+## 2026-12-11 — Development dependency audit closure
+
+- **Changes:** upgraded `mongodb-memory-server` to 12.0.0, updating its test-only MongoDB driver from vulnerable 7.5.0 to 7.9.1; updated in-range ESLint and TypeScript-ESLint dependencies, resolving the flagged minimatch paths at 11.0.12; and pinned the test binary to MongoDB 8.2.11 for repeatable local and CI behavior.
+- **Verification:** full audit and production-only audit both report zero vulnerabilities. Workspace tests passed 223/223; doctor tests 4/4; supplier and stock index migration tests 5/5 each; typecheck, lint, and production build passed. Build has a non-blocking 606.05 kB main-chunk warning.
+- **Operational boundary:** tests used a disposable in-memory replica set and made no application DB connection. Local runtime secrets and target DB remain unconfigured; app-account permissions, staging migration check, manual acceptance, backup/restore, provider branch protection, and Phase 2 production gates remain unverified. No push, PR, deployment, or migration apply occurred. Phase 3.2 remains out of scope.
