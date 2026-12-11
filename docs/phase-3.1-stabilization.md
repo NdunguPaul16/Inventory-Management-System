@@ -271,8 +271,18 @@ typecheck, lint and build passed. Both full `npm audit --json` and
 `npm audit --omit=dev --json` reported zero vulnerabilities. The build continues
 to emit a non-blocking warning for the 606.05 kB main JavaScript chunk.
 
+An additional backup-tool smoke test used a temporary loopback-only MongoDB
+instance and synthetic data (two supplier fixtures and one stock movement).
+`mongodump` created a compressed archive; the test dropped only its disposable
+database, restored with `mongorestore`, verified all three documents and their
+fixture values, then removed the temporary directory. This verifies the local
+toolchain for a database-scoped dump and restore. It does not verify a consistent
+replica-set `--oplog` backup, application backup credentials, scheduled or
+off-site retention, a real application database, or disaster recovery readiness.
+
 These checks use local dependencies and disposable MongoDB test instances. They
 do not verify the app-specific MongoDB account, a staging database, backups or
-restore, manual user acceptance, deployment-provider settings, or Phase 2
-production readiness. No application database or production data was contacted;
-no migration apply, push, PR creation, merge, or deployment occurred.
+restore for a business database, manual user acceptance, deployment-provider
+settings, or Phase 2 production readiness. No application database or production
+data was contacted; no migration apply, push, PR creation, merge, or deployment
+occurred at the time of this report.
