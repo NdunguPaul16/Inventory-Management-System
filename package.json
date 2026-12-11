@@ -13,14 +13,15 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "doctor": "node tools/doctor.mjs",
     "build:shared": "npm run build -w shared",
     "dev": "npm run build:shared && concurrently -k -n shared,backend,frontend -c magenta,blue,green \"npm:dev -w shared\" \"npm:dev -w backend\" \"npm:dev -w frontend\"",
     "build": "npm run build:shared && npm run build -w backend && npm run build -w frontend",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run build:shared && npm run typecheck --workspaces",
-    "test": "npm run build:shared && npm run test --workspaces",
+    "typecheck": "npm run build:shared && npm run typecheck -w shared && npm run typecheck -w backend && npm run typecheck -w frontend",
+    "test": "npm run build:shared && npm run test -w shared && npm run test -w backend && npm run test -w frontend",
     "prepare": "husky"
   },
   "lint-staged": {

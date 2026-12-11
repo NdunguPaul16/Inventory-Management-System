@@ -1,0 +1,59 @@
+# Phase 3.1 learning notes
+
+## Worktrees, workspaces and package links
+
+A Git worktree is a separate checked-out directory and branch that shares Git object storage. It does not share generated files or its `node_modules` layout with the other checkout. npm workspaces link local packages such as `@ims/shared`; TypeScript follows those package links and reads the built declarations from `shared/dist`. If a worktree accidentally resolves the original checkout’s `@ims/shared`, it can compile against stale contracts. Run `npm run doctor` and `npm run build:shared` in the worktree before type checking.
+
+`package-lock.json` pins the dependency graph so `npm ci` can recreate it consistently. Add a dependency through the correct workspace manifest and regenerate the lockfile intentionally. Never fix a missing package by editing generated `node_modules` content.
+
+## Supplier request path
+
+The browser sends requests through `useAuth().authorizedRequest`. Express authenticates the request, `requirePermission` checks the operation, and `validate` parses the shared Zod contract before the route calls a service. The service owns MongoDB reads/writes. Shared contracts keep frontend and backend input rules aligned; backend checks still protect API callers that bypass the UI.
+
+MongoDB indexes enforce rules under concurrency. A service-level “check then insert” alone is unsafe because two requests can both observe no duplicate. The unique partial KRA PIN index is the final authority; each write still records the corresponding audit event in the same transaction.
+
+## Indexes, cursors and audit
+
+Indexes store an ordered lookup structure so common list queries do not scan every supplier. Cursor pagination carries the last sort key and a unique tie-breaker, allowing stable continuation when names or activity timestamps are equal. Audit entries should answer who changed a supplier and which business fields changed without copying full tax/contact details into a long-lived history record.
+
+**Takeaway:** build and test the exact worktree you plan to commit. Local package links and compiled shared declarations are part of the code being verified.
+
+## Creating a supplier across the application layers
+
+The form in `frontend/src/modules/suppliers/pages/SuppliersPage.tsx` collects familiar supplier details and calls the small functions in `frontend/src/modules/suppliers/api/suppliers.ts`. Those functions use the shared schemas from `shared/src/suppliers.ts` before sending requests. Express mounts the module in `backend/src/app.ts`; each route validates input and checks a permission before calling `backend/src/modules/suppliers/service.ts`.
+
+This separation means a user-friendly browser form is not the security boundary. A script or another application could call the API directly, so the backend repeats validation and permission checks. Zod is the common vocabulary for both ends. For example, a KRA PIN is normalized once to uppercase letters and digits so formatting differences do not create duplicate records.
+
+**Takeaway:** the frontend helps a person submit good data; the backend protects the business rule.
+
+## Why the supplier model uses indexes and transactions
+
+MongoDB stores a collection of supplier documents. A database index is an extra ordered structure MongoDB can use to find matching records faster. The supplier indexes in `backend/src/modules/suppliers/model.ts` support name ordering, active filtering and email lookup. The unique partial KRA PIN index applies uniqueness to string values without making every supplier supply a PIN; unlike a sparse index, it also safely ignores legacy null values.
+
+An ordinary duplicate check has a race: two users can check at nearly the same time, both see no match and both attempt to save. The unique index decides which write wins. `createSupplier` and `updateSupplier` also write an audit record in the same database transaction. A transaction groups related writes so either both the supplier change and its history are saved, or neither is.
+
+The migration helper is separate from application startup. Its `--check` path reads supplier rows and index definitions; `--apply` requires an explicitly approved disposable `test_*` database. Legacy rows without normalized keys stop the migration for human review rather than being silently rewritten.
+
+**Takeaway:** indexes protect database-wide rules under concurrency; transactions preserve the relationship between business data and its audit trail.
+
+## Search, cursor pagination and React query state
+
+The list API returns a limited page plus an opaque cursor. `listSuppliers` orders by normalized supplier name and then MongoDB ID. The second field is a unique tie-breaker, so two suppliers with the same name still have a deterministic order. The next request carries the last row's key and ID rather than asking MongoDB to skip an increasingly large number of rows.
+
+React Query keeps separate cached results for the current search, status and cursor. After a save, the page invalidates the supplier list and the open supplier's details/history so the next render fetches current data. Loading, empty and error messages describe what the operator can do next.
+
+**Takeaway:** a cursor is a bookmark in a defined ordering; changing the search or filter should start again from the first page.
+
+## Permissions, audit history and regression tests
+
+`suppliers.read`, `suppliers.create`, `suppliers.update` and `suppliers.activity.read` express distinct actions. The UI hides controls when the signed-in user lacks permission, while backend `requirePermission` middleware is authoritative. This avoids treating a hidden button as access control.
+
+Audit snapshots in the supplier service include the business details needed to understand a change, but keep full tax PIN, address, email, phone and free-form notes out of the audit record. The activity API pages by timestamp and audit ID, because several events can share an identical timestamp.
+
+Tests protect both expected behavior and nearby features. The supplier test cases cover auth, invalid input, duplicate races, search, status, pagination and rollback. Existing inventory and authorization tests are regression checks: they help catch an unrelated change to a shared route, role or API convention.
+
+**Takeaway:** test the edge cases that threaten a business rule, then run the broader suite to detect regressions outside the new module.
+
+## Practical exercise
+
+Trace one `Create supplier` action from the button in `SuppliersPage.tsx`, through `createSupplier` in the API file, to the Express route and the service transaction. Then identify which line enforces the user's permission and which MongoDB index prevents a duplicate PIN when two requests arrive together.

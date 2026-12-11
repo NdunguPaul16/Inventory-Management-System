@@ -1,0 +1,219 @@
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { AuditLog } from '../src/modules/audit/model.js';
+import { Role } from '../src/modules/roles/model.js';
+import { User } from '../src/modules/users/model.js';
+import { createSupplier } from '../src/modules/suppliers/service.js';
+import { Supplier } from '../src/modules/suppliers/model.js';
+import { createTestApp } from './helpers.js';
+
+const app = createTestApp();
+const secret = 'test-access-token-secret-that-is-at-least-32-characters';
+let writer = '';
+let reader = '';
+let actorId = '';
+const auth = (id: string) => `Bearer ${jwt.sign({ type: 'access' }, secret, { subject: id })}`;
+
+beforeAll(async () => {
+  await Promise.all(
+    [AuditLog, Role, User, Supplier].map((model) =>
+      model.createCollection().catch(() => undefined),
+    ),
+  );
+  await Promise.all([AuditLog, Role, User, Supplier].map((model) => model.syncIndexes()));
+  const role = await Role.create({
+    name: 'Supplier write test',
+    permissions: [
+      'suppliers.read',
+      'suppliers.create',
+      'suppliers.update',
+      'suppliers.activity.read',
+    ],
+    isSystem: false,
+  });
+  const readRole = await Role.create({
+    name: 'Supplier read test',
+    permissions: ['suppliers.read'],
+    isSystem: false,
+  });
+  const user = await User.create({
+    name: 'Supplier writer',
+    email: 'supplier-writer@example.test',
+    passwordHash: 'unused',
+    roleIds: [role._id],
+  });
+  const readUser = await User.create({
+    name: 'Supplier reader',
+    email: 'supplier-reader@example.test',
+    passwordHash: 'unused',
+    roleIds: [readRole._id],
+  });
+  actorId = String(user._id);
+  writer = auth(actorId);
+  reader = auth(String(readUser._id));
+});
+
+describe('supplier lifecycle API', () => {
+  it('enforces authentication, permission boundaries and input validation', async () => {
+    await request(app).get('/api/v1/suppliers').expect(401);
+    await request(app)
+      .post('/api/v1/suppliers')
+      .set('Authorization', reader)
+      .send({ name: 'Denied Vendor', supportedCurrencies: ['KES'] })
+      .expect(403);
+    await request(app)
+      .post('/api/v1/suppliers')
+      .set('Authorization', writer)
+      .send({ name: 'X', supportedCurrencies: ['BAD'] })
+      .expect(400);
+    expect(await Supplier.countDocuments()).toBe(0);
+  });
+
+  it('creates, retrieves, edits and preserves an auditable soft-deactivation lifecycle', async () => {
+    const created = await request(app)
+      .post('/api/v1/suppliers')
+      .set('Authorization', writer)
+      .send({
+        name: 'Nairobi Timber',
+        email: 'BUYING@EXAMPLE.TEST',
+        kraPin: ' a123456789z ',
+        supportedCurrencies: ['kes', 'usd'],
+        paymentTermsDays: 30,
+      })
+      .expect(201);
+    const id = created.body.data.id as string;
+    expect(created.body.data).toMatchObject({
+      supplierNo: `SUP-${id.toUpperCase()}`,
+      email: 'buying@example.test',
+      kraPin: 'A123456789Z',
+      isActive: true,
+    });
+    const log = await AuditLog.findOne({ entityType: 'supplier', entityId: id }).lean();
+    expect(log?.after).toMatchObject({ name: 'Nairobi Timber', kraPinLast4: '789Z' });
+    expect(JSON.stringify(log?.after)).not.toContain('A123456789Z');
+    const detail = await request(app)
+      .get(`/api/v1/suppliers/${id}`)
+      .set('Authorization', reader)
+      .expect(200);
+    expect(detail.body.data.id).toBe(id);
+    await request(app)
+      .patch(`/api/v1/suppliers/${id}`)
+      .set('Authorization', writer)
+      .send({ isActive: false })
+      .expect(200);
+    await request(app)
+      .patch(`/api/v1/suppliers/${id}`)
+      .set('Authorization', writer)
+      .send({ isActive: true, kraPin: '' })
+      .expect(200);
+    expect(await Supplier.countDocuments({ _id: id })).toBe(1);
+    const activity = await request(app)
+      .get(`/api/v1/suppliers/${id}/activity`)
+      .set('Authorization', writer)
+      .expect(200);
+    expect(activity.body.data).toHaveLength(3);
+  });
+
+  it('atomically rejects duplicate normalized KRA PINs under concurrent requests', async () => {
+    const input = (name: string, pin: string) =>
+      request(app)
+        .post('/api/v1/suppliers')
+        .set('Authorization', writer)
+        .send({ name, supportedCurrencies: ['KES'], kraPin: pin });
+    const results = await Promise.all([
+      input('Parallel One', 'B123456789C'),
+      input('Parallel Two', ' b123456789c '),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    const duplicateCandidates = await request(app)
+      .get('/api/v1/suppliers/duplicates')
+      .query({ kraPin: 'B123456789C' })
+      .set('Authorization', reader)
+      .expect(200);
+    expect(duplicateCandidates.body.data).toHaveLength(1);
+  });
+
+  it('searches, filters status and pages deterministically', async () => {
+    for (const name of ['Acacia Boards', 'Acacia Timber', 'Bamboo Works'])
+      await createSupplier(
+        {
+          name,
+          email: undefined,
+          kraPin: undefined,
+          supportedCurrencies: ['KES'],
+          paymentTermsDays: 0,
+        },
+        actorId,
+      );
+    const first = await request(app)
+      .get('/api/v1/suppliers')
+      .query({ q: 'Acacia', status: 'active', limit: 1 })
+      .set('Authorization', reader)
+      .expect(200);
+    expect(first.body.data).toHaveLength(1);
+    expect(first.body.meta.hasMore).toBe(true);
+    const second = await request(app)
+      .get('/api/v1/suppliers')
+      .query({ q: 'Acacia', status: 'active', limit: 1, cursor: first.body.meta.nextCursor })
+      .set('Authorization', reader)
+      .expect(200);
+    expect(second.body.data[0].name).not.toBe(first.body.data[0].name);
+    expect(second.body.meta.hasMore).toBe(false);
+    expect(second.body.meta.nextCursor).toBeNull();
+  });
+
+  it('paginates activity with equal timestamps and a unique id tie-breaker', async () => {
+    const supplier = await createSupplier(
+      {
+        name: 'Timestamp Vendor',
+        email: undefined,
+        kraPin: undefined,
+        supportedCurrencies: ['KES'],
+        paymentTermsDays: 0,
+      },
+      actorId,
+    );
+    for (let i = 0; i < 3; i++)
+      await request(app)
+        .patch(`/api/v1/suppliers/${supplier.id}`)
+        .set('Authorization', writer)
+        .send({ notes: `change ${i}` })
+        .expect(200);
+    const at = new Date('2026-12-10T08:00:00.000Z');
+    await AuditLog.updateMany({ entityType: 'supplier', entityId: supplier.id }, { $set: { at } });
+    const ids = new Set<string>();
+    let cursor: string | undefined;
+    do {
+      const page = await request(app)
+        .get(`/api/v1/suppliers/${supplier.id}/activity`)
+        .query({ limit: 1, ...(cursor ? { cursor } : {}) })
+        .set('Authorization', writer)
+        .expect(200);
+      for (const event of page.body.data) ids.add(event.id);
+      cursor = page.body.meta.nextCursor ?? undefined;
+    } while (cursor);
+    expect(ids.size).toBe(4);
+  });
+
+  it('rolls back the supplier when its audit event cannot be inserted', async () => {
+    const create = vi
+      .spyOn(AuditLog, 'create')
+      .mockRejectedValueOnce(new Error('simulated audit storage failure'));
+    const before = await Supplier.countDocuments();
+    await expect(
+      createSupplier(
+        {
+          name: 'Must Roll Back',
+          email: undefined,
+          kraPin: undefined,
+          supportedCurrencies: ['KES'],
+          paymentTermsDays: 0,
+        },
+        actorId,
+      ),
+    ).rejects.toBeTruthy();
+    expect(await Supplier.countDocuments()).toBe(before);
+    create.mockRestore();
+  });
+});
