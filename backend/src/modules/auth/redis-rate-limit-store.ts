@@ -30,15 +30,20 @@ export function createRedisRateLimitStore(
   connect(): Promise<void>;
   close(): Promise<void>;
 } {
+  let connectedOnce = false;
   const client = createClient({
     url,
+    disableOfflineQueue: true,
     socket: {
       connectTimeout: 2_000,
       reconnectStrategy: (retries) =>
-        retries >= 3
+        !connectedOnce && retries >= 3
           ? new Error('Rate-limit store unavailable')
-          : Math.min(500 * 2 ** retries, 2_000),
+          : Math.min(500 * 2 ** retries, connectedOnce ? 5_000 : 2_000),
     },
+  });
+  client.once('ready', () => {
+    connectedOnce = true;
   });
   client.on('error', () => logger.warn('Authentication rate-limit store connection error'));
   return {
