@@ -102,14 +102,23 @@ describe('opening stock page', () => {
   ] as const)(
     'hides %s actions from a custom role with approval permissions',
     async (status, button) => {
-      mockApi(
+      const fetchMock = mockApi(
         ['inventory.requests.read', 'inventory.opening.approve', 'inventory.opening.post'],
         [action(status)],
         false,
         true,
       );
       renderRoute('/inventory/opening-stock');
-      await screen.findByText(/STKACT-0001/);
+      await screen.findByRole('heading', { name: 'Opening-stock requests' });
+      await screen.findByRole('heading', { name: /STKACT-0001/ });
+      expect(
+        fetchMock.mock.calls.some(
+          ([url]) => url === '/api/v1/inventory/requests?actionType=OPENING&limit=20',
+        ),
+      ).toBe(true);
+      expect(
+        screen.getByText(status.replaceAll('_', ' '), { selector: 'span' }),
+      ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument();
     },
   );
