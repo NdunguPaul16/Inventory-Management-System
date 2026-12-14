@@ -1,10 +1,21 @@
 # Development journal
 
+## 2026-12-14 - Selective security integration and verification
+
+- **Branch/worktree:** `integration/phase-3.1-release-candidate` in `.worktrees/dfstock-phase3-candidate`; based on published head `3ddac46`, now ten commits ahead. The root `staging/security-audit`, Phase 2 release and stock-count worktrees were left intact. No remote was changed.
+- **Objective:** integrate legitimate Inventory audit/auth security work into PR #2 while preserving Phase 2 supplier routes and separating the mixed MongoDB/VPS/Bakery payload.
+- **Commits:** reconciliation and standards docs (`b8b1527`, `66074f2`), selective audit/auth changes (`cf3ad11`, `0dbfc54`, `cd97244`, `35a656f`, `a596558`, `bfa8f67`), and focused security correction (`a283376`). No deploy, merge, push, configured database connection or migration.
+- **Corrections:** retained supplier imports/routes during audit route integration. Audit serializer initially allowed a generic `name` field; the suite showed that this exposed a planted personal name in user-event history. This was fixed by using explicit `supplierName` in supplier audit snapshots while generic personal names remain redacted. Supplier activity now uses the same allowlist serializer as audit detail. Production config rejects unauthenticated/placeholder MongoDB and Redis credentials and reused/placeholder JWT secrets.
+- **Verification:** `npm.cmd run doctor` exited 0 with expected warnings: no `.env`, no runtime credentials, no configured database target. `npm.cmd run test`: shared 3/3, backend 165/165, frontend 93/93. Focused audit/supplier/env/limiter suites: 4 files, 32/32. Stock-count index migration 5/5; supplier index migration 5/5; `npm.cmd run typecheck`, `lint`, `format:check`, and `build` exited 0. `npm.cmd audit --audit-level=moderate` and `npm.cmd audit --omit=dev --audit-level=moderate`: 0 vulnerabilities each. Vite reports the main frontend bundle at 613.51 kB (>500 kB advisory).
+- **Test learning:** the first full backend run failed because a generic `name` field was allowlisted; this was fixed through a field-specific snapshot contract and verified by focused tests plus the full workspace rerun. The first PowerShell `npm` invocation was blocked by execution policy; `npm.cmd` ran the repository scripts. Two initial migration test attempts were stopped before completion to avoid concurrent binary downloads; both suites then passed serially.
+- **Current status:** audit/auth security is Implemented and Automatically verified locally, not Manually accepted, Integrated upstream, Production-ready or Released. Provider Redis connectivity, trusted-proxy forwarding, live staging acceptance, index application, backup/restore and rollback evidence remain open. GitHub CI has not run on this unpublished candidate head.
+- **Next:** review the ten local commits and the separate Bakery/Nexora/shared-infrastructure ownership package; request approval before pushing the existing PR #2 source branch. Do not begin Phase 3.2 until supplier and Phase 2 gates and the PO master-data prerequisites are closed.
+
 ## 2026-12-14 — Local commit publication follow-up
 
 - **Finding:** 30 commits are reachable from local refs/checkpoints but not remote branches: 4 MDB-chain commits, the Phase 2 security handover doc commit `0c76eeb`, and 25 older agent checkpoints under `refs/agents/...`. The snapshots date from Nov 4–6 and include the initial scaffold, workspace restructuring, auth/admin implementation and docs/config adjustments. Do not remove checkpoint refs until checkpoint-only content is reviewed.
 - **Correction:** audit-history and auth-rate-limit branch tips are not in PR #2, but their changes are reachable from pushed staging/security branches. They are absent from the product candidate, not unpublished from GitHub. MDB integration commits remain local-only.
-- **Verification:** compared commit reachability with fetched remote refs and inspected the Dec 14 MDB commit and Phase 2 security handover commit. No code or Git refs changed. Candidate documentation updates remain uncommitted.
+- **Verification:** compared commit reachability with fetched remote refs and inspected the Dec 14 MDB commit and Phase 2 security handover commit. At this initial checkpoint no source or Git refs changed; subsequent integration work is recorded below.
 
 ## 2026-12-14 — Phase 2 worktree reconciliation
 
