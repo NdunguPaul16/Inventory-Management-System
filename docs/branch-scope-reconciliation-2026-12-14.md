@@ -40,7 +40,7 @@ The candidate now includes audit history, authentication failure auditing, Redis
 | Branch/worktree | What it owns | State / boundary |
 |---|---|---|
 | `dfstock` / `origin/dfstock` | Published base, authentication/admin core | Published baseline. |
-| `integration/phase-3.1-release-candidate` / PR #2 | Phase 2 + supplier integration, dependency and release evidence | Ten local commits ahead of published PR head at final checkpoint: three focused documentation commits, six selectively cherry-picked audit/auth commits, and one tested security/redaction correction. No merge or push. |
+| `integration/phase-3.1-release-candidate` / PR #2 | Phase 2 + supplier integration, dependency and release evidence | Eleven local commits ahead of the published PR head: three focused docs commits, six selectively cherry-picked audit/auth commits, and two focused corrective commits. No merge or push. |
 | `release/phase-2-stock` | Phase 2 candidate and release gates | Ancestor of PR candidate; worktree has a local modified release document. Preserve it. |
 | `phase-2/stock-counts` | Stock-count work and follow-up fixes | Worktree has modified CI/package/tests plus new migration files/docs. Preserve as a distinct Phase 2 change set. |
 | `integration/phase-2-security` | Phase 2 staging/security handover | Local docs-only commit ahead of remote; do not merge wholesale. |
@@ -55,9 +55,9 @@ The ancestry counts are not a measure of unique functionality: `release/phase-2-
 
 ### Local commit publication audit
 
-There are **30 commits reachable locally but not from any remote branch**: four on `integration/mdb-8.3-security` (including three Nov 8-authored changes recommitted Dec 14), one documentation-only commit `0c76eeb` ahead of `origin/integration/phase-2-security`, and 25 older agent checkpoint commits held under `refs/agents/.../checkpoints/turn/*`. Those checkpoints date from Nov 4–6 and include the initial scaffold, workspace restructuring, authentication/admin screens and tests, and deployment/readme corrections. Much product code is represented in later published branches, but inspect checkpoint-only docs/config before cleanup. Do not delete these refs during normal branch cleanup.
+At the final checkpoint, **41 commits are reachable locally but not from any remote branch**: 11 commits on the PR #2 candidate, four on `integration/mdb-8.3-security`, one documentation-only Phase 2 security handover commit (`0c76eeb`), and 25 older agent checkpoint commits under `refs/agents/.../checkpoints/turn/*`. The 11 candidate commits comprise four documentation commits, six selectively cherry-picked audit/auth commits whose original patches are published elsewhere, and one focused security correction. The 25 checkpoint snapshots date from Nov 4–6 and include the initial scaffold, workspace restructuring, authentication/admin screens and tests, and deployment/readme corrections. Do not delete these refs; their checkpoint-only content still needs a separate review.
 
-Audit-history and rate-limit changes were already published on separate staging/security refs and are now selectively present in the local candidate history. At final checkpoint the candidate is ten commits ahead of the PR #2 remote head. All candidate source/docs changes in this reconciliation are committed locally; publication remains pending explicit approval.
+Audit-history and rate-limit changes were already published on separate staging/security refs and are now selectively present in the local candidate history. At final checkpoint the candidate is eleven commits ahead of the PR #2 remote head. All candidate source/docs changes in this reconciliation are committed locally; publication remains pending explicit approval.
 
 The root checkout is on `staging/security-audit` and has modified app/RBAC/export files, untracked supplier files, staging utilities, deployment/docs and Mongo playground scripts. The Phase 2 release and stock-count worktrees are dirty too. These changes were not staged or modified by this reconciliation.
 
@@ -129,4 +129,4 @@ Current candidate verification results are recorded in the development journal a
 6. **Bakery/Nexora package** — keep Bakery app images/runtime and parent-company provisioning outside Inventory feature PR. If deliberately shared, give it separate ownership and release approval.
 7. **Phase 3.2** — only after supplier staging acceptance, Phase 2 release gates and Phase 1 PO prerequisites close.
 
-No publication occurred. The existing draft PR #2 is the only proposed Inventory publication target. Review the ten local commits and retain all isolated staging/MDB worktrees before updating its source branch.
+No publication occurred. The existing draft PR #2 is the only proposed Inventory publication target. Review the eleven local commits and retain all isolated staging/MDB worktrees before updating its source branch.
