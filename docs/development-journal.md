@@ -1,5 +1,28 @@
 # Development journal
 
+## 2026-12-14 — Local commit publication follow-up
+
+- **Finding:** 30 commits are reachable from local refs/checkpoints but not remote branches: 4 MDB-chain commits, the Phase 2 security handover doc commit `0c76eeb`, and 25 older agent checkpoints under `refs/agents/...`. The snapshots date from Nov 4–6 and include the initial scaffold, workspace restructuring, auth/admin implementation and docs/config adjustments. Do not remove checkpoint refs until checkpoint-only content is reviewed.
+- **Correction:** audit-history and auth-rate-limit branch tips are not in PR #2, but their changes are reachable from pushed staging/security branches. They are absent from the product candidate, not unpublished from GitHub. MDB integration commits remain local-only.
+- **Verification:** compared commit reachability with fetched remote refs and inspected the Dec 14 MDB commit and Phase 2 security handover commit. No code or Git refs changed. Candidate documentation updates remain uncommitted.
+
+## 2026-12-14 — Phase 2 worktree reconciliation
+
+- **Objective:** recover missing stock-count safety work without duplicating the candidate implementation.
+- **Comparison:** the dirty stock-count worktree's index migration and tests differ from the candidate copies, but repeat the same four-index plan, target checks and disposable-database cases. Candidate checks contain additional target assertions. The dirty Admin self-approval and repeated-reference tests are already represented in the candidate; the anonymous-action check is covered by candidate parameterized API tests. No code/test copy was necessary.
+- **Corrected status:** the Phase 2 release worktree records that the 27 Nov 2026 EAT live-QA window expired with 0/40 calls used. The candidate release summary now says live permission testing is blocked until a new window, target, roles, fixtures and baselines are approved. Detailed provider/deployment identifiers remain outside the public candidate summary.
+- **Business-rule caveat:** duplicate human adjustment source-reference behavior remains unresolved in the handover. Existing code/test behavior is preserved; this reconciliation does not choose a new uniqueness policy.
+- **Verification:** inspected source diffs and test/migration names only; no tests or database migration ran. Original dirty worktrees remain unchanged.
+
+## 2026-12-14 — Branch and scope reconciliation
+
+- **Objective:** identify missing product/security functionality and prevent accidental loss while comparing the published draft candidate with Phase 2, supplier, audit/security, staging and MDB branches.
+- **Findings:** PR #2 contains Phase 2 and supplier implementation. Searchable audit history and permanent login security work are separate local branches and missing from candidate. MDB commit `07f8b94` deletes audit tests/design/migration documents without including the matched audit implementation or replacement coverage. The Phase 2 stock-count worktree has additional dirty migration/test changes. MDB and root deployment files also mix Inventory operations with Bakery application and Nexora provisioning assets.
+- **Documentation:** added the branch reconciliation matrix, corrected phase-status snapshot, open deployment/Redis/ownership decisions and beginner learning note. Historical roadmap/journal entries were retained.
+- **Security/configuration:** production env validation requires authenticated MongoDB/Redis and distinct token secrets. Candidate Render blueprint lacks Redis; staging blueprint has it; MDB removes it while requiring Redis at runtime. Resolve per-provider configuration before release and keep credentials isolated.
+- **Verification:** inspected Git refs and trees. No tests, typecheck, lint, build, DB connection or migration ran during this review. Earlier supplier/CI results are historical evidence and must be checked at release head. No source code changed, branch operation occurred, or staging/production system was contacted.
+- **Next:** compare Phase 2 dirty worktree changes selectively; integrate audit implementation and tests as a unit; review auth hardening separately; close supplier/Phase 2 operational acceptance before Phase 3.2.
+
 ## 2026-12-09 — Phase 3.1 environment recovery
 
 - **Baseline:** `feature/phase-3-suppliers` at `44601d0`, isolated from the staging checkout and the Phase 2 release worktree. Supplier backend/UI changes were partial and uncommitted.
