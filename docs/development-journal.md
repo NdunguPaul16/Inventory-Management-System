@@ -1,5 +1,15 @@
 # Development journal
 
+## 2026-12-14 — Stage 11 staging and recovery
+
+Started at `9af2629` on the PR #2 worktree. The [operational acceptance record](stage-11-operational-acceptance.md) identifies the historical staging backend, production-facing preview rewrite, provider settings and owner gates. An authenticated disposable replica set verified backend and frontend routing, least privilege, separate fixture logins, read-only index checks and denial of out-of-scope writes. No live staging credential was available to the shell and the Render dashboard required sign-in.
+
+Supplier acceptance found an uppercase/lowercase PIN search mismatch and a missing audit projection. Local commit `ea6237f` fixes both with response-level regression assertions. Browser creation and detail checks passed at 1366 and 390 pixels. Six Phase 2 mutation routes denied anonymous and restricted callers. Supplier workflows preserved all three fixture stock snapshots. Local audit/redaction and throttling passed. Hosted Redis, forwarding and live business authorization require a verified isolated target and QA window.
+
+A full restricted-account dump and oplog replay recovered all records and indexes across eight application collections in a second disposable replica set. The shared deployment proposal contains schedules and alerts. Live retention, independent recovery and notification delivery still require operator evidence. Keep the release in draft.
+
+Final local verification at `ea6237f` passed 261/261 workspace tests, typecheck, lint, formatting, build, both index migration suites, doctor tests and both dependency audits. The first full run missed the opening-stock custom-role fixture in one frontend test. The isolated file passed 6/6 and the complete rerun passed without an assertion change. GitHub still reports `31cadfa` for the candidate branch and PR head. The next gates are controlled publication, fresh CI and operator confirmation of the staging bindings and QA window.
+
 ## 2026-12-14 — Consolidation publication and staging preparation
 
 - Published `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab` to the existing candidate branch by fast-forward from `3ddac46`. GitHub returned the same SHA for the remote branch and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). The base `dfstock` was at `cd3670b`. The 11 outgoing commits contained Inventory code, tests, templates and documentation. The mixed MDB tip and archive still resolve to `07f8b94`.

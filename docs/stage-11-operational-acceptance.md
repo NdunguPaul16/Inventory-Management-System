@@ -1,0 +1,75 @@
+# Stage 11 operational acceptance — 14 December 2026
+
+## Decision and environment
+
+Keep PR #2 in draft. Hosted acceptance is open. GitHub currently serves `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab`. Its CI runs #25 and #26 cover that commit. Local candidate corrections need their own publication and CI. Journal commit `9af2629` accurately describes the prior loopback smoke check and belongs in the next controlled publication.
+
+Reuse the dedicated Inventory staging service and database from the Phase 2 handover if the owner confirms the live bindings. The staging blueprint on the Phase 2 security branch names `inventory-management-staging-backend`, selects `ims_staging` and expects a separate Key Value service. It currently describes a different source branch and staging-specific build/start commands. The application candidate's Render blueprint is for the existing production-facing service. Both Vercel projects tracked `dfstock` for production at publication. The candidate's checked-in API rewrite still points to the existing backend. Keep shared Nexora infrastructure outside this change.
+
+## Hosted operator steps
+
+1. Record the staged service ID, source commit, frontend origin, prior deploy ID and current branch/build/start settings. Confirm the prior release can be redeployed. A staging-specific protected gateway existed on the security branch. Establish equivalent staging access restrictions before changing that service to the candidate. Coordinate the switch with any other QA using it.
+2. In the staging backend secret store, set `MONGODB_URI` to the authenticated non-production replica set, and explicitly set `MONGODB_DB_NAME=ims_staging`. Verify the host differs from the production host using provider inventory. Use an app user scoped to read/write only that database. Use separate identities for backup and index administration. Get an owner-confirmed allowlist of target services and tester identities before live calls.
+3. Bind the existing private staging Redis using `AUTH_RATE_LIMIT_REDIS_URL` with authentication. Use independent random values of at least 32 characters for `AUTH_ACCESS_TOKEN_SECRET` and `AUTH_REFRESH_TOKEN_SECRET`. Set `NODE_ENV=production` for secure cookies and credential validation, and `CORS_ORIGINS` to the protected staging origin. Leave `AUTH_TRUSTED_PROXY_CIDRS` empty until verified. Empty means the direct peer supplies the IP and users behind one proxy may share a login budget. Enter secrets in the provider dashboard or approved secret manager.
+4. Before launch, use the staging operator's read access to check collection names, legacy `audit_log`, existing role definitions and the index plan below. Startup can migrate the legacy collection and synchronize roles. Obtain approval for resulting writes before starting against an existing database. The candidate supports the standard shared/backend build and backend start commands in its blueprint. Use them only on the staging service.
+5. Configure a protected staging frontend build with a same-origin `/api/:path*` rewrite to the dedicated staging backend's `/api/:path*`. A Vite development proxy variable does not override the checked-in Vercel rewrite. Verify the deployed rewrite, deployment SHA and staging backend request-log correlation with an anonymous health call before sending any login. The health payload alone cannot identify the database host.
+6. Confirm HTTPS cookie behavior, role-scoped test logins, shared Redis counters across two staged app clients, bounded rate-limit responses, fail-closed outage and recovery. Arrange the outage on a dedicated test Redis or in an approved maintenance window. The adapter stops reconnecting after three retries. Include a longer outage and record whether an operator restart is necessary. Confirm actual proxy identity handling using approved staging diagnostics before trusting any CIDR.
+7. Schedule the Phase 2 live authorization window and scope its opening, adjustment and stock-count fixtures. Use the allow/deny/replay matrix and before/after snapshots in [the Phase 2 release handover](phase-2-production-release.md). Run supplier lifecycle cases with fictional data under writer, reader and auditor accounts. Record tester, build, time, request ID, observed outcome and reconciled inventory deltas. Keep contact data, cookies, passwords, bearer tokens and connection strings out of evidence.
+
+### Candidate service configuration for operator review
+
+| Staging service setting | Prepared value or source |
+|---|---|
+| Repository / source | Inventory repository, `integration/phase-3.1-release-candidate`, pin the reviewed published SHA |
+| Build | `npm ci --include=dev && npm run build:shared && npm run build -w backend` |
+| Start / health | `npm run start -w backend` and `/api/v1/health` |
+| Automatic deploy | Off for controlled staging acceptance |
+| Public environment values | `NODE_ENV=production`, `MONGODB_DB_NAME=ims_staging`, exact protected staging origin in `CORS_ORIGINS` |
+| Secret bindings | Staging-only `MONGODB_URI`, `AUTH_RATE_LIMIT_REDIS_URL`, `AUTH_ACCESS_TOKEN_SECRET` and `AUTH_REFRESH_TOKEN_SECRET` |
+| Proxy trust | Empty pending verification of the actual forwarding chain |
+
+The live Render dashboard required sign-in during this review. A signed-in operator must confirm the service, source commit, isolated database and Redis bindings. Close that gate without copying secret values into the acceptance record.
+
+## Index preflight and separate apply procedure
+
+| Collection | Check before accepting writes |
+|---|---|
+| suppliers | Inspect the five indexes declared on normalized name/status, unique normalized KRA PIN, email and phone. Check missing normalized keys, legacy PIN fields, duplicate normalized PINs and existing index keys/options, including differently named equivalents. |
+| stock_counts | Inspect the unique count number, sparse unique active key, status/date/ID and item/location/date indexes. Check malformed keys and duplicates. |
+| audit_logs | Inspect entity type/ID/time, actor/time and descending time/ID. Verify key order and options and explain a representative newest-first page. |
+
+The supplier CLI's read-only mode expects a non-production SRV target that matches the explicit expected host. Its apply mode only accepts explicitly approved disposable loopback databases. The stock CLI targets production by design. For `ims_staging`, perform operator-reviewed read-only collection/index and duplicate queries. Never relabel a staging DB or disable a CLI guard to make it accept a target. Record absent collections separately. No existing staging database has been inspected or changed in this run.
+
+For a future approved staging apply, record the target, baseline indexes, verified backup and restore evidence, expected index definitions, duplicate-cleanup disposition, operator and time window. Create only reviewed missing indexes, repeat inspection and compare representative query plans. Stop on an incompatible existing index or ambiguous duplicate. Index deletion, data backfill and application rollback each require a separate decision.
+
+## Evidence from the isolated environment
+
+A fresh authenticated loopback MongoDB 8.2.11 replica set supplied all lab data. Two separate synthetic application identities logged into the built Express app through the built frontend's local preview proxy. The native application account had only database-scoped read/write. Anonymous reads, cross-database reads and user administration were denied. Health returned 200. The test app used a memory login limiter and invoked the app factory without the startup migration.
+
+Read-only inspection on empty fixture collections found 5 missing supplier, 4 missing stock and 3 missing audit indexes. The supplier index list was identical before and after inspection. Fixtures used model indexes on a fresh database for business checks. Existing hosted conflicts remain unknown.
+
+Supplier creation with and without a PIN, editing, normalized PIN search, duplicate warning lookup, duplicate rejection, pagination, filtering, soft deactivation/reactivation, reader denials, input errors and redacted activity passed over HTTP. Seeded synthetic balances, FIFO layers and movements matched exactly across the supplier workflow. These sentinels detect unintended writes. Full stock posting and costing behavior is covered separately by the Phase 2 suites. Headless Chrome at 1366 and 390 pixels verified login, create and supplier details. Document width matched viewport width at both sizes. Human usability sign-off and real-device testing remain open.
+
+A local runtime test observed ten failed logins followed by 429, a sanitized failure audit record and permitted/denied audit reads. The 25 focused audit history, limiter and environment cases passed, including direct-peer and trusted-hop rules, fail-closed store behavior and production configuration checks. Hosted Redis connectivity, distribution and recovery still need the dedicated service.
+
+The local Phase 2 HTTP rehearsal exercised approve, reject and post on both requests and counts. All six routes returned 401 anonymously and 403 for a supplier-only reader. No stock movement, balance or FIFO layer appeared. Separately, deliberately conflicting fixtures caused the read-only supplier and stock preflights to reject duplicate normalized PINs and duplicate count numbers before any index creation.
+
+## Backup, monitoring and rollback
+
+Using the database tools installed on this machine, a synthetic replica-set rehearsal ran a full compressed dump with oplog capture under the built-in backup role. That account was denied an application insert. Restore with oplog replay completed against another newly created loopback replica set. All documents and index definitions matched across eight application collections. This was a static fixture comparison, without concurrent business traffic or off-site transport.
+
+The archived shared infrastructure proposes daily backup at 02:00 EAT, encryption, checksum and off-site transfer. Its retention script reports proposed retention of 14 daily, 8 weekly and 12 monthly copies. It does not enforce pruning. Prometheus rules cover availability, disk, backup failure and backup age. Confirm the live schedule, encrypted remote objects, oldest retained recovery point, isolated restore and delivery of an approved test alert to the on-call recipient. A rule file does not prove someone receives the alert.
+
+If staging acceptance fails, stop the QA window, preserve evidence and restore the prior staging service revision, frontend routing and secret bindings. Repeat the anonymous routing and health checks, then reconcile stock and audit snapshots. Rollback of application code does not undo database writes. Restore data only into an isolated recovery target for comparison.
+
+## Code changes and learning
+
+The list search now normalizes a PIN prefix the same way the write path normalizes the PIN. The activity query now selects the entity fields its serializer consumes. Tests check a lowercase, hyphenated PIN search and the entity identity in activity. A projection can omit a field that TypeScript's declared document type still promises; a response-level assertion catches this mismatch.
+
+## Final verification and handoff
+
+The application tree tested locally was `ea6237fd77ed367aeb5b5c26308f6baf08e48730`. The final full workspace run passed all 261 tests (3 shared, 165 backend and 93 frontend). In the first run one opening-stock custom-role test timed out looking for the fixture request number. All six tests in that file passed on an isolated rerun, followed by the successful full rerun. No code or assertion changed between runs. The cause of the intermittent failure remains unconfirmed.
+
+Type checks, lint, formatting, production build, doctor tests (4/4), supplier and stock index migration tests and both dependency audits passed. Both audits reported zero known vulnerabilities. Doctor exited successfully with the offline runtime configuration warning. The build reported a 613.51 kB main chunk. These results cover local code and fixtures. Live provider settings and release acceptance require separate evidence.
+
+GitHub returned `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab` for both the candidate branch and PR #2 head, and `cd3670b88545126f325bf5d436e05c3b218bed2c` for `dfstock`. The publication journal, supplier fix and this documentation are prepared for separately authorized publication to the existing draft PR. Verify the new GitHub head and CI after publication.

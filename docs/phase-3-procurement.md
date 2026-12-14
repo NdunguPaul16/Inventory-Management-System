@@ -2,7 +2,7 @@
 
 ## Status
 
-Supplier management is implemented in the isolated `feature/phase-3-suppliers` worktree, based on the local Phase 2 release candidate `44601d0`. Automated and manual acceptance, full verification, release and production readiness are still separate gates. Phase 2 release gates remain independent and open according to [the Phase 2 release handover](phase-2-production-release.md).
+Supplier management is in draft PR #2 at `31cadfa`. Two local corrections in `ea6237f` address PIN searches and supplier activity identity. The [Stage 11 acceptance record](stage-11-operational-acceptance.md) tracks the corrected candidate. Phase 2 release gates remain open in [the Phase 2 release handover](phase-2-production-release.md).
 
 ## Supplier lifecycle and API
 
@@ -22,8 +22,8 @@ Indexes support normalized-name ordering and filtering, exact normalized PIN uni
 
 ## Outstanding acceptance
 
-- Automated verification is complete on the feature branch; test counts and build notices are recorded in the development journal.
-- Manual staging acceptance after the feature branch and target are reviewed.
+- Publish the reviewed corrections under separate approval and check CI on the published head.
+- Run hosted business and security acceptance on the protected staging route in an authorized QA window.
 - Phase 2 production readiness remains unverified; do not claim this increment or Phase 2 is production-ready.
 
 See [Phase 3.1 stabilization and integration handoff](phase-3.1-stabilization.md)

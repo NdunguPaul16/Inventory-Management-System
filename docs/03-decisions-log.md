@@ -32,6 +32,8 @@ that depends on them.
 
 ## Proposed technical boundary (not deployment approval)
 
+For Stage 11, reuse the dedicated Inventory staging service if the operator confirms its bindings. The checked-in frontend rewrite points to the existing backend, so tester login requires a verified staging-only route. The [acceptance record](stage-11-operational-acceptance.md) describes the service settings, read-only preflight and recovery evidence required before a hosted QA window.
+
 Keep business modules and shared contracts in the existing monorepo. Review audit/auth hardening with its implementation and tests, separately from temporary staging diagnostics. Review shared VPS operations separately from Inventory features; keep Bakery application assets outside the Inventory release set unless the product owner confirms a multi-application platform boundary. See [`branch-scope-reconciliation-2026-12-14.md`](./branch-scope-reconciliation-2026-12-14.md) for evidence and commit boundaries.
 
 ## Open (with working assumptions)

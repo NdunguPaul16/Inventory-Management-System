@@ -54,6 +54,10 @@ Tests protect both expected behavior and nearby features. The supplier test case
 
 **Takeaway:** test the edge cases that threaten a business rule, then run the broader suite to detect regressions outside the new module.
 
+## Staging acceptance lesson
+
+During Stage 11 the database held an uppercase KRA PIN while list search built a lowercase prefix. Matching the write and search normalization fixed the operator's lookup. A second issue came from a query selecting fewer fields than the audit serializer expected. Check the actual response fields even when the TypeScript document type compiles. The [acceptance record](stage-11-operational-acceptance.md) explains the regression checks and how to distinguish a local replica-set rehearsal from hosted acceptance.
+
 ## Practical exercise
 
 Trace one `Create supplier` action from the button in `SuppliersPage.tsx`, through `createSupplier` in the API file, to the Express route and the service transaction. Then identify which line enforces the user's permission and which MongoDB index prevents a duplicate PIN when two requests arrive together.

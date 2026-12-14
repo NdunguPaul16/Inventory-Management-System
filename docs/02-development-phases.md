@@ -8,7 +8,7 @@ Use this snapshot alongside the dated phase history below. Presence in a branch 
 |---|---|
 | Phase 1 foundation/master data | Authentication and administration are in `dfstock`. Item/location CRUD, unit-conversion definitions and replenishment fields exist in the Phase 2 candidate. Company settings, category/unit catalogs, currencies/rates, tax/KRA item fields, payment methods and customer groups remain incomplete or unaccepted. Phase 1 is not complete. |
 | Phase 2 stock/FIFO | Implementation and tests are integrated into PR #2 from the Phase 2 release candidate. CI evidence exists; staging workflows, scheduled alerts, DB/index, backup/restore, rollback and owner acceptance remain open. It is not production-ready. |
-| Phase 3.1 suppliers | API, contracts, lifecycle UI, permissions, audit writes and guarded index preparation are included in PR #2. Automated verification was recorded as passing on the supplier feature branch; manual staging acceptance and release remain open. |
+| Phase 3.1 suppliers | Draft PR #2 includes the supplier API, UI, permissions and audit history at `31cadfa`. The Stage 11 local rehearsal exercised the lifecycle and uncovered two corrections in `ea6237f`. Hosted acceptance, publication of those corrections and release remain open. See the [acceptance record](stage-11-operational-acceptance.md). |
 | Authentication/audit hardening | Searchable audit history, login failure auditing, shared Redis-backed login limiting and production credential checks have been selectively integrated into the local PR #2 candidate. Candidate commits and tests are local-only and automatically verified; publication and manual staging acceptance remain open. |
 | Phase 3.2 purchase orders | Not started. Complete PO-critical item/unit, location, currency/rate, numbering and approval prerequisites in `branch-scope-reconciliation-2026-12-14.md` before design approval. |
 
@@ -237,7 +237,7 @@ Frontend:
 **Goal:** goods come in at the correct landed KES cost. (§6, §5.3)
 
 Backend:
-- [ ] Phase 3.1 supplier management — implementation is on `feature/phase-3-suppliers`; full automated verification and manual acceptance remain open (see [`phase-3-procurement.md`](./phase-3-procurement.md)). KYC documents remain Phase 8.
+- [ ] Phase 3.1 supplier release — implementation is under review in PR #2. Complete the [hosted staging gates](stage-11-operational-acceptance.md) and verify CI on the corrected candidate before release. KYC documents remain Phase 8.
 - [ ] Purchase orders with approval threshold; multi-currency lines
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
 - [ ] GRN: receive full or partial quantities against a PO, choose location, convert at the GRN exchange rate, post → engine `IN`
