@@ -2,7 +2,7 @@
 
 ## Status
 
-Supplier management is in draft PR #2 at `31cadfa`. Two local corrections in `ea6237f` address PIN searches and supplier activity identity. The [Stage 11 acceptance record](stage-11-operational-acceptance.md) tracks the corrected candidate. Phase 2 release gates remain open in [the Phase 2 release handover](phase-2-production-release.md).
+Supplier management is in draft PR #2 at `4bc82da`, including the PIN search and supplier activity corrections from `ea6237f`. Both GitHub CI runs passed on publication. The [Stage 11 acceptance record](stage-11-operational-acceptance.md) tracks the candidate. Phase 2 release gates remain open in [the Phase 2 release handover](phase-2-production-release.md).
 
 ## Supplier lifecycle and API
 
@@ -22,7 +22,7 @@ Indexes support normalized-name ordering and filtering, exact normalized PIN uni
 
 ## Outstanding acceptance
 
-- Publish the reviewed corrections under separate approval and check CI on the published head.
+- Review the local opening-stock test and Redis recovery follow-ups before the next publication.
 - Run hosted business and security acceptance on the protected staging route in an authorized QA window.
 - Phase 2 production readiness remains unverified; do not claim this increment or Phase 2 is production-ready.
 

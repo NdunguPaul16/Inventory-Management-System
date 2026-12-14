@@ -2,7 +2,7 @@
 
 ## Decision and environment
 
-Keep PR #2 in draft. Hosted acceptance is open. GitHub currently serves `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab`. Its CI runs #25 and #26 cover that commit. Local candidate corrections need their own publication and CI. Journal commit `9af2629` accurately describes the prior loopback smoke check and belongs in the next controlled publication.
+Keep PR #2 in draft. Hosted acceptance is open. GitHub serves `4bc82da9e82518bffbb603c6f092a5ba0d28f561` with the publication journal and both supplier corrections. [Push CI #27](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360535815) and [PR CI #28](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360550627) passed. Subsequent local investigations are recorded below.
 
 Reuse the dedicated Inventory staging service and database from the Phase 2 handover if the owner confirms the live bindings. The staging blueprint on the Phase 2 security branch names `inventory-management-staging-backend`, selects `ims_staging` and expects a separate Key Value service. It currently describes a different source branch and staging-specific build/start commands. The application candidate's Render blueprint is for the existing production-facing service. Both Vercel projects tracked `dfstock` for production at publication. The candidate's checked-in API rewrite still points to the existing backend. Keep shared Nexora infrastructure outside this change.
 
@@ -66,10 +66,22 @@ If staging acceptance fails, stop the QA window, preserve evidence and restore t
 
 The list search now normalizes a PIN prefix the same way the write path normalizes the PIN. The activity query now selects the entity fields its serializer consumes. Tests check a lowercase, hyphenated PIN search and the entity identity in activity. A projection can omit a field that TypeScript's declared document type still promises; a response-level assertion catches this mismatch.
 
-## Final verification and handoff
+## Verification before publication
 
 The application tree tested locally was `ea6237fd77ed367aeb5b5c26308f6baf08e48730`. The final full workspace run passed all 261 tests (3 shared, 165 backend and 93 frontend). In the first run one opening-stock custom-role test timed out looking for the fixture request number. All six tests in that file passed on an isolated rerun, followed by the successful full rerun. No code or assertion changed between runs. The cause of the intermittent failure remains unconfirmed.
 
 Type checks, lint, formatting, production build, doctor tests (4/4), supplier and stock index migration tests and both dependency audits passed. Both audits reported zero known vulnerabilities. Doctor exited successfully with the offline runtime configuration warning. The build reported a 613.51 kB main chunk. These results cover local code and fixtures. Live provider settings and release acceptance require separate evidence.
 
 GitHub returned `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab` for both the candidate branch and PR #2 head, and `cd3670b88545126f325bf5d436e05c3b218bed2c` for `dfstock`. The publication journal, supplier fix and this documentation are prepared for separately authorized publication to the existing draft PR. Verify the new GitHub head and CI after publication.
+
+## Publication and local follow-up evidence
+
+The authorized push advanced only the candidate branch from `31cadfa` to `4bc82da`. GitHub independently returned the new SHA for both the branch and PR #2 head. The base remained at `cd3670b`. Runs #27 and #28 succeeded, the PR description was updated, and GitHub reported the PR open and draft.
+
+**Opening-stock test.** The failing lookup used Testing Library's default 1,000 ms wait starting at route render. Session refresh, user loading and the separately scheduled history query all preceded the fixture row. The original failure snapshot still showed imports loading. Six original cases passed in shuffled order. An isolated diagnostic delayed the fake refresh and history responses by 650 ms each. The published assertion timed out on `STKACT-0001`. Local commit `0eb8050` passed the identical experiment by waiting for the authenticated history view, then the fixture heading. It also verifies the requested history endpoint, displayed status and hidden action. The experiment establishes a sufficient timing cause; the historical run had no per-request timings. The temporary copies were removed. Application authorization, runner timeouts and retries were unchanged.
+
+**Redis recovery.** On the published adapter, the same three-retry cutoff applied both at startup and after a previously healthy connection dropped. Once the socket client exhausted its budget it stopped attempting to reconnect. The process checked readiness on subsequent logins and returned 503 while unavailable. Local commit `8f76e01` retains the startup cutoff. After first readiness it keeps attempting to reconnect with a maximum 5-second interval. Offline command queuing is disabled. The added regression test covers both retry policies, prompt rejection while offline, and enforcement of a denied counter decision after recovery.
+
+The loopback transport rehearsal used the installed Redis client and a disposable protocol fixture. Both versions connected initially and rejected consumption during a 6.5-second listener outage. After restoration the published client remained unready for the 10-second observation window. The corrected client reconnected in that window and returned a counter decision in the same process. The fixture supplies synthetic replies. A dedicated authenticated staging Redis is still needed to exercise real counters, Lua execution, multi-instance enforcement and provider recovery.
+
+**Local verification.** At `0eb8050`, the full workspace passed 262 tests (3 shared, 166 backend, 93 frontend). Type checking, lint and the production build passed. The existing 613.51 kB main chunk advisory remains. The Redis and opening-stock follow-ups require separate publication approval and fresh CI.

@@ -1,5 +1,11 @@
 # Development journal
 
+## 2026-12-14 — Stage 11 publication and follow-up investigation
+
+Published exactly `9af2629`, `ea6237f` and `4bc82da` by fast-forward to the existing integration branch. GitHub returned `4bc82da9e82518bffbb603c6f092a5ba0d28f561` for the branch and draft PR #2. Push CI #27 and PR CI #28 passed. The description now records the supplier changes, CI links and hosted acceptance gates.
+
+Two local follow-ups are ready for review. `8f76e01` restores Redis reconnection after a sustained runtime outage while preserving bounded startup and fail-closed login. `0eb8050` separates opening-history route readiness from fixture rendering and strengthens the custom-role assertions. Before/after loopback and frontend timing experiments reproduced both symptoms. Full local verification passed 262 workspace tests, type checks, lint and build. Details, limitations and the remaining hosted Redis rehearsal are in the [Stage 11 record](stage-11-operational-acceptance.md#publication-and-local-follow-up-evidence). The next decision is whether to publish these follow-ups and rerun CI ahead of the staging QA window.
+
 ## 2026-12-14 — Stage 11 staging and recovery
 
 Started at `9af2629` on the PR #2 worktree. The [operational acceptance record](stage-11-operational-acceptance.md) identifies the historical staging backend, production-facing preview rewrite, provider settings and owner gates. An authenticated disposable replica set verified backend and frontend routing, least privilege, separate fixture logins, read-only index checks and denial of out-of-scope writes. No live staging credential was available to the shell and the Render dashboard required sign-in.
