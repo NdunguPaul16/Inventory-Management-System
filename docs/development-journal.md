@@ -1,5 +1,19 @@
 # Development journal
 
+## 2026-12-14 — Consolidation publication and staging preparation
+
+- Published `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab` to the existing candidate branch by fast-forward from `3ddac46`. GitHub returned the same SHA for the remote branch and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). The base `dfstock` was at `cd3670b`. The 11 outgoing commits contained Inventory code, tests, templates and documentation. The mixed MDB tip and archive still resolve to `07f8b94`.
+- Verified Production Branch Tracking on both Vercel projects (`inventory_inc` and `inventory-management-system`) pointed to `dfstock`. The Render blueprint selects that branch with automatic deployment off. The checked-in preview API rewrite still points to the existing Render backend.
+- [Push CI #25](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49318127474) and [PR CI #26](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49318142893) both succeeded. The first checked the branch push and the second checked integration with the PR base. CI ran install, workspace verification, lint, formatting, type checks, workspace tests, stock-count index tests and build. Local evidence for the identical application tree includes 261 workspace tests, supplier and stock index suites (5 each), and both dependency audits. Only documentation changed between tested source `a283376` and the published head.
+- Rehearsed the built frontend with a Vite preview proxy to the built Express app on loopback, a fresh MongoDB 8.2.11 replica set and an in-memory login limiter. The app shell and health returned 200. Health reported a connected database and the test environment. Anonymous supplier list and audit history each returned 401. The rehearsal closed both HTTP listeners and the disposable replica set. It exercised routing and anonymous access without invoking the startup migration.
+
+### Hosted staging acceptance
+
+1. Identify the isolated frontend and backend, approved test window, and named tester. Configure the preview API rewrite for the staging backend. Verify its destination and health before supplying a login.
+2. Supply staging secrets through the provider secret store. Use a database-specific application account on a dedicated MongoDB replica set, an authenticated staging Redis instance and separate access/refresh signing secrets. Configure the explicit database name, staging origin and verified proxy ranges. Inspect the target for a legacy audit collection before starting the normal server because startup invokes legacy migration. Resolve any required migration under separate authorization.
+3. Use synthetic suppliers and scoped tester accounts. Verify anonymous denial, read-only versus write permissions, create/search/edit/deactivate/reactivate, duplicate normalized PIN handling, redaction and audit access. Confirm inventory balances and posted movements remain unchanged throughout the supplier cases.
+4. In the approved test window, verify shared login counters across instances, trusted forwarding, throttling, Redis outage and recovery. Record the target and commit, expected and observed statuses, and redacted evidence. Record owner acceptance separately. The protected staging route, credentials, Redis evidence and test window are outstanding.
+
 ## 2026-12-14 - Selective security integration and verification
 
 - **Branch/worktree:** `integration/phase-3.1-release-candidate` in `.worktrees/dfstock-phase3-candidate`; based on published head `3ddac46`, now eleven commits ahead. The root `staging/security-audit`, Phase 2 release and stock-count worktrees were left intact. No remote was changed.
