@@ -104,11 +104,9 @@ export async function listSuppliers(query: SupplierListQuery) {
   if (query.q) {
     const regex = escapeRegex(normalized(query.q)!);
     const phoneQuery = normalizePhone(query.q);
-    const fields: Record<string, unknown>[] = [
-      { nameKey: regex },
-      { emailKey: regex },
-      { kraPinNormalized: regex },
-    ];
+    const pinQuery = query.q.toUpperCase().replace(/[\s-]/g, '');
+    const fields: Record<string, unknown>[] = [{ nameKey: regex }, { emailKey: regex }];
+    if (pinQuery) fields.push({ kraPinNormalized: escapeRegex(pinQuery) });
     if (phoneQuery) fields.push({ phoneKey: escapeRegex(phoneQuery) });
     if (Types.ObjectId.isValid(query.q)) fields.push({ _id: new Types.ObjectId(query.q) });
     conditions.push({ $or: fields });
@@ -252,7 +250,7 @@ export async function listSupplierActivity(id: string, query: SupplierActivityQu
       { at: new Date(cursor.at), _id: { $lt: new Types.ObjectId(cursor.id) } },
     ];
   const rows = await AuditLog.find(filter)
-    .select('_id at action actorId before after metadata')
+    .select('_id at action entityType entityId actorId before after metadata')
     .sort({ at: -1, _id: -1 })
     .limit(query.limit + 1)
     .lean();

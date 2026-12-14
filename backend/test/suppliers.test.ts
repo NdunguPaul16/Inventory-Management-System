@@ -86,6 +86,12 @@ describe('supplier lifecycle API', () => {
       })
       .expect(201);
     const id = created.body.data.id as string;
+    const pinSearch = await request(app)
+      .get('/api/v1/suppliers')
+      .query({ q: 'a-123' })
+      .set('Authorization', reader)
+      .expect(200);
+    expect(pinSearch.body.data.map((row: { id: string }) => row.id)).toContain(id);
     expect(created.body.data).toMatchObject({
       supplierNo: `SUP-${id.toUpperCase()}`,
       email: 'buying@example.test',
@@ -116,6 +122,7 @@ describe('supplier lifecycle API', () => {
       .set('Authorization', writer)
       .expect(200);
     expect(activity.body.data).toHaveLength(3);
+    expect(activity.body.data[0]).toMatchObject({ entityType: 'supplier', entityId: id });
     const activityJson = JSON.stringify(activity.body);
     for (const privateValue of [
       'Private Buyer',
