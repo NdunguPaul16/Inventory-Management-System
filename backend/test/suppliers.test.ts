@@ -76,7 +76,10 @@ describe('supplier lifecycle API', () => {
       .set('Authorization', writer)
       .send({
         name: 'Nairobi Timber',
+        contactName: 'Private Buyer',
         email: 'BUYING@EXAMPLE.TEST',
+        phone: '+254700123456',
+        address: '123 Private Road',
         kraPin: ' a123456789z ',
         supportedCurrencies: ['kes', 'usd'],
         paymentTermsDays: 30,
@@ -90,7 +93,7 @@ describe('supplier lifecycle API', () => {
       isActive: true,
     });
     const log = await AuditLog.findOne({ entityType: 'supplier', entityId: id }).lean();
-    expect(log?.after).toMatchObject({ name: 'Nairobi Timber', kraPinLast4: '789Z' });
+    expect(log?.after).toMatchObject({ supplierName: 'Nairobi Timber', kraPinLast4: '789Z' });
     expect(JSON.stringify(log?.after)).not.toContain('A123456789Z');
     const detail = await request(app)
       .get(`/api/v1/suppliers/${id}`)
@@ -113,6 +116,23 @@ describe('supplier lifecycle API', () => {
       .set('Authorization', writer)
       .expect(200);
     expect(activity.body.data).toHaveLength(3);
+    const activityJson = JSON.stringify(activity.body);
+    for (const privateValue of [
+      'Private Buyer',
+      'buying@example.test',
+      '+254700123456',
+      '123 Private Road',
+      'A123456789Z',
+    ])
+      expect(activityJson).not.toContain(privateValue);
+    expect(activity.body.data[2].after).toMatchObject({
+      supplierNo: `SUP-${id.toUpperCase()}`,
+      supplierName: 'Nairobi Timber',
+      supportedCurrencies: ['KES', 'USD'],
+      paymentTermsDays: 30,
+      kraPinLast4: '789Z',
+      hasContactDetails: true,
+    });
   });
 
   it('atomically rejects duplicate normalized KRA PINs under concurrent requests', async () => {
@@ -194,6 +214,43 @@ describe('supplier lifecycle API', () => {
       cursor = page.body.meta.nextCursor ?? undefined;
     } while (cursor);
     expect(ids.size).toBe(4);
+  });
+
+  it('redacts planted sensitive legacy activity fields', async () => {
+    const supplier = await createSupplier(
+      {
+        name: 'Legacy Audit Vendor',
+        email: undefined,
+        kraPin: undefined,
+        supportedCurrencies: ['KES'],
+        paymentTermsDays: 0,
+      },
+      actorId,
+    );
+    await AuditLog.updateOne(
+      { entityType: 'supplier', entityId: supplier.id },
+      {
+        $set: {
+          before: { email: 'legacy-private@example.test', notes: 'legacy private note' },
+          metadata: { phone: '+254711000000', kraPin: 'A123456789Z', unknown: 'unreviewed value' },
+        },
+      },
+    );
+    const response = await request(app)
+      .get(`/api/v1/suppliers/${supplier.id}/activity`)
+      .set('Authorization', writer)
+      .expect(200);
+    const serialized = JSON.stringify(response.body);
+    for (const sensitive of [
+      'legacy-private@example.test',
+      'legacy private note',
+      '+254711000000',
+      'A123456789Z',
+      'unreviewed value',
+    ])
+      expect(serialized).not.toContain(sensitive);
+    expect(response.body.data[0].before).toEqual({});
+    expect(response.body.data[0].metadata).toEqual({});
   });
 
   it('rolls back the supplier when its audit event cannot be inserted', async () => {

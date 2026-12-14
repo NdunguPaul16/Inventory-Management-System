@@ -23,6 +23,14 @@ function validProxyRange(value: string): boolean {
   return bits >= 0 && bits <= (version === 4 ? 32 : 128);
 }
 
+function isPlaceholderCredential(value: string): boolean {
+  try {
+    return /[<>]/.test(decodeURIComponent(value));
+  } catch {
+    return true;
+  }
+}
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -79,12 +87,53 @@ export const envSchema = z
         message: 'MONGODB_URI is required in production',
       });
     }
+    if (env.NODE_ENV === 'production' && env.MONGODB_URI) {
+      try {
+        const mongoUrl = new URL(env.MONGODB_URI);
+        if (
+          !mongoUrl.username ||
+          !mongoUrl.password ||
+          isPlaceholderCredential(mongoUrl.username) ||
+          isPlaceholderCredential(mongoUrl.password)
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['MONGODB_URI'],
+            message: 'production MongoDB URI must include an authenticated user and password',
+          });
+        }
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MONGODB_URI'],
+          message: 'production MongoDB URI must be parseable and authenticated',
+        });
+      }
+    }
     if (env.NODE_ENV === 'production' && !env.AUTH_RATE_LIMIT_REDIS_URL) {
       ctx.addIssue({
         code: 'custom',
         path: ['AUTH_RATE_LIMIT_REDIS_URL'],
         message: 'AUTH_RATE_LIMIT_REDIS_URL is required in production',
       });
+    }
+    if (env.NODE_ENV === 'production' && env.AUTH_RATE_LIMIT_REDIS_URL) {
+      try {
+        const redisUrl = new URL(env.AUTH_RATE_LIMIT_REDIS_URL);
+        if (!redisUrl.password || isPlaceholderCredential(redisUrl.password)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['AUTH_RATE_LIMIT_REDIS_URL'],
+            message: 'production Redis URL must include a password',
+          });
+        }
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AUTH_RATE_LIMIT_REDIS_URL'],
+          message: 'production Redis URL must be parseable and authenticated',
+        });
+      }
     }
     for (const [index, range] of env.AUTH_TRUSTED_PROXY_CIDRS.entries()) {
       if (!validProxyRange(range)) {
@@ -98,7 +147,10 @@ export const envSchema = z
     if (
       env.NODE_ENV === 'production' &&
       (env.AUTH_ACCESS_TOKEN_SECRET.startsWith('development-') ||
-        env.AUTH_REFRESH_TOKEN_SECRET.startsWith('development-'))
+        env.AUTH_REFRESH_TOKEN_SECRET.startsWith('development-') ||
+        env.AUTH_ACCESS_TOKEN_SECRET === env.AUTH_REFRESH_TOKEN_SECRET ||
+        env.AUTH_ACCESS_TOKEN_SECRET.includes('<') ||
+        env.AUTH_REFRESH_TOKEN_SECRET.includes('<'))
     ) {
       ctx.addIssue({
         code: 'custom',

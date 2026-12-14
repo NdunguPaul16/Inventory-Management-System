@@ -16,6 +16,8 @@ const SAFE_ACTIONS = new Set([
   'role.seed.sync',
   'role.create',
   'role.update',
+  'supplier.create',
+  'supplier.update',
   'stock.post.in',
   'stock.post.out',
   'stock.reverse',
@@ -32,11 +34,14 @@ const SAFE_ENTITIES = new Set([
   'session',
   'stock_movement',
   'stock_action_request',
+  'supplier',
 ]);
 const SENSITIVE_KEY =
   /password|hash|token|secret|cookie|authorization|credential|email|phone|address|request|body|session/i;
 const BOOLEAN_FIELDS = new Set(['isActive', 'isSystem']);
 const NUMBER_FIELDS = new Set(['failedLoginCount', 'quantity', 'availableQuantity', 'resultCount']);
+const SUPPLIER_NUMBER_FIELDS = new Set(['paymentTermsDays']);
+const SUPPLIER_TEXT_FIELDS = new Set(['supplierNo', 'supplierName', 'kraPinLast4']);
 const DECIMAL_FIELDS = new Set(['unitCost', 'totalCost']);
 const ID_FIELDS = new Set(['itemId', 'locationId', 'sourceLocationId', 'destinationLocationId']);
 const DATE_FIELDS = new Set(['lockedUntil']);
@@ -50,6 +55,23 @@ function safeIdentifier(value: unknown): string {
 function safeField(key: string, value: unknown, depth: number): unknown {
   if (SENSITIVE_KEY.test(key)) return undefined;
   if (BOOLEAN_FIELDS.has(key)) return typeof value === 'boolean' ? value : undefined;
+  if (key === 'hasContactDetails') return typeof value === 'boolean' ? value : undefined;
+  if (SUPPLIER_TEXT_FIELDS.has(key)) {
+    if (key === 'kraPinLast4' && value === null) return null;
+    if (typeof value !== 'string') return undefined;
+    if (key === 'supplierNo') return /^SUP-[A-F\d]{24}$/.test(value) ? value : undefined;
+    if (key === 'kraPinLast4') return /^[A-Z\d]{4}$/.test(value) ? value : undefined;
+    return value.length <= 160 ? value : undefined;
+  }
+  if (key === 'supportedCurrencies' && Array.isArray(value))
+    return value.length <= 20 &&
+      value.every((item) => typeof item === 'string' && /^[A-Z]{3}$/.test(item))
+      ? value
+      : undefined;
+  if (SUPPLIER_NUMBER_FIELDS.has(key))
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 365
+      ? value
+      : undefined;
   if (NUMBER_FIELDS.has(key))
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   if (DECIMAL_FIELDS.has(key)) {

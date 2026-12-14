@@ -8,6 +8,8 @@ import type {
 } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import { AuditLog } from '../audit/model.js';
+import { serializeAuditDetail } from '../audit/serialize.js';
+import type { AuditLogDoc } from '../audit/model.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Supplier, type SupplierDoc } from './model.js';
 
@@ -61,7 +63,7 @@ function publicSupplier(supplier: SupplierDoc) {
 function auditSnapshot(supplier: SupplierDoc) {
   return {
     supplierNo: supplierCode(supplier._id),
-    name: supplier.name,
+    supplierName: supplier.name,
     isActive: supplier.isActive,
     supportedCurrencies: [...supplier.supportedCurrencies],
     paymentTermsDays: supplier.paymentTermsDays,
@@ -258,15 +260,7 @@ export async function listSupplierActivity(id: string, query: SupplierActivityQu
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
   return {
-    data: page.map((row) => ({
-      id: String(row._id),
-      at: row.at.toISOString(),
-      action: row.action,
-      actorId: row.actorId ? String(row.actorId) : null,
-      before: row.before ?? null,
-      after: row.after ?? null,
-      metadata: row.metadata ?? null,
-    })),
+    data: page.map((row) => serializeAuditDetail(row as AuditLogDoc)),
     meta: {
       hasMore,
       nextCursor:
