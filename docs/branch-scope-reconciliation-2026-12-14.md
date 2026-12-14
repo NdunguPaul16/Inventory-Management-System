@@ -1,0 +1,132 @@
+# Branch scope reconciliation — 2026-12-14
+
+## Purpose and limits
+
+This is a Git/source reconciliation with documentation updates only. No branch was merged, rebased, reset, deleted, or pushed. No database was contacted, no migration was run, and no tests were executed during this review. Existing local edits in the root, Phase 2 release, and stock-count worktrees remain untouched.
+
+The product boundary follows `AGENTS.md` and `product-and-learning-guidelines.md`: a React/Express/Mongoose/TypeScript business system with shared Zod contracts, RBAC, audit history and a FIFO ledger. Product work should solve small-business inventory/procurement needs. Hosting, security and backup work can support that product but must remain independently reviewable. Bakery-specific application code is not automatically Inventory functionality.
+
+## Executive finding
+
+The pushed draft PR #2 is product-aligned: it combines Phase 2 stock workflows with Phase 3.1 supplier management and release evidence. Its CI results were recorded as passing at its published head; staging acceptance, production readiness and merge remain unverified/open.
+
+Legitimate work not yet integrated into PR #2 must not be lost: searchable audit history, authentication failure auditing, login throttling with Redis, production environment checks, and Phase 2 stock-count fixes/tests. Audit/auth features are already pushed on separate staging/security refs; the MDB integration commits and dirty Phase 2 work are not all published. The local MDB branch is a mixed bundle: preserve its Inventory security improvements for separate review, while separating shared VPS operations and Bakery deployment assets. Its deletion of audit tests/design docs has no replacement in that branch; matching implementation, tests and design remain on `staging/security-audit`/`feature/audit-history` and must be preserved as a distinct workstream.
+
+## Reconciliation matrix
+
+| Area | Location and evidence | Candidate status | Classification and action |
+|---|---|---|---|
+| Core authentication, user/role administration, safe first-admin bootstrap | `dfstock` (`cd3670b`); `origin/dfstock` | Present in base of PR #2 | Published baseline. Preserve. |
+| Phase 2 FIFO ledger, opening stock, adjustments, transfers, counts, balances, reconciliation and master-data screens | `release/phase-2-stock` (`44601d0`), an ancestor of the candidate; candidate diff includes inventory UI/API/tests | Present in PR #2 | Product-aligned. Code is integrated into candidate; release and operational acceptance remain separate. |
+| Supplier CRUD/list/search/status/activity, contracts, backend permissions, audit writes and guarded index preparation | `feature/phase-3-suppliers` (`050cf7d`), also represented in candidate; candidate includes supplier module, UI, tests and docs | Present in PR #2 | Product-aligned. Automated checks are recorded as passing in the Dec 10 journal; staging/manual acceptance remains open. Do not copy duplicate root-checkout supplier files over the candidate. |
+| Supplier-index migration checks | Candidate includes `migrate-supplier-indexes` and tests | Present | Keep the dry-run/target guard. No staging or production migration is evidenced. |
+| Searchable audit-history API, redaction/serialization, permission checks, frontend history page and UI tests | `feature/audit-history` (`cb83d3b`, `3811e56`); also present on `staging/security-audit` | Missing from `dfstock` and PR #2, but pushed on staging/security refs | Legitimate product/security functionality already published elsewhere. Preserve as an isolated audit-history change set; review against candidate APIs before integrating. |
+| Audit-history service and API tests | `staging/security-audit` contains `read-service.ts`, routes, serializer, `backend/test/audit-history.test.ts`, `audit-index.test.ts`, frontend tests and design/migration docs | Missing from PR #2 and MDB branch | Not replaced by the MDB branch. Keep code and tests together; do not copy tests alone to a branch without their implementation. |
+| Authentication failure auditing and safe error behavior | `security/auth-rate-limit` and `staging/security-audit`; authored Nov 8, committed onto the MDB chain Dec 14 | Missing from candidate, but equivalent work is pushed on staging/security refs | Legitimate security work. Preserve separately; verify event schema/privacy against candidate audit code. |
+| Login throttling by account and IP; HMAC-derived counter keys; fail-closed behavior | `security/auth-rate-limit`, `staging/security-audit`, and MDB parent chain | Missing from candidate, but equivalent work is pushed on staging/security refs | Legitimate auth protection. Keep as a dedicated security increment, not a staging-only UI feature. |
+| Shared Redis-backed atomic limiter | `redis-rate-limit-store.ts`; staging and MDB branches | Missing from candidate | Legitimate multi-instance protection. Requires a production Redis service and an explicit secret/config for each deployment target; no in-memory production fallback. |
+| MongoDB authenticated-URI enforcement and production environment validation | `integration/mdb-8.3-security` (`07f8b94`), with tests in that branch | Missing from candidate | Legitimate hardening; verify compatibility with approved runtime configurations before promotion. |
+| Staging login gateway, client-IP diagnostic, staging isolation/build guards and preview routing | `staging/security-audit` (`3c572f3`) and its ancestors | Absent from candidate | Temporary staging-only tooling. Keep isolated; do not ship diagnostic UI into production. Preserve build-artifact safety gates if required by staging. |
+| Phase 2 security/acceptance work | `integration/phase-2-security` (`0c76eeb`); 50 branch-only commits by ancestry versus candidate, although much of the Phase 2 source overlaps | Candidate has equivalent core stock workflows, but not all branch files | Do not merge wholesale. Compare `reconciliation-alert`, `reconciliation-runner/watchdog`, staging isolation, launch-volume harness and read-role verification individually. Operational monitoring may be a valid separate Phase 2 ops change; staging-only controls stay isolated. |
+| Stock-count index migration and additional stock-count test/workflow edits | `phase-2/stock-counts` has 25 branch-only commits by ancestry versus candidate; dirty worktree includes CI/package/test edits and migration files. `release/phase-2-stock` worktree has a modified release doc. | Candidate already has the migration, test command, CI step and Admin self-approval/source-reference regression tests. The dirty migration/test copies differ but repeat the same checks; dirty anonymous auth test is covered by candidate parameterized route tests. | Do not duplicate the migration or tests. Candidate copies include additional target guard assertions. Carry only the new factual Phase 2 status: the 27 Nov QA window expired with 0/40 calls; current live permissions remain blocked pending a newly approved window. Preserve the detailed release-worktree runbook locally; redact provider/deployment identifiers before any public publication. |
+| Dependency remediation | `security/phase-3-dependency-remediation` through `e28fce8`; candidate stabilization history | Present in candidate history | Product-supporting security work. Preserve evidence; verify current lockfile audit results before release. |
+| MongoDB/VPS, Caddy, monitoring, backup and restore stack | MDB branch and untracked root `deploy/`, plus infrastructure docs | Not in PR #2 | Shared operational infrastructure proposal. Keep outside the Inventory feature change set until target, ownership, credentials, restore target, retention and rollback are accepted. Do not discard. |
+| Bakery API/web images and Bakery runtime/database settings | MDB branch `deploy/vps/docker/bakery-*`, Bakery env examples and Compose services | Not in PR #2 | Separate application deployment. Outside the current Inventory increment; retain in an independently reviewable Bakery/shared-hosting package if that scope is confirmed. |
+| Nexora host provisioning and cross-business infrastructure journal | MDB branch and root untracked docs | Not in PR #2 | Parent-company/operations scope, not Inventory business functionality. Preserve separately. |
+| MongoDB playground scripts and `.worktrees/` | Untracked root checkout | Not published | Local scratch/checkout artifacts, not product functionality. Review scripts before use and exclude linked worktree contents from feature commits. |
+
+## Branch and worktree ownership
+
+| Branch/worktree | What it owns | State / boundary |
+|---|---|---|
+| `dfstock` / `origin/dfstock` | Published base, authentication/admin core | Published baseline. |
+| `integration/phase-3.1-release-candidate` / PR #2 | Phase 2 + supplier integration, dependency and release evidence | Published draft PR; no merge performed. This docs-only reconciliation is uncommitted in its worktree. |
+| `release/phase-2-stock` | Phase 2 candidate and release gates | Ancestor of PR candidate; worktree has a local modified release document. Preserve it. |
+| `phase-2/stock-counts` | Stock-count work and follow-up fixes | Worktree has modified CI/package/tests plus new migration files/docs. Preserve as a distinct Phase 2 change set. |
+| `integration/phase-2-security` | Phase 2 staging/security handover | Local docs-only commit ahead of remote; do not merge wholesale. |
+| `feature/phase-3-suppliers` / `integration/phase-3-suppliers-candidate` | Supplier implementation on Phase 2 base | Same feature history represented in PR #2. Treat duplicate module copies as alternate worktree content, not independent functionality. |
+| `feature/audit-history` and `security/auth-rate-limit` | Audit UI/API and login security changes | Published on staging/security refs but not PR #2. Keep separate pending compatibility review. |
+| `staging/security-audit` | Permanent security work plus protected staging-only gateway/diagnostics | Published staging branch with a dirty root checkout. Preserve all local changes; selectively port permanent components only. |
+| `integration/mdb-8.3-security` | Production env validation, rate-limit follow-up, VPS deployment and MDB docs | Local-only mixed branch; do not merge wholesale. Split by ownership and validate security changes. |
+| `security/phase-3-dependency-remediation` | Dependency updates and Phase 3.1 stabilization | Relevant changes are represented in candidate history. |
+| Other setup/layout/admin/security-preview branches | Historical scaffolding or published precursor branches | No batch merge recommended. Inspect only if a missing file or dependency is found in a targeted integration. |
+
+The ancestry counts are not a measure of unique functionality: `release/phase-2-stock` is an ancestor of the candidate, while `integration/phase-2-security` and `phase-2/stock-counts` have divergent histories with substantial duplicate Phase 2 source. `feature/audit-history` has 5 branch-only commits; `security/auth-rate-limit` has 6; `security/preview-withdrawal-test-20261118` has 14; MDB has 4. `fix/phase-1-2-priority-issues`, `fix/vercel-rewrite`, `fix/admin-bootstrap`, `refactor/frontend-backend-layout`, `phase-0/setup`, `security/phase-3-dependency-remediation` and the structural checkpoint are ancestors of the candidate or have no additional candidate-bound work identified in this review. `integration/phase-3-suppliers-candidate` is an earlier supplier candidate. Review the actual path diffs, not these commit counts, before carrying changes.
+
+### Local commit publication audit
+
+There are **30 commits reachable locally but not from any remote branch**: four on `integration/mdb-8.3-security` (including three Nov 8-authored changes recommitted Dec 14), one documentation-only commit `0c76eeb` ahead of `origin/integration/phase-2-security`, and 25 older agent checkpoint commits held under `refs/agents/.../checkpoints/turn/*`. Those checkpoints date from Nov 4–6 and include the initial scaffold, workspace restructuring, authentication/admin screens and tests, and deployment/readme corrections. Much product code is represented in later published branches, but inspect checkpoint-only docs/config before cleanup. Do not delete these refs during normal branch cleanup.
+
+Audit-history, rate-limit and security-preview branch commits are not in PR #2, but their ancestry is reachable from pushed branches such as `origin/staging/security-audit`, `origin/integration/phase-2-security` and `origin/security/preview-withdrawal-test-20261118`. They are not unique unpushed commits. The candidate documentation updates from this review are uncommitted and do not change its commit hash.
+
+The root checkout is on `staging/security-audit` and has modified app/RBAC/export files, untracked supplier files, staging utilities, deployment/docs and Mongo playground scripts. The Phase 2 release and stock-count worktrees are dirty too. These changes were not staged or modified by this reconciliation.
+
+## Security work, individually
+
+| Improvement | Design/evidence observed | Decision |
+|---|---|---|
+| Login rate limiting | Memory store is for development/test; HMAC-derived account/IP keys; per-IP minute/hour and per-account 15-minute limits; rejects before password verification; generic 429/`Retry-After`; 503 when shared limiter is unavailable. | Keep. Review thresholds and trusted-proxy rules against the candidate deployment chain. |
+| Redis-backed counters | Lua checks all buckets before incrementing, giving concurrent requests one atomic decision. Reconnect uses capped delay; production must fail closed. | Keep. Verify live staging outage/recovery and proxy behavior before production. |
+| Authentication failure audit | Failure events avoid disclosing account existence; the security branch has auth tests and review docs. | Keep, then align event names, snapshots and redaction with the audit-history model. |
+| Audit-history enhancement | Read-only API/UI, permissions, stable cursor pagination and redaction are implemented on audit branch. | Keep as a separate feature slice with implementation and tests together. |
+| Audit tests | MDB `07f8b94` deletes two files. Implementation/tests/docs remain on staging/audit branches, but not in MDB or candidate. No replacement in the MDB tree is verified. | Preserve original coverage. Port tests only with matched implementation and verify them there. |
+| MongoDB credential enforcement | MDB schema requires parseable production MongoDB URI with user/password, rejects placeholder credentials, and adds environment tests. | Keep after checking supported URI forms, encoded credentials, replica-set settings and all deployment targets. No live DB check was done. |
+| Environment validation | MDB adds production requirements for Redis and distinct non-placeholder JWT secrets; tests were added in that branch. | Keep; prove missing/invalid secrets block startup without logging values. |
+| Production configuration | Candidate Render blueprint does not declare Redis. Staging blueprint does declare `AUTH_RATE_LIMIT_REDIS_URL`. MDB removes those Render entries while its env schema requires Redis. VPS examples provide Mongo/Redis secret placeholders and Compose includes both services. | Resolve before enabling the limiter on candidate. Render needs an authenticated private Redis URL as a secret; VPS must inject an authenticated URL to its private Redis service. Never reuse endpoints across providers/environments. |
+
+### Audit-test deletion finding
+
+`07f8b94` removes `backend/test/audit-history.test.ts`, `backend/test/audit-index.test.ts`, `docs/audit-history-design.md` and `docs/audit-history-index-migration.md` (504 deleted lines). The MDB tree has no searchable audit read service/UI or replacement suite. Equivalent implementation/tests exist on `staging/security-audit` and `feature/audit-history`, not in MDB. This is a branch-boundary mismatch, not evidence the tests are obsolete. Preserve the audit branch and documents. Integrate and revise them only alongside the exact matching implementation; do not claim replacement until its suite passes.
+
+## Phase 1 master data needed before Phase 3.2 purchase orders
+
+The roadmap/specification show meaningful Phase 1 work outstanding. Items and locations, unit-conversion definitions and replenishment fields have local implementations; the candidate includes them. Broader item/category/unit/currency/tax/customer/payment data is incomplete or not staging-accepted.
+
+**Hard prerequisites for the planned multi-currency PO slice:**
+
+1. Active item records with stable identity, type, base unit and validated purchase-unit conversion; PO lines snapshot the selected unit and conversion.
+2. Active supplier record and a rule for supplier-specific currency/lead time where supplied.
+3. Receiving location/warehouse selection tied to the location master.
+4. Currency catalog with KES as base and an explicit source/effective-date/rate representation. Snapshot the approved rate on the issued PO; never recalculate historical documents using today's rate.
+5. Document numbering and approval role/rule for PO issue/approval. Draft and issued/approved documents need distinct permissions and immutability.
+
+**Useful but not blockers for the first PO slice:** item categories and full hierarchical category management, customer groups, payment methods and selling price lists. Tax categories/KRA mappings become required before tax-bearing supplier invoices/eTIMS workflows, not necessarily for creating an untaxed PO. Confirm exact tax behavior before the invoice increment.
+
+Do not start Phase 3.2 in this reconciliation. Close Phase 1 data prerequisites, define line/rate snapshots and approval behavior, and complete supplier and Phase 2 acceptance first.
+
+## Test coverage assessment
+
+| Area | Existing coverage observed | Recorded verification | Remaining gap |
+|---|---|---|---|
+| Phase 2 inventory/FIFO | Backend engine, opening stock, approvals, transfers, counts, valuation, master data and reconciliation tests; frontend workflow tests; stock-count/supplier index migration test scripts | Phase 2 release notes record a local 205-test suite at an earlier checkpoint. Candidate CI was recorded passing in runs #23/#24 at `3ddac46`; supplier journal separately records 223 full-workspace tests and lint/typecheck/build passing on its feature checkpoint. These are historical results, not reruns here. | Confirm exact counts and passing checks on current PR head; current dirty stock-count changes have not been verified. No staging workflow, volume database, alert, or restore proof is supplied by unit tests. |
+| Supplier lifecycle | `backend/test/suppliers.test.ts`, `frontend/test/suppliers.test.tsx`, migration tests and doctor tests; docs describe auth, validation, duplicate race, filtering, status, cursor and rollback coverage | Dec 10 journal records supplier backend 6/6, frontend 4/4, migration 5/5, doctor 4/4; full suite 223 passed, with typecheck/lint/build passing on feature checkpoint. | Re-run on the exact integrated candidate; manually accept role-specific create/edit/deactivate/reactivate and inactive supplier history on isolated staging. |
+| Audit history | API tests cover permission enforcement, invalid filters, UTC boundaries, deterministic pagination, redaction, legacy migration and safe audit-on-read behavior; frontend test exists | Tests and implementation exist on audit/staging branches. The exact test status for the current candidate is not applicable because feature is absent. | Port code and tests together; verify the audit-index migration and the tests on the integration target. MDB deletion is not covered by replacement. |
+| Login limiter / Redis | Auth tests cover shared IP/account budgets, concurrency, denied request audit behavior, malformed requests and fail-closed store double; staging docs mention proxy-spoofing and recovery checks | `auth-rate-limit-review.md` records automated tests passing. | No live Redis outage/recovery or Caddy forwarding verification; candidate has no limiter. Check per-target secrets and trusted proxy configuration in staging. |
+| MongoDB production env validation | `backend/test/env.test.ts` added to MDB branch | Tests exist in the local MDB branch; this audit did not run them. | Validate supported encoded URI credentials and all provider env shapes; no live app credentials/DB check. |
+| Staging-only identity diagnostics | backend/frontend diagnostic tests and protected-build checks on staging branch | Exists as staging-specific coverage. | Prove diagnostic code cannot enter production artifacts; do not merge the temporary UI into business screens. |
+| Backup, restore and release operations | Shell smoke test and written acceptance steps exist in docs | Earlier notes record a synthetic local dump/restore round trip. | No scheduled/offsite backup proof, real backup account validation, restore to a separate recovery host, alert delivery or rollback rehearsal. |
+
+No test, typecheck, lint, build, database connection or migration was executed as part of this reconciliation. The pass results above are explicitly historical branch documentation and must be rechecked at the reviewed release head.
+
+## Operational and release gates still open
+
+- Candidate/dependency changes have recorded automated checks; this audit did not rerun them. Check CI at the exact head before release.
+- Manual staging acceptance remains required for supplier lifecycle, master data, FIFO flows, authorization, audit history and trusted-proxy chain.
+- Supplier and stock-count index migrations require target review, duplicate/index preflight and approval. No staging/production apply occurred here.
+- Verify least-privilege app, backup and migration accounts; authenticated MongoDB; replica-set transactions; Redis fail-closed recovery; secret rotation and log redaction.
+- Verify scheduled backup, off-site retention, monitoring/alert delivery and restore to a separate recovery target. A synthetic local backup smoke test does not prove operational recovery.
+- Record Vercel preview API target, Render/VPS target, env-key inventory, DNS/TLS/proxy behavior, production branch and deployment trigger. Keep staging and production isolated.
+- Write and rehearse rollback for application image, database/index changes, Redis configuration and secrets. Never roll back by corrupting or rewriting posted FIFO movements.
+- Release readiness requires owner acceptance, evidence, rollback and operational gates.
+
+## Recommended integration sequence and proposed commit boundaries
+
+1. **Reconciliation docs only** — this report, roadmap snapshot, decision log, journal and beginner learning note.
+2. **Phase 2 stock-count carry-forward** — compare dirty migration/CI/test changes against candidate; keep stock-count changes in one commit with migration tests and acceptance docs. Do not copy blindly.
+3. **Audit-history feature** — port implementation, API/UI tests and design/migration docs together; rerun its suite on candidate after compatibility edits.
+4. **Authentication hardening** — rate limiter, Redis store, failure audit, env validator and their tests/config as a separate security change. Exclude staging diagnostic UI.
+5. **Deployment-target config** — provider-specific secrets and Redis service in a separate operations change. Keep Render/VPS values isolated; do not promote without accepted architecture and restore/rollback evidence.
+6. **Bakery/Nexora package** — keep Bakery app images/runtime and parent-company provisioning outside Inventory feature PR. If deliberately shared, give it separate ownership and release approval.
+7. **Phase 3.2** — only after supplier staging acceptance, Phase 2 release gates and Phase 1 PO prerequisites close.
+
+No commit was created. The docs-only edits are uncommitted in the candidate worktree for separate review.

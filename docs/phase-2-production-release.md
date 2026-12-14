@@ -1,6 +1,6 @@
 # Phase 2 production release
 
-Review date: 27 November 2026 (EAT).
+Review date: 14 December 2026 (EAT).
 
 ## Release readiness
 
@@ -9,13 +9,12 @@ Review date: 27 November 2026 (EAT).
 | Core Phase 2 staging workflow | Accepted for the tested sequence | The staging handover records FIFO opening, transfer, adjustment and count acceptance at `464368a` on `ims_staging`. Four item/location pairs reconciled with zero differences. |
 | Release branch and scope | Reviewed locally | `release/phase-2-stock` starts at the GitHub-verified `dfstock` baseline and contains the stock source patches listed below. The staging candidate's stock route and service logic matches the stock source. |
 | Local permission and regression checks | Passed | 213 workspace tests, five migration tests and 91.35% FIFO line coverage. See verification results below. |
-| Live staging permissions | Pending | Confirm the running backend and frontend revisions. Approve the bounded cases below and make the scoped QA identities available. Record response and state comparisons. |
+| Live staging permissions | Blocked at Gate A | The approved 27 November 2026 EAT window expired with 0/40 calls used. No cases were run. A new window, current deployment/database verification, scoped QA identities, fixtures and baselines are required before starting. |
 | Production data and indexes | Pending | Verify the target, inspect current data and indexes, record a recoverable backup and approve the migration window. |
 | Exact release SHA CI and production controls | Pending | Approve submission of the release branch for review. Confirm passing CI, production promotion settings, prior deployment IDs and rollback access. |
 | Cloud benchmarks, scheduled alerts and independent watchdog | Deferred | Cloud representative-volume acceptance, live Cron, delivered email alerts and an independently scheduled watchdog remain follow-up work. |
 
-Phase 2 is ready for candidate review. Production approval depends on live permission
-evidence, final CI, production index readiness and deployment/rollback controls.
+The prior tester-reported staging workflow is accepted only for its recorded sequence; it is not production acceptance. Phase 2 remains blocked from production approval pending a newly approved live permissions run, exact-release CI, production index readiness, verified backup/recovery and deployment/rollback controls. See [`phase-2-stock-acceptance.md`](./phase-2-stock-acceptance.md) for the dated acceptance record and remaining gates.
 
 ## Branches and change set
 

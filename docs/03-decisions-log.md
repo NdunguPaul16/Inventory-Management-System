@@ -21,6 +21,19 @@ that depends on them.
 | D11 | A stock count freezes a book snapshot, not warehouse operations | 2026-11-18 | A later balance version invalidates the count; count variances require a separate approver and post through FIFO. Serial counts also freeze the book serial set; missing and found serials post together atomically. |
 | D12 | Stock value thresholds never reduce approval authority | 2026-11-19 | Every adjustment and count variance requires a different Manager or Admin approver at every value. A future configurable threshold cannot permit automatic posting or delegate approval below it. |
 
+## Reconciliation questions — 2026-12-14
+
+| ID | Question | Working assumption | Needed before |
+|---|---|---|---|
+| R1 | Should Inventory production remain on Render/Vercel or move to the proposed VPS stack? | Keep current Render/Vercel as deployment baseline until owner approves target, staging plan, backup/restore evidence and rollback. Do not mix Bakery services into an Inventory deployment change. | Infrastructure promotion |
+| R2 | Which Redis service provides shared production login counters on each target? | Render receives its authenticated private Redis URL through secrets; VPS Compose uses an authenticated URL to its private Redis service. Keep credentials/endpoints separate by environment/provider. Production limiter remains fail-closed. | Enabling Redis-backed limiting on a deployment |
+| R3 | What is the ownership boundary for Bakery and Nexora host provisioning? | Preserve current work, but review Bakery deployment and parent-company provisioning separately from Inventory features/releases. Confirm whether a shared infrastructure repository/package is wanted. | Publishing MDB/VPS work |
+| R4 | Which Phase 1 master data is needed before purchase orders? | Require active item/base unit and purchase-unit conversion, location, currency/rate snapshot, document numbering and approval policy. Defer customer groups/payment methods/sales pricing; settle tax/KRA mapping before supplier invoicing. | Phase 3.2 design approval |
+
+## Proposed technical boundary (not deployment approval)
+
+Keep business modules and shared contracts in the existing monorepo. Review audit/auth hardening with its implementation and tests, separately from temporary staging diagnostics. Review shared VPS operations separately from Inventory features; keep Bakery application assets outside the Inventory release set unless the product owner confirms a multi-application platform boundary. See [`branch-scope-reconciliation-2026-12-14.md`](./branch-scope-reconciliation-2026-12-14.md) for evidence and commit boundaries.
+
 ## Open (with working assumptions)
 
 | # | Question | Working assumption | Needed before |
