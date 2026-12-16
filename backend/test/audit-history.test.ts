@@ -80,6 +80,55 @@ function event(at: Date, overrides: Record<string, unknown> = {}) {
 }
 
 describe('read-only audit history', () => {
+  it('recognizes exact inventory actions and entities while hiding arbitrary labels and payloads', async () => {
+    const authorization = await signedIn('Admin');
+    const types = [
+      ['item', 'item.create', 'item.update'],
+      ['location', 'location.create', 'location.update'],
+      [
+        'stock_count',
+        'stock.count.freeze',
+        'stock.count.enter',
+        'stock.count.approve',
+        'stock.count.reject',
+        'stock.count.post',
+      ],
+      ['stock_movement', 'stock.post.in', 'stock.post.out', 'stock.reverse'],
+      [
+        'stock_action_request',
+        'stock.action.request',
+        'stock.action.approve',
+        'stock.action.reject',
+        'stock.action.post',
+      ],
+    ] as const;
+    const pairs = types.flatMap(([entityType, ...actions]) =>
+      actions.map((action) => ({ action, entityType })),
+    );
+    const stored = await AuditLog.insertMany(
+      [...pairs, { action: 'item.create.secret', entityType: 'item_private' }].map((pair) =>
+        event(new Date(), {
+          ...pair,
+          metadata: {
+            sku: 'secret',
+            name: 'secret',
+            description: 'secret',
+            changes: { token: 'secret' },
+          },
+        }),
+      ),
+    );
+    for (const [i, record] of stored.entries()) {
+      const response = await request(app)
+        .get('/api/v1/audit-logs/' + String(record._id))
+        .set('Authorization', authorization)
+        .expect(200);
+      expect(response.body.data).toMatchObject(
+        pairs[i] ?? { action: '[redacted]', entityType: '[redacted]' },
+      );
+      expect(JSON.stringify(response.body)).not.toContain('secret');
+    }
+  });
   it('includes both Nairobi day boundaries and excludes the adjacent milliseconds', async () => {
     const authorization = await signedIn('Admin');
     const from = '2025-12-31T21:00:00.000Z';

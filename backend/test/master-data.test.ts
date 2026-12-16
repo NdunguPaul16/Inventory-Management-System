@@ -90,6 +90,46 @@ beforeEach(async () => {
 });
 
 describe('inventory item and location management', () => {
+  it('records item creation without stock and shows the event without catalogue payloads', async () => {
+    const saved = await request(app)
+      .post('/api/v1/inventory/items')
+      .set('Authorization', adminToken)
+      .send({
+        sku: ' test-board ',
+        name: 'Fixture board',
+        type: 'RAW_MATERIAL',
+        baseUnit: 'PCS',
+        description: 'Private fixture notes',
+      })
+      .expect(201);
+    expect(saved.body.data.sku).toBe('TEST-BOARD');
+    const entry = await AuditLog.findOne({ entityId: saved.body.data.id }).orFail();
+    expect(entry).toMatchObject({
+      action: 'item.create',
+      entityType: 'item',
+      after: { sku: 'TEST-BOARD' },
+    });
+    expect(await StockMovement.countDocuments()).toBe(0);
+    expect(await CostLayer.countDocuments()).toBe(0);
+    expect(await StockBalance.countDocuments()).toBe(0);
+    const list = await request(app)
+      .get('/api/v1/audit-logs')
+      .query({ action: 'item.create', entity: 'item' })
+      .set('Authorization', adminToken)
+      .expect(200);
+    expect(list.body.data).toMatchObject([
+      { action: 'item.create', entityType: 'item', entityId: saved.body.data.id },
+    ]);
+    const detail = await request(app)
+      .get('/api/v1/audit-logs/' + String(entry._id))
+      .set('Authorization', adminToken)
+      .expect(200);
+    expect(detail.body.data).toMatchObject({ action: 'item.create', entityType: 'item' });
+    expect(detail.body.data.after).toEqual({ isActive: true });
+    expect(JSON.stringify([list.body, detail.body])).not.toMatch(
+      /Private fixture|TEST-BOARD|Fixture board/,
+    );
+  });
   it('creates all six item types with validated base-unit conversions and replenishment data', async () => {
     for (const type of [
       'RAW_MATERIAL',

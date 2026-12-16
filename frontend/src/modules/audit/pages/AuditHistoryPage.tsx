@@ -21,6 +21,15 @@ const actions = new Map<string, string>([
   ['role.update', 'Role updated'],
   ['supplier.create', 'Supplier created'],
   ['supplier.update', 'Supplier updated'],
+  ['item.create', 'Item created'],
+  ['item.update', 'Item updated'],
+  ['location.create', 'Location created'],
+  ['location.update', 'Location updated'],
+  ['stock.count.freeze', 'Stock count started'],
+  ['stock.count.enter', 'Count quantities entered'],
+  ['stock.count.approve', 'Stock count approved'],
+  ['stock.count.reject', 'Stock count rejected'],
+  ['stock.count.post', 'Stock count posted'],
   ['audit.history.read', 'Audit history viewed'],
   ['stock.post.in', 'Stock received'],
   ['stock.post.out', 'Stock issued'],
@@ -29,6 +38,14 @@ const actions = new Map<string, string>([
   ['stock.action.approve', 'Stock change approved'],
   ['stock.action.reject', 'Stock change rejected'],
   ['stock.action.post', 'Stock change posted'],
+]);
+
+const entities = new Map<string, string>([
+  ['item', 'Item'],
+  ['location', 'Location'],
+  ['stock_count', 'Stock count'],
+  ['stock_movement', 'Stock movement'],
+  ['stock_action_request', 'Stock change request'],
 ]);
 
 const localCalendar = new Intl.DateTimeFormat('sv-SE', {
@@ -238,7 +255,7 @@ export function AuditHistoryPage() {
                         <span className="block text-xs text-slate-500">{event.summary}</span>
                       </td>
                       <td className="py-3 pr-4">
-                        {event.entityType} · {event.entityId}
+                        {entities.get(event.entityType) ?? event.entityType} · {event.entityId}
                       </td>
                       <td className="py-3 pr-4">{event.actorId ?? 'Unverified / system'}</td>
                       <td className="py-3">
@@ -313,6 +330,11 @@ export function AuditHistoryPage() {
               </p>
             ) : (
               <div className="space-y-3 text-sm">
+                <p>
+                  <strong>{actions.get(detailQuery.data.action) ?? detailQuery.data.action}</strong>
+                  {' · '}
+                  {entities.get(detailQuery.data.entityType) ?? detailQuery.data.entityType}
+                </p>
                 <p>
                   <strong>Nairobi time</strong>{' '}
                   <time dateTime={detailQuery.data.at}>{displayTime(detailQuery.data.at)}</time>

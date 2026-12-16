@@ -4,6 +4,7 @@ import { verifyProfile } from './local-target.mjs';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { inspectInventory, isolated, needsReview } from './check-local.mjs';
+import { inspectItem } from './check-item-local.mjs';
 
 const fixture = {
   database: 'fixture_local',
@@ -113,6 +114,24 @@ test('checks a disposable replica snapshot without creating missing collections 
     assert.equal(needsReview(blocked), true);
     assert.equal(blocked.snapshotKeys, undefined);
     assert.deepEqual([...commands].sort(), ['aggregate', 'listCollections', 'listIndexes']);
+    const { insertedId } = await db
+      .collection('items')
+      .insertOne({ sku: 'TEST-01', isActive: true });
+    await assert.rejects(inspectItem(db, 'unknown'), /ITEM_MISSING/);
+    await assert.rejects(inspectItem(db, 'TEST-01'), /ITEM_AUDIT/);
+    const entry = { entityId: String(insertedId), action: 'item.create', entityType: 'item' };
+    await db.collection('audit_logs').insertOne({ ...entry });
+    commands.clear();
+    assert.deepEqual(await inspectItem(db, ' test-01 '), {
+      active: true,
+      conversionRows: 0,
+      movements: 0,
+      balances: 0,
+      layers: 0,
+    });
+    assert.deepEqual([...commands].sort(), ['aggregate', 'find']);
+    await db.collection('audit_logs').insertOne({ ...entry });
+    await assert.rejects(inspectItem(db, 'TEST-01'), /ITEM_AUDIT/);
   } finally {
     await mongoose.disconnect();
     await repl.stop();

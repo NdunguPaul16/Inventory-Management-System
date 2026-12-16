@@ -20,7 +20,7 @@ function auditEvent(id: string): AuditEvent {
   };
 }
 
-function mockApi(user: AuthUser = testUser(['audit.read'])) {
+function mockApi(user: AuthUser = testUser(['audit.read']), event = auditEvent(ID_A)) {
   const auditPaths: string[] = [];
   const fetchMock = vi.fn(async (url: string) => {
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
@@ -29,7 +29,7 @@ function mockApi(user: AuthUser = testUser(['audit.read'])) {
     if (url.startsWith('/api/v1/audit-logs/'))
       return jsonResponse(200, {
         data: {
-          ...auditEvent(ID_A),
+          ...event,
           before: { isActive: false },
           after: { isActive: true },
           metadata: {},
@@ -47,7 +47,7 @@ function mockApi(user: AuthUser = testUser(['audit.read'])) {
           meta: { hasMore: false, nextCursor: null },
         });
       return jsonResponse(200, {
-        data: [auditEvent(ID_A)],
+        data: [event],
         meta: { hasMore: true, nextCursor: 'next-cursor' },
       });
     }
@@ -58,6 +58,18 @@ function mockApi(user: AuthUser = testUser(['audit.read'])) {
 }
 
 describe('audit history screen', () => {
+  it.each([
+    ['item.create', 'item', 'Item created', 'Item'],
+    ['location.update', 'location', 'Location updated', 'Location'],
+    ['stock.count.post', 'stock_count', 'Stock count posted', 'Stock count'],
+  ])('shows a readable %s with the exact code', async (action, entityType, label, entity) => {
+    mockApi(undefined, { ...auditEvent(ID_A), action, entityType, summary: 'Recorded ' + action });
+    renderRoute('/audit');
+    await screen.findByRole('button', { name: `View event ${ID_A}` });
+    expect(screen.getByText(label, { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText(action, { selector: 'code' })).toBeInTheDocument();
+    expect(screen.getByText(entity + ' · ' + ID_A)).toBeInTheDocument();
+  });
   it('shows only to permitted users and never fetches history for restricted users', async () => {
     const restricted = mockApi(testUser(['inventory.balances.read'], 'Storekeeper'));
     renderRoute('/audit');
