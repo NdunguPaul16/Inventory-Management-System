@@ -1,5 +1,9 @@
 # Independent local operation
 
+## Read-only item event check
+
+In the reliability worktree, use `node --import tsx backend/scripts/check-item-local.mjs` from private PowerShell. The existing local profile and application password are required. Enter the SKU only at the second hidden prompt. Check `$LASTEXITCODE`. A successful result reports a single linked creation event, active status, number of conversion rows and counts of movements, balances and layers. The check never provides the saved code, factor or item identifiers. It does not start the API or insert audit events. Run while the item is idle because counts are separate reads. Stop on a missing or duplicate event and investigate before any correction. Never initialize, retag or repost inventory to fix an audit display issue.
+
 For the newly published build follow the [Stage 12.5A walkthrough](stage-12-owner-walkthrough.md). Keep the published worktree separate from subsequent development. A missing active administrator on a populated target requires recovery review. A local Redis exit requires a new guarded check, launcher restart and fresh login. Never use setup or a role change to clear these errors. The additional readiness checks are local follow-up work after `072b1ab`.
 
 ## Existing Windows development profile

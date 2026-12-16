@@ -1,5 +1,13 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## Stage 12.4.0 — Partial manual item acceptance, 16 December 2026
+
+The owner registered an active raw material in PCS, saw the normalized SKU and saved record, then observed no stock balances. The editor exposed conversion rows, reorder level, reorder quantity, lead time, serial and batch settings and active status. The owner also found the updated navigation user-friendly. This is evidence of item creation, display and the presence of editing controls. Editing, stock posting, valuation and complete master-data acceptance remain open. The persistent catalogue contains live data. Preserve it, the existing administrator and all history.
+
+The owner ran `node --import tsx backend/scripts/check-item-local.mjs` privately with exit 0. The check found exactly one linked `item.create` event for entity `item`. The record was active with one conversion row and no movements, balances or FIFO layers. No stored conversion code or factor was returned. The doubled preview was reported during entry. Do not infer a stored quantity or authorize a correction from that preview. The diagnostic uses no application startup or data writes.
+
+In the local follow-up, verify that Audit history shows Item created, a known action code and its entity, without arbitrary business fields. Review the existing unit in the editor without saving. Check the correct preview and all invalid input cases using a disposable record. Confirm the setup check distinguishes active items from active locations and the balance page explains why registering an item leaves stock unchanged. Owner review of these local changes remains pending.
+
 ## 16 December 2026 — Controlled publication and remaining acceptance
 
 Draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) reached `072b1ab4235e3363faccfe9400de01aa14c98efd`. [Push CI #31](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826319290) and [PR CI #32](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826340774) passed. No merge, production deployment or shared migration was performed. Hosted acceptance remains blocked by billing. GitHub preview checks are build evidence only. Do not sign in through previews.

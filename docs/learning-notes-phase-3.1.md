@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 16 December 2026 — From a saved item to stock on hand
+
+- **Catalogue versus balance.** Registering a board defines what can be counted. A posted movement records how many exist at a specific location. A cost layer records the value available for later FIFO issues. A newly registered item can legitimately have none of those records.
+- **Audit history.** A database record can be correct while the screen hides its type. Follow the writer, stored event, serializer, API and label in order. A narrow list of safe event names keeps unexpected content private.
+- **Units.** If a pack contains ten pieces, enter BUNDLE in the unit field and 10 in the base quantity field. The form supplies the leading one. A factor of 0.1250 can be displayed exactly because the form preserves the decimal string. A pack and a sheet are different concepts. Do not assume the item should change base units.
+- **Existing data.** Read compatibility lets staff view an older code and edit the description. Write validation stops new ambiguous codes. Automatically removing a number from a stored code could change the business meaning.
+- **Purchasing precision.** Dividing 100 cents by three gives a repeating decimal. Rounding every piece to 33 cents would lose one cent. Agree how to preserve the original total before accepting this kind of purchase. Item creation, ordering and receiving have different responsibilities.
+
 ## 16 December 2026 — Lessons from the reliability follow-up
 
 1. A fast-forward moves the remote branch along its existing history. The private branch and the sanitized branch now have different descendants of the same public parent. Keep the older worktree as history. Never combine it with the published line to silence a divergence warning.

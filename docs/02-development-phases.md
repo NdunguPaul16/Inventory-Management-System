@@ -2,10 +2,15 @@
 
 ## Progress after controlled publication — 2026-12-16
 
+- **12.4.0 partial manual acceptance.** The owner registered an active raw material, saw the normalized SKU and inspected the editor. A scoped read confirmed a linked item creation and zero ledger entries for the item. The local follow-up fixes audit labels, unit entry and the empty balance experience. Updated UI acceptance remains open.
+- **12.4.1 category design ready for approval.** The category page remains a placeholder. Item type filtering is implemented separately.
+- **12.4.2 shared unit suggestions implemented locally.** Custom codes remain available. A managed registry and any review of existing unit mappings require owner decisions.
+- **12.4.3 purchasing configuration proposed.** Preferred units, snapshot timing, precision and pack cost allocation remain decisions. No purchase posting or receipt logic was added. See [the decision sheet](procurement-readiness.md).
+
 - **12.3.6 published to draft PR #2.** Six sanitized commits reached `072b1ab`. Both GitHub checks passed. Integration into the base branch, hosted staging and release remain open.
 - **12.5A local runtime verified.** The owner confirmed `dev:check` passed with exit 0 on `072b1ab`. The [updated interface walkthrough](stage-12-owner-walkthrough.md) remains open. The original authentication pass stands.
 - **12.5B local follow-up.** Administrator serialization, startup readiness and Redis process-loss coverage are separate from the published head. See [evidence](development-journal.md).
-- **12.4.1 through 12.4.8 planning complete.** [Decisions and acceptance criteria](procurement-readiness.md) are ready for review. Implementation, schema changes and policy decisions are pending approval.
+- **12.4.4 through 12.4.8 planning complete.** [Decisions and acceptance criteria](procurement-readiness.md) are ready for review. Persistent schema changes and purchasing rules await approval.
 - **12.6 blocked on prerequisite acceptance.** Purchase-order design and Phase 3.2 implementation remain separate gates. No order posting or FIFO changes.
 
 ## Current status — 2026-12-16

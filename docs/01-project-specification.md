@@ -1,5 +1,15 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## Stage 12.4.0 — Catalogue and ledger boundaries
+
+The existing item service inserts the item and its `item.create` event in the same MongoDB transaction. The audit reader permits exact catalogue, location, count, stock request and movement codes. The display labels are frontend-only. The payload serializer continues to omit unapproved names, descriptions, SKU text, contacts and secrets. History uses the existing audit permission. A label correction requires no historical rewrite.
+
+Item lookup supports an optional validated `type` query parameter applied before cursor pagination. Item type is the operational classification, for example Raw material. A user-defined business category is a proposed independent field. No category filter is exposed yet. The optional Overview check asks the existing authenticated item and location list endpoints for one active record each. It returns presence only to the interface and reports lookup failures separately. It makes no claim about stock on hand.
+
+Shared Zod write contracts distinguish unit codes from positive decimal factors. The editor retains the stored representation for legacy reads, sends changed unit fields only and checks the complete draft for conflicts. The service still checks the resulting base unit against the other units on partial updates. Existing movement history continues to restrict unit changes. The common codes provide suggestions without any persistent lookup structures.
+
+An item alone creates no location balance, movement or FIFO layer. The unit preview is descriptive. Financial and receiving changes in the [12.4.1–12.4.3 proposal](procurement-readiness.md) are out of scope for the current code.
+
 ## Stage 12 reliability follow-up — 16 December 2026
 
 Draft PR #2 published the reviewed candidate at `072b1ab`. The following safeguards belong to the subsequent local worktree only. They add no endpoint, collection, index, permission, financial rule or FIFO mutation.

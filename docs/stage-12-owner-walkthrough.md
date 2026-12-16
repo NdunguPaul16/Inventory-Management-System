@@ -50,4 +50,8 @@ Authentication and audit viewing can create security events. Do not enter sample
 
 ## Feedback
 
-For each task record pass, blocked, issue or untested, the screen, width, expected behavior and actual behavior. Include no names, screenshots, tokens or database identifiers. The December 16 original authentication pass remains valid for the earlier build. The new walkthrough requires separate owner evidence.
+On 16 December the owner reported a user-friendly interface, successful creation and display of an active raw material, access to its edit controls and an empty balance list. The private read-only check confirmed a linked item creation and no posting. See [the partial acceptance record](stage-11-operational-acceptance.md). The first item is real. Do not repeat item creation or post a test quantity on the operator database.
+
+The follow-up interface is on the local reliability branch. When reviewing it, use the existing record in view mode. An earlier ambiguous conversion may show a review notice. Leave it unchanged pending an explicit decision. In an isolated test catalogue, enter BUNDLE as the conversion unit and 10 as the base quantity when one bundle contains ten pieces. Confirm the preview reads `1 BUNDLE = 10 PCS`. A unit entry of `1 BUNDLE` should now show guidance with no misleading equation.
+
+For remaining tasks record pass, blocked, issue or untested, the screen, width, expected behavior and actual behavior. Include no names, screenshots, tokens or database identifiers. The December 16 original authentication pass remains valid for the earlier build. The complete walkthrough requires separate owner evidence.

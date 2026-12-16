@@ -1,5 +1,44 @@
 # Phase 1 readiness for purchasing
 
+## Owner review — 12.4.1 to 12.4.3, 16 December 2026
+
+These designs need approval. No category, unit or purchase collection was created. The existing catalogue has live data, including an active raw material with an alternate unit row. Preserve the stored row until the owner reviews it. The current interface can suggest standard codes without a new database.
+
+### 12.4.1 — Optional flat categories
+
+**Decision requested.** Approve one optional category per item and a flat list without parents. Existing items remain unclassified. The first release does not need hierarchy, cascading edits, accounts or taxation by category.
+
+| Proposed record | Fields and guardrails |
+| --- | --- |
+| Category | Existing MongoDB identity, display name, normalized name key, active flag, timestamps and version. Trim, collapse repeated spaces and case-normalize the key. A unique index covers both active and inactive names. Offer reactivation on conflict. |
+| Item | Optional category reference by ID. Missing or null means uncategorized. Omission on PATCH leaves it alone. Explicit null clears it. No backfill or default category. Category changes cannot affect movement history, quantity, valuation or SKU. |
+
+Use the existing Categories route with the catalogue search, cursor paging and status controls. Add a searchable selector and filters for all, uncategorized and one category on Items. Show a retained inactive assignment clearly. Disable new assignments to inactive categories. Referenced records must remain readable. Support renaming, deactivation and reactivation without hard deletion. Historical documents that require a label should retain their own approved snapshot.
+
+Propose list, detail, create and PATCH under `/api/v1/inventory/categories`, with shared strict Zod schemas. Enforce `inventory.categories.read`, `.create` and `.update` at the server. Assignment needs item create or update plus category lookup permission. Review any wildcard impact before granting access. Readers without category access must not receive category details through an item lookup. Reject unknown or inactive IDs and duplicate normalized names. On assignment conditionally increment the active category's version inside the item transaction to serialize concurrent deactivation. Avoid a cross-record race. Skip the check on unchanged references.
+
+Write category create and update events and item assignment events in their mutation transactions. Approve exact action and entity codes and explicit typed IDs or flags only. Do not expose arbitrary name or description fields. Test case and whitespace collisions, stale versions, simultaneous assignment and retirement, denied direct API calls, audit rollback, search across pages and reads of items from before categories. Rehearse index creation and rollback only after approval.
+
+### 12.4.2 — Unit code catalogue
+
+**Decision requested.** Keep the lightweight shared suggestions for now or approve a managed unit registry. The lightweight option is the recommendation for a small shop. It already presents PCS, KG, G, L, ML, M, SHEET, BAG, BOX, CARTON and BUNDLE. Both entry fields support custom codes such as ROLL and PACK-2. Common codes describe units and never prescribe an item's pack quantity.
+
+If a managed registry is needed, use one unique immutable normalized code, display label, active flag, timestamps and version per unit. Keep existing item code strings as references. Avoid parallel IDs or a global conversion table. Only authorized catalogue maintainers may register, relabel or retire codes. Deny new uses of inactive codes and keep old rows readable. Require exact permission and audit contracts as for categories. A read-only inventory of distinct codes, aliases and legacy entries must precede any enforcement. Group potential aliases for manual review. Never rewrite PCS into SHEET or remove a numeric prefix based on appearance. Keep the server's stocked-item identity guard. A future migration requires independent approval, a tested restore, explicit mappings and reconciliation.
+
+### 12.4.3 — Purchasing configuration and conversion evidence
+
+**Decision requested.** Default the proposed optional preferred purchase unit to the base code when absent. A non-base preference must reference exactly one conversion on the same item. Reuse the item's existing factor. Defer supplier-specific pack overrides. Do not let a preference redefine stock identity. For an unambiguous example, one BUNDLE containing 10 PCS means that 2.5 BUNDLE would equal 25 PCS only where partial packs are permitted.
+
+Proposed future snapshot fields are the item reference, entered unit and quantity, base code, factor, calculated base quantity, source version, purchase-unit price and currency. Display a draft preview and revalidate against the current version at submission. A changed factor requires explicit review. Preserve submitted values through approval and receiving. If a correction is needed, create a reviewed revision. Never recompute old documents from a new factor.
+
+Accept plain decimal strings and use the existing decimal implementation. Proposed ceiling is 34 significant digits for stored Decimal128 quantities with no silent rounding. Use exact multiplication before checking representability, including products that exceed the current helper's working precision. Reject unsupported precision and non-whole serial quantities. Agree fractional pack rules per business unit. For partial receipts convert using the frozen factor, track cumulative accepted base quantities and reject excess or duplicate receipts. Require serial and batch checks at receiving. Test 0.125 × 8, mixed partial receipts, replay, stale packs, inactive units, oversized products and fractional serial quantities.
+
+The FIFO engine currently expects integer KES cents per base unit. A pack total of 100 cents for three pieces cannot be divided evenly. Require an approved allocation and reconciliation policy before supporting such receipts. Do not round the per-piece cost and lose the remainder. No financial rule is implemented by this proposal. Ordering, approval and cancellation must create zero stock movements and zero FIFO layers. Only a future authorized receiving transaction may call the stock engine.
+
+### Separate future review — spreadsheet catalogue exchange
+
+Reuse the file limits, CSV parsing and lazy Excel reader in `frontend/src/modules/inventory/opening-import.ts`. Extract common parsing only when a second workflow is approved. Keep the catalogue template and validators separate from opening quantities and costs. Require preview, per-row issues, duplicate handling, formula-safe export, permissions, idempotent writes and audit. A catalogue import must never invoke opening-stock posting.
+
 Reviewed 16 December 2026. This is a dependency assessment. No purchase order implementation, schema changes, pricing decisions or stock posting are authorized by it. The owner visited master data and suppliers without recording purchase or stock transactions.
 
 ## What exists
@@ -33,17 +72,7 @@ No purchase implementation should start until the required choices, data prepara
 
 Each item is a proposed increment. None of the following schema or policy decisions is in force. Start with an isolated fixture representing a small shop that buys cartons and sells individual units. Retain the current API permission middleware, transaction audit helper, decimal quantity contracts and stock engine. Require read-only compatibility reports and an approved rollback path before altering existing data.
 
-### 12.4.1 — Categories and classification
-
-Reuse the category route and master-data forms. The menu placeholder does not have an API behind it. Recommend optional, flat categories with normalized unique names and inactive status first. Ask whether hierarchy and required classification are necessary. Keep unmatched items discoverable as unclassified. Avoid silently assigning a category. Verify create, rename, case-insensitive duplicates, disabled selection, historical display, unauthorized requests and transactional audit. Add search on the item form only after the reference contract is approved.
-
-### 12.4.2 — Standard units
-
-The item already stores a base code and alternate codes. List observed codes in an isolated copy first and propose a canonical spelling, readable label and fractional policy for each. Ask whether to allow new codes or require a maintained list. Reuse existing normalized codes before considering a second identity system. Show examples such as piece, kilogram and litre. Test ambiguous aliases, case, whitespace, disabled codes and stocked-item restrictions. Reject ambiguous mappings until reviewed. No automated rewriting of historical units.
-
-### 12.4.3 — Buying packs and snapshots
-
-Reuse the positive decimal base quantity per alternate unit. Keep one authoritative conversion on the item unless supplier-specific packaging is approved. Show an equivalent quantity before confirmation. For example, three cartons of twelve pieces represent 36 pieces. Decide when to freeze entered quantity, purchase unit, factor, base unit and exact base quantity. Decide rounding, partial packs and serialized item restrictions. Verify zero, negative and duplicate units, high precision and a later factor change. A saved snapshot must retain the original 36. Conversion alone must never write movements or layers.
+The three detailed decisions above cover categories, units and purchasing conversions. The following steps remain dependent on those choices.
 
 ### 12.4.4 — Receiving and storage
 
