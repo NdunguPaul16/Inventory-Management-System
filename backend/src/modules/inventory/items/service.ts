@@ -1,5 +1,5 @@
 import mongoose, { Types } from 'mongoose';
-import type { CreateItemInput, MasterDataQuery, UpdateItemInput } from '@ims/shared';
+import type { CreateItemInput, ItemQuery, UpdateItemInput } from '@ims/shared';
 import { AppError } from '../../../lib/errors.js';
 import { writeAuditLog } from '../../audit/service.js';
 import { StockMovement } from '../engine/models.js';
@@ -32,9 +32,10 @@ function safeRegex(value: string) {
   return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 }
 
-export async function listItems(query: MasterDataQuery) {
+export async function listItems(query: ItemQuery) {
   const search = query.q ? safeRegex(query.q) : undefined;
   const items = await Item.find({
+    ...(query.type ? { type: query.type } : {}),
     ...(query.before ? { _id: { $lt: new Types.ObjectId(query.before) } } : {}),
     ...(query.status !== 'all' ? { isActive: query.status === 'active' } : {}),
     ...(search ? { $or: [{ sku: search }, { name: search }] } : {}),

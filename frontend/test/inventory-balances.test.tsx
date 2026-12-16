@@ -82,6 +82,30 @@ function mockBalancesApi(
 }
 
 describe('stock balances page', () => {
+  it('explains why a new item has no balance and hides opening stock from a reader', async () => {
+    mockBalancesApi(undefined, 200, [[]]);
+    renderRoute('/inventory/balances');
+    expect(await screen.findByText(/Creating an item adds it to the catalogue/)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'review opening stock' })).toBeNull();
+  });
+  it('offers an authorized opening stock review and clears a failed search without posting', async () => {
+    const calls = mockBalancesApi(['inventory.balances.read', 'inventory.opening.request'], 200, [
+      [],
+    ]);
+    renderRoute('/inventory/balances');
+    expect(await screen.findByRole('link', { name: 'review opening stock' })).toHaveAttribute(
+      'href',
+      '/inventory/opening-stock',
+    );
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search stock' }), 'missing');
+    await userEvent.click(screen.getByRole('button', { name: 'Search all balances' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Clear filters and show all' }),
+    );
+    expect(await screen.findByText('No stock balances yet.')).toBeVisible();
+    expect(screen.getByRole('searchbox', { name: 'Search stock' })).toHaveValue('');
+    expect(calls.mock.calls.some(([url]) => url.includes('/opening'))).toBe(false);
+  });
   it('shows quantities and FIFO values and filters by item and location', async () => {
     const fetchMock = mockBalancesApi();
     renderRoute('/inventory/balances');

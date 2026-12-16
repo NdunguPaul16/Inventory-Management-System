@@ -69,7 +69,10 @@ export async function rehearseWorkflows(db, origin, authorization) {
 }
 
 // Optional browser dependency resolved from a separately provisioned test runner.
-export async function rehearseBrowser(origin, owner, report) {
+export async function rehearseBrowser(db, origin, owner, report) {
+  assert.equal(db.databaseName, 'test_ims_preinit_source');
+  await validateTarget(db);
+  assert.equal(new globalThis.URL(origin).hostname, '127.0.0.1');
   const { chromium } = createRequire(import.meta.url)('playwright-core');
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
@@ -113,6 +116,37 @@ export async function rehearseBrowser(origin, owner, report) {
       await group.click();
       if (width < 600) await page.keyboard.press('Escape');
       await fits();
+      report('Browser ' + width + ' disposable item and conversion');
+      await page.getByRole('link', { name: /Browse items/ }).click();
+      await page.getByRole('button', { name: 'Create item', exact: true }).click();
+      const sku = 'TEST-PANEL-' + width;
+      await page.getByLabel('SKU', { exact: true }).fill(sku.toLowerCase());
+      await page.getByLabel('Name', { exact: true }).fill('Fixture board');
+      await page.getByRole('button', { name: 'Add unit conversion' }).click();
+      const unit = page.getByLabel('Conversion unit 1');
+      await unit.fill('1 BUNDLE');
+      await page.getByLabel('Base quantity 1').fill('10');
+      await page.getByText(/without a quantity or spaces/).waitFor();
+      assert.equal(await page.getByText('1 1 BUNDLE = 10 PCS').count(), 0);
+      await unit.fill('BUNDLE');
+      await page.getByText('1 BUNDLE = 10 PCS', { exact: true }).waitFor();
+      await fits();
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      const row = page.getByRole('row').filter({ hasText: sku });
+      await row.getByText('Raw material', { exact: true }).waitFor();
+      await row.getByText('PCS', { exact: true }).waitFor();
+      await fits();
+      await page.goto(origin + '/audit?action=item.create');
+      const historyRow = page.getByRole('row').filter({ hasText: 'item.create' }).first();
+      await historyRow.getByText('Item created', { exact: true }).waitFor();
+      assert.equal(await historyRow.getByText('[redacted]', { exact: false }).count(), 0);
+      await page.goto(origin + '/inventory/balances');
+      await page.getByText('No stock balances yet.', { exact: true }).waitFor();
+      await page.goto(origin + '/');
+      await page.getByRole('button', { name: 'Check stock setup' }).click();
+      await page.getByText('Active item found', { exact: true }).waitFor();
+      await fits();
+      report('Browser ' + width + ' verified item, audit label, setup and empty balances');
       report('Browser ' + width + ' refresh and supplier search');
       await page.getByRole('link', { name: /Find suppliers/ }).click();
       await page.waitForURL('**/purchasing/suppliers');

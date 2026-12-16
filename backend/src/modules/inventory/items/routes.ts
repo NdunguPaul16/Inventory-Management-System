@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import {
   createItemSchema,
-  masterDataQuerySchema,
+  itemQuerySchema,
   objectIdSchema,
   updateItemSchema,
   z,
   type CreateItemInput,
-  type MasterDataQuery,
+  type ItemQuery,
   type UpdateItemInput,
 } from '@ims/shared';
 import { AppError } from '../../../lib/errors.js';
@@ -21,9 +21,9 @@ export const itemRoutes = Router();
 itemRoutes.get(
   '/',
   requirePermission('inventory.items.read'),
-  validate({ query: masterDataQuerySchema }),
+  validate({ query: itemQuerySchema }),
   async (_req, res) => {
-    res.json({ data: await listItems(res.locals.validated?.query as MasterDataQuery), meta: {} });
+    res.json({ data: await listItems(res.locals.validated?.query as ItemQuery), meta: {} });
   },
 );
 

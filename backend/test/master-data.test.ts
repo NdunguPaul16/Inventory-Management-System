@@ -318,6 +318,30 @@ describe('inventory item and location management', () => {
       .expect(400);
   });
 
+  it('applies item type with search and status before paginating, rejecting unknown types', async () => {
+    const path = '/api/v1/inventory/items';
+    for (const [sku, type] of [
+      ['A', 'COMPONENT'],
+      ['B', 'RAW_MATERIAL'],
+      ['C', 'COMPONENT'],
+    ]) {
+      await request(app)
+        .post(path)
+        .set('Authorization', adminToken)
+        .send({ sku, type, name: 'Test panel', baseUnit: 'PCS' })
+        .expect(201);
+    }
+    const query = { type: 'COMPONENT', q: 'panel', status: 'active', limit: 1 };
+    const get = (filter: object) =>
+      request(app).get(path).set('Authorization', storekeeperToken).query(filter);
+    const first = await get(query).expect(200);
+    expect(first.body.data).toMatchObject([{ sku: 'C' }]);
+    const next = await get({ ...query, before: first.body.data[0].id }).expect(200);
+    expect(next.body.data).toMatchObject([{ sku: 'A' }]);
+    expect((await get({ ...query, status: 'inactive' }).expect(200)).body.data).toEqual([]);
+    await get({ type: 'UNKNOWN' }).expect(400);
+  });
+
   it('paginates items and allows deactivation only before any stock movement', async () => {
     const first = await request(app)
       .post('/api/v1/inventory/items')

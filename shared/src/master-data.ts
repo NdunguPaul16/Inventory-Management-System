@@ -136,6 +136,11 @@ export const masterDataQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+export const itemQuerySchema = masterDataQuerySchema.extend({
+  type: z.enum(ITEM_TYPES).optional(),
+});
+export type ItemQuery = z.infer<typeof itemQuerySchema>;
+
 export type CreateItemInput = z.infer<typeof createItemSchema>;
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 export type CreateLocationInput = z.infer<typeof createLocationSchema>;

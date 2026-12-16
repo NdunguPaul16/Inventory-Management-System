@@ -5,6 +5,40 @@ import { AVAILABLE_SECTIONS, NAV_SECTIONS } from '../src/app/navigation';
 import { healthBody, mockFetch, renderRoute, jsonResponse, sessionBody, testUser } from './utils';
 
 describe('AppLayout', () => {
+  it('checks live active catalogue entries on demand and reports failed lookups separately', async () => {
+    const user = testUser(['*']);
+    let offline = false;
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/refresh')) return jsonResponse(200, sessionBody(user));
+        if (url.endsWith('/me')) return jsonResponse(200, { data: user, meta: {} });
+        if (url.endsWith('/health')) return jsonResponse(200, healthBody());
+        calls.push(url);
+        if (offline)
+          return jsonResponse(503, { error: { code: 'UNAVAILABLE', message: 'Unavailable' } });
+        return jsonResponse(200, {
+          data: url.includes('/items?') ? [{ id: 'a'.repeat(24) }] : [],
+          meta: {},
+        });
+      }),
+    );
+    renderRoute('/');
+    const button = await screen.findByRole('button', { name: 'Check stock setup' });
+    expect(calls).toEqual([]);
+    await userEvent.click(button);
+    expect(await screen.findByText('Active item found')).toBeVisible();
+    expect(screen.getByText(/no active location found/)).toBeVisible();
+    expect(calls).toEqual([
+      '/api/v1/inventory/items?status=active&limit=1',
+      '/api/v1/inventory/locations?status=active&limit=1',
+    ]);
+    offline = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Check setup again' }));
+    expect(await screen.findByText(/Could not verify both lists/)).toBeVisible();
+    expect(screen.queryByText(/no active location found/)).toBeNull();
+  });
   it('only lists available work, keeps protected placeholders and supports keyboard collapse', async () => {
     mockFetch(200, healthBody());
     renderRoute('/');

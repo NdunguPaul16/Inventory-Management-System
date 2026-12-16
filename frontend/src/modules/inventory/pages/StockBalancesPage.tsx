@@ -4,12 +4,13 @@ import { Link } from 'react-router';
 import { Card, PageHeader } from '../../../components/Card';
 import { formatDateTime } from '../../../lib/format';
 import { useAuth } from '../../auth/auth-context';
+import { canAccess } from '../../auth/permissions';
 import { BALANCE_PAGE_SIZE, getBalances } from '../api/balances';
 
 const money = new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' });
 
 export function StockBalancesPage() {
-  const { authorizedRequest } = useAuth();
+  const { authorizedRequest, user } = useAuth();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [locationCodeInput, setLocationCodeInput] = useState('');
@@ -100,9 +101,54 @@ export function StockBalancesPage() {
             </button>
           </div>
         ) : visible.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">
-            No stock balances match this page or filter.
-          </p>
+          <div role="status" className="space-y-2 py-10 text-center text-sm text-slate-600">
+            {before ? (
+              <>
+                <p>No more balances on this page.</p>
+                <button
+                  type="button"
+                  className="text-blue-700 underline"
+                  onClick={() => setCursors(cursors.slice(0, -1))}
+                >
+                  Previous page
+                </button>
+              </>
+            ) : search || locationCode ? (
+              <>
+                <p>No balances match these filters.</p>
+                <button
+                  type="button"
+                  className="text-blue-700 underline"
+                  onClick={() => {
+                    setSearch('');
+                    setSearchInput('');
+                    setLocationCode('');
+                    setLocationCodeInput('');
+                  }}
+                >
+                  Clear filters and show all
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-medium text-slate-900">No stock balances yet.</p>
+                <p>
+                  Creating an item adds it to the catalogue. A balance appears after a stock
+                  movement is posted for a location.
+                </p>
+                {user && canAccess(user, 'inventory.opening.request') && (
+                  <p>
+                    For goods already on hand, check the physical count and any pending requests
+                    before you{' '}
+                    <Link to="/inventory/opening-stock" className="text-blue-700 underline">
+                      review opening stock
+                    </Link>
+                    .
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         ) : (
           <>
             <div className="overflow-x-auto">

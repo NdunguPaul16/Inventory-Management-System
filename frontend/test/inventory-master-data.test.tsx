@@ -56,6 +56,16 @@ function mockMasterData(
 }
 
 describe('inventory master data pages', () => {
+  it('lists readable type and base unit and sends the type filter to the server', async () => {
+    const calls = mockMasterData(['inventory.items.read']);
+    renderRoute('/inventory/items');
+    await screen.findByText('CUE-01');
+    expect(screen.getByRole('cell', { name: 'Trading good' })).toBeVisible();
+    expect(screen.getByRole('cell', { name: 'PCS' })).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText('Item type'), 'RAW_MATERIAL');
+    expect(screen.getByRole('option', { name: 'Raw material' })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes('type=RAW_MATERIAL'))).toBe(true);
+  });
   it('creates an item using the authenticated API and displays the catalog', async () => {
     const calls = mockMasterData(['*']);
     renderRoute('/inventory/items');

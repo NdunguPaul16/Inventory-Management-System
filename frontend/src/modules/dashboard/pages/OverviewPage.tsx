@@ -1,4 +1,6 @@
 import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { apiSuccessSchema, objectIdSchema, z } from '@ims/shared';
 import { Card, PageHeader } from '../../../components/Card';
 import { useAuth } from '../../auth/auth-context';
 import { canAccess } from '../../auth/permissions';
@@ -37,6 +39,64 @@ const shortcuts = [
   ['audit.read', '/audit', 'Review activity', 'Check sign-ins and changes.'],
 ] as const;
 
+const records = apiSuccessSchema(z.array(z.object({ id: objectIdSchema })));
+
+function SetupCheck() {
+  const { authorizedRequest, user } = useAuth();
+  const check = useQuery({
+    queryKey: ['inventory', 'setup', user?.id],
+    enabled: false,
+    retry: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const [items, locations] = await Promise.all(
+        ['items', 'locations'].map((kind) =>
+          authorizedRequest('/inventory/' + kind + '?status=active&limit=1', records, { signal }),
+        ),
+      );
+      return { items: Boolean(items?.data.length), locations: Boolean(locations?.data.length) };
+    },
+  });
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        disabled={check.isFetching}
+        className="font-medium text-blue-800 underline"
+        onClick={() => void check.refetch()}
+      >
+        {check.isFetching
+          ? 'Checking setup…'
+          : check.data
+            ? 'Check setup again'
+            : 'Check stock setup'}
+      </button>
+      {check.isError && <p role="alert">Could not verify both lists. Try again.</p>}
+      {check.isSuccess && !check.isFetching && (
+        <ul
+          aria-label="Stock setup results"
+          role="list"
+          className="mt-2 list-inside list-disc"
+          aria-live="polite"
+        >
+          <li>
+            <Link className="underline" to="/inventory/items">
+              {check.data.items ? 'Active item found' : 'Review items — no active item found'}
+            </Link>
+          </li>
+          <li>
+            <Link className="underline" to="/inventory/locations">
+              {check.data.locations
+                ? 'Active location found'
+                : 'Review locations — no active location found'}
+            </Link>
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function OverviewPage() {
   const { user } = useAuth();
   if (!user) return null;
@@ -57,6 +117,7 @@ export function OverviewPage() {
             Check your locations and item units first. Review existing balances before recording
             opening stock to avoid counting the same goods twice.
           </p>
+          <SetupCheck />
         </div>
       )}
       {links.length ? (

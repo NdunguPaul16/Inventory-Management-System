@@ -28,6 +28,9 @@ import {
 } from '../api/master-data';
 
 const PAGE_SIZE = 20;
+function typeLabel(code: string) {
+  return code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ');
+}
 type Kind = 'items' | 'locations';
 type Record = ItemRecord | LocationRecord;
 type Draft = {
@@ -88,14 +91,15 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
+  const [itemType, setItemType] = useState('');
   const [cursors, setCursors] = useState<string[]>([]);
   const before = cursors.at(-1);
-  const queryKey = ['inventory', kind, search, status, before] as const;
+  const queryKey = ['inventory', kind, search, status, before, itemType] as const;
   const recordsQuery = useQuery({
     queryKey,
     queryFn: async ({ signal }): Promise<Record[]> =>
       kind === 'items'
-        ? await listItems(authorizedRequest, search, status, before, signal)
+        ? await listItems(authorizedRequest, search, status, before, signal, itemType)
         : await listLocations(authorizedRequest, search, status, before, signal),
     retry: false,
   });
@@ -282,7 +286,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
               >
                 {(kind === 'items' ? ITEM_TYPES : LOCATION_TYPES).map((type) => (
                   <option key={type} value={type}>
-                    {type.replaceAll('_', ' ')}
+                    {typeLabel(type)}
                   </option>
                 ))}
               </select>
@@ -549,6 +553,26 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
             onChange={setSearchInput}
             hint={kind === 'items' ? 'SKU or item name' : 'Code or location name'}
           />
+          {kind === 'items' && (
+            <label className="text-sm font-medium text-slate-700">
+              Item type
+              <select
+                value={itemType}
+                onChange={(event) => {
+                  setItemType(event.target.value);
+                  setCursors([]);
+                }}
+                className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2"
+              >
+                <option value="">All types</option>
+                {ITEM_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {typeLabel(type)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="text-sm font-medium text-slate-700">
             Status
             <select
@@ -586,11 +610,12 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
           <CatalogEmpty
             label={kind}
             canCreate={canCreate}
-            filtered={Boolean(search || status !== 'all' || cursors.length)}
+            filtered={Boolean(search || itemType || status !== 'all' || cursors.length)}
             clear={() => {
               setSearchInput('');
               setSearch('');
               setStatus('all');
+              setItemType('');
               setCursors([]);
             }}
           />
@@ -608,6 +633,11 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                   <th scope="col" className="pb-3">
                     Type
                   </th>
+                  {kind === 'items' && (
+                    <th scope="col" className="pb-3">
+                      Base unit
+                    </th>
+                  )}
                   <th scope="col" className="pb-3">
                     Status
                   </th>
@@ -623,7 +653,8 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                       {'sku' in record ? record.sku : record.code}
                     </td>
                     <td className="py-3">{record.name}</td>
-                    <td className="py-3">{record.type.replaceAll('_', ' ')}</td>
+                    <td className="py-3">{typeLabel(record.type)}</td>
+                    {'baseUnit' in record && <td className="py-3">{record.baseUnit}</td>}
                     <td className="py-3">
                       <StatusBadge tone={record.isActive ? 'success' : 'neutral'}>
                         {record.isActive ? 'Active' : 'Inactive'}

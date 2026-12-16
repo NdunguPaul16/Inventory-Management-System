@@ -45,8 +45,15 @@ export const locationRecordSchema = z.object({
 export type ItemRecord = z.infer<typeof itemRecordSchema>;
 export type LocationRecord = z.infer<typeof locationRecordSchema>;
 
-function queryPath(kind: 'items' | 'locations', q: string, status: string, before?: string) {
+function queryPath(
+  kind: 'items' | 'locations',
+  q: string,
+  status: string,
+  before?: string,
+  type?: string,
+) {
   const params = new URLSearchParams({ q, status, limit: '20' });
+  if (type) params.set('type', type);
   if (before) params.set('before', before);
   return `/inventory/${kind}?${params}`;
 }
@@ -57,10 +64,11 @@ export async function listItems(
   status: string,
   before?: string,
   signal?: AbortSignal,
+  type?: string,
 ) {
   return (
     await request(
-      queryPath('items', q, status, before),
+      queryPath('items', q, status, before, type),
       apiSuccessSchema(z.array(itemRecordSchema)),
       { signal },
     )

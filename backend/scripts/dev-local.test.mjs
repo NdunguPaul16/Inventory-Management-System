@@ -375,7 +375,7 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
       await session.close();
       session = await launch(db, { webPort, apiPort: 0 });
       session.enableServing();
-      await rehearseBrowser(session.origin, owner, (line) => t.diagnostic(line));
+      await rehearseBrowser(db, session.origin, owner, (line) => t.diagnostic(line));
     }
     await session.close();
     session = undefined;
