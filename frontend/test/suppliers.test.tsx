@@ -22,7 +22,7 @@ const supplier = {
   updatedAt: '2026-12-10T08:00:00.000Z',
 };
 
-function mockSupplierPage(permissions: string[], failList = false) {
+function mockSupplierPage(permissions: string[], failList = false, paged = false) {
   const user = testUser(permissions);
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
@@ -39,6 +39,14 @@ function mockSupplierPage(permissions: string[], failList = false) {
         },
         meta: {},
       });
+    if (paged && url.startsWith('/api/v1/suppliers?')) {
+      const params = new URL(url, 'http://localhost').searchParams;
+      const page = Number(params.get('cursor') ?? 1);
+      return jsonResponse(200, {
+        data: params.get('q') ? [] : [{ ...supplier, name: 'Vendor ' + page }],
+        meta: { hasMore: page < 3, nextCursor: page < 3 ? String(page + 1) : null },
+      });
+    }
     if (url.startsWith('/api/v1/suppliers?'))
       return failList
         ? jsonResponse(503, { error: { message: 'Unavailable' } })
@@ -50,6 +58,23 @@ function mockSupplierPage(permissions: string[], failList = false) {
 }
 
 describe('supplier management page', () => {
+  it('goes back one page and recovers from an empty search without granting write access', async () => {
+    mockSupplierPage(['suppliers.read'], false, true);
+    renderRoute('/purchasing/suppliers');
+    await screen.findByText('Vendor 1');
+    for (const number of [2, 3]) {
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText('Vendor ' + number);
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    await screen.findByText('Vendor 2');
+    await userEvent.type(screen.getByLabelText('Search suppliers'), 'absent{Enter}');
+    await screen.findByText('No suppliers found.');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters and show all' }));
+    await screen.findByText('Vendor 1');
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Create supplier' })).not.toBeInTheDocument();
+  });
   it('shows supplier records and hides write controls from a read-only user', async () => {
     mockSupplierPage(['suppliers.read']);
     renderRoute('/purchasing/suppliers');

@@ -1,3 +1,4 @@
+import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import {
@@ -261,7 +262,8 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                   </legend>
                   <p className="text-xs text-slate-600">
                     Each row defines how many base units are in one entered unit. Stock postings
-                    still use the base unit.
+                    still use the base unit. For example, enter BOX and 12 when a box contains 12
+                    pieces.
                   </p>
                   {draft.unitConversions.map((conversion, index) => (
                     <div key={index} className="flex flex-wrap items-end gap-3">
@@ -315,6 +317,17 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                       >
                         Remove
                       </button>
+                      {conversion.unit.trim() &&
+                        conversion.baseQuantity.trim() &&
+                        draft.baseUnit.trim() && (
+                          <p
+                            className="w-full text-sm font-medium text-navy-700"
+                            aria-live="polite"
+                          >
+                            1 {conversion.unit.trim().toUpperCase()} ={' '}
+                            {conversion.baseQuantity.trim()} {draft.baseUnit.trim().toUpperCase()}
+                          </p>
+                        )}
                     </div>
                   ))}
                   <button
@@ -427,15 +440,12 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
           }}
           className="mb-4 flex flex-wrap items-end gap-3"
         >
-          <label className="flex-1 text-sm font-medium text-slate-700">
-            Search {label.toLowerCase()}
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-            />
-          </label>
+          <CatalogSearch
+            label={kind}
+            value={searchInput}
+            onChange={setSearchInput}
+            hint={kind === 'items' ? 'SKU or item name' : 'Code or location name'}
+          />
           <label className="text-sm font-medium text-slate-700">
             Status
             <select
@@ -470,7 +480,17 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
             </button>
           </p>
         ) : records.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">No {label.toLowerCase()} found.</p>
+          <CatalogEmpty
+            label={kind}
+            canCreate={canCreate}
+            filtered={Boolean(search || status !== 'all' || cursors.length)}
+            clear={() => {
+              setSearchInput('');
+              setSearch('');
+              setStatus('all');
+              setCursors([]);
+            }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-left text-sm">

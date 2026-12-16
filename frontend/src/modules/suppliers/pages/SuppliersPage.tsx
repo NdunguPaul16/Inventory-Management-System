@@ -1,3 +1,4 @@
+import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { supplierCreateSchema, supplierUpdateSchema } from '@ims/shared';
@@ -33,7 +34,8 @@ export function SuppliersPage() {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('active');
-  const [cursor, setCursor] = useState<string | undefined>();
+  const [cursors, setCursors] = useState<string[]>([]);
+  const cursor = cursors.at(-1);
   const [draft, setDraft] = useState(blank());
   const [editing, setEditing] = useState<Supplier | 'new' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -257,24 +259,17 @@ export function SuppliersPage() {
           onSubmit={(e) => {
             e.preventDefault();
             setSearch(q.trim());
-            setCursor(undefined);
+            setCursors([]);
           }}
         >
-          <label className="min-w-48 flex-1 text-sm">
-            Search suppliers
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="mt-1 w-full rounded border px-3 py-2"
-            />
-          </label>
+          <CatalogSearch label="suppliers" value={q} onChange={setQ} hint="Name or KRA PIN" />
           <label className="text-sm">
             Status
             <select
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
-                setCursor(undefined);
+                setCursors([]);
               }}
               className="mt-1 rounded border bg-white px-3 py-2"
             >
@@ -297,7 +292,17 @@ export function SuppliersPage() {
             </button>
           </p>
         ) : !list.data?.data.length ? (
-          <p className="py-8 text-center text-slate-600">No suppliers found.</p>
+          <CatalogEmpty
+            label="suppliers"
+            canCreate={canCreate}
+            filtered={Boolean(search || status !== 'all' || cursor)}
+            clear={() => {
+              setQ('');
+              setSearch('');
+              setStatus('all');
+              setCursors([]);
+            }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] text-left text-sm">
@@ -360,19 +365,22 @@ export function SuppliersPage() {
             </table>
           </div>
         )}
-        <div className="mt-3 flex items-center justify-between border-t pt-3 text-sm">
-          <span>Suppliers are sorted by name.</span>
+        <div className="mt-3 flex flex-wrap gap-2 items-center justify-between border-t pt-3 text-sm">
+          <span>Page {cursors.length + 1} · Sorted by name</span>
           <div className="flex gap-2">
             <button
               disabled={!cursor || list.isFetching}
-              onClick={() => setCursor(undefined)}
+              onClick={() => setCursors(cursors.slice(0, -1))}
               className="rounded border px-3 py-1 disabled:opacity-40"
             >
-              First page
+              Previous
             </button>
             <button
               disabled={!list.data?.meta.nextCursor || list.isFetching}
-              onClick={() => setCursor(list.data?.meta.nextCursor ?? undefined)}
+              onClick={() => {
+                const next = list.data?.meta.nextCursor;
+                if (next) setCursors([...cursors, next]);
+              }}
               className="rounded border px-3 py-1 disabled:opacity-40"
             >
               Next

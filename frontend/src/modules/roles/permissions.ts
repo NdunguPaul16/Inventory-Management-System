@@ -12,6 +12,12 @@ const KNOWN_PERMISSIONS = [
   'dashboard.read',
   'reports.read',
   'reports.*',
+  'inventory.items.read',
+  'inventory.items.create',
+  'inventory.items.update',
+  'inventory.locations.read',
+  'inventory.locations.create',
+  'inventory.locations.update',
   'inventory.balances.read',
   'inventory.layers.read',
   'inventory.movements.read',
@@ -79,6 +85,48 @@ const MODULE_NAMES: Record<string, string> = {
 export interface PermissionGroup {
   name: string;
   permissions: string[];
+}
+
+const verbs: Record<string, string> = {
+  read: 'View',
+  create: 'Create',
+  update: 'Edit',
+  request: 'Request',
+  approve: 'Approve',
+  post: 'Post',
+  freeze: 'Freeze',
+  enter: 'Enter',
+};
+const subjects: Record<string, string> = {
+  'inventory.balances': 'stock balances',
+  'inventory.layers': 'FIFO cost layers',
+  'inventory.movements': 'stock movements',
+  'inventory.movements.reverse': 'stock reversals',
+  'inventory.counts': 'stock counts',
+  'inventory.requests': 'stock requests',
+  'inventory.items': 'items',
+  'inventory.locations': 'locations',
+  'inventory.valuation': 'stock valuation',
+  'inventory.opening': 'opening stock',
+  'inventory.transfers': 'stock transfers',
+  'inventory.adjustments': 'stock adjustments',
+  'inventory.reconciliation': 'stock reconciliation',
+  'suppliers.activity': 'supplier activity',
+  audit: 'audit history',
+  roles: 'roles',
+  users: 'users',
+  suppliers: 'suppliers',
+  purchasing: 'purchases',
+};
+
+export function permissionLabel(code: string) {
+  if (code === '*') return 'Full access to all modules';
+  const parts = code.split('.');
+  const action = parts.pop()!;
+  const scope = parts.join('.');
+  if (action === '*') return 'All actions in ' + (MODULE_NAMES[scope] ?? scope);
+  if (!Object.hasOwn(verbs, action)) return 'Custom permission';
+  return verbs[action] + ' ' + (subjects[scope] ?? scope.replaceAll('.', ' '));
 }
 
 export function groupPermissions(permissions: readonly string[]): PermissionGroup[] {

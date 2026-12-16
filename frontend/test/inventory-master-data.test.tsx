@@ -81,6 +81,7 @@ describe('inventory master data pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add unit conversion' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Conversion unit 1' }), 'roll');
     await userEvent.type(screen.getByRole('textbox', { name: 'Base quantity 1' }), '25');
+    expect(screen.getByText('1 ROLL = 25 M')).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'Reorder level (base units)' }), '10');
     await userEvent.type(
       screen.getByRole('textbox', { name: 'Reorder quantity (base units)' }),
