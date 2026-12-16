@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 16 December 2026 — Lessons from the reliability follow-up
+
+1. A fast-forward moves the remote branch along its existing history. The private branch and the sanitized branch now have different descendants of the same public parent. Keep the older worktree as history. Never combine it with the published line to silence a divergence warning.
+2. A push check tests the pushed branch. A pull-request check exercises the proposed integration in GitHub's PR context. Passing both still leaves live operator and deployment gates.
+3. A database transaction protects a group of changes. It cannot infer that two different user records share one rule. Updating the common role version gives both removals one place to conflict. A retry checks whether an administrator remains. Inspect the audit count as well as the final user count.
+4. A process can lose its network connection and keep its data. A terminated memory-only process loses its data. Test those events separately. Keeping the local API closed after full process loss prevents silent reuse of a fresh allowance.
+5. A fixture that cannot start its test database has not exercised the business assertions. The inspection fixture now gives its disposable process the same startup allowance as the backend suite. Live connection timeouts and every read-only assertion remain unchanged.
+
 ## 16 December 2026 — Reading the evidence
 
 - **Publication.** A Git commit records a snapshot and its parents. A later cleanup commit cannot erase a private earlier snapshot. Starting again from the public parent allows independent review while the original worktree preserves every local step.

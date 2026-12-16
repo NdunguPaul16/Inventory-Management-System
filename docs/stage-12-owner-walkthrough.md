@@ -1,0 +1,47 @@
+# Stage 12.5A — Owner walkthrough
+
+Use the reviewed application at `072b1ab` in the publication worktree. The follow-up reliability worktree is for isolated tests. The account and initialized data live outside both folders. No setup, restore, first-user command or password change is needed. Close old Inventory tabs first. Never sign in through a hosted preview during local acceptance.
+
+## Launch from private Windows PowerShell
+
+Save any work. In the previous worktree, use `npm.cmd run dev:stop` only if that worktree is serving. Wait for the foreground terminal to confirm closure. The stop command uses a dedicated worktree channel. Never kill a process by port or stop MongoDB. If the previous launcher has already closed, skip that step.
+
+From the repository root, on separate lines, run
+
+```powershell
+Set-Location .worktrees\inventory-publication
+git rev-parse --short HEAD
+npm.cmd run doctor
+$LASTEXITCODE
+```
+
+Require the reviewed revision and a zero exit. Generic runtime variables may be absent in this independent setup. Do not create an environment file to silence a warning. If the target, worktree or operator profile is unexpected, stop.
+
+```powershell
+npm.cmd run dev:check
+$LASTEXITCODE
+```
+
+Type the existing database application password only at its hidden local prompt. Require PASS and 0. On STOP, keep the reason code and exit number and investigate before continuing. Never paste credentials or terminal transcripts into chat. If verification succeeds, run the following in the same window.
+
+```powershell
+npm.cmd run dev:local
+```
+
+Use the foreground loopback URL, normally [the local application](http://127.0.0.1:5173). Stop if it reports account setup pending. Use the existing application administrator at the sign-in page. A runtime switch rotates signing keys and requires a fresh login.
+
+## Read-only business walkthrough
+
+Authentication and audit viewing can create security events. Do not enter sample records, change permissions or post stock here. Use disposable data for write rehearsals.
+
+1. Confirm Inventory inc on the login screen and in the header area. On Overview, check the setup guidance about locations, units and opening balances. Choose an available shortcut. No invented metrics should appear.
+2. Expand and collapse Inventory with Enter and Space. Follow Items and Locations. Review the list or instructions for an empty catalogue. Try a search and clear it. Do not save changes.
+3. Use the supplier shortcut, search, clear the filter and check any available page controls. Mark paging untested if there is only one page.
+4. Open Roles and compare human-readable descriptions with the permission codes. Avoid changing assignments. Unfinished modules should be absent from the main menu.
+5. In Audit history, choose today's Nairobi date for both bounds. Locate the sign-in by label and compare the Nairobi display with UTC. Open no private data in a shared screen.
+6. On a desktop, try keyboard-only navigation, browser zoom and the narrow responsive device view. Confirm the drawer receives focus, Escape dismisses it and focus returns. Check for clipping and horizontal scrolling. A phone cannot use the computer's loopback URL. Keep the launcher on loopback. Record physical-device review separately.
+7. Sign out, revisit a protected link and verify the login screen. Stop with Ctrl+C in the launcher or `npm.cmd run dev:stop` from the same worktree. Wait for closure.
+
+## Feedback
+
+For each task record pass, blocked, issue or untested, the screen, width, expected behavior and actual behavior. Include no names, screenshots, tokens or database identifiers. The December 16 original authentication pass remains valid for the earlier build. The new walkthrough requires separate owner evidence.

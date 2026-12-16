@@ -1,5 +1,33 @@
 # Development journal
 
+## 2026-12-16 — Controlled publication, private walkthrough and reliability
+
+### Stage 12.3.6 published
+
+In `inventory-publication` we fetched origin, verified the clean `integration/phase-3.1-sanitized` worktree, and compared `62498400c108acf468b7095f8dd6e271618423f7` with the approved `072b1ab4235e3363faccfe9400de01aa14c98efd`. Six linear commits changed 64 paths. A second review of new commit contents, messages and filenames found no operator details, private collection fingerprint, backup archives, login secrets or unrelated applications. The retained plan digest covers the reviewed index and role definitions. The operator profile stays outside Git.
+
+GitHub showed the production environment bound to the base branch, no candidate-branch deployments and both frontend integrations reporting previews. The Render blueprint selects the base branch with automatic deployment disabled. Neither hosting configuration nor workflows changed. Direct provider-dashboard reconfirmation was unavailable. Do not sign into hosted previews. The approved normal fast-forward targeted only `integration/phase-3.1-release-candidate`. Both the remote ref and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) returned the approved SHA. The description was updated and checked. [Push #31](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826319290) and [pull request #32](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826340774) passed. Both frontend checks also succeeded. GitHub returned zero deployments for that SHA at review time. No merge, manual deploy or shared migration was performed. All original worktrees and the 22 unpublished commits remain intact. Do not push the old divergent local line.
+
+### Stage 12.5A operator handover
+
+Doctor and the pinned profile check passed in the publication worktree. The old worktree's own stop channel acknowledged shutdown and both local ports were released. An unattended guarded check correctly stopped at ENVIRONMENT with exit 1 before connecting. No password was requested in chat. The [private owner checklist](stage-12-owner-walkthrough.md) covers launch, the updated navigation, permissions, audit dates, mobile layout and shutdown. Await the owner's private verification result and observations. Earlier acceptance does not establish a new walkthrough.
+
+### Stage 12.5B local work
+
+The separate `work/stage-12-reliability` branch in `inventory-reliability` starts at `072b1ab`. Its subsequent changes are unpublished.
+
+- `623621c` serializes concurrent system administrator removals using the existing shared role version in the user transaction. The 32 focused authentication tests passed. Concurrent disable and demotion left one active administrator, one successful change, one audit entry and no role permission or business timestamp change.
+- `5310d88` adds local active-administrator and final readiness checks. The supervisor and outer cleanup share one shutdown. The disposable Windows workflow killed only its own Redis process, verified the application closed, checked the replica remained responsive, rejected an old token after a fresh launch and accepted a new login. The separate two-API transport interruption preserved rate counters. Edge desktop and emulated mobile workflows passed.
+- The first Windows batch passed 19 of 20. A disposable inspection replica exceeded its default ten-second startup budget before assertions ran. The exact cause of the slow start was not established. `f1be30b` aligns that fixture with the backend's 60-second process launch allowance. The focused rerun passed all four inspection checks. No API timeout, database setting or assertion changed.
+
+### Verification through `f1be30b` in the local follow-up
+
+The complete serial Windows rerun passed all 20 tests with none skipped. The full workspace passed 273 tests across 36 files (3 shared, 174 backend and 96 frontend). Doctor tests passed 4, supplier and stock index migration tests passed 5 each and the isolated supplier, audit and FIFO recovery test passed 1. Total 308 distinct passes. The 32 focused authentication cases and inspection retries are already counted. Edge and Redis scenarios are part of the Windows count. Type checking, lint, formatting, the production build and both dependency audits passed. Both audit reports showed zero known vulnerabilities. Doctor passed offline with the expected generic environment warnings. No business owner acceptance or hosted readiness is inferred. The follow-up needs separate publication approval.
+
+### Stage 12.4 preparation
+
+The [eight decision and acceptance steps](procurement-readiness.md) reuse current contracts, site types, item-specific factors, supplier currencies and the transaction-aware counter. They still need owner choices, reviewed implementation and isolated acceptance. Start with category scope and canonical units. Defer Stage 12.6 until those prerequisites are verified. No purchasing, financial, inventory, schema or grant changes were made.
+
 ## 2026-12-16 — Stages 12.3, 12.4 and 12.5
 
 The public starting point for the independent `integration/phase-3.1-sanitized` worktree (`inventory-publication`) is draft PR #2 at `6249840`. This supersedes the earlier local-only follow-up note. `0eb8050` and `8f76e01` were published with `6249840`. The previous handover recorded [push CI #29](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49363202081) and [PR CI #30](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49363214799) as passing. These results do not cover the new branch. Hosted acceptance is blocked by billing.

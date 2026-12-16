@@ -1,5 +1,7 @@
 # Independent local operation
 
+For the newly published build follow the [Stage 12.5A walkthrough](stage-12-owner-walkthrough.md). Keep the published worktree separate from subsequent development. A missing active administrator on a populated target requires recovery review. A local Redis exit requires a new guarded check, launcher restart and fresh login. Never use setup or a role change to clear these errors. The additional readiness checks are local follow-up work after `072b1ab`.
+
 ## Existing Windows development profile
 
 Start at the worktree root. Use a private terminal without recording, debugging or screen sharing. The existing database is separately managed. Never use ordinary API startup, a generic bootstrap command, a migration or a restore on an existing database to troubleshoot a local check. Database names ending in `_local` are reserved for guarded startup.

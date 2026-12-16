@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## Stage 12 reliability follow-up — 16 December 2026
+
+Draft PR #2 published the reviewed candidate at `072b1ab`. The following safeguards belong to the subsequent local worktree only. They add no endpoint, collection, index, permission, financial rule or FIFO mutation.
+
+The user service coordinates removal of active system administrators by incrementing the existing Mongoose version of the shared Admin role inside the same transaction as the replacement check, user change and redacted audit event. No role grants or business timestamps change. An aborted transaction leaves no increment.
+
+The local runtime requires an active system administrator when accounts already exist. Empty workspaces retain their existing preview safeguards. The launcher rechecks dependency readiness before enabling business routes. Redis process loss closes the local runtime. A fresh verified launch rotates signing keys and starts new temporary rate counters. Hosted rate-store recovery and availability are separate responsibilities.
+
 ## Implementation boundary — 16 December 2026
 
 The independent application uses shared Zod input contracts, React route and action visibility, Express authorization and Mongoose transactions. The local Windows launcher additionally requires an externally provisioned, integrity-checked profile. Production configuration and independent CI do not depend on the local profile or another business application. See [local operation](local-development.md).

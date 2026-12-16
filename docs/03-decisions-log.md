@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 2026-12-16 — Reliability corrections after publication
+
+**Administrator concurrency.** The follow-up in `623621c` supersedes the earlier sequential-only mitigation. Two independent user writes could each observe an earlier snapshot with two administrators. A process-local mutex would miss another API instance. A separate lock collection would require a schema change. A no-op write need not create a write conflict. Increment the existing Admin role version only during dangerous transitions, without changing the role's business timestamp. Keep the write inside the user transaction. MongoDB transaction retry gives the conflicting operation a new view. If no replacement remains, return the existing conflict response and roll back all changes. Revisit this decision if role versioning or the authoritative administrator role changes. Direct database edits outside the application remain outside this guarantee.
+
+**Local rate limiting.** An interrupted connection can retry while the original Redis process holds its counters. Terminating the process loses those in-memory counters. Silently replacing it during a session would let users resume against empty limits. Close the runtime instead and require a verified restart. Idempotent shutdown lets the supervisor and outer cleanup safely request the same closure. On restart require sign-in again. Keep the shared database running. Never infer hosted durability from the local process-loss rehearsal.
+
+**Readiness.** Recheck database connectivity and Redis client readiness before enabling business traffic. An initialized account set with no active administrator must stop for recovery review. Do not automatically create a replacement or edit a lock.
+
 ## 2026-12-16 — Independent operation and small-business navigation
 
 1. Preserve private history locally. Build a fresh branch from the verified PR head and reassemble reviewed changes. An ordinary deletion at the tip would leave earlier disclosures reachable. Keep operator settings outside Git and verify the exact approved profile before live use. The operator must securely retain that profile. The public digest cannot recover it. The generic connection path refuses local-suffix databases. Check compatibility for any existing development configuration before use.

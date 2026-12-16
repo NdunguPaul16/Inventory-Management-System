@@ -28,3 +28,41 @@ The API exposes health, login, refresh, logout and current identity, role and us
 5. **Review purchase design separately.** Obtain approval for the contract, transitions, maker/checker enforcement and audit trail. Keep ordering separate from receiving. Only an approved later receiving operation may call the existing transactional FIFO engine. A dashboard, sales prices, advanced reports and customer groups do not need to delay a narrowly approved purchasing design.
 
 No purchase implementation should start until the required choices, data preparation and design are accepted. Existing tests prove current behavior only.
+
+## Stage 12.4 decision sheet — 16 December 2026
+
+Each item is a proposed increment. None of the following schema or policy decisions is in force. Start with an isolated fixture representing a small shop that buys cartons and sells individual units. Retain the current API permission middleware, transaction audit helper, decimal quantity contracts and stock engine. Require read-only compatibility reports and an approved rollback path before altering existing data.
+
+### 12.4.1 — Categories and classification
+
+Reuse the category route and master-data forms. The menu placeholder does not have an API behind it. Recommend optional, flat categories with normalized unique names and inactive status first. Ask whether hierarchy and required classification are necessary. Keep unmatched items discoverable as unclassified. Avoid silently assigning a category. Verify create, rename, case-insensitive duplicates, disabled selection, historical display, unauthorized requests and transactional audit. Add search on the item form only after the reference contract is approved.
+
+### 12.4.2 — Standard units
+
+The item already stores a base code and alternate codes. List observed codes in an isolated copy first and propose a canonical spelling, readable label and fractional policy for each. Ask whether to allow new codes or require a maintained list. Reuse existing normalized codes before considering a second identity system. Show examples such as piece, kilogram and litre. Test ambiguous aliases, case, whitespace, disabled codes and stocked-item restrictions. Reject ambiguous mappings until reviewed. No automated rewriting of historical units.
+
+### 12.4.3 — Buying packs and snapshots
+
+Reuse the positive decimal base quantity per alternate unit. Keep one authoritative conversion on the item unless supplier-specific packaging is approved. Show an equivalent quantity before confirmation. For example, three cartons of twelve pieces represent 36 pieces. Decide when to freeze entered quantity, purchase unit, factor, base unit and exact base quantity. Decide rounding, partial packs and serialized item restrictions. Verify zero, negative and duplicate units, high precision and a later factor change. A saved snapshot must retain the original 36. Conversion alone must never write movements or layers.
+
+### 12.4.4 — Receiving and storage
+
+Keep existing warehouse, workshop, showroom and in-transit types. Ask whether an active warehouse is sufficient initially or explicit receiving and storage permissions per site are necessary. Recommend excluding transit from default receiving. Use the existing server search. Validate destination authorization and active status on each command, including rechecks after selection. Test a disabled site, an ineligible destination, a changed selection and direct requests. Avoid a second location collection or bins until operationally necessary.
+
+### 12.4.5 — Money
+
+Supplier currency codes establish syntax only. Choose KES-only purchasing initially or approve a foreign-currency workflow. KES-only would reject other currencies clearly and need no exchange-rate feed. For foreign purchases approve source, rate direction, effective date, capture point, precision, rounding and correction policy. Propose a dated immutable rate and original and KES amounts. Require examples for exact totals, missing or expired rates, edits, rounding boundaries and historical redisplay. No automatic currency assumption on an existing supplier.
+
+### 12.4.6 — Document numbers
+
+Reuse the existing transactional Nairobi-year counter. Decide prefix, width, annual reset, draft identifiers, allocation moment and treatment of cancellation gaps. Recommend reserving a permanent number at submission with a unique constraint and retry protection, subject to approval. Verify competing requests, replay, aborted transactions, year change at Nairobi midnight and retained cancelled numbers. Do not reserve live numbers in testing.
+
+### 12.4.7 — Purchasing permissions and approvals
+
+Review wildcard grants before defining new protected actions. Agree separate read, draft, submit, approve, reject and cancel rights. Agree the minimum supplier, item and location information each role may see. Decide whether the maker may approve, how a single-owner shop works and whether value thresholds are necessary. Default proposal is independent approval where staffing permits. Never silently exempt an administrator. Test the agreed matrix against the API with unauthorized, stale, inactive, self-approval and concurrent decisions. Audit actor and transition without recording unnecessary private fields.
+
+### 12.4.8 — Acceptance and design gate
+
+Use fictional records and a disposable authenticated replica. For each increment record build, role, task, result and recovery evidence. Compare balances, movements, layers and serial counts before and after master-data tasks. Require zero unexpected changes. Include desktop, narrow display and keyboard operation, error recovery, duplicate handling, authorization denials, concurrent edits, redacted history, backup restoration and operator sign-off. Existing automated stock tests do not accept new business policies.
+
+The owner should first decide optional flat categories and the unit-code policy. Then resolve pack handling and destinations, money and numbering, and authorization. Only after the seven choices are implemented and the eighth gate passes should Stage 12.6 design begin. A later order may reference a receipt, but only an authorized receiving workflow may post stock. Phase 3.2 requires separate approval.
