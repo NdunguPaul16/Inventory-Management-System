@@ -90,6 +90,39 @@ beforeEach(async () => {
 });
 
 describe('inventory item and location management', () => {
+  it('rejects quantity-bearing codes before writes and preserves existing legacy units on unrelated changes', async () => {
+    const path = '/api/v1/inventory/items';
+    const fields = {
+      sku: 'PACKAGE',
+      name: 'Boards',
+      type: 'RAW_MATERIAL',
+      baseUnit: 'PCS',
+    } as const;
+    const unitConversions = [{ unit: '1 BUNDLE', baseQuantity: '10' }];
+    await request(app)
+      .post(path)
+      .set('Authorization', adminToken)
+      .send({ ...fields, unitConversions })
+      .expect(400);
+    expect(await Item.countDocuments()).toBe(0);
+    const existing = await Item.create({ ...fields, unitConversions });
+    const url = path + '/' + String(existing._id);
+    await request(app)
+      .patch(url)
+      .set('Authorization', adminToken)
+      .send({ unitConversions })
+      .expect(400);
+    expect(await AuditLog.countDocuments()).toBe(0);
+    const result = await request(app)
+      .patch(url)
+      .set('Authorization', adminToken)
+      .send({ name: 'Updated board' })
+      .expect(200);
+    expect(result.body.data.unitConversions).toEqual(unitConversions);
+    expect((await Item.findById(existing._id).lean().orFail()).unitConversions).toEqual(
+      unitConversions,
+    );
+  });
   it('records item creation without stock and shows the event without catalogue payloads', async () => {
     const saved = await request(app)
       .post('/api/v1/inventory/items')

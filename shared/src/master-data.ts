@@ -27,22 +27,78 @@ const quantity = nonnegativeQuantity.refine(
   (value) => /[1-9]/.test(value),
   'must be greater than zero',
 );
-export const unitConversionSchema = z.strictObject({
-  unit: code,
+// Suggestions only. No unit or packaging factor is inferred when a code is selected.
+export const COMMON_UNITS = [
+  ['PCS', 'Pieces'],
+  ['KG', 'Kilograms'],
+  ['G', 'Grams'],
+  ['L', 'Litres'],
+  ['ML', 'Millilitres'],
+  ['M', 'Metres'],
+  ['SHEET', 'Sheets'],
+  ['BAG', 'Bags'],
+  ['BOX', 'Boxes'],
+  ['CARTON', 'Cartons'],
+  ['BUNDLE', 'Bundles'],
+] as const;
+
+export const unitCodeSchema = code.pipe(
+  z
+    .string()
+    .max(80)
+    .regex(
+      /^\p{L}[\p{L}\p{M}\p{N}_-]*$/u,
+      'Enter a unit code such as BUNDLE without a quantity or spaces. Start with a letter.',
+    ),
+);
+// Stored values predate the stricter input rules. Keep old rows readable without rewriting them.
+export const storedUnitConversionSchema = z.strictObject({
+  unit: z.string().min(1),
   baseQuantity: quantity,
 });
+export const unitConversionSchema = storedUnitConversionSchema.extend({ unit: unitCodeSchema });
 const conversions = z
   .array(unitConversionSchema)
   .max(20)
-  .refine((values) => new Set(values.map((value) => value.unit)).size === values.length, {
-    message: 'conversion units must be unique',
+  .superRefine((values, ctx) => {
+    const seen = new Set<string>();
+    values.forEach(({ unit }, i) => {
+      if (seen.has(unit))
+        ctx.addIssue({
+          code: 'custom',
+          message: 'This conversion unit is already listed.',
+          path: [i, 'unit'],
+        });
+      seen.add(unit);
+    });
   });
+
+function checkBaseUnit(
+  value: {
+    baseUnit?: string | undefined;
+    unitConversions?: z.infer<typeof conversions> | undefined;
+  },
+  ctx: z.RefinementCtx,
+) {
+  value.unitConversions?.forEach(({ unit }, i) => {
+    if (unit === value.baseUnit)
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Choose a conversion unit different from the base unit.',
+        path: ['unitConversions', i, 'unit'],
+      });
+  });
+}
+
+export const itemUnitsSchema = z
+  .object({ baseUnit: unitCodeSchema, unitConversions: conversions })
+  .superRefine(checkBaseUnit);
 
 const itemFields = z.strictObject({
   sku: code,
   name,
   type: z.enum(ITEM_TYPES),
-  baseUnit: code,
+  baseUnit: unitCodeSchema,
   description: z.string().trim().max(2000).optional(),
   unitConversions: conversions.optional(),
   reorderLevel: nonnegativeQuantity.nullable().optional(),
@@ -56,13 +112,11 @@ export const createItemSchema = itemFields
     trackSerial: z.boolean().default(false),
     trackBatch: z.boolean().default(false),
   })
-  .refine(
-    (value) => !value.unitConversions?.some((conversion) => conversion.unit === value.baseUnit),
-    { message: 'conversion unit must differ from the base unit', path: ['unitConversions'] },
-  );
+  .superRefine(checkBaseUnit);
 export const updateItemSchema = itemFields
   .partial()
   .extend({ isActive: z.boolean().optional() })
+  .superRefine(checkBaseUnit)
   .refine((value) => Object.keys(value).length > 0, 'at least one field is required');
 
 export const createLocationSchema = z.strictObject({

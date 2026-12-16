@@ -3,7 +3,7 @@ import {
   ITEM_TYPES,
   LOCATION_TYPES,
   objectIdSchema,
-  unitConversionSchema,
+  storedUnitConversionSchema,
   z,
 } from '@ims/shared';
 import type {
@@ -23,7 +23,7 @@ export const itemRecordSchema = z.object({
   type: z.enum(ITEM_TYPES),
   baseUnit: z.string(),
   description: z.string().default(''),
-  unitConversions: z.array(unitConversionSchema).default([]),
+  unitConversions: z.array(storedUnitConversionSchema).default([]),
   reorderLevel: z.string().nullable().default(null),
   reorderQty: z.string().nullable().default(null),
   leadTimeDays: z.number().int().nullable().default(null),

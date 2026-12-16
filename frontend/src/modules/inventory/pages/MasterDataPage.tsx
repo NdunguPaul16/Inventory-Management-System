@@ -2,6 +2,9 @@ import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import {
+  COMMON_UNITS,
+  itemUnitsSchema,
+  z,
   createItemSchema,
   createLocationSchema,
   ITEM_TYPES,
@@ -102,6 +105,29 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const records = recordsQuery.data ?? [];
+  const original = editing && editing !== 'new' && 'sku' in editing ? editing : null;
+  const sameBase = draft.baseUnit === original?.baseUnit;
+  const sameConversions =
+    original !== null &&
+    JSON.stringify(draft.unitConversions) === JSON.stringify(original.unitConversions);
+  const units = itemUnitsSchema.safeParse(draft);
+  const unitIssues = units.error?.issues ?? [];
+  const baseProblem = unitIssues.find((issue) => issue.path[0] === 'baseUnit');
+  const baseError = baseProblem
+    ? 'Use a code such as PCS or KG. Start with a letter and leave out quantities and spaces.'
+    : '';
+  const legacyUnits = sameBase && sameConversions && !units.success;
+  function rowError(index: number, field: 'unit' | 'baseQuantity') {
+    const issue = unitIssues.find(
+      (issue) =>
+        issue.path[0] === 'unitConversions' && issue.path[1] === index && issue.path[2] === field,
+    );
+    if (!issue) return '';
+    if (field === 'baseQuantity') return 'Enter a positive base quantity such as 10 or 0.5.';
+    return issue.code === 'custom'
+      ? issue.message
+      : 'Enter a code such as BUNDLE without a quantity or spaces. Start with a letter.';
+  }
 
   function openForm(record: Record | 'new') {
     setEditing(record);
@@ -117,13 +143,17 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
     setBusy(true);
     try {
       if (kind === 'items') {
+        if (!units.success && !legacyUnits) {
+          setFormError('Check the highlighted unit fields before saving.');
+          return;
+        }
         const value = {
           sku: draft.code,
           name: draft.name,
           type: draft.type,
-          baseUnit: draft.baseUnit,
+          ...(!sameBase && { baseUnit: draft.baseUnit }),
           description: draft.description,
-          unitConversions: draft.unitConversions,
+          ...(!sameConversions && { unitConversions: draft.unitConversions }),
           reorderLevel: draft.reorderLevel.trim() || (editing === 'new' ? undefined : null),
           reorderQty: draft.reorderQty.trim() || (editing === 'new' ? undefined : null),
           leadTimeDays: draft.leadTimeDays.trim()
@@ -156,7 +186,20 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
       setEditing(null);
       setSuccess(`${kind === 'items' ? 'Item' : 'Location'} saved.`);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Could not save the record.');
+      if (error instanceof z.ZodError) {
+        const issue = error.issues[0];
+        const hints: { [field: string]: string } = {
+          sku: 'Enter a SKU.',
+          code: 'Enter a location code.',
+          name: 'Enter a name of at least two characters.',
+          reorderQty: 'Reorder quantity must be greater than zero.',
+          reorderLevel: 'Reorder level must be zero or higher.',
+          leadTimeDays: 'Enter a whole number of days between 0 and 3650.',
+        };
+        setFormError(
+          hints[String(issue?.path[0])] ?? 'Check the highlighted fields before saving.',
+        );
+      } else setFormError(error instanceof Error ? error.message : 'Could not save the record.');
     } finally {
       setBusy(false);
     }
@@ -197,6 +240,18 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
             {editing === 'new' ? 'Create' : 'Edit'} {kind === 'items' ? 'item' : 'location'}
           </h2>
           <form onSubmit={(event) => void save(event)} className="grid gap-4 sm:grid-cols-2">
+            {kind === 'items' && (
+              <>
+                <h3 className="font-semibold text-navy-900 sm:col-span-2">Item details</h3>
+                <datalist id="unit-codes">
+                  {COMMON_UNITS.map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </datalist>
+              </>
+            )}
             <label className="text-sm font-medium text-slate-700">
               {kind === 'items' ? 'SKU' : 'Code'}
               <input
@@ -236,6 +291,9 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
               <label className="text-sm font-medium text-slate-700">
                 Base unit
                 <input
+                  list="unit-codes"
+                  aria-describedby="unit-help"
+                  aria-invalid={Boolean(baseError)}
                   required
                   maxLength={80}
                   value={draft.baseUnit}
@@ -246,6 +304,18 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
             )}
             {kind === 'items' && (
               <>
+                <div id="unit-help" className="text-sm sm:col-span-2">
+                  <p className="text-slate-600">
+                    Choose or type the unit you count in stock. Use a code such as PCS, SHEET or a
+                    custom code.
+                  </p>
+                  {baseError && <p className="text-red-700">{baseError}</p>}
+                  {legacyUnits && (
+                    <p className="text-amber-800">
+                      Existing units need review. Saving other details keeps those units unchanged.
+                    </p>
+                  )}
+                </div>
                 <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                   Description
                   <textarea
@@ -261,9 +331,9 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     Unit conversions
                   </legend>
                   <p className="text-xs text-slate-600">
-                    Each row defines how many base units are in one entered unit. Stock postings
-                    still use the base unit. For example, enter BOX and 12 when a box contains 12
-                    pieces.
+                    Enter the unit code alone, for example BUNDLE. In Base quantity enter how many
+                    stock units one bundle contains, for example 10. Stock postings use the base
+                    unit.
                   </p>
                   {draft.unitConversions.map((conversion, index) => (
                     <div key={index} className="flex flex-wrap items-end gap-3">
@@ -272,6 +342,9 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                         <input
                           required
                           maxLength={80}
+                          list="unit-codes"
+                          aria-invalid={Boolean(rowError(index, 'unit'))}
+                          aria-describedby={'unit-error-' + index}
                           value={conversion.unit}
                           onChange={(event) =>
                             setDraft({
@@ -289,6 +362,9 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                         <input
                           required
                           inputMode="decimal"
+                          aria-invalid={Boolean(rowError(index, 'baseQuantity'))}
+                          aria-describedby={'quantity-error-' + index}
+                          maxLength={80}
                           value={conversion.baseQuantity}
                           onChange={(event) =>
                             setDraft({
@@ -317,9 +393,13 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                       >
                         Remove
                       </button>
-                      {conversion.unit.trim() &&
-                        conversion.baseQuantity.trim() &&
-                        draft.baseUnit.trim() && (
+                      <div className="w-full text-sm text-red-700 empty:hidden" aria-live="polite">
+                        <p id={'unit-error-' + index}>{rowError(index, 'unit')}</p>
+                        <p id={'quantity-error-' + index}>{rowError(index, 'baseQuantity')}</p>
+                      </div>
+                      {!baseError &&
+                        !rowError(index, 'unit') &&
+                        !rowError(index, 'baseQuantity') && (
                           <p
                             className="w-full text-sm font-medium text-navy-700"
                             aria-live="polite"
@@ -344,9 +424,18 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     Add unit conversion
                   </button>
                 </fieldset>
+                <div className="sm:col-span-2">
+                  <h3 className="font-semibold text-navy-900">Replenishment (optional)</h3>
+                  <p id="reorder-guide" className="mt-1 text-sm text-slate-600">
+                    Reorder level is when to buy more. Reorder quantity is how much to buy. Lead
+                    time is the number of days you expect delivery to take. These settings do not
+                    place orders.
+                  </p>
+                </div>
                 <label className="text-sm font-medium text-slate-700">
                   Reorder level (base units)
                   <input
+                    aria-describedby="reorder-guide"
                     inputMode="decimal"
                     value={draft.reorderLevel}
                     onChange={(event) => setDraft({ ...draft, reorderLevel: event.target.value })}
@@ -356,6 +445,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                 <label className="text-sm font-medium text-slate-700">
                   Reorder quantity (base units)
                   <input
+                    aria-describedby="reorder-guide"
                     inputMode="decimal"
                     value={draft.reorderQty}
                     onChange={(event) => setDraft({ ...draft, reorderQty: event.target.value })}
@@ -365,6 +455,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                 <label className="text-sm font-medium text-slate-700">
                   Lead time (days)
                   <input
+                    aria-describedby="reorder-guide"
                     type="number"
                     min={0}
                     max={3650}
@@ -377,24 +468,36 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
               </>
             )}
             {kind === 'items' && (
-              <div className="flex flex-wrap items-center gap-5 text-sm text-slate-700">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.trackSerial}
-                    onChange={(event) => setDraft({ ...draft, trackSerial: event.target.checked })}
-                  />
-                  Track serial numbers
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.trackBatch}
-                    onChange={(event) => setDraft({ ...draft, trackBatch: event.target.checked })}
-                  />
-                  Track batches
-                </label>
-              </div>
+              <details
+                key={original?.id ?? 'new'}
+                open={Boolean(original?.trackSerial || original?.trackBatch)}
+                className="sm:col-span-2"
+              >
+                <summary className="cursor-pointer font-semibold text-navy-900">
+                  Advanced tracking (optional)
+                  {draft.trackSerial || draft.trackBatch ? ' - enabled' : ''}
+                </summary>
+                <div className="mt-2 flex flex-wrap items-center gap-5 text-sm text-slate-700">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={draft.trackSerial}
+                      onChange={(event) =>
+                        setDraft({ ...draft, trackSerial: event.target.checked })
+                      }
+                    />
+                    Track serial numbers
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={draft.trackBatch}
+                      onChange={(event) => setDraft({ ...draft, trackBatch: event.target.checked })}
+                    />
+                    Track batches
+                  </label>
+                </div>
+              </details>
             )}
             {editing !== 'new' && (
               <label className="flex items-center gap-2 text-sm text-slate-700">

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
@@ -27,7 +27,10 @@ const location = {
   updatedAt: now,
 };
 
-function mockMasterData(permissions: string[]) {
+function mockMasterData(
+  permissions: string[],
+  unitConversions: { unit: string; baseQuantity: string }[] = [],
+) {
   const user = testUser(permissions);
   const calls: { url: string; method: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -37,7 +40,9 @@ function mockMasterData(permissions: string[]) {
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
     if (url === '/api/v1/health') return jsonResponse(200, healthBody());
     if (url.startsWith('/api/v1/inventory/items?'))
-      return jsonResponse(200, { data: [item], meta: {} });
+      return jsonResponse(200, { data: [{ ...item, unitConversions }], meta: {} });
+    if (url === `/api/v1/inventory/items/${ID}` && method === 'PATCH')
+      return jsonResponse(200, { data: { ...item, unitConversions }, meta: {} });
     if (url.startsWith('/api/v1/inventory/locations?'))
       return jsonResponse(200, { data: [location], meta: {} });
     if (url === '/api/v1/inventory/items' && method === 'POST')
@@ -76,10 +81,10 @@ describe('inventory master data pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create item' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'SKU' }), 'roll-01');
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Cloth roll');
-    await userEvent.clear(screen.getByRole('textbox', { name: 'Base unit' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Base unit' }), 'm');
+    await userEvent.clear(screen.getByRole('combobox', { name: 'Base unit' }));
+    await userEvent.type(screen.getByRole('combobox', { name: 'Base unit' }), 'm');
     await userEvent.click(screen.getByRole('button', { name: 'Add unit conversion' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Conversion unit 1' }), 'roll');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Conversion unit 1' }), 'roll');
     await userEvent.type(screen.getByRole('textbox', { name: 'Base quantity 1' }), '25');
     expect(screen.getByText('1 ROLL = 25 M')).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'Reorder level (base units)' }), '10');
@@ -113,6 +118,51 @@ describe('inventory master data pages', () => {
     expect(screen.queryByRole('button', { name: 'Create location' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit Warehouse' })).not.toBeInTheDocument();
     expect(calls.some((call) => call.url.includes('/inventory/locations?'))).toBe(true);
+  });
+
+  it('prevents doubled quantities and duplicate units and previews exact fractional quantities', async () => {
+    const calls = mockMasterData(['*']);
+    renderRoute('/inventory/items');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Pool cue' }));
+    const add = screen.getByRole('button', { name: 'Add unit conversion' });
+    await userEvent.click(add);
+    const unit = screen.getByLabelText('Conversion unit 1');
+    const amount = screen.getByLabelText('Base quantity 1');
+    const change = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+    change(unit, '1 BUNDLE');
+    change(amount, '10');
+    expect(unit).toHaveAccessibleDescription(/without a quantity/);
+    expect(screen.queryByText('1 1 BUNDLE = 10 PCS')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    change(unit, 'bundle');
+    expect(screen.getByText('1 BUNDLE = 10 PCS')).toBeVisible();
+    change(amount, '0');
+    expect(amount).toHaveAccessibleDescription(/positive/);
+    change(amount, '0.1250');
+    expect(screen.getByText('1 BUNDLE = 0.1250 PCS')).toBeVisible();
+    await userEvent.click(add);
+    const second = screen.getByLabelText('Conversion unit 2');
+    change(second, ' BUNDLE ');
+    expect(second).toHaveAccessibleDescription(/already listed/);
+    change(second, 'pcs');
+    expect(second).toHaveAccessibleDescription(/different from/);
+  });
+
+  it('keeps an ambiguous stored unit readable and omits it on an unrelated edit', async () => {
+    const calls = mockMasterData(['*'], [{ unit: '1 BUNDLE', baseQuantity: '10' }]);
+    renderRoute('/inventory/items');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Pool cue' }));
+    expect(screen.getByLabelText('Conversion unit 1')).toHaveValue('1 BUNDLE');
+    expect(screen.getByText(/Existing units need review/)).toBeVisible();
+    expect(screen.queryByText('1 1 BUNDLE = 10 PCS')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Revised cue' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Item saved.');
+    const patch = calls.find((c) => c.method === 'PATCH')?.body;
+    expect(patch).toMatchObject({ name: 'Revised cue' });
+    expect(patch).not.toHaveProperty('unitConversions');
+    expect(patch).not.toHaveProperty('baseUnit');
   });
 
   it('does not call the item API without read permission', async () => {
