@@ -257,4 +257,25 @@ export const NAV_SECTIONS: NavSection[] = [
 
 export const SYSTEM_STATUS_PATH = '/system/status';
 
-export const PLACEHOLDER_ROUTES: NavLinkItem[] = NAV_SECTIONS.flatMap((s) => s.items);
+const ready = new Set([
+  '/',
+  '/settings/users',
+  '/settings/roles',
+  '/inventory/balances',
+  '/inventory/items',
+  '/inventory/locations',
+  '/inventory/counts',
+  '/inventory/reconciliation',
+  '/inventory/transfers',
+  '/inventory/adjustments',
+  '/inventory/opening-stock',
+  '/purchasing/suppliers',
+  '/audit',
+]);
+export const AVAILABLE_SECTIONS = NAV_SECTIONS.map((section) => ({
+  ...section,
+  items: section.items.filter((item) => ready.has(item.path)),
+})).filter((section) => section.items.length > 0);
+export const PLACEHOLDER_ROUTES = NAV_SECTIONS.flatMap((section) => section.items).filter(
+  (item) => !ready.has(item.path),
+);

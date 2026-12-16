@@ -7,14 +7,55 @@ import { getAuditEvent, getAuditHistory } from '../api/audit';
 
 const FILTERS = ['action', 'entity', 'entityId', 'user', 'from', 'to'] as const;
 
+const actions = new Map<string, string>([
+  ['auth.login', 'Signed in'],
+  ['auth.login.failed', 'Sign-in failed'],
+  ['auth.refresh', 'Session refreshed'],
+  ['auth.logout', 'Signed out'],
+  ['user.bootstrap', 'First administrator created'],
+  ['user.create', 'User created'],
+  ['user.update', 'User updated'],
+  ['role.seed', 'System role added'],
+  ['role.seed.sync', 'System role synchronized'],
+  ['role.create', 'Role created'],
+  ['role.update', 'Role updated'],
+  ['supplier.create', 'Supplier created'],
+  ['supplier.update', 'Supplier updated'],
+  ['audit.history.read', 'Audit history viewed'],
+  ['stock.post.in', 'Stock received'],
+  ['stock.post.out', 'Stock issued'],
+  ['stock.reverse', 'Movement reversed'],
+  ['stock.action.request', 'Stock change requested'],
+  ['stock.action.approve', 'Stock change approved'],
+  ['stock.action.reject', 'Stock change rejected'],
+  ['stock.action.post', 'Stock change posted'],
+]);
+
+const localCalendar = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Africa/Nairobi',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+function localDate(value: string | null) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '';
+  return localCalendar.format(new Date(value));
+}
+
+// The API stores UTC instants and compares both ends inclusively at millisecond precision.
+function utcBoundary(day: string, end: boolean) {
+  const time = end ? '23:59:59.999' : '00:00:00.000';
+  return new Date(day + 'T' + time + '+03:00').toISOString();
+}
+
 function initialFilters(params: URLSearchParams) {
   return {
     action: params.get('action') ?? '',
     entity: params.get('entity') ?? '',
     entityId: params.get('entityId') ?? '',
     user: params.get('user') ?? '',
-    from: params.get('from')?.slice(0, 10) ?? '',
-    to: params.get('to')?.slice(0, 10) ?? '',
+    from: localDate(params.get('from')),
+    to: localDate(params.get('to')),
   };
 }
 
@@ -59,14 +100,7 @@ export function AuditHistoryPage() {
     for (const key of FILTERS) {
       const value = draft[key].trim();
       if (value)
-        next.set(
-          key,
-          key === 'from'
-            ? `${value}T00:00:00.000Z`
-            : key === 'to'
-              ? `${value}T23:59:59.999Z`
-              : value,
-        );
+        next.set(key, key === 'from' || key === 'to' ? utcBoundary(value, key === 'to') : value);
     }
     setParams(next);
     setCursors([null]);
@@ -106,17 +140,27 @@ export function AuditHistoryPage() {
             <label key={key} className="block text-sm font-medium text-slate-700">
               {label}
               <input
+                list={key === 'action' ? 'audit-actions' : undefined}
                 className={`${inputClass} mt-1`}
                 value={draft[key]}
                 onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
               />
             </label>
           ))}
+          <datalist id="audit-actions">
+            {[...actions].map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </datalist>
           {(['from', 'to'] as const).map((key) => (
             <label key={key} className="block text-sm font-medium text-slate-700">
-              {key === 'from' ? 'From (UTC date)' : 'To (UTC date)'}
+              {key === 'from' ? 'From (Nairobi date)' : 'To (Nairobi date)'}
               <input
                 type="date"
+                max={key === 'from' && draft.to ? draft.to : '9999-12-31'}
+                min={key === 'to' && draft.from ? draft.from : undefined}
                 className={`${inputClass} mt-1`}
                 value={draft[key]}
                 onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
@@ -185,7 +229,12 @@ export function AuditHistoryPage() {
                         </time>
                       </td>
                       <td className="py-3 pr-4">
-                        <span className="font-medium text-slate-900">{event.action}</span>
+                        <span className="font-medium text-slate-900">
+                          {actions.get(event.action) ?? event.action}
+                        </span>
+                        {actions.has(event.action) && (
+                          <code className="block text-xs text-slate-500">{event.action}</code>
+                        )}
                         <span className="block text-xs text-slate-500">{event.summary}</span>
                       </td>
                       <td className="py-3 pr-4">
@@ -265,7 +314,11 @@ export function AuditHistoryPage() {
             ) : (
               <div className="space-y-3 text-sm">
                 <p>
-                  <strong>UTC time:</strong>{' '}
+                  <strong>Nairobi time</strong>{' '}
+                  <time dateTime={detailQuery.data.at}>{displayTime(detailQuery.data.at)}</time>
+                </p>
+                <p>
+                  <strong>UTC time</strong>{' '}
                   <time dateTime={detailQuery.data.at}>{detailQuery.data.at}</time>
                 </p>
                 {(['before', 'after', 'metadata'] as const).map((key) => (

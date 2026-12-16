@@ -80,6 +80,22 @@ function event(at: Date, overrides: Record<string, unknown> = {}) {
 }
 
 describe('read-only audit history', () => {
+  it('includes both Nairobi day boundaries and excludes the adjacent milliseconds', async () => {
+    const authorization = await signedIn('Admin');
+    const from = '2025-12-31T21:00:00.000Z';
+    const to = '2026-01-01T20:59:59.999Z';
+    await AuditLog.insertMany(
+      [Date.parse(from) - 1, Date.parse(from), Date.parse(to), Date.parse(to) + 1].map((at) =>
+        event(new Date(at)),
+      ),
+    );
+    const result = await request(app)
+      .get('/api/v1/audit-logs')
+      .query({ action: 'user.update', from, to })
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(result.body.data.map((row: { at: string }) => row.at)).toEqual([to, from]);
+  });
   it('enforces audit.read for direct list and detail requests', async () => {
     const record = await AuditLog.create(event(new Date()));
     await request(app).get('/api/v1/audit-logs').expect(401);

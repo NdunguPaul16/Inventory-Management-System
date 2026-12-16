@@ -79,12 +79,26 @@ describe('audit history screen', () => {
     fireEvent.change(screen.getByLabelText('Action (exact match)'), {
       target: { value: 'role.update' },
     });
-    fireEvent.change(screen.getByLabelText('From (UTC date)'), { target: { value: '2026-01-02' } });
+    expect(screen.getByText('User updated', { selector: 'span' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('From (Nairobi date)'), {
+      target: { value: '2026-01-01' },
+    });
+    fireEvent.change(screen.getByLabelText('To (Nairobi date)'), {
+      target: { value: '2026-01-01' },
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByText('No audit events match this range or filter.');
     expect(auditPaths.at(-1)).toContain('action=role.update');
-    expect(auditPaths.at(-1)).toContain('from=2026-01-02T00%3A00%3A00.000Z');
+    expect(auditPaths.at(-1)).toContain('from=2025-12-31T21%3A00%3A00.000Z');
+    expect(auditPaths.at(-1)).toContain('to=2026-01-01T20%3A59%3A59.999Z');
     expect(auditPaths.at(-1)).not.toContain('cursor=');
+  });
+
+  it('restores Nairobi dates from a shared UTC link without shifting to the previous day', async () => {
+    mockApi();
+    renderRoute('/audit?from=2025-12-31T21:00:00.000Z&to=2026-01-01T20:59:59.999Z');
+    expect(await screen.findByLabelText('From (Nairobi date)')).toHaveValue('2026-01-01');
+    expect(screen.getByLabelText('To (Nairobi date)')).toHaveValue('2026-01-01');
   });
 
   it('shows redacted event details and handles an API error', async () => {

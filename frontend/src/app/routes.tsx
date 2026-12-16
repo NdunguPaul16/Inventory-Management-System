@@ -1,23 +1,27 @@
+import { OverviewPage } from '../modules/dashboard/pages/OverviewPage';
 import type { RouteObject } from 'react-router';
 import { PlaceholderPage } from '../components/PlaceholderPage';
 import { SystemStatusPage } from '../modules/dashboard/pages/SystemStatusPage';
 import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { ProtectedRoute } from '../modules/auth/components/ProtectedRoute';
 import { PermissionGate } from '../modules/auth/components/PermissionGate';
-import { UsersPage } from '../modules/users/pages/UsersPage';
-import { RolesPage } from '../modules/roles/pages/RolesPage';
-import { StockBalancesPage } from '../modules/inventory/pages/StockBalancesPage';
-import { ItemStockPage } from '../modules/inventory/pages/ItemStockPage';
-import { StockCountsPage } from '../modules/inventory/pages/StockCountsPage';
-import { StockTransfersPage } from '../modules/inventory/pages/StockTransfersPage';
-import { StockAdjustmentsPage } from '../modules/inventory/pages/StockAdjustmentsPage';
-import { OpeningStockPage } from '../modules/inventory/pages/OpeningStockPage';
-import { StockReconciliationPage } from '../modules/inventory/pages/StockReconciliationPage';
-import { MasterDataPage } from '../modules/inventory/pages/MasterDataPage';
-import { SuppliersPage } from '../modules/suppliers/pages/SuppliersPage';
-import { AuditHistoryPage } from '../modules/audit/pages/AuditHistoryPage';
+
 import { AppLayout } from './AppLayout';
 import { PLACEHOLDER_ROUTES, SYSTEM_STATUS_PATH } from './navigation';
+import {
+  UsersPage,
+  RolesPage,
+  StockBalancesPage,
+  ItemStockPage,
+  StockCountsPage,
+  StockTransfersPage,
+  StockAdjustmentsPage,
+  OpeningStockPage,
+  StockReconciliationPage,
+  MasterDataPage,
+  SuppliersPage,
+  AuditHistoryPage,
+} from './LazyPages';
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -28,6 +32,7 @@ export const routes: RouteObject[] = [
         path: '/',
         element: <AppLayout />,
         children: [
+          { index: true, element: <OverviewPage /> },
           { path: SYSTEM_STATUS_PATH, element: <SystemStatusPage /> },
           {
             path: '/purchasing/suppliers',
@@ -134,23 +139,7 @@ export const routes: RouteObject[] = [
             ),
           },
           // Each later phase swaps its placeholders for real pages.
-          ...PLACEHOLDER_ROUTES.filter(
-            ({ path }) =>
-              ![
-                '/settings/users',
-                '/settings/roles',
-                '/inventory/balances',
-                '/inventory/items',
-                '/inventory/locations',
-                '/inventory/counts',
-                '/inventory/reconciliation',
-                '/inventory/transfers',
-                '/inventory/adjustments',
-                '/inventory/opening-stock',
-                '/purchasing/suppliers',
-                '/audit',
-              ].includes(path),
-          ).map(({ path, label, phase, permission }) => ({
+          ...PLACEHOLDER_ROUTES.map(({ path, label, phase, permission }) => ({
             path,
             element: (
               <PermissionGate permission={permission}>
