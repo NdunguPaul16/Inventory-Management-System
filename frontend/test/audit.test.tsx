@@ -65,6 +65,8 @@ describe('audit history screen', () => {
   ])('shows a readable %s with the exact code', async (action, entityType, label, entity) => {
     mockApi(undefined, { ...auditEvent(ID_A), action, entityType, summary: 'Recorded ' + action });
     renderRoute('/audit');
+    // Wait for the authenticated lazy route separately from its data request.
+    await screen.findByRole('heading', { name: 'Audit History' }, { timeout: 3000 });
     await screen.findByRole('button', { name: `View event ${ID_A}` });
     expect(screen.getByText(label, { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText(action, { selector: 'code' })).toBeInTheDocument();
