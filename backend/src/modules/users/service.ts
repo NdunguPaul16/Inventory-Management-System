@@ -142,6 +142,15 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
         admin &&
         (input.isActive === false || !roles.some((role) => role._id.equals(admin._id)))
       ) {
+        // Different users can otherwise both see a replacement in the same old snapshot.
+        // A real write to the common version makes withTransaction retry the losing writer.
+        const serialized = await Role.updateOne(
+          { _id: admin._id, name: 'Admin', isSystem: true },
+          { $inc: { __v: 1 } },
+          { session, timestamps: false },
+        );
+        if (serialized.modifiedCount !== 1)
+          throw AppError.conflict('Administrator role changed. Refresh and try again.');
         const replacement = await User.exists({
           _id: { $ne: current.user._id },
           isActive: true,

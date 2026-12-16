@@ -418,6 +418,27 @@ describe('authentication and roles', () => {
     expect(await AuditLog.countDocuments({ action: 'user.update' })).toBe(1);
   });
 
+  it('serializes concurrent disable and demotion on different administrators', async () => {
+    const first = await createUser('Admin', 'one@example.test');
+    const second = await createUser('Admin', 'two@example.test');
+    const viewer = await Role.findOne({ name: 'Viewer / Auditor' }).orFail();
+    const admin = await Role.findOne({ name: 'Admin' }).orFail();
+    const results = await Promise.allSettled([
+      updateUser(String(first._id), { isActive: false }, String(first._id)),
+      updateUser(String(second._id), { roleIds: [String(viewer._id)] }, String(second._id)),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      message: 'Keep at least one active administrator. Assign another Admin first.',
+    });
+    expect(await User.countDocuments({ isActive: true, roleIds: admin._id })).toBe(1);
+    expect(await AuditLog.countDocuments({ action: 'user.update' })).toBe(1);
+    const retained = await Role.findById(admin._id).orFail();
+    expect(retained.__v).toBe(admin.__v + 1);
+    expect(retained.updatedAt).toEqual(admin.updatedAt);
+    expect(retained.permissions).toEqual(['*']);
+  });
+
   it('rejects access and refresh for a user after an administrator deactivates the account', async () => {
     await createUser('Admin', 'admin@example.com');
     const storekeeper = await createUser('Storekeeper', 'storekeeper@example.com');
