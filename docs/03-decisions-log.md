@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 2026-12-16 — Independent operation and small-business navigation
+
+1. Preserve private history locally. Build a fresh branch from the verified PR head and reassemble reviewed changes. An ordinary deletion at the tip would leave earlier disclosures reachable. Keep operator settings outside Git and verify the exact approved profile before live use. The operator must securely retain that profile. The public digest cannot recover it. The generic connection path refuses local-suffix databases. Check compatibility for any existing development configuration before use.
+2. During user updates reject disabling or demoting the last active system administrator with a conflict response. The check and change use the existing transaction. This prevents an ordinary accidental lockout. Concurrent operations on different administrator records can read the same earlier state. Keep administrator changes sequential pending a reviewed serialization design and a parallel regression test.
+3. Keep the navigation catalogue, show available permitted tasks and retain gated deep links. Load feature modules on demand. Use server-backed search and cursor history for lists. Keep the current design system, API and database. Measure the entry bundle separately from total downloads.
+4. Present permission and event descriptions alongside the actual codes. Convert each current Nairobi day to inclusive UTC bounds at the existing API boundary. No new date service, scheduled jobs, dashboard aggregates, reporting infrastructure or changes to purchasing authority.
+
 Record of business and technical decisions. **Open** items have a working
 assumption so development can continue, and are revisited before the phase
 that depends on them.

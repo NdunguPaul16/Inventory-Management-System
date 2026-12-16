@@ -1,8 +1,31 @@
 # Stage 11 operational acceptance — 14 December 2026
 
-## Decision and environment
+## Local acceptance addendum — 16 December 2026
 
-Keep PR #2 in draft. Hosted acceptance is open. GitHub serves `4bc82da9e82518bffbb603c6f092a5ba0d28f561` with the publication journal and both supplier corrections. [Push CI #27](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360535815) and [PR CI #28](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360550627) passed. Subsequent local investigations are recorded below.
+Hosted Stage 11 remains blocked by Render billing suspension. The latest checked draft PR #2 head is `6249840`. Keep the historical runs below separate from local results.
+
+**Stage 12.3 authentication and navigation manually accepted.** On the original local build the owner completed first administrator setup, observed one active administrator, signed in, opened Overview, Items, Categories, Locations, Stock balances, Suppliers, User management, Role management and Audit history, then signed out to the login screen. The owner reported login, audit access and logout events. Categories was a Phase 1 placeholder and Overview showed a Phase 9 placeholder during that visit.
+
+After signing out the owner ran `npm.cmd run admin:verify` privately and reported exit code **0**.
+
+> PASS Administrator, sign-in, session revocation and logout audit verified.
+
+This is owner evidence for the original build. No screenshot, private identifier or account detail is required. The replacement Overview and navigation in the separate candidate still need an owner walkthrough. Never run first account setup again on the initialized database.
+
+### Remaining acceptance checklist
+
+- [ ] Repeat ordinary sign-in, refresh, navigation and logout on the reviewed candidate. Check keyboard, phone, zoom and screen reader behavior. Confirm an old protected session cannot reopen a page.
+- [ ] In an isolated fictional workspace, create a restricted user, check direct API denials, permission changes and session handling. Verify administrator protection, redacted event detail and Nairobi search against known events.
+- [ ] Rehearse creating, editing, finding, duplicate checking, retiring and reactivating a fictional supplier. Include conflicting identifiers and a user without edit rights.
+- [ ] In isolation, post two opening cost layers, move quantities across layers and reconcile quantities, residual values, serials and audit records. Review counts, approvals and retries. Obtain owner evidence before closing business acceptance.
+- [ ] Verify actual hosted proxy identity, cookie and origin controls, authenticated shared throttling and recovery across instances. Confirm health, alerts and fail-closed behavior during an outage.
+- [ ] Require environment separation, reviewed indexes and migration plan, backup schedule, encrypted restore rehearsal with measured recovery time and data loss window, rollback owner and tested rollback before release. Follow the Phase 2 release record and the gates below.
+
+No persistent business writes, operational changes, schema work or release are authorized by these results.
+
+## Historical environment review (14 December 2026)
+
+Keep PR #2 in draft. Hosted acceptance is open. At that review GitHub served `4bc82da9e82518bffbb603c6f092a5ba0d28f561` with the publication journal and both supplier corrections. [Push CI #27](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360535815) and [PR CI #28](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360550627) passed. Subsequent local investigations are recorded below.
 
 Reuse the dedicated Inventory staging service and database from the Phase 2 handover if the owner confirms the live bindings. The staging blueprint on the Phase 2 security branch names `inventory-management-staging-backend`, selects `ims_staging` and expects a separate Key Value service. It currently describes a different source branch and staging-specific build/start commands. The application candidate's Render blueprint is for the existing production-facing service. Both Vercel projects tracked `dfstock` for production at publication. The candidate's checked-in API rewrite still points to the existing backend. Keep shared Nexora infrastructure outside this change.
 
@@ -13,7 +36,7 @@ Reuse the dedicated Inventory staging service and database from the Phase 2 hand
 3. Bind the existing private staging Redis using `AUTH_RATE_LIMIT_REDIS_URL` with authentication. Use independent random values of at least 32 characters for `AUTH_ACCESS_TOKEN_SECRET` and `AUTH_REFRESH_TOKEN_SECRET`. Set `NODE_ENV=production` for secure cookies and credential validation, and `CORS_ORIGINS` to the protected staging origin. Leave `AUTH_TRUSTED_PROXY_CIDRS` empty until verified. Empty means the direct peer supplies the IP and users behind one proxy may share a login budget. Enter secrets in the provider dashboard or approved secret manager.
 4. Before launch, use the staging operator's read access to check collection names, legacy `audit_log`, existing role definitions and the index plan below. Startup can migrate the legacy collection and synchronize roles. Obtain approval for resulting writes before starting against an existing database. The candidate supports the standard shared/backend build and backend start commands in its blueprint. Use them only on the staging service.
 5. Configure a protected staging frontend build with a same-origin `/api/:path*` rewrite to the dedicated staging backend's `/api/:path*`. A Vite development proxy variable does not override the checked-in Vercel rewrite. Verify the deployed rewrite, deployment SHA and staging backend request-log correlation with an anonymous health call before sending any login. The health payload alone cannot identify the database host.
-6. Confirm HTTPS cookie behavior, role-scoped test logins, shared Redis counters across two staged app clients, bounded rate-limit responses, fail-closed outage and recovery. Arrange the outage on a dedicated test Redis or in an approved maintenance window. The adapter stops reconnecting after three retries. Include a longer outage and record whether an operator restart is necessary. Confirm actual proxy identity handling using approved staging diagnostics before trusting any CIDR.
+6. Confirm HTTPS cookie behavior, role-scoped test logins, shared Redis counters across two staged app clients, bounded rate-limit responses, fail-closed outage and recovery. Arrange the outage on a dedicated test Redis or in an approved maintenance window. Check bounded startup separately from reconnection after a healthy connection. Include a longer interruption and require recovery without an API restart. Confirm actual proxy identity handling using approved staging diagnostics before trusting any CIDR.
 7. Schedule the Phase 2 live authorization window and scope its opening, adjustment and stock-count fixtures. Use the allow/deny/replay matrix and before/after snapshots in [the Phase 2 release handover](phase-2-production-release.md). Run supplier lifecycle cases with fictional data under writer, reader and auditor accounts. Record tester, build, time, request ID, observed outcome and reconciled inventory deltas. Keep contact data, cookies, passwords, bearer tokens and connection strings out of evidence.
 
 ### Candidate service configuration for operator review
@@ -80,7 +103,7 @@ The authorized push advanced only the candidate branch from `31cadfa` to `4bc82d
 
 **Opening-stock test.** The failing lookup used Testing Library's default 1,000 ms wait starting at route render. Session refresh, user loading and the separately scheduled history query all preceded the fixture row. The original failure snapshot still showed imports loading. Six original cases passed in shuffled order. An isolated diagnostic delayed the fake refresh and history responses by 650 ms each. The published assertion timed out on `STKACT-0001`. Local commit `0eb8050` passed the identical experiment by waiting for the authenticated history view, then the fixture heading. It also verifies the requested history endpoint, displayed status and hidden action. The experiment establishes a sufficient timing cause; the historical run had no per-request timings. The temporary copies were removed. Application authorization, runner timeouts and retries were unchanged.
 
-**Redis recovery.** On the published adapter, the same three-retry cutoff applied both at startup and after a previously healthy connection dropped. Once the socket client exhausted its budget it stopped attempting to reconnect. The process checked readiness on subsequent logins and returned 503 while unavailable. Local commit `8f76e01` retains the startup cutoff. After first readiness it keeps attempting to reconnect with a maximum 5-second interval. Offline command queuing is disabled. The added regression test covers both retry policies, prompt rejection while offline, and enforcement of a denied counter decision after recovery.
+**Redis recovery.** On the earlier adapter at `4bc82da`, the same three-retry cutoff applied both at startup and after a previously healthy connection dropped. Once the socket client exhausted its budget it stopped attempting to reconnect. The process checked readiness on subsequent logins and returned 503 while unavailable. Local commit `8f76e01` retains the startup cutoff. After first readiness it keeps attempting to reconnect with a maximum 5-second interval. Offline command queuing is disabled. The added regression test covers both retry policies, prompt rejection while offline, and enforcement of a denied counter decision after recovery.
 
 The loopback transport rehearsal used the installed Redis client and a disposable protocol fixture. Both versions connected initially and rejected consumption during a 6.5-second listener outage. After restoration the published client remained unready for the 10-second observation window. The corrected client reconnected in that window and returned a counter decision in the same process. The fixture supplies synthetic replies. A dedicated authenticated staging Redis is still needed to exercise real counters, Lua execution, multi-instance enforcement and provider recovery.
 

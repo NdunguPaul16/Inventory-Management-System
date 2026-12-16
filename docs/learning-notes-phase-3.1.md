@@ -1,5 +1,15 @@
 # Phase 3.1 learning notes
 
+## 16 December 2026 — Reading the evidence
+
+- **Publication.** A Git commit records a snapshot and its parents. A later cleanup commit cannot erase a private earlier snapshot. Starting again from the public parent allows independent review while the original worktree preserves every local step.
+- **Permissions.** A hidden button is a convenience. A restricted user can still send a request. Direct API tests exercise the Express guard. A protected administrator role and at least one enabled person holding it are different safeguards.
+- **Transactions.** Two administrators can each see the other in an earlier snapshot and write separate records. A transaction alone cannot prevent every cross-record race. A common serialization point and concurrent tests need separate design review.
+- **Dates.** Nairobi midnight on 1 January corresponds to 21:00 UTC on 31 December. Using the same calendar date at UTC midnight loses the first three local hours. The last included millisecond is 20:59:59.999 UTC on 1 January.
+- **Lists.** A cursor is the server's bookmark. Remembering previous bookmarks restores one page at a time. A new search needs new bookmarks. Test accessible labels as a user hears them.
+- **Performance.** A smaller entry file can reduce first-load work. Other features download on demand. Measure a cold browser and repeat visits separately before claiming faster task completion.
+- **Evidence.** A verified logout proves the tested sessions were revoked. It says nothing about goods received, stock valuation, backup recovery or a hosted deployment. Record each outcome separately.
+
 ## Worktrees, workspaces and package links
 
 A Git worktree is a separate checked-out directory and branch that shares Git object storage. It does not share generated files or its `node_modules` layout with the other checkout. npm workspaces link local packages such as `@ims/shared`; TypeScript follows those package links and reads the built declarations from `shared/dist`. If a worktree accidentally resolves the original checkout’s `@ims/shared`, it can compile against stale contracts. Run `npm run doctor` and `npm run build:shared` in the worktree before type checking.

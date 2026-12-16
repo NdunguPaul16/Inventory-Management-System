@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## Implementation boundary — 16 December 2026
+
+The independent application uses shared Zod input contracts, React route and action visibility, Express authorization and Mongoose transactions. The local Windows launcher additionally requires an externally provisioned, integrity-checked profile. Production configuration and independent CI do not depend on the local profile or another business application. See [local operation](local-development.md).
+
+In the local candidate Overview links to authorized workflows without calculating totals. Future modules retain protected placeholder routes. The page catalogue controls discovery only. Backend checks remain authoritative for every action. Audit searches translate Nairobi wall-clock fields to UTC instants at the client boundary. Stored timestamps, ledger calculations, stock posting and database schemas are unchanged.
+
+Treat the feature descriptions below as design targets. Consult the [phase tracker](02-development-phases.md) and [procurement assessment](procurement-readiness.md) before implementing purchasing.
+
 > Master blueprint for building the system. Every coding phase in
 > [`02-development-phases.md`](./02-development-phases.md) refers back to the
 > sections here. Open questions and assumptions live in

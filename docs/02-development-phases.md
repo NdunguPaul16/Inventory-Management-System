@@ -1,5 +1,15 @@
 # Development Phases
 
+## Current status — 2026-12-16
+
+This supersedes the older snapshots below. Draft PR #2 at `6249840` includes opening-stock test synchronization and Redis connection recovery. Hosted acceptance is blocked by Render billing suspension. The separate Stage 12 candidate remains local.
+
+- **12.3** Administrator creation, authentication, logout revocation and the original navigation are manually accepted. [Business and operational acceptance](stage-11-operational-acceptance.md) remains open. Publication needs separate approval and CI.
+- **12.4** Phase 1 purchasing dependency assessment complete. Item and location maintenance exist. Categories is still a placeholder. [Purchasing decisions and missing capabilities](procurement-readiness.md) block Phase 3.2. Phase 2 FIFO and Phase 3.1 suppliers are implemented with automated coverage and await business and release acceptance.
+- **12.5** The candidate includes a task-based Overview, accessible navigation, catalogue guidance, role descriptions and Nairobi audit filters. Owner validation is outstanding. Phase 9 analytics remain planned. See [the comparison and verification record](stage-12-product-review.md).
+
+Keep Phase 3.2 on hold until prerequisites, authorization policy and design are approved.
+
 ## Repository reconciliation status snapshot — 2026-12-14
 
 Use this snapshot alongside the dated phase history below. Presence in a branch or passing CI does not mean a feature has passed staging acceptance or is released.

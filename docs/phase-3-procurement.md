@@ -1,8 +1,12 @@
 # Phase 3 procurement — supplier increment
 
-## Status
+## 16 December 2026 — Local candidate status
 
-Supplier management is in draft PR #2 at `4bc82da`, including the PIN search and supplier activity corrections from `ea6237f`. Both GitHub CI runs passed on publication. The [Stage 11 acceptance record](stage-11-operational-acceptance.md) tracks the candidate. Phase 2 release gates remain open in [the Phase 2 release handover](phase-2-production-release.md).
+Supplier maintenance is implemented. The owner visited the list. The complete supplier lifecycle still needs a fictional-data walkthrough. Local improvements add permission-aware guidance, clearing a search and returning one cursor page at a time. See [acceptance](stage-11-operational-acceptance.md) and the [Phase 1 gap analysis](procurement-readiness.md). No purchase order work has started.
+
+## Earlier publication at `4bc82da`
+
+Supplier management was in draft PR #2 at `4bc82da`, including the PIN search and supplier activity corrections from `ea6237f`. Both GitHub CI runs passed on publication. The [Stage 11 acceptance record](stage-11-operational-acceptance.md) tracks the candidate. Phase 2 release gates remain open in [the Phase 2 release handover](phase-2-production-release.md).
 
 ## Supplier lifecycle and API
 

@@ -1,5 +1,26 @@
 # Development journal
 
+## 2026-12-16 — Stages 12.3, 12.4 and 12.5
+
+The public starting point for the independent `integration/phase-3.1-sanitized` worktree (`inventory-publication`) is draft PR #2 at `6249840`. This supersedes the earlier local-only follow-up note. `0eb8050` and `8f76e01` were published with `6249840`. The previous handover recorded [push CI #29](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49363202081) and [PR CI #30](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49363214799) as passing. These results do not cover the new branch. Hosted acceptance is blocked by billing.
+
+### 12.3 — Owner acceptance and secure candidate
+
+The owner confirmed first administrator creation, original navigation, login, explicit logout and successful read-only verification with exit 0 on 16 December. See [the acceptance record](stage-11-operational-acceptance.md). No private account data or business transactions were needed for the candidate review. Business acceptance remains open.
+
+- `6249840` to `07955ad` recovers API preparation, health restrictions, administrator validation and dependency lock corrections. Startup must not serve business requests before preparation.
+- `07955ad` to `9ce0588` restores local diagnostics, isolated backup and restore rehearsals, loopback launch, field retries and session verification. The earlier generic input failure could mask a pasted space or another invalid field. No input was retained to identify the historical failing field. Keep private operational values out of source. Verify approved profile bytes before use and fail on drift. See [local operation](local-development.md).
+- `9ce0588` to `c3cbf7f` closes the ordinary sole administrator lockout path. Tests exercise inactive and active replacements. Concurrent cross-account demotions need separate review.
+- All 22 original local commits remain in their original worktree. The candidate uses new commits based directly on the public head. It recovers the behavior of the technical changes and replaces private working notes with selected guidance. No private branch was merged. The original account verification is distinct from the disposable candidate tests.
+
+### 12.4 — Phase 1 readiness
+
+`c3cbf7f` to `30f3f7b` connects the [prerequisite assessment](procurement-readiness.md) to clearer unit entry, search, paging and role controls. An early test exposed a rendering error and a missing space in a checkbox label. Corrected both and reran the 15 focused checks. Database design, permissions granted by default, valuation and purchase policy remain unchanged. Confirm the role matrix and purchasing policy first.
+
+### 12.5 — Product usability
+
+`30f3f7b` to `61ab408` delivers the task home, menu, keyboard improvements, deferred feature pages and Nairobi audit dates. The initial mixed route and component file triggered 12 Fast Refresh warnings. Moving lazy exports to `LazyPages.tsx` cleared lint without modifying the warning threshold. The production entry fell from 613.51 to 484.53 kB. See [the full comparison and checks](stage-12-product-review.md). The following documentation-only commit records verification. Owner walkthrough and explicit publication approval are next. No shared database, deployment or purchase implementation changes.
+
 ## 2026-12-14 — Stage 11 publication and follow-up investigation
 
 Published exactly `9af2629`, `ea6237f` and `4bc82da` by fast-forward to the existing integration branch. GitHub returned `4bc82da9e82518bffbb603c6f092a5ba0d28f561` for the branch and draft PR #2. Push CI #27 and PR CI #28 passed. The description now records the supplier changes, CI links and hosted acceptance gates.
