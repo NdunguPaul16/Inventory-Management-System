@@ -4,6 +4,8 @@ Use the reviewed application at `072b1ab` in the publication worktree. The follo
 
 ## Launch from private Windows PowerShell
 
+**Owner checkpoint on 16 December 2026.** The guarded check passed with exit 0 on `072b1ab`. It closed its temporary session by design. If you are still in the same verified worktree with unchanged settings, continue at **Start the application** below. For a fresh session, follow the checks from the beginning.
+
 Save any work. In the previous worktree, use `npm.cmd run dev:stop` only if that worktree is serving. Wait for the foreground terminal to confirm closure. The stop command uses a dedicated worktree channel. Never kill a process by port or stop MongoDB. If the previous launcher has already closed, skip that step.
 
 From the repository root, on separate lines, run
@@ -22,7 +24,11 @@ npm.cmd run dev:check
 $LASTEXITCODE
 ```
 
-Type the existing database application password only at its hidden local prompt. Require PASS and 0. On STOP, keep the reason code and exit number and investigate before continuing. Never paste credentials or terminal transcripts into chat. If verification succeeds, run the following in the same window.
+Type the existing database application password only at its hidden local prompt. Require PASS and 0. On STOP, keep the reason code and exit number and investigate before continuing. Never paste credentials or terminal transcripts into chat.
+
+### Start the application
+
+Run this command in the verified worktree. Enter the existing database application password at the hidden prompt and leave the terminal open.
 
 ```powershell
 npm.cmd run dev:local

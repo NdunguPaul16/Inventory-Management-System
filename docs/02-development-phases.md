@@ -3,7 +3,7 @@
 ## Progress after controlled publication — 2026-12-16
 
 - **12.3.6 published to draft PR #2.** Six sanitized commits reached `072b1ab`. Both GitHub checks passed. Integration into the base branch, hosted staging and release remain open.
-- **12.5A walkthrough prepared.** [Private launch and owner checklist](stage-12-owner-walkthrough.md). Guarded live verification and the updated owner walkthrough require private operator evidence. The original authentication pass stands.
+- **12.5A local runtime verified.** The owner confirmed `dev:check` passed with exit 0 on `072b1ab`. The [updated interface walkthrough](stage-12-owner-walkthrough.md) remains open. The original authentication pass stands.
 - **12.5B local follow-up.** Administrator serialization, startup readiness and Redis process-loss coverage are separate from the published head. See [evidence](development-journal.md).
 - **12.4.1 through 12.4.8 planning complete.** [Decisions and acceptance criteria](procurement-readiness.md) are ready for review. Implementation, schema changes and policy decisions are pending approval.
 - **12.6 blocked on prerequisite acceptance.** Purchase-order design and Phase 3.2 implementation remain separate gates. No order posting or FIFO changes.

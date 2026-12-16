@@ -10,7 +10,11 @@ GitHub showed the production environment bound to the base branch, no candidate-
 
 ### Stage 12.5A operator handover
 
-Doctor and the pinned profile check passed in the publication worktree. The old worktree's own stop channel acknowledged shutdown and both local ports were released. An unattended guarded check correctly stopped at ENVIRONMENT with exit 1 before connecting. No password was requested in chat. The [private owner checklist](stage-12-owner-walkthrough.md) covers launch, the updated navigation, permissions, audit dates, mobile layout and shutdown. Await the owner's private verification result and observations. Earlier acceptance does not establish a new walkthrough.
+Doctor and the pinned profile check passed in the publication worktree. The old worktree's own stop channel acknowledged shutdown and both local ports were released. An unattended guarded check correctly stopped at ENVIRONMENT with exit 1 before connecting.
+
+On 16 December the owner completed the private `npm.cmd run dev:check` on `integration/phase-3.1-sanitized` at `072b1ab`. PASS and exit 0 confirmed the runtime checks. The temporary session closed normally and shared MongoDB remained running. No setup or recovery step is needed. From the same terminal continue with `npm.cmd run dev:local` and the [owner walkthrough](stage-12-owner-walkthrough.md). Updated screen feedback and business transaction acceptance remain outstanding.
+
+The owner also clarified the last verified production bindings and the unverified Vercel preview triggers. See the [acceptance record](stage-11-operational-acceptance.md). This documentation update on `work/stage-12-reliability` follows `1aacd70`. It changes no runtime, data or deployment settings.
 
 ### Stage 12.5B local work
 

@@ -4,7 +4,13 @@
 
 Draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) reached `072b1ab4235e3363faccfe9400de01aa14c98efd`. [Push CI #31](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826319290) and [PR CI #32](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826340774) passed. No merge, production deployment or shared migration was performed. Hosted acceptance remains blocked by billing. GitHub preview checks are build evidence only. Do not sign in through previews.
 
-The original runtime accepted a scoped stop and released its ports. The sanitized worktree passed doctor and the operator profile integrity check. Automated invocation of `dev:check` stopped at the expected private-terminal guard before live authentication. Keep [the walkthrough](stage-12-owner-walkthrough.md) open until the operator confirms PASS with exit 0 and the updated interface is accepted. No credentials, screenshots or identifiers are needed. The following sections retain earlier evidence.
+The owner reported that both Vercel projects last tracked `dfstock` for production. A release-candidate push has no production trigger under those settings. The owner did not verify preview triggers. GitHub showed preview checks for this publication. Future preview behavior and backend routing still require provider confirmation. The Render blueprint selects `dfstock` with `autoDeployTrigger: off`. This is configuration evidence only.
+
+### Stage 12.5A — Local runtime passed on 16 December 2026
+
+After the previous session closed, doctor and profile integrity checks passed. The private-terminal guard stopped unattended verification before database access. The owner then ran `npm.cmd run dev:check` interactively in the publication worktree at `072b1ab` and reported **PASS with exit 0**. The checks covered the application account, replica, indexes, roles, audit, reconciliation, authenticated Redis, frontend entry and health proxy. The check closed its session and left shared MongoDB running.
+
+Keep [the updated interface walkthrough](stage-12-owner-walkthrough.md), business transaction acceptance and hosted verification open. This result applies to the published build. The separate reliability follow-up has disposable test evidence only.
 
 ## Local acceptance addendum — 16 December 2026
 
