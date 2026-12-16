@@ -136,6 +136,22 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
       if (!current) throw AppError.notFound('User not found');
       const before = publicUser(current.user, current.roles);
       const roles = input.roleIds ? await requireRoles(input.roleIds, session) : current.roles;
+      const admin = current.roles.find((role) => role.isSystem && role.name === 'Admin');
+      if (
+        current.user.isActive &&
+        admin &&
+        (input.isActive === false || !roles.some((role) => role._id.equals(admin._id)))
+      ) {
+        const replacement = await User.exists({
+          _id: { $ne: current.user._id },
+          isActive: true,
+          roleIds: admin._id,
+        }).session(session);
+        if (!replacement)
+          throw AppError.conflict(
+            'Keep at least one active administrator. Assign another Admin first.',
+          );
+      }
       if (input.name !== undefined) current.user.name = input.name;
       if (input.isActive !== undefined) current.user.isActive = input.isActive;
       if (input.roleIds !== undefined) current.user.roleIds = roles.map((role) => role._id);

@@ -392,6 +392,32 @@ describe('authentication and roles', () => {
     expect(await AuditLog.countDocuments({ action: 'auth.logout', actorId: user._id })).toBe(1);
   });
 
+  it('refuses removal of the sole active system Admin before any user or audit change', async () => {
+    const admin = await createUser('Admin', 'owner@example.test');
+    const other = await createUser('Admin', 'backup@example.test');
+    await User.updateOne({ _id: other._id }, { isActive: false });
+    const viewer = await Role.findOne({ name: 'Viewer / Auditor' }).orFail();
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: admin.email, password })
+      .expect(200);
+    const change = (body: object) =>
+      request(app)
+        .patch('/api/v1/users/' + String(admin._id))
+        .set('Authorization', 'Bearer ' + login.body.data.accessToken)
+        .send(body);
+    const before = await AuditLog.countDocuments();
+    await change({ isActive: false }).expect(409);
+    await change({ roleIds: [String(viewer._id)] }).expect(409);
+    const retained = await User.findById(admin._id).orFail();
+    expect(retained.isActive).toBe(true);
+    expect(retained.roleIds.map(String)).toEqual(admin.roleIds.map(String));
+    expect(await AuditLog.countDocuments()).toBe(before);
+    await User.updateOne({ _id: other._id }, { isActive: true });
+    await change({ isActive: false }).expect(200);
+    expect(await AuditLog.countDocuments({ action: 'user.update' })).toBe(1);
+  });
+
   it('rejects access and refresh for a user after an administrator deactivates the account', async () => {
     await createUser('Admin', 'admin@example.com');
     const storekeeper = await createUser('Storekeeper', 'storekeeper@example.com');
