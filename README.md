@@ -20,6 +20,8 @@ React + TypeScript · Node.js + Express + TypeScript · MongoDB (Atlas M0 in dev
 
 ## Running locally
 
+**Existing Windows Inventory database:** start with the [read-only preflight and Stage 12 handover](docs/local-development.md). The generic startup commands below can create indexes, migrate legacy audit records and synchronize system roles. Do not run them on existing data before target review and approval.
+
 **Prerequisites:** Node.js 22.12+ (see `.nvmrc`) and npm 10+. A MongoDB is optional
 in development: see step 2.
 

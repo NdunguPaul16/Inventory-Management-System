@@ -165,7 +165,7 @@ export function runDoctor({
     runtimeReady ? 'PASS' : 'WARN',
     runtimeReady
       ? 'API runtime configuration: required key names present; values were not validated and no service was started'
-      : `API runtime configuration: not verified; ${runtimeMissing.length ? `missing ${runtimeMissing.join(', ')}` : 'database target/URI is not configured safely'}. Fix in local environment`,
+      : `API runtime configuration: not verified; ${runtimeMissing.length ? `missing ${runtimeMissing.join(', ')}` : 'database target/URI is not configured safely'}. For the guarded Windows runtime use npm run dev:check without a .env file.`,
   );
   if (git) {
     try {

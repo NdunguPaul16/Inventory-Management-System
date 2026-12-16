@@ -1,0 +1,240 @@
+import { localTarget } from './local-target.mjs';
+import { execFile } from 'node:child_process';
+import { promisify, isDeepStrictEqual } from 'node:util';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { readFile, writeFile, unlink, realpath } from 'node:fs/promises';
+import { join, isAbsolute, resolve } from 'node:path';
+import { Buffer } from 'node:buffer';
+import process from 'node:process';
+import mongoose from 'mongoose';
+
+const exec = promisify(execFile);
+const ps = 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe';
+const target = 'test_ims_preinit';
+const hashes = {
+  mongodump: '36c8db18a5572acc4b821b50105729689f9475d07f32409e8f26ad6fc1af8a0f',
+  mongorestore: 'e60dd3a57207cd7b39ace67a08f8b2d07a034effc407f046853d4909c26c642f',
+};
+export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export function requireCheck(ok) {
+  if (!ok) throw new Error('Local preparation check failed');
+}
+
+async function run(file, args, input) {
+  const child = exec(file, args, {
+    encoding: 'buffer',
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+    timeout: 60000,
+  });
+  child.child.stdin.on('error', () => {});
+  child.child.stdin.end(input);
+  return (await child).stdout;
+}
+
+async function windows(command, input) {
+  const source = "$ErrorActionPreference='Stop'; " + command;
+  const encoded = Buffer.from(source, 'utf16le').toString('base64');
+  return (await run(ps, ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], input))
+    .toString()
+    .trim();
+}
+
+async function tool(name) {
+  const path = await windows(
+    '[Console]::Write((Get-Command ' +
+      name +
+      '.exe -CommandType Application | Select-Object -First 1).Source)',
+  );
+  requireCheck(isAbsolute(path) && digest(await readFile(path)) === hashes[name]);
+  return path;
+}
+
+// Encrypted archive only. The user-scoped DPAPI key never enters this process.
+async function transform(bytes, operation) {
+  const result = await windows(
+    'Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); ' +
+      '[Console]::Write([Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::' +
+      operation +
+      '($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser)))',
+    bytes.toString('base64'),
+  );
+  requireCheck(result.length > 0);
+  return Buffer.from(result, 'base64');
+}
+
+async function privateFolder() {
+  const id = 'Inventory-preinit-' + randomUUID();
+  const parent = await realpath(process.env.LOCALAPPDATA);
+  requireCheck(!parent.toLowerCase().startsWith(resolve('.').toLowerCase()));
+  const folder = join(parent, id);
+  const output = await windows(
+    '$p=Join-Path $env:LOCALAPPDATA "' +
+      id +
+      '"; if(Test-Path -LiteralPath $p){throw "exists"}; ' +
+      '$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User; ' +
+      '$a=New-Object Security.AccessControl.DirectorySecurity; $a.SetAccessRuleProtection($true,$false); ' +
+      '$a.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"FullControl","ContainerInherit,ObjectInherit","None","Allow")); ' +
+      '[void][IO.Directory]::CreateDirectory($p,$a); $r=Get-Acl -LiteralPath $p; ' +
+      'if($r.AreAccessRulesProtected -and $r.Access.Count -eq 1 -and $r.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])[0].IdentityReference.Value -eq $sid.Value){[Console]::Write("private")}',
+  );
+  requireCheck(output === 'private' && (await realpath(folder)) === folder);
+  return folder;
+}
+
+export async function verifyArchive(folder, expected) {
+  const manifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8'));
+  const sealed = await readFile(join(folder, 'inventory.archive.gz.dpapi'));
+  requireCheck(
+    isDeepStrictEqual(manifest, expected) && digest(sealed) === manifest.encryptedSha256,
+  );
+  const archive = await transform(sealed, 'Unprotect');
+  requireCheck(archive.length === manifest.bytes && digest(archive) === manifest.sha256);
+  return archive;
+}
+
+// Only a newly created, authenticated, temporary replica can receive the archive.
+async function recover(archive, folder, source, original, readPrior, restoreTool) {
+  const { MongoMemoryReplSet } = await import('mongodb-memory-server');
+  const secret = () => randomBytes(32).toString('hex');
+  const pwd = secret();
+  const replica = 'test_preinit_restore';
+  const user = 'test_restore';
+  const repl = await MongoMemoryReplSet.create({
+    replSet: {
+      name: replica,
+      ip: '127.0.0.1',
+      count: 1,
+      auth: {
+        enable: true,
+        customRootPwd: secret(),
+        keyfileContent: secret(),
+        extraUsers: [
+          { database: target, createUser: user, pwd, roles: [{ role: 'readWrite', db: target }] },
+        ],
+      },
+    },
+  });
+  let client;
+  try {
+    const uri = repl.getUri(target);
+    const endpoint = new globalThis.URL(uri);
+    requireCheck(
+      endpoint.hostname === '127.0.0.1' &&
+        Number(endpoint.port) > 0 &&
+        !['27017', '27018'].includes(endpoint.port),
+    );
+    client = new mongoose.mongo.MongoClient(uri, {
+      auth: { username: user, password: pwd },
+      authSource: target,
+      directConnection: true,
+      replicaSet: replica,
+      serverSelectionTimeoutMS: 5000,
+    });
+    const db = client.db(target);
+    const hello = await db.command({ hello: 1 });
+    requireCheck(
+      db.databaseName === target &&
+        hello.setName === replica &&
+        hello.isWritablePrimary &&
+        isDeepStrictEqual(hello.hosts, [endpoint.host]) &&
+        !(await db.listCollections().hasNext()),
+    );
+    // stdin carries the archive. Only the disposable restore identity uses a temporary config.
+    const config = join(folder, 'restore-' + randomUUID() + '.yml');
+    await writeFile(config, 'password: "' + pwd + '"\n', { flag: 'wx' });
+    try {
+      await run(
+        restoreTool,
+        [
+          '--host',
+          '127.0.0.1',
+          '--port',
+          endpoint.port,
+          '--username',
+          user,
+          '--authenticationDatabase',
+          target,
+          '--config',
+          config,
+          '--quiet',
+          '--archive',
+          '--gzip',
+          '--stopOnError',
+          '--nsInclude',
+          source + '.*',
+          '--nsFrom',
+          source + '.*',
+          '--nsTo',
+          target + '.*',
+        ],
+        archive,
+      );
+    } finally {
+      await unlink(config);
+    }
+    requireCheck((await db.listCollections().toArray()).length === 1);
+    const restored = await readPrior(db);
+    requireCheck(isDeepStrictEqual(restored.content, original.content));
+  } finally {
+    try {
+      await client?.close();
+    } finally {
+      await repl.stop();
+    }
+  }
+}
+
+export async function backupAndRecover(db, password, original, readPrior, progress) {
+  const source = db.databaseName;
+  const port = String(mongoose.connection.port);
+  const live = port === '27017' && source === localTarget().database;
+  requireCheck(
+    db === mongoose.connection.db &&
+      mongoose.connection.host === '127.0.0.1' &&
+      (live || (source === 'test_ims_preinit_source' && !['27017', '27018'].includes(port))),
+  );
+  requireCheck(password && !/[\r\n\0]/.test(password));
+  progress('backup tools and private storage');
+  const dump = await tool('mongodump');
+  const restore = await tool('mongorestore');
+  const folder = await privateFolder();
+  progress('Inventory-only dump');
+  const archive = await run(
+    dump,
+    [
+      '--host',
+      '127.0.0.1',
+      '--port',
+      port,
+      '--username',
+      live ? localTarget().account : 'test_inventory',
+      '--authenticationDatabase',
+      source,
+      '--db',
+      source,
+      '--quiet',
+      '--gzip',
+      '--archive',
+    ],
+    password + '\n',
+  );
+  requireCheck(archive.length > 0);
+  progress('encrypted archive and checksum');
+  const sealed = await transform(archive, 'Protect');
+  const manifest = {
+    database: source,
+    created: new Date().toISOString(),
+    tools: '100.18.0',
+    bytes: archive.length,
+    sha256: digest(archive),
+    encryptedSha256: digest(sealed),
+  };
+  await writeFile(join(folder, 'inventory.archive.gz.dpapi'), sealed, { flag: 'wx' });
+  await writeFile(join(folder, 'manifest.json'), JSON.stringify(manifest, null, 2), { flag: 'wx' });
+  const verified = await verifyArchive(folder, manifest);
+  progress('isolated restore and raw document/index comparison');
+  await recover(verified, folder, source, original, readPrior, restore);
+  await verifyArchive(folder, manifest);
+  return { folder, manifest };
+}

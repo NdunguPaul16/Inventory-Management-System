@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { rm, writeFile } from 'node:fs/promises';
+import { join, basename, dirname, resolve } from 'node:path';
+import process from 'node:process';
+import mongoose from 'mongoose';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { rehearse, quietConnections } from './preinit-local.mjs';
+import { verifyArchive } from './local-preinit-backup.mjs';
+
+test('requires a matched local listener and only this process as a client', () => {
+  const rows =
+    'TCP 127.0.0.1:27017 0.0.0.0:0 LISTENING 10\nTCP 127.0.0.1:27017 127.0.0.1:40001 ESTABLISHED 10\nTCP 127.0.0.1:40001 127.0.0.1:27017 ESTABLISHED 21';
+  assert.ok(quietConnections(rows, 21));
+  assert.ok(!quietConnections(rows, 22));
+  assert.ok(!quietConnections(rows + '\nTCP 127.0.0.1:40002 127.0.0.1:27017 ESTABLISHED 35', 21));
+  assert.ok(!quietConnections('', 21));
+});
+
+test('Windows encrypted backup and authenticated restore precede guarded initialization and no-op repeat', async (t) => {
+  const database = 'test_ims_preinit_source';
+  const user = 'test_inventory';
+  const secret = () => randomBytes(32).toString('hex');
+  const pwd = secret();
+  const replica = 'test_preinit_source';
+  const repl = await MongoMemoryReplSet.create({
+    replSet: {
+      name: replica,
+      count: 1,
+      ip: '127.0.0.1',
+      auth: {
+        enable: true,
+        customRootPwd: secret(),
+        keyfileContent: secret(),
+        extraUsers: [
+          { database, createUser: user, pwd, roles: [{ role: 'readWrite', db: database }] },
+        ],
+      },
+    },
+  });
+  let stage = 'connection';
+  let backup;
+  try {
+    const uri = repl.getUri(database);
+    const endpoint = new globalThis.URL(uri);
+    assert.ok(
+      endpoint.hostname === '127.0.0.1' &&
+        Number(endpoint.port) > 0 &&
+        !['27017', '27018'].includes(endpoint.port),
+    );
+    mongoose.set('autoCreate', false);
+    mongoose.set('autoIndex', false);
+    await mongoose.connect(uri, {
+      replicaSet: replica,
+      directConnection: true,
+      user,
+      pass: pwd,
+      authSource: database,
+      autoCreate: false,
+      autoIndex: false,
+      monitorCommands: true,
+    });
+    const db = mongoose.connection.db;
+    assert.equal((await db.command({ hello: 1 })).setName, replica);
+    const report = (label) => {
+      stage = label;
+      t.diagnostic(label);
+    };
+    const prior = db.collection('prior_permission_test');
+    await prior.insertOne({ _id: 'example', purpose: 'fixture' });
+    await assert.rejects(rehearse(pwd, () => false, report));
+    assert.equal(stage, 'private ownership and maintenance confirmation');
+    assert.equal((await db.listCollections().toArray()).length, 1);
+    const result = await rehearse(pwd, (name) => name === prior.collectionName, report);
+    backup = result.backup;
+    assert.equal(result.repeat, false);
+    assert.equal((await db.listCollections().toArray()).length, 17);
+    assert.equal(await db.collection('roles').countDocuments(), 8);
+    assert.equal(await db.collection('audit_logs').countDocuments({ action: 'role.seed' }), 8);
+    assert.deepEqual(await prior.findOne(), { _id: 'example', purpose: 'fixture' });
+    const commands = [];
+    mongoose.connection.getClient().on('commandStarted', (e) => commands.push(e.commandName));
+    assert.deepEqual(await rehearse(pwd, () => false, report), { repeat: true });
+    assert.ok(
+      commands.every((c) =>
+        [
+          'hello',
+          'connectionStatus',
+          'find',
+          'aggregate',
+          'listIndexes',
+          'listCollections',
+          'getMore',
+          'killCursors',
+          'commitTransaction',
+        ].includes(c),
+      ),
+    );
+    const { seedDefaultRoles } = await import('../src/modules/roles/service.ts');
+    await assert.rejects(seedDefaultRoles({ initialOnly: true }), /empty role collection/);
+    await prior.insertOne({ _id: 'drift' });
+    await assert.rejects(rehearse(pwd, () => true, report));
+    assert.equal(await db.collection('audit_logs').countDocuments(), 8);
+    await writeFile(join(backup.folder, 'inventory.archive.gz.dpapi'), 'corrupt');
+    await assert.rejects(verifyArchive(backup.folder, backup.manifest));
+  } catch (e) {
+    t.diagnostic('stage ' + stage + ' failure class ' + e.name + ' code ' + Number(e.code));
+    if (e.name === 'AssertionError') throw e;
+    // A child-process exception may contain tool output or connection details.
+    assert.fail('Disposable maintenance test failed at ' + stage);
+  } finally {
+    await mongoose.disconnect();
+    await repl.stop();
+    if (
+      backup &&
+      backup.manifest.database === database &&
+      dirname(backup.folder) === resolve(process.env.LOCALAPPDATA) &&
+      /^Inventory-preinit-[a-f0-9-]{36}$/.test(basename(backup.folder))
+    ) {
+      await rm(backup.folder, { recursive: true });
+    }
+  }
+});

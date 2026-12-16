@@ -14,6 +14,12 @@
   },
   "scripts": {
     "doctor": "node tools/doctor.mjs",
+    "dev:check": "node --import tsx backend/scripts/dev-local.mjs",
+    "admin:local": "node --import tsx backend/scripts/admin-local.mjs",
+    "admin:verify": "node --import tsx backend/scripts/admin-local.mjs",
+    "dev:local": "node --import tsx backend/scripts/dev-local.mjs",
+    "dev:stop": "node backend/scripts/dev-control.mjs",
+    "test:recovery": "npm run build:shared && node --import tsx --test backend/scripts/local-recovery.test.mjs",
     "build:shared": "npm run build -w shared",
     "dev": "npm run build:shared && concurrently -k -n shared,backend,frontend -c magenta,blue,green \"npm:dev -w shared\" \"npm:dev -w backend\" \"npm:dev -w frontend\"",
     "build": "npm run build:shared && npm run build -w backend && npm run build -w frontend",

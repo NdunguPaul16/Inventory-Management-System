@@ -1,0 +1,294 @@
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import process from 'node:process';
+import { pino } from 'pino';
+import mongoose from 'mongoose';
+import { inspectInventory } from './check-local.mjs';
+import { connectLocal, readPrior, validateTarget, verifyPlan } from './diagnose-local.mjs';
+import { checkedRead, guard, safeReason } from './local-diagnostics.mjs';
+import { startRedis } from './dev-redis.mjs';
+import { registerStop } from './dev-control.mjs';
+
+const host = '127.0.0.1';
+const frontend = fileURLToPath(new globalThis.URL('../../frontend/', import.meta.url));
+const signingKey = () => randomBytes(48).toString('base64url');
+
+export async function checkRuntimeDatabase(db) {
+  await validateTarget(db);
+  const r = await inspectInventory(db);
+  guard(
+    !r.nonstandard.length &&
+      r.namespaceCount === 17 &&
+      !r.missingCollections.length &&
+      r.counts.audit_log === null &&
+      r.unexpected.length === 1,
+    'RUNTIME_CATALOG — inspect the initialized catalog. Do not rerun setup.',
+  );
+  await readPrior(db);
+  const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');
+  const specs = Object.values(mongoose.models)
+    .map((m) => [m.collection.name, m.schema.indexes()])
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  verifyPlan(specs, DEFAULT_ROLES);
+  guard(
+    !r.extraIndexes &&
+      !Object.values(r.unmatchedKeys).some(Boolean) &&
+      r.missingSupplierIndexes === 0 &&
+      r.missingCountIndexes === 0,
+    'RUNTIME_INDEX — inspect index and data compatibility.',
+  );
+  guard(
+    !r.pendingRoles && !r.invalidAuditShape && !r.ledgerDifferences,
+    'RUNTIME_DATA — inspect roles, audit history and ledger consistency.',
+  );
+  const roles = await db
+    .collection('roles')
+    .find({ isSystem: true }, { projection: { _id: 1 } })
+    .toArray();
+  const events = await db
+    .collection('audit_logs')
+    .find(
+      { action: 'role.seed', entityType: 'role', 'metadata.source': 'startup' },
+      { projection: { entityId: 1 } },
+    )
+    .toArray();
+  guard(
+    roles.length === 8 &&
+      events.length === 8 &&
+      roles.every((role) => events.some((e) => e.entityId === String(role._id))),
+    'RUNTIME_SEED — check the eight system roles and linked initialization events.',
+  );
+  return { preview: r.counts.users === 0 };
+}
+
+const healthPath = '/api/v1/health';
+
+function probe(url) {
+  return globalThis.fetch(url, {
+    signal: globalThis.AbortSignal.timeout(5000),
+    redirect: 'error',
+  });
+}
+
+async function health(origin) {
+  const response = await probe(origin + healthPath);
+  const { data } = await response.json();
+  guard(
+    response.ok &&
+      data?.app?.environment === 'development' &&
+      data.status === 'ok' &&
+      data.db?.status === 'up' &&
+      data.authRateLimit?.status === 'up',
+    'RUNTIME_HEALTH — database or limiter unavailable.',
+  );
+}
+
+// The caller owns the database connection. Shutdown closes only this session's handles.
+export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}) {
+  const { preview } = await checkedRead('RUNTIME_READ — inspect local MongoDB access.', () =>
+    checkRuntimeDatabase(db),
+  );
+  const { createApp } = await import('../src/app.ts');
+  const { parseEnv } = await import('../src/config/env.ts');
+  const { loginRateLimiter } = await import('../src/modules/auth/rate-limit.ts');
+  const { createRedisRateLimitStore } =
+    await import('../src/modules/auth/redis-rate-limit-store.ts');
+  const origin = 'http://' + host + ':' + webPort;
+  const config = parseEnv({
+    NODE_ENV: 'development',
+    AUTH_ACCESS_TOKEN_SECRET: signingKey(),
+    AUTH_REFRESH_TOKEN_SECRET: signingKey(),
+    CORS_ORIGINS: origin,
+  });
+  const logger = pino({ level: 'silent' });
+  const redis = await startRedis();
+  let store, api, web;
+  // Both commands start health-only. Only dev:local opens business routes.
+  let serving = false;
+  async function close() {
+    serving = false;
+    try {
+      await web?.close();
+    } finally {
+      try {
+        if (api?.listening) {
+          const done = new Promise((resolve) => api.close(resolve));
+          api.closeIdleConnections();
+          await done;
+        }
+      } finally {
+        try {
+          await store?.close();
+        } finally {
+          await redis.close();
+        }
+      }
+    }
+  }
+  try {
+    store = createRedisRateLimitStore(redis.url, logger);
+    await checkedRead('RUNTIME_LIMITER — cannot start authenticated rate limiting.', () =>
+      store.connect(),
+    );
+    const app = createApp({
+      logger,
+      environment: 'development',
+      corsOrigins: [origin],
+      trustedProxyCidrs: [],
+      databaseReady: () => mongoose.connection.readyState === 1,
+      rateLimitReady: () => store.isReady(),
+      loginLimiter: loginRateLimiter({
+        store,
+        keySecret: config.AUTH_ACCESS_TOKEN_SECRET,
+        policy: {
+          perIpMinute: config.AUTH_LOGIN_LIMIT_PER_IP_MINUTE,
+          perIpHour: config.AUTH_LOGIN_LIMIT_PER_IP_HOUR,
+          perAccountFifteenMinutes: config.AUTH_LOGIN_LIMIT_PER_ACCOUNT_15_MIN,
+        },
+      }),
+      auth: {
+        accessTokenSecret: config.AUTH_ACCESS_TOKEN_SECRET,
+        refreshTokenSecret: config.AUTH_REFRESH_TOKEN_SECRET,
+        secureCookies: false,
+      },
+    });
+    api = createServer((req, res) => {
+      if (
+        req.headers.host !== host + ':' + api.address().port ||
+        (req.headers.origin && req.headers.origin !== origin)
+      ) {
+        res.writeHead(403).end();
+        return;
+      }
+      // Even an unsuccessful sign-in normally creates an audit event.
+      const blocked = serving
+        ? preview && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+        : req.method !== 'GET' || req.url !== healthPath;
+      if (blocked) {
+        res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(
+          JSON.stringify({
+            error: {
+              code: 'SERVICE_UNAVAILABLE',
+              message: serving
+                ? 'Account setup pending. Local preview is read-only.'
+                : 'Only the local health check is available.',
+            },
+          }),
+        );
+        return;
+      }
+      app(req, res);
+    });
+    await checkedRead(
+      'RUNTIME_API — check the local API port. No other process was stopped.',
+      async () => {
+        api.listen(apiPort, host);
+        await once(api, 'listening');
+      },
+    );
+    const target = 'http://' + host + ':' + api.address().port;
+    await checkedRead('RUNTIME_FRONTEND — verify Vite and the frontend port.', async () => {
+      const vite = await import('vite');
+      web = await vite.createServer({
+        root: frontend,
+        envFile: false,
+        logLevel: 'silent',
+        clearScreen: false,
+        server: {
+          host,
+          port: webPort,
+          strictPort: true,
+          open: false,
+          cors: false,
+          proxy: { '/api': { target, changeOrigin: true } },
+        },
+      });
+      await web.listen();
+    });
+    await checkedRead('RUNTIME_PROXY — verify API health and frontend forwarding.', async () => {
+      await health(target);
+      await health(origin);
+    });
+    const guidance = 'RUNTIME_ENTRY — check the frontend HTML and Vite entry module.';
+    await checkedRead(guidance, async () => {
+      const home = await probe(origin);
+      guard(home.ok && (await home.text()).includes('src="/src/main.tsx"'), guidance);
+      const entry = await probe(origin + '/src/main.tsx');
+      guard(
+        entry.ok &&
+          entry.headers.get('content-type')?.includes('javascript') &&
+          (await entry.text()).trim().length > 0,
+        guidance,
+      );
+    });
+    return {
+      origin,
+      preview,
+      close,
+      ended: redis.ended,
+      enableServing() {
+        serving = true;
+      },
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+async function main() {
+  let runtime, unregister;
+  const stop = Promise.withResolvers();
+  const interrupt = () => stop.resolve('signal');
+  process.once('SIGINT', interrupt);
+  process.once('SIGTERM', interrupt);
+  try {
+    const serving = process.env.npm_lifecycle_event === 'dev:local';
+    guard(
+      serving || process.env.npm_lifecycle_event === 'dev:check',
+      'Use npm run dev:check or npm run dev:local from the candidate root.',
+    );
+    await connectLocal();
+    runtime = await launch(mongoose.connection.db);
+    process.stdout.write(
+      'PASS Inventory account, replica, indexes, roles, audit, reconciliation, authenticated Redis, frontend entry and health proxy.\n',
+    );
+    if (!serving) return;
+    unregister = await checkedRead(
+      'RUNTIME_CONTROL — check for a previous Inventory session.',
+      () => registerStop(interrupt),
+    );
+    runtime.enableServing();
+    process.stdout.write(
+      'Inventory ' +
+        runtime.origin +
+        (runtime.preview ? ' — read-only preview, account setup pending' : '') +
+        '\nStop with Ctrl+C or npm run dev:stop.\n',
+    );
+    guard(
+      (await Promise.race([stop.promise, runtime.ended.then(() => 'redis')])) === 'signal',
+      'RUNTIME_REDIS_EXIT — the owned Redis process ended. Closing Inventory.',
+    );
+  } finally {
+    try {
+      await runtime?.close();
+    } finally {
+      try {
+        await mongoose.disconnect();
+      } finally {
+        await unregister?.();
+      }
+    }
+    process.off('SIGINT', interrupt);
+    process.off('SIGTERM', interrupt);
+    if (runtime)
+      process.stdout.write('Inventory session closed. Shared MongoDB service left running.\n');
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main().catch((error) => {
+    process.stderr.write('STOP ' + safeReason(error) + '\n');
+    process.exitCode = 1;
+  });
