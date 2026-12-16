@@ -48,6 +48,8 @@ test('rejects anonymous, extra, elevated and cross-database grants', () => {
 test('checks a disposable replica snapshot without creating missing collections or writing data', async () => {
   const repl = await MongoMemoryReplSet.create({
     replSet: { count: 1, ip: '127.0.0.1', name: 'test_inspection' },
+    // Match the workspace fixture's cold-start budget on Windows, before any inspection.
+    instanceOpts: [{ launchTimeout: 60_000 }],
   });
   try {
     mongoose.set('autoCreate', false);
