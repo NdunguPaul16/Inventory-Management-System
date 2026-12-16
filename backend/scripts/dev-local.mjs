@@ -60,7 +60,18 @@ export async function checkRuntimeDatabase(db) {
       roles.every((role) => events.some((e) => e.entityId === String(role._id))),
     'RUNTIME_SEED — check the eight system roles and linked initialization events.',
   );
-  return { preview: r.counts.users === 0 };
+  const preview = r.counts.users === 0;
+  if (!preview) {
+    const admin = await db.collection('roles').findOne({ name: 'Admin', isSystem: true });
+    guard(
+      admin &&
+        (await db
+          .collection('users')
+          .findOne({ isActive: true, roleIds: admin._id }, { projection: { _id: 1 } })),
+      'RUNTIME_ADMIN — no active system administrator. Stop for account recovery review.',
+    );
+  }
+  return { preview };
 }
 
 const healthPath = '/api/v1/health';
@@ -86,7 +97,7 @@ async function health(origin) {
 }
 
 // The caller owns the database connection. Shutdown closes only this session's handles.
-export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}) {
+export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRedis = startRedis) {
   const { preview } = await checkedRead('RUNTIME_READ — inspect local MongoDB access.', () =>
     checkRuntimeDatabase(db),
   );
@@ -103,11 +114,15 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}) {
     CORS_ORIGINS: origin,
   });
   const logger = pino({ level: 'silent' });
-  const redis = await startRedis();
+  const redis = await openRedis();
   let store, api, web;
   // Both commands start health-only. Only dev:local opens business routes.
   let serving = false;
-  async function close() {
+  let closing;
+  function close() {
+    return (closing ??= shutdown());
+  }
+  async function shutdown() {
     serving = false;
     try {
       await web?.close();
@@ -223,18 +238,35 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}) {
         guidance,
       );
     });
+    const ready = () => !closing && store.isReady() && mongoose.connection.readyState === 1;
+    const ended = redis.ended.then(() => {
+      serving = false;
+    });
+    guard(ready(), 'RUNTIME_READY — database or rate limiter lost during startup.');
     return {
       origin,
       preview,
       close,
-      ended: redis.ended,
+      ended,
       enableServing() {
+        guard(ready(), 'RUNTIME_READY — restart only after a healthy verification.');
         serving = true;
       },
     };
   } catch (error) {
     await close();
     throw error;
+  }
+}
+
+export async function supervise(runtime, signal) {
+  try {
+    guard(
+      (await Promise.race([signal, runtime.ended.then(() => 'redis')])) === 'signal',
+      'RUNTIME_REDIS_EXIT — the owned Redis process ended. Closing Inventory.',
+    );
+  } finally {
+    await runtime.close();
   }
 }
 
@@ -267,10 +299,7 @@ async function main() {
         (runtime.preview ? ' — read-only preview, account setup pending' : '') +
         '\nStop with Ctrl+C or npm run dev:stop.\n',
     );
-    guard(
-      (await Promise.race([stop.promise, runtime.ended.then(() => 'redis')])) === 'signal',
-      'RUNTIME_REDIS_EXIT — the owned Redis process ended. Closing Inventory.',
-    );
+    await supervise(runtime, stop.promise);
   } finally {
     try {
       await runtime?.close();

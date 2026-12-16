@@ -9,7 +9,8 @@ import process from 'node:process';
 import mongoose from 'mongoose';
 import { bootstrapAdminSchema } from '@ims/shared';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
-import { launch, checkRuntimeDatabase } from './dev-local.mjs';
+import { launch, checkRuntimeDatabase, supervise } from './dev-local.mjs';
+import { startRedis } from './dev-redis.mjs';
 import { registerStop, requestStop } from './dev-control.mjs';
 import { safeReason } from './local-diagnostics.mjs';
 import { createOwner, ownerInput, verifyOwnerSession } from './admin-local.mjs';
@@ -378,6 +379,55 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
     }
     await session.close();
     session = undefined;
+    const users = db.collection('users');
+    const ownerFilter = { email: owner.email };
+    assert.equal(
+      (await users.updateOne(ownerFilter, { $set: { isActive: false } })).modifiedCount,
+      1,
+    );
+    await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_ADMIN/);
+    await users.updateOne(ownerFilter, { $set: { isActive: true } });
+    let owned;
+    session = await launch(db, { webPort, apiPort: 0 }, async () => {
+      owned = await startRedis();
+      return owned;
+    });
+    session.enableServing();
+    const beforeLoss = await fetch(auth + 'login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: owner.email, password: owner.password }),
+    });
+    assert.equal(beforeLoss.status, 200);
+    const loginToken = (await beforeLoss.json()).data.accessToken;
+    const headers = { authorization: 'Bearer ' + loginToken };
+    assert.equal((await fetch(auth + 'me', { headers })).status, 200);
+    const countBefore = await db.collection('audit_logs').countDocuments();
+    const interrupted = assert.rejects(
+      supervise(session, new Promise(() => {})),
+      /RUNTIME_REDIS_EXIT/,
+    );
+    await owned.close();
+    await interrupted;
+    await assert.rejects(fetch(session.origin));
+    assert.throws(() => session.enableServing(), /RUNTIME_READY/);
+    assert.equal((await db.command({ ping: 1 })).ok, 1);
+    session = await launch(db, { webPort, apiPort: 0 });
+    assert.equal((await fetch(session.origin + '/api/v1/health')).status, 200);
+    assert.equal((await fetch(session.origin + '/api/v1/suppliers')).status, 503);
+    session.enableServing();
+    assert.equal((await fetch(session.origin + '/api/v1/auth/me', { headers })).status, 401);
+    assert.equal(await db.collection('audit_logs').countDocuments(), countBefore);
+    const recovered = await fetch(session.origin + '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: owner.email, password: owner.password }),
+    });
+    assert.equal(recovered.status, 200);
+    assert.equal((await post('logout', recovered)).status, 204);
+    await session.close();
+    session = undefined;
+    t.diagnostic('Owned Redis loss closed Inventory and a guarded restart accepted fresh sign-in');
     t.diagnostic('Checking shared limits, interruption and recovery on two child APIs');
     await rehearseRedis(db, pwd);
     t.diagnostic('Both API processes recovered and preserved shared limits');
