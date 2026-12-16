@@ -9,7 +9,17 @@ export interface ConnectOptions {
   autoIndex?: boolean;
 }
 
+function rejectLocalStartup(uri: string, name: string): void {
+  if (
+    name.trim().toLowerCase().endsWith('_local') ||
+    /^mongodb(?:\+srv)?:\/\/[^/]+\/[^/?#]*_local(?:[?#]|$)/i.test(uri)
+  ) {
+    throw new Error('Use the guarded Inventory local runtime for this database.');
+  }
+}
+
 export async function connectDb(uri: string, options: ConnectOptions): Promise<typeof mongoose> {
+  rejectLocalStartup(uri, options.dbName);
   return mongoose.connect(uri, {
     dbName: options.dbName,
     autoIndex: options.autoIndex ?? true,
@@ -22,14 +32,15 @@ export async function connectDbWithRetry(
   uri: string,
   options: ConnectOptions & { logger: Logger; maxDelayMs?: number },
 ): Promise<void> {
+  rejectLocalStartup(uri, options.dbName);
   const maxDelay = options.maxDelayMs ?? 30_000;
   for (let attempt = 1, delay = 1_000; ; attempt++, delay = Math.min(delay * 2, maxDelay)) {
     try {
       await connectDb(uri, options);
       options.logger.info({ dbName: options.dbName }, 'MongoDB connected');
       return;
-    } catch (err) {
-      options.logger.error({ err, attempt, retryInMs: delay }, 'MongoDB connection failed');
+    } catch {
+      options.logger.error({ attempt, retryInMs: delay }, 'MongoDB connection failed');
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }

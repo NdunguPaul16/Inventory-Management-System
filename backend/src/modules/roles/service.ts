@@ -120,10 +120,13 @@ function publicRole(role: RoleDoc) {
   };
 }
 
-export async function seedDefaultRoles(): Promise<void> {
+export async function seedDefaultRoles(options: { initialOnly?: boolean } = {}): Promise<void> {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      if (options.initialOnly && (await Role.exists({}).session(session))) {
+        throw new Error('Initial role setup requires an empty role collection');
+      }
       for (const definition of DEFAULT_ROLES) {
         const role = await Role.findOne({ name: definition.name }).session(session);
         if (!role) {

@@ -31,6 +31,7 @@ function limitedApp(
   } = {},
 ) {
   return createApp({
+    databaseReady: () => true,
     logger: silentLogger,
     environment: 'production',
     corsOrigins: [],

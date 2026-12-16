@@ -20,6 +20,7 @@ import { createTestApp, silentLogger, unlimitedTestLoginLimiter } from './helper
 
 const app = createTestApp();
 const productionApp = createApp({
+  databaseReady: () => true,
   logger: silentLogger,
   environment: 'production',
   corsOrigins: ['https://inventory.example.com'],
@@ -101,6 +102,38 @@ describe('authentication and roles', () => {
     expect(audit?.after).not.toHaveProperty('passwordHash');
     expect(audit?.after).not.toHaveProperty('password');
   });
+
+  it('rolls back the prepared account and lock if the bootstrap audit fails', async () => {
+    const audit = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('audit failed'));
+    try {
+      await expect(
+        bootstrapAdministrator(
+          { name: 'Owner Test', email: 'owner@example.test', password },
+          { preparedSchema: true },
+        ),
+      ).rejects.toThrow('audit failed');
+    } finally {
+      audit.mockRestore();
+    }
+    expect(await BootstrapLock.countDocuments()).toBe(0);
+    expect(await User.countDocuments()).toBe(0);
+    expect(await AuditLog.countDocuments({ action: 'user.bootstrap' })).toBe(0);
+  });
+
+  it.each([{ isSystem: false }, { permissions: ['dashboard.read'] }])(
+    'rejects a changed Admin definition %o',
+    async (change) => {
+      await Role.updateOne({ name: 'Admin' }, change);
+      await expect(
+        bootstrapAdministrator(
+          { name: 'Owner Test', email: 'owner@example.test', password },
+          { preparedSchema: true },
+        ),
+      ).rejects.toThrow('Unexpected system Admin permissions');
+      expect(await BootstrapLock.countDocuments()).toBe(0);
+      expect(await User.countDocuments()).toBe(0);
+    },
+  );
 
   it('does not create another administrator when bootstrap is repeated', async () => {
     const input = { name: 'Amina Otieno', email: 'amina@example.com', password };

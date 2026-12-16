@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import mongoose from 'mongoose';
 import { appInfo } from './config/app-info.js';
 import { connectDbWithRetry, disconnectDb } from './config/db.js';
 import { EnvValidationError, loadEnvFile, parseEnv } from './config/env.js';
@@ -45,7 +46,9 @@ async function main(): Promise<void> {
     stopInMemoryDb = () => replSet.stop();
   }
 
+  let prepared = false;
   const app = createApp({
+    databaseReady: () => prepared && mongoose.connection.readyState === 1,
     logger,
     environment: env.NODE_ENV,
     corsOrigins: env.CORS_ORIGINS,
@@ -72,10 +75,16 @@ async function main(): Promise<void> {
     logger,
   })
     .then(async () => {
+      await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
       await migrateLegacyAuditLog();
       await seedDefaultRoles();
+      prepared = true;
     })
-    .catch((err: unknown) => logger.error({ err }, 'Identity bootstrap failed'));
+    .catch(() =>
+      logger.error(
+        'Database preparation failed. Business routes remain unavailable. Check the target and initialization diagnostics.',
+      ),
+    );
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
@@ -94,7 +103,10 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
   // The logger may not exist yet (e.g. invalid env), so fall back to stderr.
-  const message = err instanceof EnvValidationError ? err.message : err;
+  const message =
+    err instanceof EnvValidationError
+      ? err.message
+      : 'API startup failed. Verify runtime configuration and service availability.';
   // eslint-disable-next-line no-console
   console.error(message);
   process.exit(1);

@@ -14,6 +14,7 @@ import { createTestApp, silentLogger, unlimitedTestLoginLimiter } from './helper
 
 const app = createTestApp();
 const productionApp = createApp({
+  databaseReady: () => true,
   logger: silentLogger,
   environment: 'production',
   corsOrigins: ['https://inventory.example.com'],

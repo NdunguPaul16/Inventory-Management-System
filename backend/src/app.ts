@@ -23,6 +23,7 @@ export interface AppOptions {
   auth: AuthConfig;
   loginLimiter: RequestHandler;
   rateLimitReady: () => boolean;
+  databaseReady: () => boolean;
   trustedProxyCidrs: string[];
 }
 
@@ -51,12 +52,26 @@ export function createApp(options: AppOptions): Express {
 
   app.use(helmet());
   app.use(cors({ origin: options.corsOrigins, credentials: true }));
+  // Public health remains observable while startup is pending or has failed.
+  app.use(
+    '/api/v1/health',
+    healthRoutes(options.environment, options.rateLimitReady, options.databaseReady),
+  );
+  app.use((_req, res, next) => {
+    if (options.databaseReady()) return next();
+    res
+      .status(503)
+      .set('Cache-Control', 'no-store')
+      .set('Retry-After', '5')
+      .json({
+        error: { code: 'SERVICE_UNAVAILABLE', message: 'Inventory is temporarily unavailable.' },
+      });
+  });
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(authenticate(options.auth));
 
   const api = Router();
-  api.use('/health', healthRoutes(options.environment, options.rateLimitReady));
   api.use('/auth', authRoutes(options.auth, options.loginLimiter));
   api.use('/users', userRoutes);
   api.use('/roles', roleRoutes);

@@ -6,8 +6,11 @@ import { createApp } from '../src/app.js';
 export const silentLogger = pino({ level: 'silent' });
 export const unlimitedTestLoginLimiter: RequestHandler = (_req, _res, next) => next();
 
-export function createTestApp() {
+export function createTestApp(
+  databaseReady: () => boolean = () => mongoose.connection.readyState === 1,
+) {
   return createApp({
+    databaseReady,
     logger: silentLogger,
     environment: 'test',
     corsOrigins: ['http://localhost:5173'],
