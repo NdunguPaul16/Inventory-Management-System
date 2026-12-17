@@ -1,10 +1,11 @@
-import { Schema, model } from 'mongoose';
+import { Schema, model, type Types } from 'mongoose';
 import { ITEM_TYPES } from '@ims/shared';
 
 export { ITEM_TYPES } from '@ims/shared';
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 export interface ItemDoc {
+  categoryId?: Types.ObjectId | null;
   sku: string;
   name: string;
   type: ItemType;
@@ -24,6 +25,7 @@ export interface ItemDoc {
 const itemSchema = new Schema<ItemDoc>(
   {
     sku: { type: String, required: true, trim: true, uppercase: true },
+    categoryId: { type: Schema.Types.ObjectId, ref: 'Category' },
     name: { type: String, required: true, trim: true },
     type: { type: String, enum: ITEM_TYPES, required: true },
     baseUnit: { type: String, required: true, trim: true, uppercase: true },

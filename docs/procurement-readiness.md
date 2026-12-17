@@ -2,11 +2,11 @@
 
 ## Owner review — 12.4.1 to 12.4.3, 16 December 2026
 
-These designs need approval. No category, unit or purchase collection was created. The existing catalogue has live data, including an active raw material with an alternate unit row. Preserve the stored row until the owner reviews it. The current interface can suggest standard codes without a new database.
+On 17 December the owner approved category implementation and disposable verification. Persistent migration, managed units and purchasing rules still need approval. Preserve the live catalogue and its existing alternate unit row.
 
 ### 12.4.1 — Optional flat categories
 
-**Decision requested.** Approve one optional category per item and a flat list without parents. Existing items remain unclassified. The first release does not need hierarchy, cascading edits, accounts or taxation by category.
+**Design accepted for disposable verification.** One optional category per item and a flat list without parents. Existing items remain unclassified. The first release does not need hierarchy, cascading edits, accounts or taxation by category. An optional 500-character description helps staff distinguish similar groups. It stays out of audit snapshots.
 
 | Proposed record | Fields and guardrails |
 | --- | --- |
@@ -15,7 +15,9 @@ These designs need approval. No category, unit or purchase collection was create
 
 Use the existing Categories route with the catalogue search, cursor paging and status controls. Add a searchable selector and filters for all, uncategorized and one category on Items. Show a retained inactive assignment clearly. Disable new assignments to inactive categories. Referenced records must remain readable. Support renaming, deactivation and reactivation without hard deletion. Historical documents that require a label should retain their own approved snapshot.
 
-Propose list, detail, create and PATCH under `/api/v1/inventory/categories`, with shared strict Zod schemas. Enforce `inventory.categories.read`, `.create` and `.update` at the server. Assignment needs item create or update plus category lookup permission. Review any wildcard impact before granting access. Readers without category access must not receive category details through an item lookup. Reject unknown or inactive IDs and duplicate normalized names. On assignment conditionally increment the active category's version inside the item transaction to serialize concurrent deactivation. Avoid a cross-record race. Skip the check on unchanged references.
+Use list, detail, create and PATCH under `/api/v1/inventory/categories`, with strict shared Zod schemas. Require `inventory.categories.read` and the corresponding `.create` or `.update` for writes. Assignment needs item create or update plus category read. Preserve the eight default roles. Existing matching wildcards include these permissions. Item readers without category access cannot see or filter on references. A new assignment increments a separate internal revision on the active category within the item transaction. This makes deactivation and assignment compete for the same document without making the public edit version stale every time an item is assigned. Skip the check on unchanged references.
+
+The new collection has its own identity and unique name index. No new item index or rewrite is required initially. Measure filter performance before adding indexes. Keep the original pinned initialization separate. The candidate requires an explicit category readiness check before use.
 
 Write category create and update events and item assignment events in their mutation transactions. Approve exact action and entity codes and explicit typed IDs or flags only. Do not expose arbitrary name or description fields. Test case and whitespace collisions, stale versions, simultaneous assignment and retirement, denied direct API calls, audit rollback, search across pages and reads of items from before categories. Rehearse index creation and rollback only after approval.
 
