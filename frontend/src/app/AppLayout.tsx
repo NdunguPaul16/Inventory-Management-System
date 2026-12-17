@@ -84,7 +84,7 @@ function ApiStatusPill() {
   const { data, error, isPending } = useHealth();
   let badge;
   if (isPending) badge = <StatusBadge tone="neutral">Checking</StatusBadge>;
-  else if (error && !data) badge = <StatusBadge tone="danger">API offline</StatusBadge>;
+  else if (error) badge = <StatusBadge tone="danger">API offline</StatusBadge>;
   else if (data?.status === 'ok') badge = <StatusBadge tone="success">Online</StatusBadge>;
   else badge = <StatusBadge tone="warning">Degraded</StatusBadge>;
   return (

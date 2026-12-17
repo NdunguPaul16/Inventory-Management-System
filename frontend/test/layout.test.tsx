@@ -116,6 +116,22 @@ describe('AppLayout', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('discards stale online indicators after failed polling and shows recovery', async () => {
+    mockFetch(200, healthBody());
+    renderRoute('/system/status');
+    await screen.findByText('Online');
+    expect(screen.getByText('Operational')).toBeVisible();
+    mockFetch(0, null, new Error('offline'));
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await screen.findByText('API offline');
+    expect(screen.queryByText('Online')).toBeNull();
+    expect(screen.queryByText('Operational')).toBeNull();
+    expect(screen.getByText('Unreachable')).toBeVisible();
+    mockFetch(200, healthBody());
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await screen.findByText('Online');
+    expect(screen.getByText('Operational')).toBeVisible();
+  });
   it('shows the API status in the top bar', async () => {
     mockFetch(200, healthBody());
     renderRoute('/');
