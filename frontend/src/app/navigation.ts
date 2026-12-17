@@ -263,6 +263,7 @@ const ready = new Set([
   '/settings/roles',
   '/inventory/balances',
   '/inventory/items',
+  '/inventory/categories',
   '/inventory/locations',
   '/inventory/counts',
   '/inventory/reconciliation',

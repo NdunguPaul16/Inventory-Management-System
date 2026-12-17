@@ -1,3 +1,5 @@
+import { CategoryPicker } from './CategoryPicker';
+import type { CategorySummary } from '@ims/shared';
 import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -91,15 +93,34 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
+  const canCategorize = Boolean(
+    kind === 'items' && user && canAccess(user, 'inventory.categories.read'),
+  );
+  const [categoryFilter, setCategoryFilter] = useState<CategorySummary | null>();
+  const [selected, setSelected] = useState<CategorySummary | null>(null);
+  const filterId = canCategorize
+    ? categoryFilter === null
+      ? 'uncategorized'
+      : categoryFilter?.id
+    : undefined;
   const [itemType, setItemType] = useState('');
   const [cursors, setCursors] = useState<string[]>([]);
   const before = cursors.at(-1);
-  const queryKey = ['inventory', kind, search, status, before, itemType] as const;
+  const queryKey = [
+    'inventory',
+    kind,
+    search,
+    status,
+    before,
+    itemType,
+    canCategorize,
+    filterId,
+  ] as const;
   const recordsQuery = useQuery({
     queryKey,
     queryFn: async ({ signal }): Promise<Record[]> =>
       kind === 'items'
-        ? await listItems(authorizedRequest, search, status, before, signal, itemType)
+        ? await listItems(authorizedRequest, search, status, before, signal, itemType, filterId)
         : await listLocations(authorizedRequest, search, status, before, signal),
     retry: false,
   });
@@ -134,6 +155,14 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   }
 
   function openForm(record: Record | 'new') {
+    setSelected(
+      record !== 'new' && 'sku' in record
+        ? (record.category ??
+            (record.categoryId
+              ? { id: record.categoryId, name: 'Unavailable category', isActive: false }
+              : null))
+        : null,
+    );
     setEditing(record);
     setDraft(record === 'new' ? blankDraft(kind) : recordDraft(record));
     setFormError(null);
@@ -153,6 +182,9 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
         }
         const value = {
           sku: draft.code,
+          ...(canCategorize && (selected?.id ?? null) !== (original?.categoryId ?? null)
+            ? { categoryId: selected?.id ?? null }
+            : {}),
           name: draft.name,
           type: draft.type,
           ...(!sameBase && { baseUnit: draft.baseUnit }),
@@ -320,6 +352,15 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     </p>
                   )}
                 </div>
+                {canCategorize && (
+                  <div className="sm:col-span-2">
+                    <CategoryPicker
+                      key={editing === 'new' ? 'new' : editing.id}
+                      value={selected}
+                      onChange={(next) => setSelected(next ?? null)}
+                    />
+                  </div>
+                )}
                 <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                   Description
                   <textarea
@@ -595,6 +636,18 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
             Search
           </button>
         </form>
+        {canCategorize && (
+          <div className="mb-4">
+            <CategoryPicker
+              filter
+              value={categoryFilter}
+              onChange={(next) => {
+                setCategoryFilter(next);
+                setCursors([]);
+              }}
+            />
+          </div>
+        )}
         {recordsQuery.isPending ? (
           <p role="status" className="py-8 text-center text-sm text-slate-500">
             Loading {label.toLowerCase()}…
@@ -610,12 +663,13 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
           <CatalogEmpty
             label={kind}
             canCreate={canCreate}
-            filtered={Boolean(search || itemType || status !== 'all' || cursors.length)}
+            filtered={Boolean(search || itemType || filterId || status !== 'all' || cursors.length)}
             clear={() => {
               setSearchInput('');
               setSearch('');
               setStatus('all');
               setItemType('');
+              setCategoryFilter(undefined);
               setCursors([]);
             }}
           />
@@ -638,6 +692,11 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                       Base unit
                     </th>
                   )}
+                  {canCategorize && (
+                    <th scope="col" className="pb-3">
+                      Category
+                    </th>
+                  )}
                   <th scope="col" className="pb-3">
                     Status
                   </th>
@@ -655,6 +714,15 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     <td className="py-3">{record.name}</td>
                     <td className="py-3">{typeLabel(record.type)}</td>
                     {'baseUnit' in record && <td className="py-3">{record.baseUnit}</td>}
+                    {canCategorize && 'sku' in record && (
+                      <td className="max-w-52 break-words py-3 pr-3">
+                        {record.category
+                          ? record.category.name + (record.category.isActive ? '' : ' (inactive)')
+                          : record.categoryId
+                            ? 'Unavailable category'
+                            : 'Uncategorized'}
+                      </td>
+                    )}
                     <td className="py-3">
                       <StatusBadge tone={record.isActive ? 'success' : 'neutral'}>
                         {record.isActive ? 'Active' : 'Inactive'}

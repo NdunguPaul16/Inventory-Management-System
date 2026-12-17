@@ -19,6 +19,7 @@ import {
   OpeningStockPage,
   StockReconciliationPage,
   MasterDataPage,
+  CategoriesPage,
   SuppliersPage,
   AuditHistoryPage,
 } from './LazyPages';
@@ -39,6 +40,14 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate permission="suppliers.read">
                 <SuppliersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/categories',
+            element: (
+              <PermissionGate permission="inventory.categories.read">
+                <CategoriesPage />
               </PermissionGate>
             ),
           },

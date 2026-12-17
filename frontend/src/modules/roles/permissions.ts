@@ -107,7 +107,7 @@ const subjects: Record<string, string> = {
   'inventory.movements.reverse': 'stock reversals',
   'inventory.counts': 'stock counts',
   'inventory.requests': 'stock requests',
-  'inventory.categories':'product categories',
+  'inventory.categories': 'product categories',
   'inventory.items': 'items',
   'inventory.locations': 'locations',
   'inventory.valuation': 'stock valuation',

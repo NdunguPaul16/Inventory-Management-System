@@ -114,7 +114,24 @@ export async function rehearseBrowser(db, origin, owner, report) {
       await group.click();
       assert.equal(await group.getAttribute('aria-expanded'), 'false');
       await group.click();
-      if (width < 600) await page.keyboard.press('Escape');
+      await page.getByRole('link', { name: 'Categories', exact: true }).click();
+      report('Browser ' + width + ' category creation and keyboard editing');
+      const name = 'Demo group ' + width;
+      const edit = page.getByRole('button', { name: 'Edit ' + name, exact: true });
+      await page.getByRole('button', { name: 'Create category' }).click();
+      await page.getByLabel('Category name', { exact: true }).fill(name);
+      await page.getByRole('button', { name: 'Save category' }).click();
+      await edit.waitFor();
+      await edit.press('Enter');
+      await page.getByLabel('Description (optional)').fill('For test panels');
+      await page.getByRole('button', { name: 'Save category' }).click();
+      await page.getByText('For test panels', { exact: true }).first().waitFor();
+      await fits();
+      await page.goto(origin + '/');
+      if (width < 600) {
+        await page.getByRole('button', { name: 'Open menu' }).click();
+        await page.keyboard.press('Escape');
+      }
       await fits();
       report('Browser ' + width + ' disposable item and conversion');
       await page.getByRole('link', { name: /Browse items/ }).click();
@@ -122,6 +139,9 @@ export async function rehearseBrowser(db, origin, owner, report) {
       const sku = 'TEST-PANEL-' + width;
       await page.getByLabel('SKU', { exact: true }).fill(sku.toLowerCase());
       await page.getByLabel('Name', { exact: true }).fill('Fixture board');
+      await page.getByRole('button', { name: /Category .optional./ }).press('Enter');
+      await page.getByLabel('Find a category').fill(name);
+      await page.getByRole('button', { name, exact: true }).press('Enter');
       await page.getByRole('button', { name: 'Add unit conversion' }).click();
       const unit = page.getByLabel('Conversion unit 1');
       await unit.fill('1 BUNDLE');
@@ -136,6 +156,31 @@ export async function rehearseBrowser(db, origin, owner, report) {
       await row.getByText('Raw material', { exact: true }).waitFor();
       await row.getByText('PCS', { exact: true }).waitFor();
       await fits();
+      await row.getByText(name, { exact: true }).waitFor();
+      await page.goto(origin + '/inventory/categories');
+      await edit.click();
+      await page.getByLabel('Active', { exact: true }).uncheck();
+      await page.getByRole('button', { name: 'Deactivate category' }).click();
+      await page.getByText(/Category deactivated/).waitFor();
+      await fits();
+      await page.goto(origin + '/inventory/items');
+      await page.getByRole('button', { name: /Filter by category/ }).click();
+      await page.getByRole('button', { name: name + ' (inactive)', exact: true }).click();
+      await row.getByText(name + ' (inactive)', { exact: true }).waitFor();
+      await page.goto(origin + '/inventory/categories');
+      await edit.click();
+      await page.getByLabel('Active', { exact: true }).check();
+      await page.getByRole('button', { name: 'Activate category' }).click();
+      await page.getByText('Category activated.', { exact: true }).waitFor();
+      await page.goto(origin + '/audit?action=category.deactivate');
+      const event = page.getByRole('row').filter({ hasText: 'category.deactivate' }).first();
+      await event.getByText('Category deactivated', { exact: true }).waitFor();
+      await event.getByText('Category', { exact: true }).waitFor();
+      report(
+        'Browser ' +
+          width +
+          ' verified category assignment, retirement, filter, reactivation and audit',
+      );
       await page.goto(origin + '/audit?action=item.create');
       const historyRow = page.getByRole('row').filter({ hasText: 'item.create' }).first();
       await historyRow.getByText('Item created', { exact: true }).waitFor();

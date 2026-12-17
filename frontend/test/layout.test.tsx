@@ -49,7 +49,10 @@ describe('AppLayout', () => {
       const active = AVAILABLE_SECTIONS.some((s) => s.items.includes(item));
       expect(Boolean(within(nav).queryByRole('link', { name: item.label }))).toBe(active);
     }
-    expect(within(nav).queryByRole('link', { name: 'Categories' })).toBeNull();
+    expect(within(nav).getByRole('link', { name: 'Categories' })).toHaveAttribute(
+      'href',
+      '/inventory/categories',
+    );
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
     const group = within(nav).getByRole('button', { name: 'Inventory' });

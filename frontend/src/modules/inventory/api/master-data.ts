@@ -1,5 +1,9 @@
 import {
   apiSuccessSchema,
+  categoryRecordSchema,
+  categorySummarySchema,
+  type CreateCategoryInput,
+  type UpdateCategoryInput,
   ITEM_TYPES,
   LOCATION_TYPES,
   objectIdSchema,
@@ -19,6 +23,8 @@ type Request = AuthContextValue['authorizedRequest'];
 export const itemRecordSchema = z.object({
   id: objectIdSchema,
   sku: z.string(),
+  categoryId: objectIdSchema.nullable().optional(),
+  category: categorySummarySchema.nullable().optional(),
   name: z.string(),
   type: z.enum(ITEM_TYPES),
   baseUnit: z.string(),
@@ -46,13 +52,15 @@ export type ItemRecord = z.infer<typeof itemRecordSchema>;
 export type LocationRecord = z.infer<typeof locationRecordSchema>;
 
 function queryPath(
-  kind: 'items' | 'locations',
+  kind: 'items' | 'locations' | 'categories',
   q: string,
   status: string,
   before?: string,
   type?: string,
+  categoryId?: string,
 ) {
   const params = new URLSearchParams({ q, status, limit: '20' });
+  if (categoryId) params.set('categoryId', categoryId);
   if (type) params.set('type', type);
   if (before) params.set('before', before);
   return `/inventory/${kind}?${params}`;
@@ -65,10 +73,11 @@ export async function listItems(
   before?: string,
   signal?: AbortSignal,
   type?: string,
+  categoryId?: string,
 ) {
   return (
     await request(
-      queryPath('items', q, status, before, type),
+      queryPath('items', q, status, before, type, categoryId),
       apiSuccessSchema(z.array(itemRecordSchema)),
       { signal },
     )
@@ -125,6 +134,38 @@ export async function updateLocation(request: Request, id: string, input: Update
       `/inventory/locations/${encodeURIComponent(id)}`,
       apiSuccessSchema(locationRecordSchema),
       { method: 'PATCH', body: input },
+    )
+  ).data;
+}
+
+export async function listCategories(
+  request: Request,
+  q: string,
+  status: string,
+  before: string | undefined,
+  signal: AbortSignal,
+) {
+  return (
+    await request(
+      queryPath('categories', q, status, before),
+      apiSuccessSchema(z.array(categoryRecordSchema)),
+      { signal },
+    )
+  ).data;
+}
+export async function saveCategory(
+  request: Request,
+  change: { id: string; input: UpdateCategoryInput } | { input: CreateCategoryInput },
+) {
+  const path = '/inventory/categories';
+  return (
+    await request(
+      'id' in change ? path + '/' + encodeURIComponent(change.id) : path,
+      apiSuccessSchema(categoryRecordSchema),
+      {
+        method: 'id' in change ? 'PATCH' : 'POST',
+        body: change.input,
+      },
     )
   ).data;
 }

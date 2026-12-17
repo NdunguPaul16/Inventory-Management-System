@@ -21,10 +21,10 @@ const actions = new Map<string, string>([
   ['role.update', 'Role updated'],
   ['supplier.create', 'Supplier created'],
   ['supplier.update', 'Supplier updated'],
-  ['category.create','Category created'],
-  ['category.update','Category edited'],
-  ['category.activate','Category activated'],
-  ['category.deactivate','Category deactivated'],
+  ['category.create', 'Category created'],
+  ['category.update', 'Category edited'],
+  ['category.activate', 'Category activated'],
+  ['category.deactivate', 'Category deactivated'],
   ['item.create', 'Item created'],
   ['item.update', 'Item updated'],
   ['location.create', 'Location created'],
@@ -45,7 +45,7 @@ const actions = new Map<string, string>([
 ]);
 
 const entities = new Map<string, string>([
-  ['category','Category'],
+  ['category', 'Category'],
   ['item', 'Item'],
   ['location', 'Location'],
   ['stock_count', 'Stock count'],

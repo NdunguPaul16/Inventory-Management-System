@@ -56,3 +56,7 @@ export const AuditHistoryPage = lazy(() =>
     default: module.AuditHistoryPage,
   })),
 );
+
+export const CategoriesPage = lazy(() =>
+  import('../modules/inventory/pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })),
+);

@@ -29,7 +29,7 @@ export function CatalogEmpty({
   canCreate,
   clear,
 }: {
-  label: 'items' | 'locations' | 'suppliers';
+  label: 'items' | 'locations' | 'suppliers' | 'categories';
   filtered: boolean;
   canCreate: boolean;
   clear: () => void;
@@ -45,6 +45,8 @@ export function CatalogEmpty({
         <p>
           {canCreate
             ? {
+                categories:
+                  'Use Create category to group similar products. Existing items can stay uncategorized.',
                 items: 'Use Create item above to add a SKU, a name and a base unit.',
                 locations: 'Use Create location above to add a place where stock is kept.',
                 suppliers: 'Use Create supplier above to record a supplier and its currencies.',
