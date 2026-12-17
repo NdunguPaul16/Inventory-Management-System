@@ -1,5 +1,18 @@
 # Stage 12.5A — Owner walkthrough
 
+## Stage 12.4.1H — Acceptance after approved category initialization
+
+Use the existing `inventory-category-review` folder as the single development checkout after the [controlled upgrade](local-development.md). Keep its published revision and clean status in the acceptance record. Until then use only the compatibility checkout below to operate on the old layout. Do not start the category build against an unprepared database.
+
+1. Require `npm.cmd run categories:check` to return PASS and 0 after the approved change. Run `npm.cmd run doctor` and `npm.cmd run dev:check` individually, checking `$LASTEXITCODE` after each. Stop on errors, pending account setup or a different target. The check closes itself.
+2. Run `npm.cmd run dev:local` and leave the terminal open. Sign in using the existing account at the local URL. Confirm the existing item is uncategorized with its original unit row and historical audit. Record no private identifiers. Authentication can add security events after baseline comparison.
+3. For **write rehearsals** use a separate disposable catalogue with fictional records. Use real persistent data only for separately authorized business changes. In Inventory → Categories create a group, search for it, edit its description and try a duplicate with different case and spacing. Expect a helpful conflict and a single record.
+4. On Items choose an unclassified test item. Search the category using the keyboard, select it and save. Verify the label, base unit, category filter, clear filter and uncategorized filter. Reopen and check conversion rows. No balance or stock posting should result.
+5. Deactivate the group. Confirm the existing link stays visible, new assignments exclude it, and inactive filtering finds it. Reactivate, clear the test item's assignment and check the uncategorized filter again. No hard deletion.
+6. Verify authorized audit labels and assignment changes without category free text. Check restricted users cannot read or change categories through the UI or API. Confirm supplier and stock reconciliation remain unchanged. Repeat desktop, narrow display and keyboard navigation. Sign out.
+7. Record build, environment, task, expected and actual result, issue and retest. Keep manual, automated and hosted evidence separate. Protected development previews are unsuitable for authenticated acceptance.
+
+
 For the original database layout use the reviewed application at `6cc9ea1` in the dedicated compatibility worktree. Its folder name reflects the starting commit. Check the actual HEAD before launch. The later category build requires separate upgrade approval. The follow-up reliability worktree is for isolated tests. The account and initialized data live outside both folders. No setup, restore, first-user command or password change is needed. Keep unsaved work private and leave the old editor untouched. Once the guarded launch succeeds, open a fresh tab. Never sign in through a hosted preview during local acceptance.
 
 ## Launch from private Windows PowerShell

@@ -1,5 +1,49 @@
 # Development journal
 
+## Stage 12.4.1G and H — Category preparation and usable formulas, 17 December 2026
+
+Work on `work/stage-12-category-review` in the existing review worktree began at `30f01f6`. The remote was fetched without pruning. The owner confirmed push and pull-request CI runs 33 through 38 on the previous three publications. See the [draft PR publication record](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) for the subsequently verified head and separate push and PR runs. Keep that PR draft against `dfstock`.
+
+**Recovery.** `472c32d` adds `categories:backup` and reuses the checked administrator, item, tool, encryption and recovery routines. The first-install comparison accepted one protected record only. The new path compares all 17 original collections and 47 indexes, including all application data and the protected record. In a separate authenticated restore it added exactly one empty collection, an identity index and unique normalized-name index. A new comparison included every original raw document and ordered key definition. The original source was read again. The scoped rehearsal has no live writer. See the [schema comparison and failure procedure](local-development.md).
+
+**Operator gate.** Local service inspection found the application running initially. A later check found the application ports closed. Only the operator can supply the credential and SKU in a private terminal. A successful encrypted rehearsal on fictional data cannot certify a current backup of the existing catalogue. Require the private check and backup evidence, approved writer and fallback before live changes. The category runtime check and [manual walkthrough](stage-12-owner-walkthrough.md) follow approval. No persistent upgrade, authenticated preview, merge or production release.
+
+**Usability.** `95da349` adds formula help and route checks. Users previously had to work out pack factors, cost per base unit and the value of stock left in FIFO layers unaided. Expand the formula on the relevant form or permitted layer tab to read the calculation and a labeled example. The examples use the same amounts as the recovery and request tests. Existing posting logic, stored quantities, rounding, permissions and user input remain unchanged. See [the learning examples](learning-notes-phase-3.1.md).
+
+**Failure investigation.** Initial workspace testing passed shared and API checks. The first web run timed out on item stock during loading. A focused run passed 17 of 18 while the opening request screen still showed the lazy loading message. A second full run passed both of those and stopped on the initial Users and reconciliation queries. A slow first protected render is consistent with the observations. The precise cause of the Users delay was not captured. Wait for the actual balance request and share a bounded three-second first-render wait across those four tests, following the existing audit route precedent. Preserve the default action deadlines, permission checks, button assertions and request counts. Do not hide a flaky result with retries.
+
+**Verification.** Final passing suites across runs included 16 shared, 185 API, 110 web, four doctor, five stock index, five supplier index, one independent recovery and 20 Windows tests (346 distinct cases). All 18 web files passed together after synchronization. The Windows suite included Edge at two viewport sizes and the populated restore. Type checks, lint, formatting and builds passed. Both dependency audits reported zero known vulnerabilities. Doctor passed offline with the expected generic runtime warnings. Credentials and server configuration remain external.
+
+**Release controls.** Both live frontend project overviews identified the production branch and the backend service listed the same base. The release-candidate branch is separate. The backend blueprint still disables automatic deployment. The workspace remained suspended. No workflow, provider setting, public endpoint or hosting configuration was changed. The approval covers development publication and protected previews only. Use separate sign-off for any change to the base.
+
+
+## Stage GC — Branch reconciliation at the start of 12.4.1G
+
+17 December 2026. Reference [30f01f6](https://github.com/NdunguPaul16/Inventory-Management-System/commit/30f01f6a2121918093a914e821dbd9e1f0105a61) was 81 commits ahead of `dfstock` at `cd3670b` with no base-only commits. The working source for this increment is the existing `work/stage-12-category-review` checkout. All 11 worktrees and all 17 archive and checkpoint tips observed at the start of this assessment remain intact. The earlier publication record counted 18. No reference was pruned or removed during this assessment. No worktree was added. The table groups all 24 local branches and nine remote branches by outcome. Remote means the corresponding branch on origin. A remote default alias is not a tenth branch.
+
+| Source at inspection | Remote | Comparison and disposition |
+| --- | --- | --- |
+| `dfstock`, `fix/phase-1-2-priority-issues`, `phase-0/setup`, `refactor/frontend-backend-layout` | Four matching branches | Ancestors. Retain and never push the candidate to the production base. |
+| `fix/admin-bootstrap`, `fix/vercel-rewrite`, `feature/phase-3-suppliers`, `integration/phase-3-suppliers-candidate`, `release/phase-2-stock`, `security/phase-3-dependency-remediation`, `integration/phase-3.1-sanitized`, `work/stage-12-publication` and the historical structural checkpoint | None | Ancestors. Earlier supplier work and dependency fixes are included. Preserve the compatibility checkout and release notes. |
+| `work/stage-12-category-review` | Published under the release-candidate name | Same head at inspection. Use this reviewed line for new work. |
+| `work/stage-12-reliability` | None | Nine commits each side. Nine equivalent patches and identical complete trees. No replay. |
+| `integration/phase-3.1-release-candidate` | Published candidate | Caution. The same-named local line has 22 private commits and lacks 25 published commits. Its functionality was independently sanitized. Never push by local branch name. |
+| `feature/audit-history`, `security/auth-audit-finalisation`, `security/auth-rate-limit` | None | Five, three and six branch-only commits. Safe redaction, history, auth failures and limiter functionality have later implementations. The three finalisation patches are equivalent. Retain the newer serializer, permissions, tests and recovery. |
+| Mixed database security integration | None | Four branch-only commits. Preserve archive separately. An indiscriminate import risks losing both audit test files and both audit design and index documents. No unrelated infrastructure belongs here. |
+| `phase-2/stock-counts` | Matching | 25 branch-only commits, 24 patch equivalents. The unmatched deployment suppression belongs to that historical branch. Retain stronger migration and authorization coverage. |
+| `security/preview-withdrawal-test-20261118`, `staging/security-audit` | Both matching | Fourteen and fifteen branch-only commits respectively. Keep staging diagnostics and temporary origin rules isolated. Reassess the login gateway and trusted client identity with the real staging proxy. |
+| `integration/phase-2-security` | Remote one commit behind the local tip | 50 local and 49 remote branch-only commits. The local acceptance handover is summarized in [Phase 2 evidence](phase-2-stock-acceptance.md). Quantity checks, action and count service files match. Additional reconciliation scanning, alerts, missed-job detection and volume rehearsal need scoped review. |
+
+**Uncommitted material.** The original staging tree has a superseded supplier prototype, environment work, playgrounds and deployment assets. The stock-count checkout has CI, route authorization cases, index scripts and a release worksheet. The release checkout retains manual QA notes. Preserve all three. Compare any newly useful test or requirement separately. No original changes were staged.
+
+**Proposed recovery order**
+
+1. Review staging-only isolation, protected API routing, trusted proxy identity and bootstrap target checks against the current topology. Keep the temporary IP diagnostic, old allowlists and provider configuration out of the product.
+2. Port the reconciliation scan counters, time-bound runner, alerts and missed-run test cases separately if approved. The historical optional single-attempt transaction path changes retry behavior and needs failure tests. Never alter FIFO posting while recovering monitoring.
+3. Retain a sanitized volume harness proposal. Use fictional data and fresh target guards. Historical target configuration must remain private. Rehearse representative volume and prove actual alert delivery separately.
+4. Require the populated backup and upgrade gates, owner walkthrough, supplier and stock business acceptance, hosted staging recovery, rollback rehearsal and independent release review. Verify production isolation again before any change to the base. A base update can trigger production hosting. Keep draft PR #2 open. Obtain separate merge and release decisions. Do not merge any historical branch wholesale.
+
+
 ## 17 December 2026 — Reliability publication and category review
 
 **Category publication verified.** The normal fast-forward from `6cc9ea1` reached [05f9d48](https://github.com/NdunguPaul16/Inventory-Management-System/commit/05f9d48e0244a270454671499538c118ba5c0520) on `integration/phase-3.1-release-candidate`. GitHub and the open draft PR had the same head. [Push CI](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50088367265) and [PR CI](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50088388141) passed on that change. Both protected Vercel checks passed. The development previews remain unsuitable for authenticated staging acceptance.

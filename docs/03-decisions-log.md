@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 17 December 2026 — Restore before adding category storage
+
+- Retain the one-record recovery check for the original first-install workflow. A populated source requires every original document and index to match on restore, after rehearsal and back on the source. Initial setup cannot be used to add categories.
+- Reuse the approved local binary, pinned database tools and Windows user encryption. Keep a temporary replica and its key inside private storage, pause expiry on that replica only, and remove the temporary files on normal completion. Never weaken the live expiry or authentication policy. A local Windows backup still needs a separately designed portable disaster recovery process.
+- Keep the existing review worktree as the sole candidate for day-to-day use once the schema and owner gates pass. Preserve the older compatibility checkout. Keep staging network and monitoring work separate from the product release.
+- Explain formulas in the forms where people use them. Users can check the arithmetic and units before submitting. No arbitrary expression evaluation, new calculation engine or change to posted costs.
+
+
 ## 17 December 2026 — Catalogue identity and controlled publication
 
 - Use a flat category catalogue with an optional reference. A free-text field invites spelling variants. A tree would add parent editing, cycle checks and subtree filtering without an approved need. A single unique key protects names across status changes. Deactivation preserves links.

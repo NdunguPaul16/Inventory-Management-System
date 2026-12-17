@@ -1,5 +1,12 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## Stage 12.4.1G — Recovery and formula display
+
+A maintenance-only Windows command reuses the private Inventory backup utilities. It checks the complete pre-category layout and the selected existing item in a quiet window. Only the newly created authenticated restore receives a rehearsal collection and unique index. All original records are compared as raw BSON. No source write mode, account change, application startup or automatic rollback is present. See the [operator procedure](local-development.md).
+
+Business users can expand the formula and a worked example in item conversion setup, opening stock and the permitted FIFO layers view. Examples are teaching material and never feed a request or display as operational totals. The application uses decimal quantities, whole-cent costs and the recorded remaining layer values. A change to a formula that affects posting requires separate business approval and reconciliation tests.
+
+
 ## Flat item categories, 17 December 2026
 
 Categories group products for browsing. Each item has zero or one category. A stable MongoDB identity survives renaming. The display name is normalized for spacing. The unique key uses Unicode NFC and uppercase, including for inactive rows. Descriptions are optional. Search escapes regular expression syntax and uses a bounded cursor. An item list page uses one batched lookup for authorized category summaries.

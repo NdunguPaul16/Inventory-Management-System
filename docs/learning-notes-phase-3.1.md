@@ -1,5 +1,36 @@
 # Phase 3.1 learning notes
 
+## 17 December 2026 — Stock formulas and evidence
+
+**Unit conversion**
+
+Base units = packs × units per pack
+
+3 bundles × 10 pieces per bundle = 30 pieces. Store the code and factor separately. An old conversion requires review before correction. The example does not authorize posting in packs.
+
+**Opening stock**
+
+Opening value in cents = round to whole cents (base quantity × cost per base unit in cents)
+
+2 pieces × 500 cents = 1,000 cents = KES 10.00. Round the total once. For a positive half-cent, round up.
+
+**First in, first out (FIFO)**
+
+- Quantity taken from the oldest available layer = smaller of its remaining quantity and the unfilled issue quantity.
+- New layer quantity = previous layer quantity − quantity taken.
+- New layer value = 0 when exhausted. Otherwise use the smaller of the previous recorded value and the rounded product of new quantity and unit cost.
+- Layer cost issued = previous recorded layer value − new layer value.
+- Issue cost = sum of all layer costs issued. Remaining stock value = sum of all remaining layer values for that item and location.
+
+In the fictional recovery test, 10 pieces at KES 1 plus 10 at KES 2 cost KES 30. Issue 12 pieces. The oldest layer supplies ten. The next supplies two.
+
+**Cost issued = (10 × 1) + (2 × 2) = KES 14.**
+
+**Closing value = 30 − 14 = KES 16.** The remaining 8 pieces are worth 1,600 cents. Use recorded values to preserve pennies on fractional transfers and reversals. The item form, opening request and FIFO layers show simple worked examples without changing the stock engine.
+
+**Why check the restored copy?** A checksum answers whether bytes changed. A restore shows whether the archive can be opened and used. Matching each original document and index before and after the rehearsal checks that adding a category catalogue has no stock or supplier side effects. A different collection identity on a different server is expected. A different identity on the same server during the window requires investigation.
+
+
 ## 17 December 2026 — Why categories need both an index and a transaction
 
 If two people type the same name with different spacing, both screens could see an available name. The shared validation normalizes it. MongoDB's unique index decides which save succeeds. The second user can find or reactivate the original group.

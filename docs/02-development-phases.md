@@ -1,5 +1,13 @@
 # Development Phases
 
+## 17 December 2026 — Stage 12.4.1G, H and GC
+
+- **G — Automatically verified on a fictional populated replica.** Added an encrypted Inventory-only backup, isolated restoration and category rehearsal. [Operator plan and schema comparison](local-development.md). Require fresh private operator evidence, approved fallback and explicit live change authorization.
+- **H — Prepared.** Use one existing review checkout after the approved change. [Walkthrough](stage-12-owner-walkthrough.md) covers role restrictions, lifecycle, assignment, original records and audit. The category runtime and owner acceptance on the existing database remain open.
+- **GC — Assessed.** The [journal](development-journal.md) records all original branch groups, divergent operational work and the proposed recovery order. No merge, release or deletion. The staging billing and release isolation gates remain open.
+- **Formula explanations.** Item conversions, opening value and FIFO layers have contextual formulas. A business-rule editor, spreadsheet import and changes to the valuation algorithm remain outside this increment.
+
+
 ## Progress on 17 December 2026
 
 The reliability, catalogue and health fixes reached draft PR #2 at `6cc9ea1`. Both CI events passed. The category increment reached the same draft at [05f9d48](https://github.com/NdunguPaul16/Inventory-Management-System/commit/05f9d48e0244a270454671499538c118ba5c0520) after isolated automation. Its push and PR checks passed. See the [publication record](development-journal.md). Persistent approval, owner category acceptance and hosted acceptance remain open.

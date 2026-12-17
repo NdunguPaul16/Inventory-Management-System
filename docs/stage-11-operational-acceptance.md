@@ -1,5 +1,14 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 17 December 2026 — Populated recovery rehearsal
+
+A disposable authenticated source contained the initial protected record, eight roles and seed events, one fictional administrator and bootstrap lock, an uncategorized item with a legacy conversion, another uncategorized item, one supplier and three stock movements. An isolated Windows test verified the original schema and the category-only change on a freshly restored copy. All previous data and index definitions matched. The source still returned the absent category plan. The original balance retained eight units and 1,600 cents after FIFO issues. The two layer records and one supplier remained intact.
+
+The rehearsal exercised rejection of a missing administrator, unknown SKU, already upgraded source, altered manifest and corrupt ciphertext. The source client command assertion permits reads and closing a snapshot transaction. Only the temporary restore receives category storage during the backup. Separate fixture checks cover missing uniqueness and a no-op repeat. No live initialization or hosted acceptance follows from this evidence.
+
+Before approving an actual change, require a fresh guarded source result, private backup location, successful verified restore, unchanged checks, reviewed fallback and the [operator procedure](local-development.md). Do not record owner identities, item identifiers, archive locations or hashes here.
+
+
 ## 17 December 2026 — Stage 12.4.1 automated acceptance
 
 The protected development checks on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) for `6cc9ea1` cover the earlier reliability and master-data work. The later category increment has separate [engineering evidence](development-journal.md).
