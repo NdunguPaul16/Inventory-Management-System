@@ -1,10 +1,19 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## Flat item categories, 17 December 2026
+
+Categories group products for browsing. Each item has zero or one category. A stable MongoDB identity survives renaming. The display name is normalized for spacing. The unique key uses Unicode NFC and uppercase, including for inactive rows. Descriptions are optional. Search escapes regular expression syntax and uses a bounded cursor. An item list page uses one batched lookup for authorized category summaries.
+
+The authenticated inventory router handles category list, detail, create and versioned patch. Reading categories requires category read. Writes additionally require category create or update. Assigning or clearing requires category read plus the corresponding item permission. No seeded role changes. Missing and null links mean uncategorized. Omitting the field preserves the current link. Inactive links remain visible to readers and cannot be newly assigned. Category changes do not call any stock or supplier writer.
+
+See [the decision sheet](procurement-readiness.md) and [the local upgrade plan](local-development.md). The ordinary API disables automatic category creation and indexing. A fresh in-memory development replica is provisioned explicitly. The guarded local process rejects an absent or incompatible extension.
+
+
 ## Stage 12.4.0 — Catalogue and ledger boundaries
 
 The existing item service inserts the item and its `item.create` event in the same MongoDB transaction. The audit reader permits exact catalogue, location, count, stock request and movement codes. The display labels are frontend-only. The payload serializer continues to omit unapproved names, descriptions, SKU text, contacts and secrets. History uses the existing audit permission. A label correction requires no historical rewrite.
 
-Item lookup supports an optional validated `type` query parameter applied before cursor pagination. Item type is the operational classification, for example Raw material. A user-defined business category is a proposed independent field. No category filter is exposed yet. The optional Overview check asks the existing authenticated item and location list endpoints for one active record each. It returns presence only to the interface and reports lookup failures separately. It makes no claim about stock on hand.
+Item lookup supports an optional validated `type` query parameter applied before cursor pagination. Item type is the operational classification, for example Raw material. Category is a separate, optional business grouping. Authorized item readers can filter by category ID or uncategorized items before paging. The optional Overview check asks the existing authenticated item and location list endpoints for one active record each. It returns presence only to the interface and reports lookup failures separately. It makes no claim about stock on hand.
 
 Shared Zod write contracts distinguish unit codes from positive decimal factors. The editor retains the stored representation for legacy reads, sends changed unit fields only and checks the complete draft for conflicts. The service still checks the resulting base unit against the other units on partial updates. Existing movement history continues to restrict unit changes. The common codes provide suggestions without any persistent lookup structures.
 
@@ -183,7 +192,7 @@ server, never the client.
 
 ### 4.2 Item master fields
 
-- `sku`, `name`, `description`, `type`, `categoryId`
+- `sku`, `name`, `description`, `type`, optional `categoryId`
 - `baseUnit` (e.g. `PCS`, `M`, `KG`), plus `unitConversions[]`
   (e.g. 1 `ROLL` = 25 `M`, 1 `SET` = 3 `PCS`)
 - `trackSerial` (true for finished tables), `trackBatch` (optional for boards)
@@ -195,7 +204,7 @@ server, never the client.
 
 ### 4.3 Other master data
 
-- **Categories**: hierarchical (`parentId`).
+- **Categories** use a flat list. Hierarchy is deferred pending a demonstrated business need.
 - **Locations / warehouses**: `code`, `name`, `type` (`WAREHOUSE`, `WORKSHOP`,
   `SHOWROOM`, `IN_TRANSIT`). Multi-location is supported from day one.
 - **Currencies & exchange rates**: KES base; daily or manual rates.

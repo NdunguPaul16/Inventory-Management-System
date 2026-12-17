@@ -1,15 +1,19 @@
 # Development Phases
 
+## Progress on 17 December 2026
+
+The reliability, catalogue and health fixes reached draft PR #2 at `6cc9ea1`. Both CI events passed. The category increment passed isolated automation. Persistent approval, owner category acceptance and hosted acceptance remain open.
+
 ## Progress after controlled publication — 2026-12-16
 
 - **12.4.0 partial manual acceptance.** The owner registered an active raw material, saw the normalized SKU and inspected the editor. A scoped read confirmed a linked item creation and zero ledger entries for the item. The local follow-up fixes audit labels, unit entry and the empty balance experience. Updated UI acceptance remains open.
-- **12.4.1 category design ready for approval.** The category page remains a placeholder. Item type filtering is implemented separately.
+- **12.4.1 automatically verified.** Flat categories, optional assignment, filtering and audit work on isolated databases. The existing catalogue still uses the preceding schema.
 - **12.4.2 shared unit suggestions implemented locally.** Custom codes remain available. A managed registry and any review of existing unit mappings require owner decisions.
 - **12.4.3 purchasing configuration proposed.** Preferred units, snapshot timing, precision and pack cost allocation remain decisions. No purchase posting or receipt logic was added. See [the decision sheet](procurement-readiness.md).
 
 - **12.3.6 published to draft PR #2.** Six sanitized commits reached `072b1ab`. Both GitHub checks passed. Integration into the base branch, hosted staging and release remain open.
 - **12.5A local runtime verified.** The owner confirmed `dev:check` passed with exit 0 on `072b1ab`. The [updated interface walkthrough](stage-12-owner-walkthrough.md) remains open. The original authentication pass stands.
-- **12.5B local follow-up.** Administrator serialization, startup readiness and Redis process-loss coverage are separate from the published head. See [evidence](development-journal.md).
+- **12.5B published for review.** Administrator serialization, startup readiness and Redis process-loss coverage reached the draft branch. See [evidence](development-journal.md).
 - **12.4.4 through 12.4.8 planning complete.** [Decisions and acceptance criteria](procurement-readiness.md) are ready for review. Persistent schema changes and purchasing rules await approval.
 - **12.6 blocked on prerequisite acceptance.** Purchase-order design and Phase 3.2 implementation remain separate gates. No order posting or FIFO changes.
 
@@ -18,7 +22,7 @@
 This supersedes the older snapshots below. Draft PR #2 at `6249840` includes opening-stock test synchronization and Redis connection recovery. Hosted acceptance is blocked by Render billing suspension. The separate Stage 12 candidate remains local.
 
 - **12.3** Administrator creation, authentication, logout revocation and the original navigation are manually accepted. [Business and operational acceptance](stage-11-operational-acceptance.md) remains open. Publication needs separate approval and CI.
-- **12.4** Phase 1 purchasing dependency assessment complete. Item and location maintenance exist. Categories is still a placeholder. [Purchasing decisions and missing capabilities](procurement-readiness.md) block Phase 3.2. Phase 2 FIFO and Phase 3.1 suppliers are implemented with automated coverage and await business and release acceptance.
+- **12.4** Phase 1 purchasing dependency assessment complete. Item and location maintenance exist. Categories now has a permission-gated implementation awaiting live approval. [Purchasing decisions and missing capabilities](procurement-readiness.md) block Phase 3.2. Phase 2 FIFO and Phase 3.1 suppliers are implemented with automated coverage and await business and release acceptance.
 - **12.5** The candidate includes a task-based Overview, accessible navigation, catalogue guidance, role descriptions and Nairobi audit filters. Owner validation is outstanding. Phase 9 analytics remain planned. See [the comparison and verification record](stage-12-product-review.md).
 
 Keep Phase 3.2 on hold until prerequisites, authorization policy and design are approved.
@@ -29,7 +33,7 @@ Use this snapshot alongside the dated phase history below. Presence in a branch 
 
 | Phase/status | Corrected current status |
 |---|---|
-| Phase 1 foundation/master data | Authentication and administration are in `dfstock`. Item/location CRUD, unit-conversion definitions and replenishment fields exist in the Phase 2 candidate. Company settings, category/unit catalogs, currencies/rates, tax/KRA item fields, payment methods and customer groups remain incomplete or unaccepted. Phase 1 is not complete. |
+| Phase 1 foundation/master data | Authentication and administration are in `dfstock`. Item/location CRUD, unit-conversion definitions and replenishment fields exist in the Phase 2 candidate. Category assignment awaits operational acceptance. Company settings, managed units, currencies/rates, tax/KRA item fields, payment methods and customer groups remain incomplete or unaccepted. Phase 1 is not complete. |
 | Phase 2 stock/FIFO | Implementation and tests are integrated into PR #2 from the Phase 2 release candidate. CI evidence exists; staging workflows, scheduled alerts, DB/index, backup/restore, rollback and owner acceptance remain open. It is not production-ready. |
 | Phase 3.1 suppliers | Draft PR #2 at `4bc82da` includes the supplier API, UI, permissions, audit history, PIN lookup and activity corrections. Push and PR CI passed. Hosted acceptance and release remain open. See the [acceptance record](stage-11-operational-acceptance.md). |
 | Authentication/audit hardening | Draft PR #2 contains searchable audit history, login failure auditing, shared Redis login counters and production credential checks. The published Redis adapter exhausts its retries after a sustained outage. The follow-up recovery change is local and hosted security acceptance is open. |
@@ -109,8 +113,8 @@ Backend:
 - [x] RBAC middleware with permission-gated routes (existing local API)
 - [ ] Audit log service exists and sensitive writes use it; general audit middleware and the staging Audit History work have not been integrated into this branch (§17)
 - [ ] Settings: company profile, logo, numbering formats, approval thresholds, base currency
-- [ ] Master data CRUD: operational location CRUD and item-level unit conversions are implemented locally; categories, a unit catalog, currencies and exchange rates, tax categories, payment methods and customer groups remain pending
-- [ ] Items CRUD with all fields in §4.2: item identity, type, serial/batch tracking, description, unit conversions and replenishment fields are implemented locally; category, sales-price, tax, KRA and variant fields remain pending
+- [ ] Master data CRUD: locations, flat categories and item-level conversions are implemented. A managed unit catalogue, currencies and exchange rates, tax categories, payment methods and customer groups remain pending
+- [ ] Items CRUD with all fields in §4.2: item identity, type, serial/batch tracking, description, unit conversions, optional categories and replenishment are implemented. Sales-price, tax, KRA and variant fields remain pending
 
 Frontend:
 - [x] Login page, protected routes, permission-aware menu (Phase 1A on `dfstock`)

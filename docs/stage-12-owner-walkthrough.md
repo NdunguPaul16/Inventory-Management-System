@@ -1,17 +1,17 @@
 # Stage 12.5A — Owner walkthrough
 
-Use the reviewed application at `072b1ab` in the publication worktree. The follow-up reliability worktree is for isolated tests. The account and initialized data live outside both folders. No setup, restore, first-user command or password change is needed. Close old Inventory tabs first. Never sign in through a hosted preview during local acceptance.
+For the original database layout use the reviewed application at `6cc9ea1` in the dedicated compatibility worktree. Its folder name reflects the starting commit. Check the actual HEAD before launch. The later category build requires separate upgrade approval. The follow-up reliability worktree is for isolated tests. The account and initialized data live outside both folders. No setup, restore, first-user command or password change is needed. Keep unsaved work private and leave the old editor untouched. Once the guarded launch succeeds, open a fresh tab. Never sign in through a hosted preview during local acceptance.
 
 ## Launch from private Windows PowerShell
 
-**Owner checkpoint on 16 December 2026.** The guarded check passed with exit 0 on `072b1ab`. It closed its temporary session by design. If you are still in the same verified worktree with unchanged settings, continue at **Start the application** below. For a fresh session, follow the checks from the beginning.
+**Owner checkpoint on 16 December 2026.** The guarded check passed with exit 0 on `072b1ab`. It closed its temporary session by design. Recheck the new compatible version before starting it.
 
-Save any work. In the previous worktree, use `npm.cmd run dev:stop` only if that worktree is serving. Wait for the foreground terminal to confirm closure. The stop command uses a dedicated worktree channel. Never kill a process by port or stop MongoDB. If the previous launcher has already closed, skip that step.
+Preserve any unsaved input privately. Do not submit an ambiguous conversion. In the previous worktree, use `npm.cmd run dev:stop` only if that worktree is serving. Wait for the foreground terminal to confirm closure. The stop command uses a dedicated worktree channel. Never kill a process by port or stop MongoDB. If the previous launcher has already closed, skip that step.
 
 From the repository root, on separate lines, run
 
 ```powershell
-Set-Location .worktrees\inventory-publication
+Set-Location .worktrees\inventory-verified-63031dd
 git rev-parse --short HEAD
 npm.cmd run doctor
 $LASTEXITCODE
@@ -52,6 +52,6 @@ Authentication and audit viewing can create security events. Do not enter sample
 
 On 16 December the owner reported a user-friendly interface, successful creation and display of an active raw material, access to its edit controls and an empty balance list. The private read-only check confirmed a linked item creation and no posting. See [the partial acceptance record](stage-11-operational-acceptance.md). The first item is real. Do not repeat item creation or post a test quantity on the operator database.
 
-The follow-up interface is on the local reliability branch. When reviewing it, use the existing record in view mode. An earlier ambiguous conversion may show a review notice. Leave it unchanged pending an explicit decision. In an isolated test catalogue, enter BUNDLE as the conversion unit and 10 as the base quantity when one bundle contains ten pieces. Confirm the preview reads `1 BUNDLE = 10 PCS`. A unit entry of `1 BUNDLE` should now show guidance with no misleading equation.
+The follow-up item interface is included at `6cc9ea1`. When reviewing it, use the existing record in view mode. An earlier ambiguous conversion may show a review notice. Leave it unchanged pending an explicit decision. In an isolated test catalogue, enter BUNDLE as the conversion unit and 10 as the base quantity when one bundle contains ten pieces. Confirm the preview reads `1 BUNDLE = 10 PCS`. A unit entry of `1 BUNDLE` should now show guidance with no misleading equation.
 
 For remaining tasks record pass, blocked, issue or untested, the screen, width, expected behavior and actual behavior. Include no names, screenshots, tokens or database identifiers. The December 16 original authentication pass remains valid for the earlier build. The complete walkthrough requires separate owner evidence.

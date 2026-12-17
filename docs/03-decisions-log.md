@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 17 December 2026 — Catalogue identity and controlled publication
+
+- Use a flat category catalogue with an optional reference. A free-text field invites spelling variants. A tree would add parent editing, cycle checks and subtree filtering without an approved need. A single unique key protects names across status changes. Deactivation preserves links.
+- Separate the edit version from an internal assignment counter. When an item takes a new category, its transaction must successfully increment the active category's counter. This makes simultaneous retirement compete on the same record. An editor changes the public version only when saving the category. The winner commits once with its audit event. The loser rereads the active flag or receives a stale-version conflict.
+- Keep the original first-install fingerprint and the new extension separately checked. Permit only the isolated rehearsal to create category storage in the upgrade tool. An older runtime may reject extra collections, so rehearse a compatible fallback before live approval.
+- Publish verified increments by exact SHA to the authorized development branch following [the standing policy](../AGENTS.md). Keep private predecessors and mixed infrastructure separate. Verify live provider branch isolation and preview access on each publication.
+
+
 ## 16 December 2026 — Catalogue acceptance decisions
 
 1. **Read the stored evidence first.** A fixed read-only diagnostic uses the guarded profile, validates the target and checks a privately entered SKU. It returns only a fixed linked event code, active flag and counts. A missing or duplicated creation fails closed. This avoids screenshots, a database export and broad record access. Counts are separate reads at inspection time.

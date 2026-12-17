@@ -1,5 +1,14 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## Recovered historical evidence and retest scope, 17 December 2026
+
+The preserved 25 November staging handover records a separate approver posting opening stock, a transfer retaining FIFO value, a valued adjustment and a posted zero-variance count. Reconciliation of four item and location pairs reported zero differences. The tester verified the four required count indexes. This is historical functional acceptance for that sequence only. Recheck the current version independently.
+
+The other local release notes add a useful retest procedure. Record the exact candidate, isolated target, approved fictional fixtures and separate operator and approver roles. Before mutation capture balances, layer quantities and costs, movement totals, request state and audit event counts. Prove that anonymous and unauthorized calls cannot reveal or mutate requests. Exercise opening, transfer, adjustment, count approval and posting with duplicate submissions and a rejection. Compare quantities, whole-cent totals and surviving layers, link each action to its audit event and run read-only reconciliation. Stop on drift, retain sanitized evidence and follow the approved recovery plan. Seek sign-off with the exact target and time window before any hosted exercise.
+
+Keep the representative-volume run, reconciliation timing, scheduled job, delivered alerts, independent missed-run detection, backup recovery, production permissions and rollback gates open. Do not infer operational acceptance from a local fixture. The original handover and release worksheets remain in their source branches and worktrees.
+
+
 This is a staging checklist for the local Phase 2 implementation. It does not
 authorise a deployment, database change, scheduled job or production access.
 Use a disposable replica-set database for any volume test; never use production

@@ -1,5 +1,14 @@
 # Phase 3.1 learning notes
 
+## 17 December 2026 — Why categories need both an index and a transaction
+
+If two people type the same name with different spacing, both screens could see an available name. The shared validation normalizes it. MongoDB's unique index decides which save succeeds. The second user can find or reactivate the original group.
+
+Two editors can also open the same record. Each submits the version they saw. After one edit increments the version, the other person must review the newer entry. For assignment, reading an active flag alone leaves a gap before saving the item. Touching that category in the item transaction forces retirement and assignment to resolve in order. A failed audit cancels the whole write. No stock posting is involved.
+
+A branch name is a movable pointer. A commit hash identifies an exact snapshot. Two histories can contain equivalent changes with different hashes after privacy review. Compare the actual behavior and patches before publishing. A fast-forward keeps every previous published commit reachable. A green check on an older commit says nothing about a later one.
+
+
 ## 16 December 2026 — From a saved item to stock on hand
 
 - **Catalogue versus balance.** Registering a board defines what can be counted. A posted movement records how many exist at a specific location. A cost layer records the value available for later FIFO issues. A newly registered item can legitimately have none of those records.

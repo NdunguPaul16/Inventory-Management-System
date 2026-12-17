@@ -1,5 +1,41 @@
 # Development journal
 
+## 17 December 2026 — Reliability publication and category review
+
+**Publication.** From `work/stage-12-reliability` at `63031dd`, the owner authorized routine verified non-production publication. A clean dedicated worktree on `work/stage-12-publication` kept unfinished category work separate. The baseline was `072b1ab`. The normal fast-forward reached [6cc9ea1](https://github.com/NdunguPaul16/Inventory-Management-System/commit/6cc9ea15585d270600ab321ede590d38c1f3a573) on `integration/phase-3.1-release-candidate`. Git's remote query and the head of [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed. [Push CI](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50086570513) and [PR CI](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50086580273) passed. Both Vercel checks succeeded. The PR description was updated and read back.
+
+| Outgoing commits | What reached GitHub |
+| --- | --- |
+| `623621c`, `5310d88`, `f1be30b` | Concurrent administrator protection, safe shutdown and fresh authentication after Redis loss, bounded cold start for the disposable inspection. |
+| `1aacd70`, `f022f95` | Acceptance handover and distinction between local runtime and protected previews. |
+| `05d142f`, `695e9dd`, `5320a2b` | Safe audit codes, unit validation and legacy reads, item type filters, onboarding guidance and empty balances. |
+| `99f83e2`, `63031dd` | Wait for the lazy audit screen and record the owner item feedback and design proposals. |
+| `003e084`, `19642e9`, `6cc9ea1` | Vite patch, permanent publication rules and stale health correction. |
+
+**Preflight.** All thirteen changes across 38 files were checked, including intermediate diffs, authors relative to the published baseline, lockfile origins and excluded ancestry. No hosting or workflow changes. Both Vercel projects identified the base branch as production and had standard login protection enabled. The production and staging Render web services tracked the base and separate staging branches respectively, with PR previews off. The production blueprint disables automatic deployment. The workspace remains suspended. Preserve the restriction on preview API use.
+
+A fresh install needed a shared build before doctor resolved the workspace. The initial full audit identified [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) in Vite 8.3.6. Vite 8.3.7 and Rolldown 1.2.19 cleared it. Type checks, lint, formatting, production build, 296 workspace tests and both audits passed on the corrected publishing line. The owner then reported a green status with a failed list. A failed health poll had retained cached healthy data. The header and status page now prioritize the error and recover together. The last delta passed the frontend build, lint, formatting, 19 focused frontend tests and five guarded Windows tests. A later local probe found no listeners and a refused connection. The earlier failed request's cause is unconfirmed. The owner screenshot stays private.
+
+**History reconciliation.** All original worktrees, branch tips, the mixed archive and historical checkpoint references were preserved. The private 22-commit line diverged from six sanitized published replacements. The published readiness, bootstrap, isolated runtime, backup, administration, supplier, catalogue, UX and learning work already covers those functions. Keep the original machine-specific variants private. The four mixed security ancestors include overlapping authentication fixes and unrelated deployment assets. Retain the independent implementations and audit tests. The staging worktree's supplier prototype predates the stricter shared contracts, paginated routes and tests. Its shared infrastructure, playgrounds and deployment files stay outside the candidate.
+
+The stock-count worktree has overlapping CI, authorization, migration and test edits. The published tests already cover anonymous calls parametrically and migration checks handle more TLS and conflicting-index cases. The local stock-only release worksheet, separate release worktree QA notes and `0c76eeb` handover hold additional operational evidence summarized in [Phase 2 acceptance](phase-2-stock-acceptance.md). The security branch still carries separate staging isolation, alert, watchdog and volume-test work. Review those independently. No operational tooling, approval lists or private environment settings were imported.
+
+**Category implementation.** Work in `inventory-reliability` progressed from `63031dd` through `393cbf1`. The review worktree replayed only the four feature changes on the verified publication. The complete Git tree matched the tested source. The policy, health correction and dependency patch in the original development line are equivalent to the published changes and were excluded from replay.
+
+| Stage | Local implementation and review hashes | Evidence and benefit |
+| --- | --- | --- |
+| A | `72adacd` → `911c8d0` | Shared category and item contracts, optional reference, independent unique name, timestamp and version definitions. All 16 shared tests passed. |
+| B | `9e2d4bb` → `2eef642` | Inventory category routes, transactions, role controls, audit projection and labels. Seven category tests and eleven existing master-data tests passed. The tests use an authenticated temporary replica. |
+| C | `60db010` → `de785b4` | Permission-gated navigation, responsive list, inline editing, active-only search, inactive filtering and keyboard support. The first UI fixture returned stale status after a patch. A stateful response and visible status assertion corrected it. Four category UI tests passed. |
+| D | `393cbf1` → `0321c29` | A separate read-only preflight and test-only upgrade preserve the pinned first install. The first bootstrap rehearsal saw an unexpected namespace. A separately checked extended plan restored the strict empty-catalogue guard. A missing unique index stops the upgrade. Recovery compared the restored category link, all documents and indexes. |
+| E | Code through `393cbf1` | 16 shared, 185 backend and 110 frontend, four doctor, ten index, one recovery and twenty Windows tests passed. Type checking, lint, format, build and both dependency audits passed. No persistent test writes or live acceptance. |
+| F | Based on `6cc9ea1` | A separate review line preserves the existing-database checkout. Record the final SHA and both CI results in the [draft PR publication record](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) after remote verification. |
+
+Several cold MongoDB fixture launches exceeded ten seconds. Use the existing 60-second test allowance. The browser category entity cell includes a label and reference. Assert both safely. One later two-process rehearsal stopped without a detailed reason. Bound the fixture startup to 60 seconds and add fixed progress diagnostics. Both clients subsequently recovered with counters intact. The original failure remains unclassified. No change to production rate-limit thresholds or security behavior.
+
+The next essential gate is a populated backup and restore rehearsal plus owner approval of the [upgrade and rollback procedure](local-development.md). Proposed improvements include measuring filter performance before adding an item index and separating the two-API fixture startup from the browser suite if timing failures recur. Managed units, order design, purchase posting, hosted acceptance and production remain separate.
+
+
 ## 2026-12-16 — Stage 12.4.0 acceptance corrections and master-data design
 
 **Scope.** `work/stage-12-reliability` in `inventory-reliability` started this increment at `f022f95`. Fetch and an independent GitHub read returned `072b1ab` for the published integration branch and open draft PR #2 against `dfstock`. The publication worktree was clean at that SHA. Five existing reliability and documentation commits were local before this increment. No merge, push, migration, production access or new infrastructure.

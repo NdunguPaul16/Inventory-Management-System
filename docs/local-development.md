@@ -1,5 +1,18 @@
 # Independent local operation
 
+## Category upgrade review, 17 December 2026
+
+The existing catalogue is populated. Keep the previous verified runtime available. Do not use first initialization, administrator registration or generic startup to upgrade it. Build shared contracts before doctor on a fresh checkout. Doctor checks tooling offline. The new candidate requires the category extension and stops on the old layout.
+
+**Read-only assessment.** With the application stopped and a private maintenance window, the owner can run `npm.cmd run categories:check` in the reviewed worktree. Enter the application password only at the hidden prompt. No URI, credentials, target flags or logs should be shared. Exit 2 means the baseline is compatible and the extension is absent. Exit 0 means ready. Exit 1 requires review. There is no live apply flag.
+
+**Separate approval requested.** First confirm the exact source, existing item and conversion, identities, history, all catalogues and the complete ledger. Verify exclusive access, the existing sealed target profile, application grant, replica, protected namespace, original schema fingerprint, seed events, current administrator and reconciliation. Record counts and protected comparisons privately. Take a consistent encrypted whole-database backup and prove a restore to a separate authenticated target. Compare all records, indexes and valuation. A rehearsal of the early one-record backup alone cannot establish this gate.
+
+After explicit approval, review a separate live writer and rerun the assessment immediately before changes. Create only `categories`, its automatic identity index and the unique `category_name_key` on `nameKey`. The local total would be 18 collections and 49 indexes including the protected namespace. No default category, item rewrite, role seeding or business writes. Repeat the check and compare all pre-existing data, index definitions, supplier records, quantities and value before allowing traffic. Run guarded runtime checks and obtain separate owner acceptance.
+
+**Stop and recovery.** A collection and index can be created in separate steps. On partial creation, conflicting options or changed data, keep writers stopped and compare the preflight and restore. Do not retry setup, drop anything or overwrite the live database. Before any change the prior runtime remains usable. After creation its strict catalogue guard may reject the extension. Require a tested compatible rollback build or separately approved recovery to an isolated replacement with reconciliation of later writes. No automated rollback or persistent upgrade is authorized.
+
+
 ## Read-only item event check
 
 In the reliability worktree, use `node --import tsx backend/scripts/check-item-local.mjs` from private PowerShell. The existing local profile and application password are required. Enter the SKU only at the second hidden prompt. Check `$LASTEXITCODE`. A successful result reports a single linked creation event, active status, number of conversion rows and counts of movements, balances and layers. The check never provides the saved code, factor or item identifiers. It does not start the API or insert audit events. Run while the item is idle because counts are separate reads. Stop on a missing or duplicate event and investigate before any correction. Never initialize, retag or repost inventory to fix an audit display issue.

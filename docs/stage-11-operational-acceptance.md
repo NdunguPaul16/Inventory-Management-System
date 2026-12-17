@@ -1,5 +1,17 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 17 December 2026 — Stage 12.4.1 automated acceptance
+
+The protected development checks on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) for `6cc9ea1` cover the earlier reliability and master-data work. The later category increment has separate [engineering evidence](development-journal.md).
+
+- Authenticated disposable API tests covered direct unauthorized calls, missing read grants, duplicate names across status, literal search, cursor pages, detail, stale versions, assignment races, inactive retention, explicit clearing and rollback when audit fails. The serialized history excluded category free text. Stocked identity remained protected.
+- Fictional stock retained two movements, two cost layers, one balance, six units, 1,080 cents and the unchanged supplier. Recovery restored the category, reference, supplier, audit, index definitions and remaining FIFO value. The separate guarded upgrade added one collection and one secondary index plus the automatic identity index. A repeat made no changes. Missing uniqueness blocked further action.
+- Edge at 1366 × 768 and 390 × 844 exercised category creation and editing, keyboard selection, item creation, retirement, retained filtering, reactivation, audit labels and logout. Both child APIs recovered their shared limits after a network interruption. A complete loss of the owned Redis process closed the session and required a guarded restart and fresh sign-in.
+- The owner supplied a screenshot of a previous item editor with a doubled quantity and a failed list. A subsequent port probe found no listener. Manual verification of the corrected build remains open. Preserve unsaved input and the stored row. No record was corrected or reclassified.
+
+**Still open.** Owner review on the compatible build, separately authorized migration and rollback, category walkthrough, supplier and stock business acceptance and hosted staging. No authenticated preview acceptance. Keep the PR draft.
+
+
 ## Stage 12.4.0 — Partial manual item acceptance, 16 December 2026
 
 The owner registered an active raw material in PCS, saw the normalized SKU and saved record, then observed no stock balances. The editor exposed conversion rows, reorder level, reorder quantity, lead time, serial and batch settings and active status. The owner also found the updated navigation user-friendly. This is evidence of item creation, display and the presence of editing controls. Editing, stock posting, valuation and complete master-data acceptance remain open. The persistent catalogue contains live data. Preserve it, the existing administrator and all history.
