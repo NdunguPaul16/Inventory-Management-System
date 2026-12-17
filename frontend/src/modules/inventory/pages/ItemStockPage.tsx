@@ -1,3 +1,4 @@
+import { FormulaHelp } from './FormulaHelp';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -234,6 +235,7 @@ export function ItemStockPage() {
               )}
             </div>
           )}
+          {tab === 'layers' && canViewLayers && <FormulaHelp kind="fifo" />}
           {tab === 'layers' &&
             canViewLayers &&
             (layers.isPending ? (

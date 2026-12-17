@@ -1,7 +1,14 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
 
 const itemId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const locationId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -34,7 +41,9 @@ describe('stock reconciliation page', () => {
   it('runs only after an explicit click and reports a clean ledger', async () => {
     const fetchMock = mockApi(['inventory.reconciliation.read']);
     renderRoute('/inventory/reconciliation');
-    expect(await screen.findByRole('button', { name: 'Run reconciliation' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Run reconciliation' }, lazyRouteWait),
+    ).toBeInTheDocument();
     expect(reconciliationCalls(fetchMock)).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: 'Run reconciliation' }));
     expect(await screen.findByText('No differences found.')).toBeInTheDocument();

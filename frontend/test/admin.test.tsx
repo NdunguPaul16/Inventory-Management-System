@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '@ims/shared';
 import type { RoleRecord } from '../src/modules/roles/api/roles';
 import type { UserRecord } from '../src/modules/users/api/users';
-import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
 
 const ADMIN_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const STOREKEEPER_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -144,7 +151,7 @@ describe('users and roles administration', () => {
   it('creates a user with selected roles and edits name, status and assignment', async () => {
     const fetchMock = mockAdminApi({ users: [userRecord()] });
     renderRoute('/settings/users');
-    await screen.findByRole('heading', { level: 1, name: 'Users' });
+    await screen.findByRole('heading', { level: 1, name: 'Users' }, lazyRouteWait);
     await userEvent.click(screen.getByRole('button', { name: 'Create user' }));
     const createForm = screen.getByRole('form', { name: 'Create user form' });
     fireEvent.change(within(createForm).getByLabelText('Full name'), {

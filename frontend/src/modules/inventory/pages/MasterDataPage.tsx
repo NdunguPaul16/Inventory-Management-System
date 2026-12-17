@@ -1,3 +1,4 @@
+import { FormulaHelp } from './FormulaHelp';
 import { CategoryPicker } from './CategoryPicker';
 import type { CategorySummary } from '@ims/shared';
 import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
@@ -380,6 +381,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     stock units one bundle contains, for example 10. Stock postings use the base
                     unit.
                   </p>
+                  <FormulaHelp kind="conversion" />
                   {draft.unitConversions.map((conversion, index) => (
                     <div key={index} className="flex flex-wrap items-end gap-3">
                       <label className="min-w-32 flex-1 text-sm text-slate-700">

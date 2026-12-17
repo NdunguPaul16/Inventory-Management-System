@@ -1,3 +1,4 @@
+import { FormulaHelp } from './FormulaHelp';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import {
@@ -222,6 +223,7 @@ export function OpeningStockPage() {
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
               </label>
+              <FormulaHelp kind="opening" />
               <label className="text-sm font-medium text-slate-700">
                 Source reference
                 <input

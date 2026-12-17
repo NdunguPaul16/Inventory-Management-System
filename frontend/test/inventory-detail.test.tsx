@@ -1,7 +1,14 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
 
 const ITEM_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const LOCATION_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -103,6 +110,11 @@ describe('item stock detail', () => {
       'inventory.movements.read',
     ]);
     renderRoute(ITEM_URL);
+    // The first render loads a protected lazy route before it can request balances.
+    await waitFor(
+      () => expect(fetchMock.mock.calls.some(([url]) => url === BALANCES_PATH)).toBe(true),
+      lazyRouteWait,
+    );
     expect(await screen.findByRole('heading', { name: 'CUE-001 — Pool cue' })).toBeInTheDocument();
     expect(screen.getByText('2.5 PCS')).toBeInTheDocument();
     expect(
@@ -125,6 +137,7 @@ describe('item stock detail', () => {
     renderRoute(ITEM_URL);
     expect(await screen.findByRole('heading', { name: 'CUE-001 — Pool cue' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'FIFO layers' })).not.toBeInTheDocument();
+    expect(screen.queryByText('FIFO cost formula')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Movements' })).not.toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(([url]) => url === LAYERS_PATH || url === MOVEMENTS_PATH),
@@ -152,6 +165,8 @@ describe('item stock detail', () => {
     await screen.findByRole('heading', { name: /CUE-001.*Pool cue/ });
     await userEvent.click(screen.getByRole('tab', { name: 'FIFO layers' }));
     await screen.findByText('TEST-50');
+    await userEvent.click(screen.getByText('FIFO cost formula'));
+    expect(screen.getByText(/KES 14.*KES 16/)).toBeVisible();
     expect(fetchMock.mock.calls.some(([url]) => url.includes('&before='))).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Load later FIFO layers' }));
     expect(await screen.findByText('TEST-LATER')).toBeInTheDocument();

@@ -135,6 +135,8 @@ describe('inventory master data pages', () => {
     renderRoute('/inventory/items');
     await userEvent.click(await screen.findByRole('button', { name: 'Edit Pool cue' }));
     const add = screen.getByRole('button', { name: 'Add unit conversion' });
+    await userEvent.click(screen.getByText('Unit conversion formula'));
+    expect(screen.getByText(/3 bundles .* 30 pieces/)).toBeVisible();
     await userEvent.click(add);
     const unit = screen.getByLabelText('Conversion unit 1');
     const amount = screen.getByLabelText('Base quantity 1');

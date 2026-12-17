@@ -1,7 +1,14 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
 
 const USER_ID = '111111111111111111111111';
 const OTHER_ID = '222222222222222222222222';
@@ -109,7 +116,8 @@ describe('opening stock page', () => {
         true,
       );
       renderRoute('/inventory/opening-stock');
-      await screen.findByRole('heading', { name: 'Opening-stock requests' });
+      // The denied route above does not load this protected module. Wait for its first render.
+      await screen.findByRole('heading', { name: 'Opening-stock requests' }, lazyRouteWait);
       await screen.findByRole('heading', { name: /STKACT-0001/ });
       expect(
         fetchMock.mock.calls.some(
@@ -127,6 +135,8 @@ describe('opening stock page', () => {
     const fetchMock = mockApi(['inventory.opening.request'], []);
     renderRoute('/inventory/opening-stock');
     await screen.findByRole('option', { name: 'CUE-1 — Cue' });
+    await userEvent.click(screen.getByText('Opening value formula'));
+    expect(screen.getByText(/1,000 cents .*KES 10.00/)).toBeVisible();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Item' }), ITEM_ID);
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Location' }), LOCATION_ID);
     await userEvent.type(screen.getByRole('textbox', { name: /Quantity in/ }), '2');
