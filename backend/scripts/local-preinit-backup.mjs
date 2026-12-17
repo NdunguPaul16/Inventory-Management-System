@@ -2,8 +2,9 @@ import { localTarget } from './local-target.mjs';
 import { execFile } from 'node:child_process';
 import { promisify, isDeepStrictEqual } from 'node:util';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFile, writeFile, unlink, realpath } from 'node:fs/promises';
-import { join, isAbsolute, resolve } from 'node:path';
+import { readFile, writeFile, unlink, realpath, readdir } from 'node:fs/promises';
+import { join, isAbsolute, resolve, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
 import mongoose from 'mongoose';
@@ -63,8 +64,8 @@ async function transform(bytes, operation) {
   return Buffer.from(result, 'base64');
 }
 
-async function privateFolder() {
-  const id = 'Inventory-preinit-' + randomUUID();
+async function privateFolder(populated) {
+  const id = (populated ? 'Inventory-categories-' : 'Inventory-preinit-') + randomUUID();
   const parent = await realpath(process.env.LOCALAPPDATA);
   requireCheck(!parent.toLowerCase().startsWith(resolve('.').toLowerCase()));
   const folder = join(parent, id);
@@ -94,14 +95,15 @@ export async function verifyArchive(folder, expected) {
 }
 
 // Only a newly created, authenticated, temporary replica can receive the archive.
-async function recover(archive, folder, source, original, readPrior, restoreTool) {
+async function recover(archive, folder, source, compare, restoreTool, populated) {
   const { MongoMemoryReplSet } = await import('mongodb-memory-server');
   const secret = () => randomBytes(32).toString('hex');
   const pwd = secret();
   const replica = 'test_preinit_restore';
   const user = 'test_restore';
   const repl = await MongoMemoryReplSet.create({
-    instanceOpts: [{ launchTimeout: 60_000 }],
+    // An expiring session must not disappear from the copy during comparison.
+    instanceOpts: [{ launchTimeout: 60_000, args: ['--setParameter', 'ttlMonitorEnabled=false'] }],
     replSet: {
       name: replica,
       ip: '127.0.0.1',
@@ -118,6 +120,10 @@ async function recover(archive, folder, source, original, readPrior, restoreTool
   });
   let client;
   try {
+    if (populated) {
+      const path = repl.servers[0]?.instanceInfo?.dbPath;
+      requireCheck(path && dirname(await realpath(path)) === folder);
+    }
     const uri = repl.getUri(target);
     const endpoint = new globalThis.URL(uri);
     requireCheck(
@@ -174,9 +180,7 @@ async function recover(archive, folder, source, original, readPrior, restoreTool
     } finally {
       await unlink(config);
     }
-    requireCheck((await db.listCollections().toArray()).length === 1);
-    const restored = await readPrior(db);
-    requireCheck(isDeepStrictEqual(restored.content, original.content));
+    await compare(db);
   } finally {
     try {
       await client?.close();
@@ -187,6 +191,20 @@ async function recover(archive, folder, source, original, readPrior, restoreTool
 }
 
 export async function backupAndRecover(db, password, original, readPrior, progress) {
+  return sealAndRecover(db, password, progress, false, async (copy) => {
+    requireCheck((await copy.listCollections().toArray()).length === 1);
+    const restored = await readPrior(copy);
+    requireCheck(isDeepStrictEqual(restored.content, original.content));
+  });
+}
+
+// Only the freshly provisioned copy reaches the comparison callback. Keep its temporary
+// data and key inside the same access-controlled directory as the encrypted archive.
+export async function backupPopulated(db, password, progress, compare) {
+  return sealAndRecover(db, password, progress, true, compare);
+}
+
+async function sealAndRecover(db, password, progress, populated, compare) {
   const source = db.databaseName;
   const port = String(mongoose.connection.port);
   const live = port === '27017' && source === localTarget().database;
@@ -199,7 +217,7 @@ export async function backupAndRecover(db, password, original, readPrior, progre
   progress('backup tools and private storage');
   const dump = await tool('mongodump');
   const restore = await tool('mongorestore');
-  const folder = await privateFolder();
+  const folder = await privateFolder(populated);
   progress('Inventory-only dump');
   const archive = await run(
     dump,
@@ -235,7 +253,28 @@ export async function backupAndRecover(db, password, original, readPrior, progre
   await writeFile(join(folder, 'manifest.json'), JSON.stringify(manifest, null, 2), { flag: 'wx' });
   const verified = await verifyArchive(folder, manifest);
   progress('isolated restore and raw document/index comparison');
-  await recover(verified, folder, source, original, readPrior, restore);
+  const before = { TEMP: process.env.TEMP, TMP: process.env.TMP };
+  try {
+    if (populated) {
+      requireCheck(process.platform === 'win32');
+      process.env.TEMP = process.env.TMP = folder;
+      requireCheck(tmpdir() === folder);
+    }
+    await recover(verified, folder, source, compare, restore, populated);
+  } finally {
+    if (populated) {
+      for (const [name, value] of Object.entries(before)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      requireCheck(
+        isDeepStrictEqual((await readdir(folder)).sort(), [
+          'inventory.archive.gz.dpapi',
+          'manifest.json',
+        ]),
+      );
+    }
+  }
   await verifyArchive(folder, manifest);
   return { folder, manifest };
 }

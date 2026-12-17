@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
-import { rm, writeFile } from 'node:fs/promises';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { rm, writeFile, readdir } from 'node:fs/promises';
 import { join, basename, dirname, resolve } from 'node:path';
 import process from 'node:process';
 import mongoose from 'mongoose';
@@ -41,7 +41,7 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
     },
   });
   let stage = 'connection';
-  let backup;
+  let backup, populated;
   try {
     const uri = repl.getUri(database);
     const endpoint = new globalThis.URL(uri);
@@ -117,6 +117,87 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
       isActive: true,
     };
     await items.insertOne(marker);
+    report('populated Inventory-only backup rehearsal');
+    const { prepareCategoryBackup } = await import('./category-backup.mjs');
+    const { bootstrapAdministrator } = await import('../src/modules/users/service.ts');
+    const { createItem } = await import('../src/modules/inventory/items/service.ts');
+    const { createSupplier } = await import('../src/modules/suppliers/service.ts');
+    const { Location } = await import('../src/modules/inventory/locations/model.ts');
+    const { postOpeningStock, postAdjustment } =
+      await import('../src/modules/inventory/engine/service.ts');
+    await assert.rejects(prepareCategoryBackup(pwd, marker.sku, report), /ADMIN_RECORD/);
+    assert.ok(
+      await bootstrapAdministrator(
+        { name: 'Fixture Owner', email: 'owner@example.test', password: secret() },
+        { preparedSchema: true },
+      ),
+    );
+    const actor = (await db.collection('users').findOne())._id;
+    const created = await createItem(
+      {
+        sku: 'QA-CONVERSION',
+        name: 'Fictional panels',
+        type: 'RAW_MATERIAL',
+        baseUnit: 'PCS',
+        unitConversions: [{ unit: '1 PACK', baseQuantity: '10' }],
+      },
+      String(actor),
+      true,
+    );
+    const itemId = new mongoose.Types.ObjectId(created.id);
+    const location = await Location.create({ code: 'QA', name: 'Fixture site', type: 'WAREHOUSE' });
+    await createSupplier(
+      { name: 'Fixture supplier', supportedCurrencies: ['KES'], paymentTermsDays: 14 },
+      String(actor),
+    );
+    const posting = () => ({
+      postedBy: actor,
+      itemId,
+      locationId: location._id,
+      idempotencyKey: randomUUID(),
+      sourceDoc: { type: 'TEST', id: randomUUID(), number: 'QA-01' },
+    });
+    for (const unitCost of [100, 200])
+      await postOpeningStock({ ...posting(), quantity: '10', unitCost });
+    await postAdjustment({
+      ...posting(),
+      direction: 'OUT',
+      quantity: '12',
+      reason: 'Fixture reduction',
+    });
+    await assert.rejects(prepareCategoryBackup(pwd, 'UNKNOWN', report), /ITEM_MISSING/);
+    const original = await items.findOne({ _id: itemId });
+    commands.length = 0;
+    populated = await prepareCategoryBackup(pwd, created.sku, report);
+    assert.ok(
+      commands.every((c) =>
+        [
+          'hello',
+          'connectionStatus',
+          'find',
+          'aggregate',
+          'listIndexes',
+          'listCollections',
+          'getMore',
+          'killCursors',
+          'commitTransaction',
+        ].includes(c),
+      ),
+    );
+    assert.equal(await categoryPreflight(db), 'absent');
+    assert.deepEqual(await items.findOne({ _id: itemId }), original);
+    assert.equal((await db.collection('stock_balances').findOne()).value, 1600);
+    assert.equal(await db.collection('stock_movements').countDocuments(), 3);
+    assert.equal(await db.collection('cost_layers').countDocuments(), 2);
+    assert.equal(await db.collection('suppliers').countDocuments(), 1);
+    assert.deepEqual((await readdir(populated.folder)).sort(), [
+      'inventory.archive.gz.dpapi',
+      'manifest.json',
+    ]);
+    await verifyArchive(populated.folder, populated.manifest);
+    await assert.rejects(verifyArchive(populated.folder, { ...populated.manifest, bytes: 0 }));
+    await writeFile(join(populated.folder, 'inventory.archive.gz.dpapi'), 'corrupt');
+    await assert.rejects(verifyArchive(populated.folder, populated.manifest));
     await assert.rejects(rehearseCategoryUpgrade({ databaseName: 'other' }), /CATEGORY_FIXTURE/);
     commands.length = 0;
     assert.equal(await categoryPreflight(db), 'absent');
@@ -134,7 +215,8 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
       ),
       ['create', 'createIndexes'],
     );
-    assert.deepEqual(await items.findOne(), marker);
+    assert.deepEqual(await items.findOne({ _id: marker._id }), marker);
+    await assert.rejects(prepareCategoryBackup(pwd, created.sku, report), /BACKUP_STATE/);
     assert.equal((await db.listCollections().toArray()).length, 18);
     assert.deepEqual(await prior.findOne(), { _id: 'example', purpose: 'fixture' });
     const categories = db.collection('categories');
@@ -159,6 +241,14 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
   } finally {
     await mongoose.disconnect();
     await repl.stop();
+    if (
+      populated &&
+      populated.manifest.database === database &&
+      dirname(populated.folder) === resolve(process.env.LOCALAPPDATA) &&
+      /^Inventory-categories-[a-f0-9-]{36}$/.test(basename(populated.folder))
+    ) {
+      await rm(populated.folder, { recursive: true });
+    }
     if (
       backup &&
       backup.manifest.database === database &&

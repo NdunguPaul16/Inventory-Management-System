@@ -81,7 +81,7 @@ async function emptyBaseline(db) {
   );
 }
 
-async function checkOwner(db, input) {
+export async function checkOwner(db, input) {
   const failure =
     'ADMIN_RECORD — verify the existing account, role, lock and audit privately. Do not repeat creation.';
   const users = db.collection('users');

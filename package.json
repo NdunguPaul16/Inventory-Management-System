@@ -15,6 +15,7 @@
   "scripts": {
     "doctor": "node tools/doctor.mjs",
     "categories:check": "node --import tsx backend/scripts/category-local.mjs",
+    "categories:backup": "node --import tsx backend/scripts/category-backup.mjs",
     "dev:check": "node --import tsx backend/scripts/dev-local.mjs",
     "admin:local": "node --import tsx backend/scripts/admin-local.mjs",
     "admin:verify": "node --import tsx backend/scripts/admin-local.mjs",
