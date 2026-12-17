@@ -6,7 +6,7 @@ Keep development, staging and production separate. Never print secrets or comple
 
 Use accessible plain-language UI, responsive layouts, useful empty/loading/error states, and existing design patterns. Keep documentation current with what is planned, implemented, verified, manually accepted and released. Explain material engineering decisions in beginner-friendly terms and record dated progress in the development journal.
 
-Preserve local work and branch boundaries. Do not push, merge, rebase, delete branches or discard changes unless specifically authorized. Never stage unrelated files. Run the established checks for requested work and report exact results; do not claim production readiness without verified release evidence.
+Preserve local work and branch boundaries. Use the standing publication policy below for verified non-production work. Merges, rebases, deleting branches and discarding changes require separate authorization. Never stage unrelated files. Run the established checks for requested work and report exact results; do not claim production readiness without verified release evidence.
 
 ## Permanent engineering standards and progress reporting
 
@@ -52,8 +52,19 @@ Teach through the actual Inventory code and workflow: explain what is built, why
 
 ### Product and release boundaries
 
-Keep Inventory, Bakery and Nexora independently developable. Do not silently add unrelated application functionality to Inventory. Use focused commits and reviewable change sets; preserve local work and Git history. Never expose secrets. Maintain development/staging/production separation. Do not perform destructive Git operations, production deployment or production migration without explicit authorization. Respect publication and merge approval gates.
+Keep Inventory, Bakery and Nexora independently developable. Do not silently add unrelated application functionality to Inventory. Use focused commits and reviewable change sets; preserve local work and Git history. Never expose secrets. Maintain development/staging/production separation. Do not perform destructive Git operations, production deployment or production migration without explicit authorization. Respect the publication preflight and separate merge approval gate.
 
 ### Definition of done
 
 A development increment is complete only when its applicable business, technical, security, testing and documentation requirements have evidence. Passing tests alone does not establish production readiness. Final reports must state actual evidence, remaining limitations and decisions requiring approval.
+
+## Standing GitHub publication policy (owner instruction, 17 December 2026)
+
+The owner authorizes focused local commits and normal fast-forward publication of verified Inventory inc increments to appropriate non-production branches in NdunguPaul16/Inventory-Management-System. Publish completed work promptly after the checks below. For Stage 12 use integration/phase-3.1-release-candidate and keep PR #2 open and draft against dfstock. The local branch with the destination name may contain private history. Use the exact reviewed SHA and an explicit destination ref.
+
+1. Run doctor, applicable suites, type checks, lint, format, builds, audits and relevant isolated recovery and browser checks. Fix failures without weakening assertions. Update the journal, acceptance record, roadmap, learning notes and decisions. Keep incomplete work clearly marked on a development branch.
+2. Fetch and verify the remote, PR, target, worktrees, exact outgoing commits, author metadata, paths, intermediate diffs and final tree. Exclude private or mixed ancestors, checkpoints, secrets, machine configuration, business data, backups and unrelated projects. Preserve originals and prepare a separate clean candidate if needed.
+3. Verify current provider branch mappings, automation, preview behavior and production isolation. Stop publication and report any risk of an unintended deployment when settings cannot be confirmed. Require a clean publishing worktree and fast-forward ancestry. Never force-push, rewrite published history or push other refs.
+4. Verify the remote SHA and PR state after publication. Monitor both CI events, investigate failures, update the existing PR description and journal, and report the evidence. Distinguish local work, published SHAs and blocked work. Include links, tests, business value, security, technical lessons, remaining risks and next steps.
+
+This authorization covers ordinary development publication only. Merging, production deployment, persistent migrations, destructive data operations, paid infrastructure, hosting changes and deleting branches or archives require separate owner authorization. Keep sensitive operational information private. Significant redesign and changes to business rules still require review.

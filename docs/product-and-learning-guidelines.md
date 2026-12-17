@@ -33,3 +33,9 @@ Maintain `docs/development-journal.md` with dated milestones, root causes, resol
 - Role-based dashboards, mobile stock operations, barcode scanning, low-stock/expiry alerts, Excel import/export, simple/advanced feature visibility, recipe-based manufacturing and business intelligence.
 
 These are proposals, not authorization to implement outside the active phase.
+
+## Controlled publication and learning records
+
+The owner authorized publication of verified development increments to non-production GitHub branches on 17 December 2026. Follow the standing policy in [AGENTS.md](../AGENTS.md) for each completed increment. Run doctor and applicable verification, document decisions, commit focused changes, inspect every outgoing commit and verify GitHub and hosting triggers before a normal fast-forward push. Pause publication on uncertain deployment effects or sensitive history. Preserve unfinished work separately and explain its status.
+
+After a push, independently confirm the SHA on GitHub, monitor push and PR checks and update the draft PR and journal. Report the business outcome, key files and controls, actual results, local and verified published hashes, links, CI evidence, work still local and why, lessons and next improvements. Keep small usability fixes separate from architectural and business decisions. Publication never authorizes production, merging, live database changes, paid services or changes to hosting.
