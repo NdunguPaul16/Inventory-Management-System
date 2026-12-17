@@ -2,12 +2,16 @@ import mongoose, { Types } from 'mongoose';
 import type { CreateItemInput, ItemQuery, UpdateItemInput } from '@ims/shared';
 import { AppError } from '../../../lib/errors.js';
 import { writeAuditLog } from '../../audit/service.js';
+import { Category } from '../categories/model.js';
+import { reserveActiveCategory } from '../categories/service.js';
 import { StockMovement } from '../engine/models.js';
 import { Item, type ItemDoc } from './model.js';
 
-function publicItem(item: ItemDoc & { _id: Types.ObjectId }) {
+type ItemRow = ItemDoc & { _id: Types.ObjectId };
+function publicItem(item: ItemRow, readCategories: boolean) {
   return {
     id: String(item._id),
+    ...(readCategories ? { categoryId: item.categoryId ? String(item.categoryId) : null } : {}),
     sku: item.sku,
     name: item.name,
     type: item.type,
@@ -32,9 +36,29 @@ function safeRegex(value: string) {
   return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 }
 
-export async function listItems(query: ItemQuery) {
+async function withCategories(rows: ItemRow[], readCategories: boolean) {
+  const ids = readCategories ? rows.flatMap((row) => (row.categoryId ? [row.categoryId] : [])) : [];
+  const matches = ids.length
+    ? await Category.find({ _id: { $in: ids } })
+        .select('name isActive')
+        .lean()
+    : [];
+  const summaries = new Map(
+    matches.map((c) => [String(c._id), { id: String(c._id), name: c.name, isActive: c.isActive }]),
+  );
+  return rows.map((row) => ({
+    ...publicItem(row, readCategories),
+    ...(readCategories ? { category: summaries.get(String(row.categoryId)) ?? null } : {}),
+  }));
+}
+
+export async function listItems(query: ItemQuery, readCategories: boolean) {
+  if (query.categoryId && !readCategories) throw AppError.forbidden();
   const search = query.q ? safeRegex(query.q) : undefined;
   const items = await Item.find({
+    ...(query.categoryId
+      ? { categoryId: query.categoryId === 'uncategorized' ? null : query.categoryId }
+      : {}),
     ...(query.type ? { type: query.type } : {}),
     ...(query.before ? { _id: { $lt: new Types.ObjectId(query.before) } } : {}),
     ...(query.status !== 'all' ? { isActive: query.status === 'active' } : {}),
@@ -43,22 +67,24 @@ export async function listItems(query: ItemQuery) {
     .sort({ _id: -1 })
     .limit(query.limit)
     .lean();
-  return items.map(publicItem);
+  return withCategories(items, readCategories);
 }
 
-export async function getItem(itemId: string) {
+export async function getItem(itemId: string, readCategories: boolean) {
   const item = await Item.findById(itemId).lean();
   if (!item) throw AppError.notFound('Item not found');
-  return publicItem(item);
+  return (await withCategories([item], readCategories))[0];
 }
 
-export async function createItem(input: CreateItemInput, actorId: string) {
+export async function createItem(input: CreateItemInput, actorId: string, readCategories: boolean) {
+  if (input.categoryId !== undefined && !readCategories) throw AppError.forbidden();
   const session = await mongoose.startSession();
   try {
     const created = await session.withTransaction(async () => {
+      if (input.categoryId) await reserveActiveCategory(input.categoryId, session);
       const [item] = await Item.create([input], { session });
       if (!item) throw new Error('Item was not created');
-      const result = publicItem(item);
+      const result = publicItem(item, true);
       await writeAuditLog({
         actorId,
         action: 'item.create',
@@ -67,7 +93,7 @@ export async function createItem(input: CreateItemInput, actorId: string) {
         after: result,
         session,
       });
-      return result;
+      return publicItem(item, readCategories);
     });
     if (!created) throw new Error('Item transaction completed without a result');
     return created;
@@ -76,13 +102,19 @@ export async function createItem(input: CreateItemInput, actorId: string) {
   }
 }
 
-export async function updateItem(itemId: string, input: UpdateItemInput, actorId: string) {
+export async function updateItem(
+  itemId: string,
+  input: UpdateItemInput,
+  actorId: string,
+  readCategories: boolean,
+) {
+  if (input.categoryId !== undefined && !readCategories) throw AppError.forbidden();
   const session = await mongoose.startSession();
   try {
     const updated = await session.withTransaction(async () => {
       const item = await Item.findById(itemId).session(session);
       if (!item) throw AppError.notFound('Item not found');
-      const before = publicItem(item);
+      const before = publicItem(item, true);
       if (
         (input.unitConversions ?? before.unitConversions).some(
           (conversion) => conversion.unit === (input.baseUnit ?? item.baseUnit),
@@ -104,9 +136,12 @@ export async function updateItem(itemId: string, input: UpdateItemInput, actorId
       ) {
         throw AppError.conflict('Stocked item identity and status cannot be changed');
       }
+      if (input.categoryId && !item.categoryId?.equals(input.categoryId)) {
+        await reserveActiveCategory(input.categoryId, session);
+      }
       Object.assign(item, input);
       await item.save({ session });
-      const after = publicItem(item);
+      const after = publicItem(item, true);
       await writeAuditLog({
         actorId,
         action: 'item.update',
@@ -116,7 +151,7 @@ export async function updateItem(itemId: string, input: UpdateItemInput, actorId
         after,
         session,
       });
-      return after;
+      return publicItem(item, readCategories);
     });
     if (!updated) throw new Error('Item transaction completed without a result');
     return updated;

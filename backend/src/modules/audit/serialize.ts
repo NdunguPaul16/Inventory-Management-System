@@ -18,6 +18,10 @@ const SAFE_ACTIONS = new Set([
   'role.update',
   'supplier.create',
   'supplier.update',
+  'category.create',
+  'category.update',
+  'category.activate',
+  'category.deactivate',
   'item.create',
   'item.update',
   'location.create',
@@ -42,6 +46,7 @@ const SAFE_ENTITIES = new Set([
   'role',
   'session',
   'stock_movement',
+  'category',
   'item',
   'location',
   'stock_count',
@@ -162,11 +167,47 @@ export function serializeAuditEvent(record: AuditLogDoc): AuditEvent {
   };
 }
 
+function categorySnapshot(value: unknown) {
+  if (!value || typeof value !== 'object') return {};
+  const { isActive, version } = value as Record<string, unknown>;
+  return {
+    ...(typeof isActive === 'boolean' ? { isActive } : {}),
+    ...(typeof version === 'number' && Number.isSafeInteger(version) && version >= 0
+      ? { version }
+      : {}),
+  };
+}
+
 export function serializeAuditDetail(record: AuditLogDoc): AuditEventDetail {
+  if (record.entityType === 'category') {
+    const { nameChanged, descriptionChanged } = record.metadata ?? {};
+    return {
+      ...serializeAuditEvent(record),
+      before: categorySnapshot(record.before),
+      after: categorySnapshot(record.after),
+      metadata: {
+        ...(typeof nameChanged === 'boolean' ? { nameChanged } : {}),
+        ...(typeof descriptionChanged === 'boolean' ? { descriptionChanged } : {}),
+      },
+    };
+  }
+  const snapshot = (value: unknown) => {
+    const fields = safeRecord(value);
+    if (
+      record.entityType === 'item' &&
+      value &&
+      typeof value === 'object' &&
+      'categoryId' in value &&
+      typeof value.categoryId === 'string' &&
+      OBJECT_ID.test(value.categoryId)
+    )
+      fields.categoryId = value.categoryId;
+    return fields;
+  };
   return {
     ...serializeAuditEvent(record),
-    before: safeRecord(record.before),
-    after: safeRecord(record.after),
+    before: snapshot(record.before),
+    after: snapshot(record.after),
     metadata: safeRecord(record.metadata),
   };
 }

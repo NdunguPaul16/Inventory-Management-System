@@ -146,22 +146,41 @@ export function categoryNameKey(value: string) {
   return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toUpperCase();
 }
 export const createCategorySchema = z.strictObject({
-  name: z.string().max(500).transform((s) => s.normalize('NFC').trim().replace(/\s+/gu, ' '))
-    .pipe(z.string().min(2, 'Use at least two characters for the category name.')
-      .max(100, 'Keep the category name within 100 characters.')
-      .regex(/[\p{L}\p{N}]/u, 'Include a letter or number in the category name.')),
+  name: z
+    .string()
+    .max(500)
+    .transform((s) => s.normalize('NFC').trim().replace(/\s+/gu, ' '))
+    .pipe(
+      z
+        .string()
+        .min(2, 'Use at least two characters for the category name.')
+        .max(100, 'Keep the category name within 100 characters.')
+        .regex(/[\p{L}\p{N}]/u, 'Include a letter or number in the category name.'),
+    ),
   description: z.string().trim().max(500, 'Keep the description within 500 characters.').optional(),
 });
-export const updateCategorySchema = createCategorySchema.partial().extend({
-  version: z.number().int().nonnegative(),
-  isActive: z.boolean().optional(),
-}).refine(({name,description,isActive}) => name !== undefined || description !== undefined || isActive !== undefined,
-  'Choose a category field to update.');
+export const updateCategorySchema = createCategorySchema
+  .partial()
+  .extend({
+    version: z.number().int().nonnegative(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    ({ name, description, isActive }) =>
+      name !== undefined || description !== undefined || isActive !== undefined,
+    'Choose a category field to update.',
+  );
 export const categoryQuerySchema = masterDataQuerySchema.strict();
-export const categorySummarySchema = z.object({id:objectIdSchema,name:z.string(),isActive:z.boolean()});
+export const categorySummarySchema = z.object({
+  id: objectIdSchema,
+  name: z.string(),
+  isActive: z.boolean(),
+});
 export const categoryRecordSchema = categorySummarySchema.extend({
-  description:z.string(), version:z.number().int().nonnegative(),
-  createdAt:z.iso.datetime(),updatedAt:z.iso.datetime(),
+  description: z.string(),
+  version: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
 });
 export type CategoryRecord = z.infer<typeof categoryRecordSchema>;
 export type CategorySummary = z.infer<typeof categorySummarySchema>;

@@ -5,6 +5,8 @@ import { connectDbWithRetry, disconnectDb } from './config/db.js';
 import { EnvValidationError, loadEnvFile, parseEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import { migrateLegacyAuditLog } from './modules/audit/migrate.js';
+import { Category } from './modules/inventory/categories/model.js';
+import { inspectCategories } from './modules/inventory/categories/readiness.js';
 import { seedDefaultRoles } from './modules/roles/service.js';
 import { loginRateLimiter, MemoryRateLimitStore } from './modules/auth/rate-limit.js';
 import { createRedisRateLimitStore } from './modules/auth/redis-rate-limit-store.js';
@@ -76,6 +78,15 @@ async function main(): Promise<void> {
   })
     .then(async () => {
       await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+      if (stopInMemoryDb) {
+        await Category.createCollection();
+        await Category.createIndexes();
+      }
+      const db = mongoose.connection.db;
+      if (!db || (await inspectCategories(db)) !== 'ready') {
+        logger.error('Category storage requires a separate approved initialization.');
+        return;
+      }
       await migrateLegacyAuditLog();
       await seedDefaultRoles();
       prepared = true;

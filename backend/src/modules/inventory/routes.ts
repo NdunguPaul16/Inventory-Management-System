@@ -57,6 +57,7 @@ import {
 } from './count-service.js';
 import { listActiveStockItems, listCountableItems, listCountLocations } from './count-options.js';
 import { getStockValuationAsAt } from './valuation-service.js';
+import { categoryRoutes } from './categories/routes.js';
 import { itemRoutes } from './items/routes.js';
 import { locationRoutes } from './locations/routes.js';
 
@@ -85,6 +86,7 @@ function permissions(res: Response): readonly string[] {
 
 export const inventoryRoutes = Router();
 
+inventoryRoutes.use('/categories', categoryRoutes);
 inventoryRoutes.use('/items', itemRoutes);
 inventoryRoutes.use('/locations', locationRoutes);
 
