@@ -154,6 +154,17 @@ export function runDoctor({
     unsafeDb ? 'WARN' : 'PASS',
     `Database target: ${target}; connection strings are never displayed`,
   );
+  if (pkg.scripts?.['categories:check']) {
+    const present =
+      existsSync(path.join(base, 'backend/scripts/category-local.mjs')) &&
+      existsSync(path.join(base, 'backend/src/modules/inventory/categories/readiness.ts'));
+    show(
+      present ? 'PASS' : 'FAIL',
+      present
+        ? 'Category preflight present. Database state is unverified offline. Use npm run categories:check privately before upgrade.'
+        : 'Category preflight files missing.',
+    );
+  }
   const runtimeMissing = [
     'AUTH_ACCESS_TOKEN_SECRET',
     'AUTH_REFRESH_TOKEN_SECRET',

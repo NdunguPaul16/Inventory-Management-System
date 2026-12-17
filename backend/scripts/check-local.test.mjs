@@ -74,7 +74,7 @@ test('checks a disposable replica snapshot without creating missing collections 
     const report = await inspectInventory(db);
     assert.equal(report.namespaceCount, 4);
     assert.equal(report.counts.bootstrap_locks, 1);
-    assert.equal(report.missingCollections.length, 13);
+    assert.equal(report.missingCollections.length, 14);
     assert.equal(report.extraIndexes, 1);
     assert.equal(report.unmatchedKeys.sessions, 2);
     assert.deepEqual(report.unexpected, [{ documents: 1, indexes: 1 }]);

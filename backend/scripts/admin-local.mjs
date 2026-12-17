@@ -76,7 +76,7 @@ export async function ownerInput(ask, databasePassword, report) {
 
 async function emptyBaseline(db) {
   guard(
-    (await inspect(db)).state === 'complete',
+    (await inspect(db, { categoryPlan: true })).state === 'complete',
     'ADMIN_BASELINE — expected the initialized, unused database. Do not rerun setup.',
   );
 }

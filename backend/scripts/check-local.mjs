@@ -90,7 +90,11 @@ function matchesIndex(index, [key, options]) {
 }
 
 // Register exactly the API's models without invoking its startup entry point.
-export async function inspectCatalog(db) {
+// The first-install authorization covered only the original 16 models.
+export function initialModels() {
+  return Object.values(mongoose.models).filter((m) => m.collection.name !== 'categories');
+}
+export async function inspectCatalog(db, { initial = false } = {}) {
   if (
     db !== mongoose.connection.db ||
     mongoose.get('autoCreate') !== false ||
@@ -101,7 +105,9 @@ export async function inspectCatalog(db) {
     'MODEL_LOAD — run doctor and verify the shared build.',
     () => import('../src/app.ts'),
   );
-  const models = new Map(Object.values(mongoose.models).map((m) => [m.collection.name, m]));
+  const models = new Map(
+    (initial ? initialModels() : Object.values(mongoose.models)).map((m) => [m.collection.name, m]),
+  );
   const entries = await checkedRead('CATALOG_LIST — check catalog read access.', () =>
     db.listCollections().toArray(),
   );
@@ -172,8 +178,8 @@ export function needsReview(result) {
   );
 }
 
-export async function inspectInventory(db) {
-  const catalog = await inspectCatalog(db);
+export async function inspectInventory(db, options) {
+  const catalog = await inspectCatalog(db, options);
   if (catalog.nonstandard.length) return catalog;
   const { counts } = catalog;
   const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');

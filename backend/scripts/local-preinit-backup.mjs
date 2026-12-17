@@ -101,6 +101,7 @@ async function recover(archive, folder, source, original, readPrior, restoreTool
   const replica = 'test_preinit_restore';
   const user = 'test_restore';
   const repl = await MongoMemoryReplSet.create({
+    instanceOpts: [{ launchTimeout: 60_000 }],
     replSet: {
       name: replica,
       ip: '127.0.0.1',

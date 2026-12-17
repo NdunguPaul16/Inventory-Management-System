@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { basename } from 'node:path';
 import process from 'node:process';
 import mongoose from 'mongoose';
-import { hiddenPrompt } from './check-local.mjs';
+import { hiddenPrompt, initialModels } from './check-local.mjs';
 import { backupAndRecover, requireCheck } from './local-preinit-backup.mjs';
 import {
   connectLocal,
@@ -36,7 +36,7 @@ async function execute(db, password, confirm, progress) {
   requireCheck(isDeepStrictEqual(await inspect(db), initial));
   await validate(db);
   progress('creating only the approved application schema');
-  for (const model of Object.values(mongoose.models)) {
+  for (const model of initialModels()) {
     // Native create fails on a conflicting namespace. Never sync/drop indexes.
     await db.createCollection(model.collection.name);
     await model.createIndexes();

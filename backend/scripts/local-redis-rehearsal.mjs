@@ -67,7 +67,7 @@ if (process.send && process.argv[1] && pathToFileURL(process.argv[1]).href === i
   process.once('message', (config) => runApi(config).catch(() => process.exit(1)));
 }
 
-export async function rehearseRedis(db, pwd) {
+export async function rehearseRedis(db, pwd, report = () => {}) {
   assert.equal(db.databaseName, 'test_ims_preinit_source');
   await validateTarget(db);
   const redis = await startRedis();
@@ -110,7 +110,7 @@ export async function rehearseRedis(db, pwd) {
       // Keep generated fixture credentials out of command arguments and logs.
       child.send(config);
       const [port] = await Promise.race([
-        once(child, 'message', { signal: globalThis.AbortSignal.timeout(30000) }),
+        once(child, 'message', { signal: globalThis.AbortSignal.timeout(60000) }),
         once(child, 'exit').then(() => {
           throw new Error('Fixture API exited');
         }),
@@ -118,7 +118,9 @@ export async function rehearseRedis(db, pwd) {
       assert.ok(Number.isInteger(port) && port > 0);
       return 'http://' + host + ':' + port + '/api/v1/';
     }
+    report('Starting both test API processes');
     const apis = await Promise.all([start(), start()]);
+    report('Checking initial shared counters');
     assert.notEqual(apis[0], apis[1]);
     const login = async (api, email = 'limit@example.test') =>
       (
@@ -155,11 +157,13 @@ export async function rehearseRedis(db, pwd) {
       db.collection('audit_logs').countDocuments({ action: 'auth.login.failed' });
     const before = await failed();
     assert.equal(before, 2);
+    report('Checking disconnected clients fail closed');
     offline = true;
     for (const socket of sockets) socket.destroy();
     await health(503);
     for (const api of apis) assert.equal(await login(api, 'offline@example.test'), 503);
     assert.equal(await failed(), before);
+    report('Checking preserved counters after reconnect');
     offline = false;
     await health(200);
     for (const api of apis) assert.equal(await login(api), 429);

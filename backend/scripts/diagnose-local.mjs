@@ -7,7 +7,7 @@ import { isDeepStrictEqual, promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 import mongoose from 'mongoose';
-import { hiddenPrompt, isolationProblem, inspectInventory } from './check-local.mjs';
+import { hiddenPrompt, isolationProblem, inspectInventory, initialModels } from './check-local.mjs';
 import { checkedRead, guard, safeReason } from './local-diagnostics.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -149,7 +149,19 @@ export function verifyPlan(specs, roles) {
   );
 }
 
-export function verifyCatalog(r, specs) {
+export function verifyCategoryPlan(specs, roles) {
+  const baseline = specs.filter(([name]) => name !== 'categories');
+  verifyPlan(baseline, roles);
+  const extension = specs.filter(([name]) => name === 'categories');
+  guard(
+    isDeepStrictEqual(extension, [
+      ['categories', [[{ nameKey: 1 }, { unique: true, name: 'category_name_key' }]]],
+    ]),
+    'CATEGORY_PLAN - inspect the dedicated category definition and unique index.',
+  );
+}
+
+export function verifyCatalog(r, specs, categoryPlan = false) {
   guard(
     !r.nonstandard.length,
     'CATALOG_TYPE — review views, system collections or custom collection options privately.',
@@ -171,11 +183,11 @@ export function verifyCatalog(r, specs) {
   guard(r.invalidAuditShape === 0, 'AUDIT_SHAPE — review malformed audit history.');
   const empty = r.namespaceCount === 1;
   guard(
-    empty || r.namespaceCount === 17,
+    empty || r.namespaceCount === (categoryPlan ? 18 : 17),
     'SCHEMA_PARTIAL — unexpected namespace count. Review the partial state.',
   );
   guard(
-    r.missingCollections.length === (empty ? 16 : 0),
+    r.missingCollections.length === (empty ? (categoryPlan ? 17 : 16) : 0),
     'SCHEMA_COLLECTIONS — review missing application collections.',
   );
   guard(
@@ -210,11 +222,11 @@ export function verifyCatalog(r, specs) {
   return seeded ? 'complete' : 'schema';
 }
 
-export async function inspect(db) {
+export async function inspect(db, { categoryPlan = false } = {}) {
   await validate(db);
   const r = await checkedRead(
     'CATALOG_READ — verify the read-only connection and compiled modules.',
-    () => inspectInventory(db),
+    () => inspectInventory(db, { initial: !categoryPlan }),
   );
   guard(
     !r.nonstandard.length,
@@ -229,11 +241,12 @@ export async function inspect(db) {
     'ROLE_LOAD — check the shared build and role module.',
     () => import('../src/modules/roles/service.ts'),
   );
-  const specs = Object.values(mongoose.models)
+  const specs = (categoryPlan ? Object.values(mongoose.models) : initialModels())
     .map((m) => [m.collection.name, m.schema.indexes()])
     .sort(([a], [b]) => (a < b ? -1 : 1));
-  verifyPlan(specs, DEFAULT_ROLES);
-  const state = verifyCatalog(r, specs);
+  if (categoryPlan) verifyCategoryPlan(specs, DEFAULT_ROLES);
+  else verifyPlan(specs, DEFAULT_ROLES);
+  const state = verifyCatalog(r, specs, categoryPlan);
   if (state !== 'complete') return { state, prior };
   const roles = await checkedRead('ROLE_VERIFY — verify seeded role read access.', () =>
     db.collection('roles').find().sort({ _id: 1 }).toArray(),

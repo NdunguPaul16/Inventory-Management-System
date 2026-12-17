@@ -7,6 +7,7 @@ import {
   readPrior,
   verifyCatalog,
   verifyPlan,
+  verifyCategoryPlan,
 } from './diagnose-local.mjs';
 import { isolationProblem } from './check-local.mjs';
 import { checkedRead, safeReason } from './local-diagnostics.mjs';
@@ -133,9 +134,16 @@ test('approved model and role definitions match the pinned plan and drift is rej
   mongoose.set('autoIndex', false);
   await import('../src/app.ts');
   const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');
-  const specs = Object.values(mongoose.models)
+  const all = Object.values(mongoose.models)
     .map((m) => [m.collection.name, m.schema.indexes()])
     .sort(([a], [b]) => (a < b ? -1 : 1));
+  verifyCategoryPlan(all, DEFAULT_ROLES);
+  const specs = all.filter(([name]) => name !== 'categories');
+  assert.throws(() => verifyCategoryPlan(specs, DEFAULT_ROLES), /CATEGORY_PLAN/);
+  assert.throws(
+    () => verifyCategoryPlan([...specs, ['categories', []]], DEFAULT_ROLES),
+    /CATEGORY_PLAN/,
+  );
   assert.equal(specs.length, 16);
   assert.equal(
     specs.reduce((n, [, indexes]) => n + indexes.length, 0),

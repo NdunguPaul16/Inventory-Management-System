@@ -6,7 +6,7 @@ import process from 'node:process';
 import { pino } from 'pino';
 import mongoose from 'mongoose';
 import { inspectInventory } from './check-local.mjs';
-import { connectLocal, readPrior, validateTarget, verifyPlan } from './diagnose-local.mjs';
+import { connectLocal, readPrior, validateTarget, verifyCategoryPlan } from './diagnose-local.mjs';
 import { checkedRead, guard, safeReason } from './local-diagnostics.mjs';
 import { startRedis } from './dev-redis.mjs';
 import { registerStop } from './dev-control.mjs';
@@ -16,12 +16,23 @@ const frontend = fileURLToPath(new globalThis.URL('../../frontend/', import.meta
 const signingKey = () => randomBytes(48).toString('base64url');
 
 export async function checkRuntimeDatabase(db) {
+  const { preview, categories } = await inspectRuntimePlan(db);
+  guard(
+    categories === 'ready',
+    'CATEGORY_REQUIRED - request the reviewed category upgrade. Do not rerun first setup.',
+  );
+  return { preview };
+}
+
+// A read-only migration assessment can recognize the earlier layout. Startup requires the extension.
+export async function inspectRuntimePlan(db) {
   await validateTarget(db);
   const r = await inspectInventory(db);
+  const baseline = r.missingCollections.length === 1 && r.missingCollections[0] === 'categories';
   guard(
     !r.nonstandard.length &&
-      r.namespaceCount === 17 &&
-      !r.missingCollections.length &&
+      r.namespaceCount === (baseline ? 17 : 18) &&
+      (baseline || !r.missingCollections.length) &&
       r.counts.audit_log === null &&
       r.unexpected.length === 1,
     'RUNTIME_CATALOG — inspect the initialized catalog. Do not rerun setup.',
@@ -31,10 +42,21 @@ export async function checkRuntimeDatabase(db) {
   const specs = Object.values(mongoose.models)
     .map((m) => [m.collection.name, m.schema.indexes()])
     .sort(([a], [b]) => (a < b ? -1 : 1));
-  verifyPlan(specs, DEFAULT_ROLES);
+  verifyCategoryPlan(specs, DEFAULT_ROLES);
+  const { inspectCategories } = await import('../src/modules/inventory/categories/readiness.ts');
+  const categories = await checkedRead(
+    'CATEGORY_DRIFT - inspect category records, references and the unique index before proceeding.',
+    () => inspectCategories(db),
+  );
+  guard(
+    categories === (baseline ? 'absent' : 'ready'),
+    'CATEGORY_DRIFT - recheck catalogue stability.',
+  );
   guard(
     !r.extraIndexes &&
-      !Object.values(r.unmatchedKeys).some(Boolean) &&
+      Object.entries(r.unmatchedKeys).every(
+        ([name, n]) => n === (baseline && name === 'categories' ? 2 : 0),
+      ) &&
       r.missingSupplierIndexes === 0 &&
       r.missingCountIndexes === 0,
     'RUNTIME_INDEX — inspect index and data compatibility.',
@@ -71,7 +93,7 @@ export async function checkRuntimeDatabase(db) {
       'RUNTIME_ADMIN — no active system administrator. Stop for account recovery review.',
     );
   }
-  return { preview };
+  return { preview, categories };
 }
 
 const healthPath = '/api/v1/health';

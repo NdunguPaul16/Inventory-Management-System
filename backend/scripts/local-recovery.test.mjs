@@ -2,11 +2,16 @@ import { localTarget } from './local-target.mjs';
 import assert from 'node:assert/strict';
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import process from 'node:process';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { createCategory } from '../src/modules/inventory/categories/service.ts';
+import { inspectCategories } from '../src/modules/inventory/categories/readiness.ts';
+import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Item } from '../src/modules/inventory/items/model.ts';
 import { Location } from '../src/modules/inventory/locations/model.ts';
 import {
@@ -44,8 +49,30 @@ async function snapshot(db) {
 test('round trips fictional supplier, audit and FIFO data through MongoDB Database Tools', async () => {
   const source = 'test_ims_dump',
     target = 'test_ims_restore';
+  const secret = () => randomBytes(32).toString('hex');
+  const user = 'fixture_recovery';
+  const pass = secret();
+  const login = { user, pass, authSource: source, autoCreate: false, autoIndex: false };
   const repl = await MongoMemoryReplSet.create({
-    replSet: { name: 'test_ims_recovery', ip: '127.0.0.1', count: 1 },
+    instanceOpts: [{ launchTimeout: 60_000 }],
+    replSet: {
+      name: 'test_ims_recovery',
+      auth: {
+        enable: true,
+        customRootPwd: secret(),
+        keyfileContent: secret(),
+        extraUsers: [
+          {
+            database: source,
+            createUser: user,
+            pwd: pass,
+            roles: [source, target].map((db) => ({ role: 'readWrite', db })),
+          },
+        ],
+      },
+      ip: '127.0.0.1',
+      count: 1,
+    },
   });
   try {
     const uri = repl.getUri(source);
@@ -55,7 +82,7 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
     mongoose.set('autoCreate', false);
     mongoose.set('autoIndex', false);
     await import('../src/app.ts');
-    await mongoose.connect(uri, { autoCreate: false, autoIndex: false });
+    await mongoose.connect(uri, login);
     const db = mongoose.connection.db;
     assert.equal(db.databaseName, source);
     const hello = await db.command({ hello: 1 });
@@ -75,7 +102,9 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
       { name: 'Fictional Supplier', supportedCurrencies: ['KES'], paymentTermsDays: 14 },
       String(actor),
     );
+    const category = await createCategory({ name: 'Fictional panels' }, String(actor));
     const item = await Item.create({
+      categoryId: category.id,
       sku: 'QA-01',
       name: 'Demo item',
       type: 'TRADING_GOOD',
@@ -103,7 +132,13 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
     assert.ok(original.audit_logs.documents.some((row) => row.action === 'supplier.create'));
     assert.equal(original.stock_balances.documents[0].value, 1600);
     assert.equal(original.stock_balances.documents[0].onHand.toString(), '8');
+    assert.equal(String(original.items.documents[0].categoryId), category.id);
+    assert.equal(await inspectCategories(db), 'ready');
     const options = [
+      '--username',
+      user,
+      '--authenticationDatabase',
+      source,
       '--host',
       '127.0.0.1',
       '--port',
@@ -113,32 +148,46 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
       '--quiet',
     ];
     const run = promisify(execFile);
-    const { stdout: archive } = await run('mongodump', [...options, '--db', source], {
+    const dump = run('mongodump', [...options, '--db', source], {
       encoding: 'buffer',
       windowsHide: true,
       timeout: 30000,
     });
+    dump.child.stdin.end(pass + '\n');
+    const { stdout: archive } = await dump;
     assert.ok(archive.length);
-    const restore = run(
-      'mongorestore',
-      [
-        ...options,
-        '--stopOnError',
-        '--nsInclude',
-        source + '.*',
-        '--nsFrom',
-        source + '.*',
-        '--nsTo',
-        target + '.*',
-      ],
-      { windowsHide: true, timeout: 30000 },
-    );
-    restore.child.stdin.end(archive);
-    await restore;
+    // The archive travels on stdin. Only the random fixture password goes in the temporary config.
+    const folder = await mkdtemp(join(tmpdir(), 'inventory-recovery-'));
+    const config = join(folder, 'fixture.yml');
+    await writeFile(config, 'password: "' + pass + '"\n', { flag: 'wx', mode: 0o600 });
+    try {
+      const restore = run(
+        'mongorestore',
+        [
+          ...options,
+          '--config',
+          config,
+          '--stopOnError',
+          '--nsInclude',
+          source + '.*',
+          '--nsFrom',
+          source + '.*',
+          '--nsTo',
+          target + '.*',
+        ],
+        { windowsHide: true, timeout: 30000 },
+      );
+      restore.child.stdin.end(archive);
+      await restore;
+    } finally {
+      await unlink(config);
+      await rmdir(folder);
+    }
     assert.deepEqual(await snapshot(restored), original);
     await mongoose.disconnect();
-    await mongoose.connect(repl.getUri(target), { autoCreate: false, autoIndex: false });
+    await mongoose.connect(repl.getUri(target), login);
     assert.equal(mongoose.connection.db.databaseName, target);
+    assert.equal(await inspectCategories(mongoose.connection.db), 'ready');
     const report = await inspectInventory(mongoose.connection.db);
     assert.deepEqual(report.unexpected, [{ documents: 1, indexes: 1 }]);
     assert.equal(report.snapshotKeys, 1);

@@ -170,6 +170,7 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
   const key = () => randomBytes(32).toString('hex');
   const pwd = key();
   const repl = await MongoMemoryReplSet.create({
+    instanceOpts: [{ launchTimeout: 60_000 }],
     replSet: {
       name: replica,
       count: 1,
@@ -429,10 +430,12 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
     session = undefined;
     t.diagnostic('Owned Redis loss closed Inventory and a guarded restart accepted fresh sign-in');
     t.diagnostic('Checking shared limits, interruption and recovery on two child APIs');
-    await rehearseRedis(db, pwd);
+    await rehearseRedis(db, pwd, (line) => t.diagnostic(line));
     t.diagnostic('Both API processes recovered and preserved shared limits');
   } catch (error) {
     t.diagnostic(safeReason(error));
+    if (['AbortError', 'TimeoutError'].includes(error.name))
+      t.diagnostic('Fixture deadline exceeded');
     if (error.name === 'AssertionError') throw error;
     assert.fail('Local preview rehearsal failed');
   } finally {

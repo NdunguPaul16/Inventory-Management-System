@@ -16,6 +16,7 @@ const secret = () => randomBytes(32).toString('hex');
 const plan = {
   audit_logs: 3,
   bootstrap_locks: 0,
+  categories: 1,
   cost_layers: 2,
   counters: 0,
   items: 1,
@@ -54,6 +55,7 @@ for (const existing of [false, true]) {
     async (t) => {
       const pwd = secret();
       const repl = await MongoMemoryReplSet.create({
+        instanceOpts: [{ launchTimeout: 60_000 }],
         replSet: {
           name: replica,
           ip: '127.0.0.1',
@@ -132,7 +134,7 @@ for (const existing of [false, true]) {
         }
         const schema = await inspectInventory(db);
         assert.equal(schema.pendingRoles, 8);
-        assert.equal(schema.namespaceCount, 16 + expectedUnknown.length);
+        assert.equal(schema.namespaceCount, 17 + expectedUnknown.length);
         assert.deepEqual(schema.missingCollections, []);
         assert.deepEqual(schema.unexpected, expectedUnknown);
         assert.deepEqual(schema.nonstandard, []);
@@ -159,7 +161,7 @@ for (const existing of [false, true]) {
           ),
         );
         const first = await inspectInventory(db);
-        assert.equal(first.namespaceCount, 16 + expectedUnknown.length);
+        assert.equal(first.namespaceCount, 17 + expectedUnknown.length);
         assert.deepEqual(first.unexpected, expectedUnknown);
         assert.equal(needsReview(first), existing);
         assert.equal(first.pendingRoles, 0);

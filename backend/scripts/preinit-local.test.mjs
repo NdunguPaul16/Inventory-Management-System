@@ -25,6 +25,7 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
   const pwd = secret();
   const replica = 'test_preinit_source';
   const repl = await MongoMemoryReplSet.create({
+    instanceOpts: [{ launchTimeout: 60_000 }],
     replSet: {
       name: replica,
       count: 1,
@@ -102,6 +103,52 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
     await prior.insertOne({ _id: 'drift' });
     await assert.rejects(rehearse(pwd, () => true, report));
     assert.equal(await db.collection('audit_logs').countDocuments(), 8);
+    await prior.deleteOne({ _id: 'drift' });
+    report('separate guarded category extension on a nonempty baseline');
+    const { categoryPreflight, rehearseCategoryUpgrade } = await import('./category-local.mjs');
+    const { checkRuntimeDatabase } = await import('./dev-local.mjs');
+    const items = db.collection('items');
+    const marker = {
+      sku: 'TEST-PANEL',
+      name: 'Fixture panel',
+      type: 'RAW_MATERIAL',
+      baseUnit: 'PCS',
+      unitConversions: [{ unit: 'BOX', baseQuantity: '10' }],
+      isActive: true,
+    };
+    await items.insertOne(marker);
+    await assert.rejects(rehearseCategoryUpgrade({ databaseName: 'other' }), /CATEGORY_FIXTURE/);
+    commands.length = 0;
+    assert.equal(await categoryPreflight(db), 'absent');
+    await assert.rejects(checkRuntimeDatabase(db), /CATEGORY_REQUIRED/);
+    assert.ok(
+      !commands.some((c) =>
+        ['insert', 'update', 'create', 'createIndexes', 'delete', 'drop'].includes(c),
+      ),
+    );
+    commands.length = 0;
+    assert.equal(await rehearseCategoryUpgrade(db), 'created');
+    assert.deepEqual(
+      commands.filter((c) =>
+        ['insert', 'update', 'create', 'createIndexes', 'delete', 'drop'].includes(c),
+      ),
+      ['create', 'createIndexes'],
+    );
+    assert.deepEqual(await items.findOne(), marker);
+    assert.equal((await db.listCollections().toArray()).length, 18);
+    assert.deepEqual(await prior.findOne(), { _id: 'example', purpose: 'fixture' });
+    const categories = db.collection('categories');
+    assert.equal((await categories.listIndexes().toArray()).length, 2);
+    commands.length = 0;
+    assert.equal(await rehearseCategoryUpgrade(db), 'ready');
+    assert.ok(
+      !commands.some((c) =>
+        ['insert', 'update', 'create', 'createIndexes', 'delete', 'drop'].includes(c),
+      ),
+    );
+    await categories.dropIndex('category_name_key');
+    await assert.rejects(rehearseCategoryUpgrade(db), /CATEGORY_DRIFT/);
+    assert.equal((await categories.listIndexes().toArray()).length, 1);
     await writeFile(join(backup.folder, 'inventory.archive.gz.dpapi'), 'corrupt');
     await assert.rejects(verifyArchive(backup.folder, backup.manifest));
   } catch (e) {

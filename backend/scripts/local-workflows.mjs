@@ -139,9 +139,11 @@ export async function rehearseBrowser(db, origin, owner, report) {
       const sku = 'TEST-PANEL-' + width;
       await page.getByLabel('SKU', { exact: true }).fill(sku.toLowerCase());
       await page.getByLabel('Name', { exact: true }).fill('Fixture board');
+      report('Browser ' + width + ' search for an active assignment');
       await page.getByRole('button', { name: /Category .optional./ }).press('Enter');
       await page.getByLabel('Find a category').fill(name);
       await page.getByRole('button', { name, exact: true }).press('Enter');
+      report('Browser ' + width + ' assigned category and adding conversion');
       await page.getByRole('button', { name: 'Add unit conversion' }).click();
       const unit = page.getByLabel('Conversion unit 1');
       await unit.fill('1 BUNDLE');
@@ -156,7 +158,9 @@ export async function rehearseBrowser(db, origin, owner, report) {
       await row.getByText('Raw material', { exact: true }).waitFor();
       await row.getByText('PCS', { exact: true }).waitFor();
       await fits();
+      report('Browser ' + width + ' stored item and checking the assigned label');
       await row.getByText(name, { exact: true }).waitFor();
+      report('Browser ' + width + ' deactivating the linked category');
       await page.goto(origin + '/inventory/categories');
       await edit.click();
       await page.getByLabel('Active', { exact: true }).uncheck();
@@ -172,10 +176,11 @@ export async function rehearseBrowser(db, origin, owner, report) {
       await page.getByLabel('Active', { exact: true }).check();
       await page.getByRole('button', { name: 'Activate category' }).click();
       await page.getByText('Category activated.', { exact: true }).waitFor();
+      report('Browser ' + width + ' checking the category audit row');
       await page.goto(origin + '/audit?action=category.deactivate');
       const event = page.getByRole('row').filter({ hasText: 'category.deactivate' }).first();
       await event.getByText('Category deactivated', { exact: true }).waitFor();
-      await event.getByText('Category', { exact: true }).waitFor();
+      await event.getByRole('cell', { name: /^Category\s+\u00b7\s+[a-f0-9]{24}$/i }).waitFor();
       report(
         'Browser ' +
           width +
