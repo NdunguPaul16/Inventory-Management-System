@@ -1,5 +1,13 @@
 # Branch scope reconciliation — 2026-12-14
 
+## 18 December 2026 — Selective monitoring recovery from 64f288f
+
+The refreshed release candidate was 109 commits ahead of the base and missing no base commits. All 24 local and nine remote branch comparisons and 11 worktree states were checked. The private branch with the same destination name still held 22 exclusive commits and lacked 53 published commits. Three other checkouts retain the earlier 21, one and seven changed paths. Preserve them. Prior supplier, audit, stock-test, migration and nine equivalent reliability patch findings still apply.
+
+Recovered only the independent decision function from the earlier Phase 2 security work. A scheduler can evaluate the deadline even when a job never starts. The historical implementation coupled thresholds to its deployment runner. The adapted helper takes explicit thresholds, validates timestamps and distinguishes a failed job from ledger differences. Missing and delayed runs are measured from schedule. A clean confirmed result can signal recovery once. The caller owns durable run identity, stored alert status and delivery. No external addresses, historical infrastructure, provider integrations, messages or scheduled tasks were added.
+
+Do not enable monitoring until run state, alert ownership, thresholds, retention, tested delivery and hosted isolation are approved. Next measure representative SKU search plans and verify the remaining hosted gates. Keep the existing synthetic scan evidence. This helper changes neither the scan nor the stock engine. No historical merges or branch cleanup.
+
 ## 18 December 2026 — Selective recovery from the published 58ead8c baseline
 
 Refreshed all branches without pruning. Compared 24 local branches, nine remote branches and 11 worktrees. Preserved the 17 other references. At this baseline the candidate contained 99 commits beyond the base and lacked no base commits. The private same-named branch had 22 exclusive commits and lacked 43 candidate commits. All nine extra reliability patches have equivalents by patch comparison. Never publish a private branch by name.

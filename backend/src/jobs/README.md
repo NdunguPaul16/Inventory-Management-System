@@ -1,5 +1,7 @@
 # Jobs
 
+The independent reconciliation watchdog is a pure decision helper. It needs trusted scheduler timestamps in milliseconds, the last alert for the same run and agreed warning and critical delays. It never schedules a job or sends a message. An external monitor would have to record the expected time before a run, validate inputs, persist the outcome and deduplicate events by run and alert. A clean completed run is required for recovery. Do not infer success from a missing heartbeat. The example timings in tests are fictional and do not configure a live schedule.
+
 The read-only stock reconciliation job implements specification §5.4. After
 building the backend, `npm run reconcile:stock -w backend` compares balances,
 FIFO layers and movements in one committed MongoDB snapshot. It exits `0` for
