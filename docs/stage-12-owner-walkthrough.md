@@ -10,6 +10,8 @@ Use a disposable catalogue with two or more balances. Do not post stock in the p
 
 ## Stage 12.4.1H — Acceptance after approved category initialization
 
+The owner confirmed the 18 December pre-change comparison (PLAN, exit 2). The persistent change remains pending. Start this walkthrough only after separate execution approval and successful application with unchanged originals. A Git ancestry check confirms which code is present and cannot substitute for the operator result.
+
 Use the existing `inventory-category-review` folder as the single development checkout after the [controlled upgrade](local-development.md). Keep its published revision and clean status in the acceptance record. Until then use only the compatibility checkout below to operate on the old layout. Do not start the category build against an unprepared database.
 
 1. Require `npm.cmd run categories:check` to return PASS and 0 after the approved change. Run `npm.cmd run doctor` and `npm.cmd run dev:check` individually, checking `$LASTEXITCODE` after each. Stop on errors, pending account setup or a different target. The check closes itself.

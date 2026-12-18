@@ -2,7 +2,7 @@
 
 ## 18 December 2026 — Local recovery evidence and Excel export
 
-- **12.4.1G tooling — Automatically verified.** The owner reported PLAN (2) and two successful backup rehearsals (0 each). The [guarded upgrade](local-development.md) selects the latest matching archive automatically, verifies source equality and creates the empty category extension only after approved confirmation. The earlier folder entry failed before comparison. A successful live comparison and execution approval remain separate gates.
+- **12.4.1G source comparison — Manually accepted.** The corrected review selected the existing backup and verified its isolated fallback and live match at 17 collections and 47 indexes (PLAN, exit 2). No source writes. [Persistent upgrade](local-development.md) blocked pending explicit owner approval. Retain the existing proof while valid.
 - **12.4.1H — Blocked on the approved upgrade.** Use one existing review checkout. The [walkthrough](stage-12-owner-walkthrough.md) includes the separate workbook check. Hosted acceptance remains blocked.
 - **Stock balance export — Automatically verified.** Excel formulas in a current-page XLSX download. Desktop Excel acceptance remains open.
 - **GC — Rechecked.** The branch assessment stands. Only reviewed changes on the clean candidate are eligible for publication. Base integration and production release remain separate decisions.

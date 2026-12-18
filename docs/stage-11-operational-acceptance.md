@@ -2,7 +2,9 @@
 
 ## 18 December 2026 — Local archive selection correction
 
-Two manual review attempts stopped at the strict folder-name check (exit 1), before the archive or source comparison. The exact hidden entries are unknown. The automatic selector found a matching private archive and its encrypted and decrypted checksums passed. A deliberately mismatched manifest digest stopped. Missing proof blocked the write path. Those file-only checks used no database connection. Require the new operator review result before any execution decision.
+Two manual review attempts stopped at the strict folder-name check (exit 1), before the archive or source comparison. The exact hidden entries are unknown. The automatic selector found a matching private archive and its encrypted and decrypted checksums passed. A deliberately mismatched manifest digest stopped. Missing proof blocked the write path. Those file-only checks used no database connection.
+
+**Subsequent owner-operated review passed.** The owner confirmed a clean checkout containing `dd3249b` and separately ran `categories:review`. Automatic selection, exclusive target, administrator, schema, roles, audit and stock checks passed. The existing archive was compared to the source. An isolated fallback was verified, a private comparison saved and source stability and exclusivity rechecked. PLAN with exit 2 verified the original 17 collections and 47 indexes. No source writes. The next gate is explicit permission for the empty category extension. No rerun or new dump is required while this evidence remains valid. Application independently rechecks it.
 
 ## 18 December 2026 — Guarded change acceptance
 
