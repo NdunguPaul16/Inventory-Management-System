@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — GC after `ee0f8cf`, reconciliation operations
+
+Added fake delivery tests to the existing independent watchdog suite and index comparisons to the isolated benchmark. All five monitor checks passed within the backend suite. Reconciliation of 100,000 fictional movements had zero differences. Exact and prefix SKU plans examined one and ten records against 1,000 for existing general search. Keep search behavior unchanged. Earlier staging jobs tied delivery to a specific environment. [Record and remaining gates](branch-scope-reconciliation-2026-12-14.md) cover independent scheduling, recovery and a later operational trial.
+
 ## 18 December 2026 — 12.4.5E, disposable FIFO valuation
 
 Following `6bc2643`, reused the proposed integer allocation fixture in stock engine tests only. Six shared financial checks including 3,180 conservation combinations and 24 engine tests passed. Backend types passed. Whole and fractional receipts reconciled through issue, transfer, return and reversal. A forced failure left no movement, layer, balance, counter or request. The retry posted once. No persistent data or engine changes.

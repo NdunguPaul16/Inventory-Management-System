@@ -356,6 +356,16 @@ async function main() {
           })
           .explain('executionStats'),
       ),
+      // Compare distinct lookup semantics. Neither alternative replaces name/substring search.
+      exactSku: queryStats(
+        await db.collection('items').find({ sku: skuSearch }).explain('executionStats'),
+      ),
+      skuPrefix: queryStats(
+        await db
+          .collection('items')
+          .find({ sku: /^LOCAL-VOLUME-099/ })
+          .explain('executionStats'),
+      ),
       skuBalancePage: queryStats(
         await db
           .collection('stock_balances')
@@ -396,6 +406,13 @@ async function main() {
           .explain('executionStats'),
       ),
     };
+    if (
+      queryPlans.skuLookup.returned !== 1 ||
+      queryPlans.exactSku.returned !== 1 ||
+      queryPlans.skuPrefix.returned !== 10 ||
+      result.differences.length !== 0
+    )
+      throw new Error('Check fixture search matches and reconciliation');
     process.stdout.write(
       `${JSON.stringify({
         environment: 'local in-memory replica set',

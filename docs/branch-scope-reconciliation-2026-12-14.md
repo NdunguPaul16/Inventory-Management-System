@@ -1,5 +1,13 @@
 # Branch scope reconciliation — 2026-12-14
 
+## 18 December 2026 — 12.4.5 selective operational checks
+
+At `632b1d3` the published candidate included the base plus 126 commits. The 24 local branches, nine remote branches and 11 worktrees retained the previous boundaries. Three unrelated working directories had 21, one and seven changes. The older local branch sharing the remote candidate name still had 22 exclusive commits. Preserve it and use the exact clean review SHA.
+
+- Reused the [watchdog](../backend/test/reconciliation-watchdog.test.ts) with a fake clock and transport. Rehearsed overlap suppression, timeout, failed delivery, stable retry key, missed start, escalation, discrepancy and clean recovery. Messages contain only the expected time and signal. Durable external scheduling, persistent acknowledgement across restarts, authenticated delivery, bounded retry/backoff, recipient deduplication and an independent delivery-failure alert remain gates. No hosted jobs or messages.
+- Extended the existing [isolated benchmark](../backend/scripts/benchmark-stock-reconciliation.mjs). The authenticated synthetic replica reconciled 5,000 balances, 20,000 layers and 100,000 movements with zero differences in 1,903 ms. On 1,000 items, the existing case-insensitive name-or-SKU substring query examined 1,000 documents. An exact SKU used the existing index and examined one. An anchored case-sensitive prefix used it and examined ten for ten matches. This measures illustrative plans and reconciliation, not posting throughput or service capacity. Retain general search. Consider optional precise SKU entry for scanning before adding indexes.
+- Leave provider-bound staging scripts, production credentials and unrelated infrastructure out. No scheduler, delivery integration, new database index, branch deletion, blanket merge or live benchmark. Recheck staged acceptance, rollback, CI and deployment isolation before a separately approved base integration.
+
 ## 18 December 2026 — Stage 12.4.4 branch review and build safety
 
 Refreshed all 24 local branches, nine remote branches and 11 worktrees against published `ce00d6b`. The candidate contained the base and 117 additional commits. The older local branch with the remote candidate name had 22 exclusive commits and lacked 61 published commits. Three other worktrees retained 21, one and seven changed paths. Prior equivalence decisions remain in force. Exclusive ancestors alone do not establish missing business logic.

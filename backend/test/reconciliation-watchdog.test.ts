@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { watchdogOutcome } from '../src/jobs/reconciliation-watchdog.js';
 
 const limits = { warningMs: 15 * 60000, criticalMs: 30 * 60000 };
@@ -51,5 +51,85 @@ describe('independent reconciliation monitor decisions', () => {
     expect(() => watchdogOutcome(critical, expected, { warningMs: 2, criticalMs: 1 })).toThrow(
       RangeError,
     );
+  });
+});
+
+// A disposable scheduler and transport. A real deployment needs durable acknowledgements.
+describe('independent delivery rehearsal', () => {
+  type Signal = NonNullable<ReturnType<typeof watchdogOutcome>>;
+  type Run = Parameters<typeof watchdogOutcome>[1];
+  type Envelope = { scheduledAtMs: number; signal: Signal };
+
+  function monitor(send: (message: Envelope) => Promise<void>) {
+    const acknowledged = new Map<number, Signal>();
+    const inFlight = new Set<number>();
+    return async (now: number, run: Run) => {
+      const key = run.scheduledAtMs;
+      if (inFlight.has(key)) return 'busy';
+      const signal = watchdogOutcome(now, { ...run, lastAlert: acknowledged.get(key) }, limits);
+      if (!signal) return 'quiet';
+      inFlight.add(key);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          send({ scheduledAtMs: key, signal }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('timeout')), 1000);
+          }),
+        ]);
+        acknowledged.set(key, signal);
+        return 'delivered';
+      } catch {
+        return 'retry';
+      } finally {
+        clearTimeout(timer);
+        inFlight.delete(key);
+      }
+    };
+  }
+  it('retries after failure and a missing acknowledgement with the same safe delivery key', async () => {
+    vi.useFakeTimers();
+    try {
+      const send = vi
+        .fn<(message: Envelope) => Promise<void>>()
+        .mockRejectedValueOnce(new Error('provider detail'))
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValue(undefined);
+      const tick = monitor(send);
+      const missing = { ...expected, diagnostics: 'private fixture' };
+      expect(await tick(warning, missing)).toBe('retry');
+      const pending = tick(warning + 1, missing);
+      expect(await tick(warning + 2, missing)).toBe('busy');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await pending).toBe('retry');
+      expect(await tick(warning + 2000, missing)).toBe('delivered');
+      expect(await tick(warning + 3000, missing)).toBe('quiet');
+      expect(send.mock.calls).toEqual(Array(3).fill([{ ...expected, signal: 'warning' }]));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('escalates a missed run, reports drift and acknowledges clean recovery once per schedule', async () => {
+    const delivered: Envelope[] = [];
+    const tick = monitor(async (message) => {
+      delivered.push(message);
+    });
+    await tick(warning, expected);
+    await tick(critical, expected);
+    const completed = { ...expected, finishedAtMs: critical + 5 };
+    await tick(critical + 5, { ...completed, outcome: 'discrepancy' });
+    await tick(critical + 6, { ...completed, outcome: 'discrepancy' });
+    const rerun = { ...expected, finishedAtMs: critical + 10, outcome: 'clean' as const };
+    await tick(critical + 10, rerun);
+    await tick(critical + 11, rerun);
+    const later = { scheduledAtMs: critical + 100 };
+    await tick(later.scheduledAtMs + limits.criticalMs, later);
+    expect(delivered).toEqual([
+      { ...expected, signal: 'warning' },
+      { ...expected, signal: 'failure' },
+      { ...expected, signal: 'discrepancy' },
+      { ...expected, signal: 'recovery' },
+      { ...later, signal: 'failure' },
+    ]);
   });
 });
