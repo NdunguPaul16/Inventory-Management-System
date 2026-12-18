@@ -1,5 +1,26 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.4F — Small-business workflow and acceptance plan
+
+This is a review plan. The earlier topic numbers below are historical. No workflow screen, purchase command, finance integration or persistent configuration is enabled.
+
+| Step and priority | Business action and minimum control | Acceptance check before enabling |
+| --- | --- | --- |
+| 1. Requisition — recommended | Record an internal request and purpose when a separate requester exists. Let a small shop start with a draft. | Optional references survive submission. A request alone creates neither commitment nor stock. |
+| 2. Preparation — essential | Buyer chooses active supplier, eligible location, item, pack and exact KES quote. Show base quantities, prices and calculation warnings. | Duplicate, stale, invalid, over-precision and unauthorized references fail. Missing preference uses base. |
+| 3. Submission — essential | Freeze the proposed revision and reserve its permanent number atomically. | A retry returns the same reference. A changed request or stale draft conflicts. No stock change. |
+| 4. Decision — essential | Independent approval or rejection of that exact revision. Record actor, time and reason. | Two simultaneous decisions yield one winner. A maker, stale actor or replaced revision is refused. No stock change. |
+| 5. Supplier confirmation — recommended | Record the external reference, promised date and discrepancies before delivery. Sending instructions is a separate action. | Changed terms go back for review. No automated supplier contact. |
+| 6. Receiving — essential before physical intake | A site-authorized receiver counts a partial or full delivery, captures required tracking and flags damage or excess. | Match approved outstanding base quantity. Refuse replay, excess and duplicate serials. Hold discrepancies. Counting creates no ledger entry. |
+| 7. Independent posting — essential before stock release | A different authorized person verifies the count, site and valuation. Only the later receiving service can request existing FIFO posting. | All movements, layers, balances, serials, receipt status and audit commit once or all roll back. Reconcile both value and quantity. |
+| 8. Invoice matching — essential manual check, automation future | Accounts compares supplier invoice, approved terms and posted receipts. | Reject duplicate invoices, missing receipts and unapproved variances. Hold disputed amounts. |
+| 9. Settlement — future integration | Keep payment approval, bank settlement and general ledger external initially. Record a traceable reconciliation reference only after approval. | No payment from order approval or receipt. Match supplier statement to accepted invoices and credits. |
+| 10. Exceptions and history — essential | Retain rejection, cancellation, outstanding quantities, returns and revision history with reasons. Controlled return automation and advanced reports can follow. | Cancel only unreceived obligations. Hold physical returns until an authorized linked stock reversal and credit process is available. Preserve original numbers, costs and approvals. |
+
+**Release order.** First agree the item and currency rules, destination responsibilities, numbering point and separation of duties. Then authorize a separately scoped schema and existing-role migration review with backup, rehearsal and rollback. A later Phase 3.2 design must still be approved. Test every command over authenticated HTTP and under conflicting writes. Verify zero movements on preparation, submission, decisions and cancellation. Keep posting and invoice/payment integrations in their own later increments.
+
+**Operator experience.** Reuse searchable selectors and readable calculation previews. Show the stock equivalent, pricing unit, open balance and next permitted action. Give a specific reason for each blocked action. Preserve editable formulas in future spreadsheet calculations and label frozen approved quantities and money separately. No export changes.
+
 ## 18 December 2026 — 12.4.4E — Permanent references and amendments
 
 **Proposal.** Give the future draft an immutable internal ID. At first successful submission, reserve PO-YYYY-NNNNN using the existing nextDocumentNumber with the same transaction session. Five digits are a minimum. Capture server submission time once per logical attempt. Use Africa/Nairobi calendar year even when UTC is still in December. Keep the number through rejection, resubmission, cancellation, amendments and year boundaries. Do not issue another number at approval. Display a separate revision suffix. A void remains searchable with actor, time and reason. A supplier-facing replacement must link back to the void.

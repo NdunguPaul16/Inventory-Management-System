@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — 12.4.4F, purchasing workflow
+
+Following `32f02c4`, mapped ten business steps and their [acceptance gates](procurement-readiness.md) from optional requisition through returns. Keep the initial checks simple, separate purchasing approval from physical intake, and require independent posting before changing inventory. No supplier communications, bank integration or new application routes. Concurrent business decisions and full purchase acceptance require future implementation.
+
 ## 18 December 2026 — 12.4.4E, numbering and revision evidence
 
 After `756e4f8`, five isolated tests and backend type checks passed. Used the existing counter, Nairobi date logic and audit writer with disposable claims. Verified competing keys, replay, changed-content denial, midnight, transactional rollback, retained cancellation and distinct revision evidence. No stock effects or live numbers. The [numbering proposal](procurement-readiness.md) still needs an approved transition, uniqueness strategy and transactional state checks.
