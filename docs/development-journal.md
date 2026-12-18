@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — 12.4.5B–C, operator controls and compatibility
+
+After `fbe7c4c`, integrated searchable radio choices, a partial-pack switch and a sample-only exact preview into the item form. The fictional design exercise uses the same component. Editors explicitly clear or confirm changed packs. A read-only user can see the setting but cannot edit. All 24 focused UI checks and frontend type checking passed.
+
+The original browser rehearsal stopped at the conversion input. Its partial label could match the suggestion list. Targeted the exact combobox instead. After a tool interruption the final isolated Windows verification returned five passes with no skips. Headless Edge at 1366 and 390 pixels checked keyboard and touch choice, whole-pack refusal, exact half pack, save, reopen, discarded sample and cancellation. Category and item audit screens, supplier lookup, sign-out and two-process Redis recovery passed. No owner record or persistent environment was used.
+
 ## 18 December 2026 — 12.4.5A and C, item purchase settings and transactional protection
 
 From clean `632b1d3` in work/stage-12-category-review, doctor passed offline. Added two optional fields to the current item schema and the existing API. Missing values read as base and whole packs. No collection, index or backfill. The item version also protects first stock use. An amended pack needs an explicit decision. Server-side grants, stocked identity checks and transactional item audits remain in force.

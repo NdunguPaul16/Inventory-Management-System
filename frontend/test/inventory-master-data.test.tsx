@@ -38,6 +38,11 @@ function mockMasterData(
   permissions: string[],
   unitConversions: { unit: string; baseQuantity: string }[] = [],
   review?: (url: string) => Response,
+  settings: {
+    preferredPurchaseUnit?: string | null;
+    allowFractionalPacks?: boolean;
+    version?: number;
+  } = {},
 ) {
   const user = testUser(permissions);
   const calls: { url: string; method: string; body?: unknown }[] = [];
@@ -49,7 +54,7 @@ function mockMasterData(
     if (url === '/api/v1/health') return jsonResponse(200, healthBody());
     if (url.startsWith('/api/v1/inventory/items/unit-review') && review) return review(url);
     if (url.startsWith('/api/v1/inventory/items?'))
-      return jsonResponse(200, { data: [{ ...item, unitConversions }], meta: {} });
+      return jsonResponse(200, { data: [{ ...item, unitConversions, ...settings }], meta: {} });
     if (url === `/api/v1/inventory/items/${ID}` && method === 'PATCH')
       return jsonResponse(200, { data: { ...item, unitConversions }, meta: {} });
     if (url.startsWith('/api/v1/inventory/locations?'))
@@ -65,6 +70,77 @@ function mockMasterData(
 }
 
 describe('inventory master data pages', () => {
+  const boxes = [{ unit: 'BOX', baseQuantity: '24' }];
+  it('uses the stock unit by default, selects packs with a keyboard and never submits sample amounts', async () => {
+    const calls = mockMasterData(
+      ['inventory.items.read', 'inventory.items.update'],
+      boxes,
+      undefined,
+      { version: 3 },
+    );
+    renderRoute('/inventory/items');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Edit Pool cue' }, lazyRouteWait),
+    );
+    expect(screen.getByRole('radio', { name: /Pieces/ })).toBeChecked();
+    const search = screen.getByLabelText('Search purchase units');
+    await userEvent.type(search, 'boxes{Enter}');
+    await userEvent.tab();
+    await userEvent.keyboard(' ');
+    expect(screen.getByRole('radio', { name: /Boxes/ })).toBeChecked();
+    const amount = screen.getByLabelText('Quantity in BOX');
+    fireEvent.change(amount, { target: { value: '0.125' } });
+    expect(amount).toHaveAccessibleDescription(/whole packs/);
+    await userEvent.click(screen.getByLabelText('Allow partial packs'));
+    expect(screen.getByText('3 PCS')).toBeVisible();
+    await userEvent.click(amount);
+    await userEvent.keyboard('{Enter}');
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Item saved.');
+    const patch = calls.find((c) => c.method === 'PATCH')?.body;
+    expect(patch).toMatchObject({
+      preferredPurchaseUnit: 'BOX',
+      allowFractionalPacks: true,
+      version: 3,
+    });
+    expect(JSON.stringify(patch)).not.toContain('0.125');
+  });
+  it('requires a deliberate decision after a pack changes or disappears', async () => {
+    const calls = mockMasterData(['*'], boxes, undefined, { preferredPurchaseUnit: 'BOX' });
+    renderRoute('/inventory/items');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Edit Pool cue' }, lazyRouteWait),
+    );
+    fireEvent.change(screen.getByLabelText('Base quantity 1'), { target: { value: '12' } });
+    expect(screen.getByText(/preferred pack .*changed/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    await userEvent.click(screen.getByRole('radio', { name: /Boxes/ }));
+    expect(screen.queryByText(/preferred pack .*changed/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'use the stock unit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Item saved.');
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+      unitConversions: [],
+      preferredPurchaseUnit: null,
+    });
+  });
+  it('shows the chosen pack to a reader without showing edit controls', async () => {
+    const calls = mockMasterData(['inventory.items.read'], boxes, undefined, {
+      preferredPurchaseUnit: 'BOX',
+    });
+    renderRoute('/inventory/items');
+    expect(await screen.findByRole('cell', { name: 'BOX' }, lazyRouteWait)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Create item|Edit Pool cue/ })).toBeNull();
+    expect(screen.queryByLabelText('Allow partial packs')).toBeNull();
+    expect(
+      calls.filter((c) => c.url.includes('/inventory/')).every((c) => c.method === 'GET'),
+    ).toBe(true);
+  });
   it('searches labels by keyboard and keeps sample amounts and serial warnings out of writes', async () => {
     const calls = mockMasterData(['*']);
     renderRoute('/inventory/items');

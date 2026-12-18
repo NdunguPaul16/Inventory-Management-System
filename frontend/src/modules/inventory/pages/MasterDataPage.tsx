@@ -2,12 +2,15 @@ import { FormulaHelp } from './FormulaHelp';
 import { CategoryPicker } from './CategoryPicker';
 import { UnitReview } from './UnitReview';
 import { ConversionPreview, UnitField } from './UnitFields';
+import { PurchaseFields } from './PurchaseFields';
 import type { CategorySummary } from '@ims/shared';
 import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import {
   itemUnitsSchema,
+  purchasePreferenceChanged,
+  purchasePreferenceIssue,
   z,
   createItemSchema,
   createLocationSchema,
@@ -42,6 +45,8 @@ type Draft = {
   name: string;
   type: string;
   baseUnit: string;
+  preferredPurchaseUnit: string | null;
+  allowFractionalPacks: boolean;
   description: string;
   unitConversions: { unit: string; baseQuantity: string }[];
   reorderLevel: string;
@@ -58,6 +63,8 @@ function blankDraft(kind: Kind): Draft {
     name: '',
     type: kind === 'items' ? ITEM_TYPES[0] : LOCATION_TYPES[0],
     baseUnit: 'PCS',
+    preferredPurchaseUnit: null,
+    allowFractionalPacks: false,
     description: '',
     unitConversions: [],
     reorderLevel: '',
@@ -75,6 +82,8 @@ function recordDraft(record: Record): Draft {
     name: record.name,
     type: record.type,
     baseUnit: 'baseUnit' in record ? record.baseUnit : 'PCS',
+    preferredPurchaseUnit: 'sku' in record ? record.preferredPurchaseUnit : null,
+    allowFractionalPacks: 'sku' in record && record.allowFractionalPacks,
     description: 'sku' in record ? record.description : '',
     unitConversions: 'sku' in record ? record.unitConversions : [],
     reorderLevel: 'sku' in record ? (record.reorderLevel ?? '') : '',
@@ -130,6 +139,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   });
   const [editing, setEditing] = useState<Record | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft>(() => blankDraft(kind));
+  const [confirmedPack, setConfirmedPack] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -146,6 +156,18 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
     ? 'Use a code such as PCS or KG. Start with a letter and leave out quantities and spaces.'
     : '';
   const legacyUnits = sameBase && sameConversions && !units.success;
+  const packKey = JSON.stringify([draft.baseUnit, draft.unitConversions, draft.trackSerial]);
+  const changedPack = Boolean(
+    original &&
+    draft.preferredPurchaseUnit &&
+    original.preferredPurchaseUnit === draft.preferredPurchaseUnit &&
+    purchasePreferenceChanged(original, draft, draft.preferredPurchaseUnit),
+  );
+  const needsConfirmation = changedPack && confirmedPack !== packKey;
+  const preferenceEdited =
+    draft.preferredPurchaseUnit !== (original?.preferredPurchaseUnit ?? null);
+  const splitEdited = draft.allowFractionalPacks !== (original?.allowFractionalPacks ?? false);
+  const editUnits = !sameBase || !sameConversions || original?.trackSerial !== draft.trackSerial;
   function rowError(index: number, field: 'unit' | 'baseQuantity') {
     const issue = unitIssues.find(
       (issue) =>
@@ -159,6 +181,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   }
 
   function openForm(record: Record | 'new') {
+    setConfirmedPack(null);
     setShowUnits(false);
     setSelected(
       record !== 'new' && 'sku' in record
@@ -176,7 +199,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editing || busy) return;
+    if (!editing || busy || (editing === 'new' ? !canCreate : !canUpdate)) return;
     setFormError(null);
     setBusy(true);
     try {
@@ -185,7 +208,22 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
           setFormError('Check the highlighted unit fields before saving.');
           return;
         }
+        if (editUnits || preferenceEdited || splitEdited) {
+          const issue = purchasePreferenceIssue(
+            { ...draft, isActive: true },
+            draft.preferredPurchaseUnit,
+          );
+          if (issue || needsConfirmation) {
+            setFormError(issue ?? 'Select the preferred pack again to confirm its new size.');
+            return;
+          }
+        }
         const value = {
+          ...(original && { version: original.version }),
+          ...((preferenceEdited || (changedPack && confirmedPack === packKey)) && {
+            preferredPurchaseUnit: draft.preferredPurchaseUnit,
+          }),
+          ...(splitEdited && { allowFractionalPacks: draft.allowFractionalPacks }),
           sku: draft.code,
           ...(canCategorize && (selected?.id ?? null) !== (original?.categoryId ?? null)
             ? { categoryId: selected?.id ?? null }
@@ -240,7 +278,10 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
         setFormError(
           hints[String(issue?.path[0])] ?? 'Check the highlighted fields before saving.',
         );
-      } else setFormError(error instanceof Error ? error.message : 'Could not save the record.');
+      } else {
+        if (original) void recordsQuery.refetch();
+        setFormError(error instanceof Error ? error.message : 'Could not save the record.');
+      }
     } finally {
       setBusy(false);
     }
@@ -289,7 +330,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
           {success}
         </p>
       )}
-      {editing && (
+      {editing && (editing === 'new' ? canCreate : canUpdate) && (
         <Card>
           <h2 className="mb-4 text-lg font-semibold text-slate-900">
             {editing === 'new' ? 'Create' : 'Edit'} {kind === 'items' ? 'item' : 'location'}
@@ -471,6 +512,18 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     Add unit conversion
                   </button>
                 </fieldset>
+                <PurchaseFields
+                  key={original?.id ?? 'new'}
+                  item={draft}
+                  disabled={busy}
+                  needsConfirmation={needsConfirmation}
+                  onUnit={(preferredPurchaseUnit) => {
+                    setConfirmedPack(packKey);
+                    setDraft({ ...draft, preferredPurchaseUnit });
+                    setFormError(null);
+                  }}
+                  onSplit={(allowFractionalPacks) => setDraft({ ...draft, allowFractionalPacks })}
+                />
                 <div className="sm:col-span-2">
                   <h3 className="font-semibold text-navy-900">Replenishment (optional)</h3>
                   <p id="reorder-guide" className="mt-1 text-sm text-slate-600">
@@ -694,6 +747,11 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                       Base unit
                     </th>
                   )}
+                  {kind === 'items' && (
+                    <th scope="col" className="pb-3">
+                      Buy in
+                    </th>
+                  )}
                   {canCategorize && (
                     <th scope="col" className="pb-3">
                       Category
@@ -716,6 +774,16 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                     <td className="py-3">{record.name}</td>
                     <td className="py-3">{typeLabel(record.type)}</td>
                     {'baseUnit' in record && <td className="py-3">{record.baseUnit}</td>}
+                    {'sku' in record && (
+                      <td className="max-w-36 py-3 [overflow-wrap:anywhere]">
+                        {record.preferredPurchaseUnit ?? 'Stock unit'}
+                        {record.allowFractionalPacks && (
+                          <span className="block text-xs text-slate-600">
+                            Partial packs allowed
+                          </span>
+                        )}
+                      </td>
+                    )}
                     {canCategorize && 'sku' in record && (
                       <td className="max-w-52 break-words py-3 pr-3">
                         {record.category
