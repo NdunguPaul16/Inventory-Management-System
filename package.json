@@ -14,6 +14,7 @@
   },
   "scripts": {
     "doctor": "node tools/doctor.mjs",
+    "units:check": "node --import tsx backend/scripts/check-units-local.mjs",
     "categories:check": "node --import tsx backend/scripts/category-local.mjs",
     "categories:backup": "node --import tsx backend/scripts/category-backup.mjs",
     "categories:review": "node --import tsx backend/scripts/category-upgrade.mjs",

@@ -90,6 +90,51 @@ beforeEach(async () => {
 });
 
 describe('inventory item and location management', () => {
+  it('protects the read-only unit review and retains original factors across pages', async () => {
+    const path = '/api/v1/inventory/items/unit-review';
+    const restricted = await Role.create({
+      name: 'Unrelated',
+      permissions: ['inventory.locations.read'],
+    });
+    const user = await User.create({
+      name: 'Other',
+      email: 'other@example.com',
+      passwordHash: 'unused',
+      roleIds: [restricted._id],
+    });
+    await request(app).get(path).expect(401);
+    await request(app).get(path).set('Authorization', token(user._id)).expect(403);
+    const read = () => request(app).get(path).set('Authorization', storekeeperToken);
+    await read().query({ before: 'bad' }).expect(400);
+    await read().query({ write: 'yes' }).expect(400);
+    expect((await read().expect(200)).body.data).toEqual({ items: [], next: null });
+    const legacy = {
+      sku: 'LEGACY',
+      baseUnit: ' Pieces ',
+      isActive: false,
+      trackSerial: true,
+      unitConversions: [{ unit: '1 BUNDLE', baseQuantity: '0.00' }],
+    };
+    await Item.db
+      .db!.collection('items')
+      .insertOne({ ...legacy, description: 'private', categoryId: adminId });
+    await Item.insertMany(
+      Array.from({ length: 25 }, (_, i) => ({
+        sku: 'FIX-' + i,
+        name: 'Example',
+        type: 'COMPONENT',
+        baseUnit: 'PCS',
+      })),
+    );
+    const first = await read().expect(200);
+    expect(first.headers['cache-control']).toContain('no-store');
+    expect(first.body.data.items).toHaveLength(25);
+    expect((await read().query({ before: first.body.data.next }).expect(200)).body.data).toEqual({
+      items: [legacy],
+      next: null,
+    });
+    expect(await AuditLog.countDocuments()).toBe(0);
+  });
   it('rejects quantity-bearing codes before writes and preserves existing legacy units on unrelated changes', async () => {
     const path = '/api/v1/inventory/items';
     const fields = {
@@ -426,6 +471,20 @@ describe('inventory item and location management', () => {
       postedBy: adminId,
       idempotencyKey: randomUUID(),
     });
+    const snapshot = () =>
+      Promise.all([
+        Item.find().lean(),
+        StockMovement.find().lean(),
+        StockBalance.find().lean(),
+        CostLayer.find().lean(),
+        AuditLog.find().lean(),
+      ]);
+    const stored = await snapshot();
+    await request(app)
+      .get('/api/v1/inventory/items/unit-review')
+      .set('Authorization', storekeeperToken)
+      .expect(200);
+    expect(await snapshot()).toEqual(stored);
     for (const change of [
       { sku: 'CHANGED' },
       { type: 'SERVICE' },

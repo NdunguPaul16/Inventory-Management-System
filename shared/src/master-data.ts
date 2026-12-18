@@ -23,7 +23,7 @@ const nonnegativeQuantity = z
   .trim()
   .max(80)
   .regex(/^\d+(?:\.\d+)?$/, 'must be a nonnegative decimal quantity');
-const quantity = nonnegativeQuantity.refine(
+export const positiveUnitQuantitySchema = nonnegativeQuantity.refine(
   (value) => /[1-9]/.test(value),
   'must be greater than zero',
 );
@@ -54,7 +54,7 @@ export const unitCodeSchema = code.pipe(
 // Stored values predate the stricter input rules. Keep old rows readable without rewriting them.
 export const storedUnitConversionSchema = z.strictObject({
   unit: z.string().min(1),
-  baseQuantity: quantity,
+  baseQuantity: positiveUnitQuantitySchema,
 });
 export const unitConversionSchema = storedUnitConversionSchema.extend({ unit: unitCodeSchema });
 const conversions = z
@@ -103,7 +103,7 @@ const itemFields = z.strictObject({
   description: z.string().trim().max(2000).optional(),
   unitConversions: conversions.optional(),
   reorderLevel: nonnegativeQuantity.nullable().optional(),
-  reorderQty: quantity.nullable().optional(),
+  reorderQty: positiveUnitQuantitySchema.nullable().optional(),
   leadTimeDays: z.number().int().min(0).max(3650).nullable().optional(),
   trackSerial: z.boolean(),
   trackBatch: z.boolean(),

@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { inspectInventory, isolated, needsReview } from './check-local.mjs';
 import { inspectItem } from './check-item-local.mjs';
+import { inspectUnits } from './check-units-local.mjs';
 
 const fixture = {
   database: 'fixture_local',
@@ -132,6 +133,49 @@ test('checks a disposable replica snapshot without creating missing collections 
     assert.deepEqual([...commands].sort(), ['aggregate', 'find']);
     await db.collection('audit_logs').insertOne({ ...entry });
     await assert.rejects(inspectItem(db, 'TEST-01'), /ITEM_AUDIT/);
+    await assert.rejects(inspectUnits(db), /UNIT_SCHEMA/);
+    for (const name of [
+      'locations',
+      'categories',
+      'suppliers',
+      'stock_movements',
+      'stock_balances',
+      'cost_layers',
+      'stock_counts',
+      'posting_requests',
+      'stock_action_requests',
+      'serial_numbers',
+      'counters',
+    ]) {
+      await db.collection(name).insertOne({ note: 'private marker' });
+    }
+    await db.collection('items').updateOne(
+      { _id: insertedId },
+      {
+        $set: {
+          baseUnit: 'PCS',
+          trackSerial: false,
+          unitConversions: [{ unit: '1 BOX', baseQuantity: '10' }],
+        },
+      },
+    );
+    await db.collection('items').insertMany(
+      Array.from({ length: 25 }, (_, i) => ({
+        sku: 'PRIVATE-' + i,
+        isActive: false,
+        trackSerial: false,
+        baseUnit: 'PCS',
+      })),
+    );
+    commands.clear();
+    assert.deepEqual(await inspectUnits(db), {
+      reviewed: 26,
+      flagged: 1,
+      conversions: 1,
+      issues: { prefix: 1 },
+      distinct: 2,
+    });
+    assert.deepEqual([...commands].sort(), ['find', 'listCollections']);
   } finally {
     await mongoose.disconnect();
     await repl.stop();
