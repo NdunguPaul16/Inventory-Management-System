@@ -2,7 +2,8 @@ import { localTarget } from './local-target.mjs';
 import { execFile } from 'node:child_process';
 import { promisify, isDeepStrictEqual } from 'node:util';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFile, writeFile, unlink, realpath, readdir } from 'node:fs/promises';
+import { readFile, writeFile, unlink, realpath, readdir, lstat } from 'node:fs/promises';
+import { checkedRead, guard } from './local-diagnostics.mjs';
 import { join, isAbsolute, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Buffer } from 'node:buffer';
@@ -64,8 +65,9 @@ async function transform(bytes, operation) {
   return Buffer.from(result, 'base64');
 }
 
-async function privateFolder(populated) {
-  const id = (populated ? 'Inventory-categories-' : 'Inventory-preinit-') + randomUUID();
+async function privateFolder(populated, proofId) {
+  const id = proofId ?? (populated ? 'Inventory-categories-' : 'Inventory-preinit-') + randomUUID();
+  requireCheck(/^Inventory-(?:preinit|categories|category-proof)-[a-f0-9-]{36}$/.test(id));
   const parent = await realpath(process.env.LOCALAPPDATA);
   requireCheck(!parent.toLowerCase().startsWith(resolve('.').toLowerCase()));
   const folder = join(parent, id);
@@ -253,6 +255,12 @@ async function sealAndRecover(db, password, progress, populated, compare) {
   await writeFile(join(folder, 'manifest.json'), JSON.stringify(manifest, null, 2), { flag: 'wx' });
   const verified = await verifyArchive(folder, manifest);
   progress('isolated restore and raw document/index comparison');
+  await privateRestore(verified, folder, source, compare, restore, populated);
+  await verifyArchive(folder, manifest);
+  return { folder, manifest };
+}
+
+async function privateRestore(verified, folder, source, compare, restore, populated) {
   const before = { TEMP: process.env.TEMP, TMP: process.env.TMP };
   try {
     if (populated) {
@@ -267,14 +275,116 @@ async function sealAndRecover(db, password, progress, populated, compare) {
         if (value === undefined) delete process.env[name];
         else process.env[name] = value;
       }
-      requireCheck(
-        isDeepStrictEqual((await readdir(folder)).sort(), [
-          'inventory.archive.gz.dpapi',
-          'manifest.json',
-        ]),
-      );
+      await checkFolderContents(folder);
     }
   }
-  await verifyArchive(folder, manifest);
-  return { folder, manifest };
+}
+
+const archiveFiles = ['inventory.archive.gz.dpapi', 'manifest.json'];
+const proofName = 'category-proof.dpapi';
+async function checkFolderContents(folder) {
+  const expected = /Inventory-category-proof-[a-f0-9-]{36}$/.test(folder) ? [] : archiveFiles;
+  requireCheck(isDeepStrictEqual((await readdir(folder)).sort(), expected));
+}
+
+// Recheck the folder and each file. No caller-supplied shell fragments or arbitrary paths.
+async function privateFiles(id, files) {
+  requireCheck(/^Inventory-(?:categories|category-proof)-[a-f0-9-]{36}$/.test(id));
+  const folder = join(await realpath(process.env.LOCALAPPDATA), id);
+  requireCheck((await realpath(folder)) === folder && (await lstat(folder)).isDirectory());
+  requireCheck(isDeepStrictEqual((await readdir(folder)).sort(), files));
+  for (const file of files) {
+    const path = join(folder, file);
+    const info = await lstat(path);
+    requireCheck(info.isFile() && info.nlink === 1 && (await realpath(path)) === path);
+  }
+  const result = await windows(
+    '$p=Join-Path $env:LOCALAPPDATA "' +
+      id +
+      '"; ' +
+      '$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; ' +
+      '$items=@(Get-Item -LiteralPath $p -Force)+@(Get-ChildItem -LiteralPath $p -Force); ' +
+      'foreach($item in $items){$a=Get-Acl -LiteralPath $item.FullName; ' +
+      '$rules=$a.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]); ' +
+      'if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ' +
+      '($item.PSIsContainer -and !$a.AreAccessRulesProtected) -or $rules.Count -ne 1 -or ' +
+      '$rules[0].IdentityReference.Value -ne $sid -or $rules[0].AccessControlType -ne "Allow"){throw "acl"}}; ' +
+      '[Console]::Write("private")',
+  );
+  requireCheck(result === 'private');
+  return folder;
+}
+
+export function proofFolderName(id) {
+  guard(
+    typeof id === 'string' &&
+      /^Inventory-categories-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id),
+    'CATEGORY_ARCHIVE_NAME - enter the private backup folder name only, without its parent path.',
+  );
+  return id.replace('Inventory-categories-', 'Inventory-category-proof-');
+}
+
+// Old manifests contain archive hashes only. Restore once into a separate private
+// sandbox to bind a verified archive to the current source. Keep the archive untouched.
+export async function verifyCategoryArchive(id, database, original, allowRestore) {
+  const proofId = proofFolderName(id);
+  const { archive, manifest } = await checkedRead(
+    'CATEGORY_ARCHIVE - check the original folder, private access, Windows identity and both checksums.',
+    async () => {
+      const folder = await privateFiles(id, archiveFiles);
+      const manifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8'));
+      requireCheck(manifest.database === database && manifest.tools === '100.18.0');
+      return { manifest, archive: await verifyArchive(folder, manifest) };
+    },
+  );
+  const payload = Buffer.from(digest(JSON.stringify(['category-v1', id, manifest, original])));
+  const folder = join(await realpath(process.env.LOCALAPPDATA), proofId);
+  const exists = await lstat(folder).catch((e) => {
+    if (e.code !== 'ENOENT') throw e;
+    return null;
+  });
+  try {
+    if (!exists) {
+      guard(
+        allowRestore,
+        'CATEGORY_PROOF_REQUIRED - run categories:review before an approved change.',
+      );
+      await checkedRead(
+        'CATEGORY_FALLBACK - check isolated restore, tools and private temporary storage.',
+        async () => {
+          requireCheck((await privateFolder(true, proofId)) === folder);
+          const { verifyOriginalCopy } = await import('./category-backup.mjs');
+          const { checkOwner } = await import('./admin-local.mjs');
+          await privateRestore(
+            archive,
+            folder,
+            database,
+            async (copy) => {
+              await verifyOriginalCopy(copy, original);
+              await checkOwner(copy);
+            },
+            await tool('mongorestore'),
+            true,
+          );
+          await writeFile(join(folder, proofName), await transform(payload, 'Protect'), {
+            flag: 'wx',
+          });
+        },
+      );
+    }
+  } finally {
+    archive.fill(0);
+  }
+  await checkedRead(
+    'CATEGORY_PROOF - check the private proof folder and Windows account. Preserve incomplete evidence.',
+    async () => {
+      await privateFiles(proofId, [proofName]);
+      const proof = await transform(await readFile(join(folder, proofName)), 'Unprotect');
+      guard(
+        proof.equals(payload),
+        'CATEGORY_CHANGED - archive or original data, indexes or identities changed. Stop for review.',
+      );
+    },
+  );
+  return !exists;
 }

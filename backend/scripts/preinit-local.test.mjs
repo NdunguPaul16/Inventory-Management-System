@@ -7,7 +7,8 @@ import process from 'node:process';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { rehearse, quietConnections } from './preinit-local.mjs';
-import { verifyArchive } from './local-preinit-backup.mjs';
+import { proofFolderName, verifyArchive } from './local-preinit-backup.mjs';
+import { rehearseGuardedUpgrade } from './category-upgrade.mjs';
 
 test('requires a matched local listener and only this process as a client', () => {
   const rows =
@@ -196,8 +197,62 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
     ]);
     await verifyArchive(populated.folder, populated.manifest);
     await assert.rejects(verifyArchive(populated.folder, { ...populated.manifest, bytes: 0 }));
-    await writeFile(join(populated.folder, 'inventory.archive.gz.dpapi'), 'corrupt');
-    await assert.rejects(verifyArchive(populated.folder, populated.manifest));
+    const id = basename(populated.folder);
+    const approved = () => 'CREATE EMPTY CATEGORIES';
+    const review = () => rehearseGuardedUpgrade(db, id, false, assert.fail, report);
+    const apply = (confirm = approved) => rehearseGuardedUpgrade(db, id, true, confirm, report);
+    assert.throws(() => proofFolderName('../' + id), /ARCHIVE_NAME/);
+    await assert.rejects(
+      rehearseGuardedUpgrade({}, id, true, approved, report),
+      /CATEGORY_FIXTURE/,
+    );
+    await assert.rejects(apply(), /PROOF_REQUIRED/);
+    commands.length = 0;
+    assert.equal(await review(), 'absent');
+    assert.ok(
+      !commands.some((c) =>
+        ['create', 'createIndexes', 'update', 'drop', 'insert', 'delete'].includes(c),
+      ),
+    );
+    await assert.rejects(
+      apply(() => ''),
+      /CATEGORY_CANCEL/,
+    );
+    await items.updateOne({ _id: marker._id }, { $set: { name: 'Changed fixture' } });
+    await assert.rejects(apply(), /CATEGORY_CHANGED/);
+    await items.updateOne({ _id: marker._id }, { $set: { name: marker.name } });
+    await assert.rejects(
+      apply(async () => {
+        await items.updateOne(
+          { _id: marker._id },
+          { $set: { name: 'Changed during confirmation' } },
+        );
+        return approved();
+      }),
+      /CATEGORY_DRIFT/,
+    );
+    await items.updateOne({ _id: marker._id }, { $set: { name: marker.name } });
+    assert.equal(await categoryPreflight(db), 'absent');
+    report('abort between collection creation and index creation');
+    const failedIndex = t.mock.method(
+      mongoose.mongo.Collection.prototype,
+      'createIndex',
+      async function (key, options) {
+        assert.equal(this.collectionName, 'categories');
+        assert.equal(options.session.inTransaction(), true);
+        throw new Error('simulated interrupt');
+      },
+    );
+    commands.length = 0;
+    try {
+      await assert.rejects(apply(), /CATEGORY_TRANSACTION/);
+      assert.equal(failedIndex.mock.callCount(), 1);
+      assert.ok(commands.includes('create') && commands.includes('abortTransaction'));
+    } finally {
+      failedIndex.mock.restore();
+    }
+    assert.equal(await review(), 'absent');
+    assert.equal((await db.listCollections().toArray()).length, 17);
     await assert.rejects(rehearseCategoryUpgrade({ databaseName: 'other' }), /CATEGORY_FIXTURE/);
     commands.length = 0;
     assert.equal(await categoryPreflight(db), 'absent');
@@ -230,7 +285,62 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
     );
     await categories.dropIndex('category_name_key');
     await assert.rejects(rehearseCategoryUpgrade(db), /CATEGORY_DRIFT/);
+    await assert.rejects(apply(), /CATEGORY_DRIFT/);
     assert.equal((await categories.listIndexes().toArray()).length, 1);
+    // Remove only the deliberately broken test fixture, never a live collection.
+    assert.equal(db.databaseName, 'test_ims_preinit_source');
+    await categories.drop();
+    report('interrupted acknowledgement after a real commit');
+    const prototype = mongoose.mongo.ClientSession.prototype;
+    const commit = prototype.commitTransaction;
+    const uncertain = t.mock.method(prototype, 'commitTransaction', async function (...args) {
+      const ddl = this.transaction.options.readConcern?.level === 'local';
+      const result = await commit.apply(this, args);
+      if (ddl) throw new Error('simulated lost acknowledgement');
+      return result;
+    });
+    commands.length = 0;
+    try {
+      await assert.rejects(apply(), /CATEGORY_COMMIT/);
+    } finally {
+      uncertain.mock.restore();
+    }
+    assert.deepEqual(
+      commands.filter((c) =>
+        ['create', 'createIndexes', 'update', 'drop', 'insert', 'delete'].includes(c),
+      ),
+      ['create', 'createIndexes'],
+    );
+    commands.length = 0;
+    assert.equal(await review(), 'ready');
+    assert.equal(await apply(assert.fail), 'ready');
+    assert.ok(
+      !commands.some((c) =>
+        ['create', 'createIndexes', 'update', 'drop', 'insert', 'delete'].includes(c),
+      ),
+    );
+    assert.equal((await db.listCollections().toArray()).length, 18);
+    assert.equal(await categories.countDocuments(), 0);
+    assert.deepEqual(await items.findOne({ _id: itemId }), original);
+    assert.equal((await db.collection('stock_balances').findOne()).value, 1600);
+    report('acknowledged creation and post-commit comparison');
+    assert.equal(db.databaseName, 'test_ims_preinit_source');
+    await categories.drop();
+    assert.equal(await apply(), 'created');
+    const collections = await db.listCollections().toArray();
+    assert.equal(collections.length, 18);
+    let totalIndexes = 0;
+    for (const entry of collections) {
+      totalIndexes += (await db.collection(entry.name).listIndexes().toArray()).length;
+    }
+    assert.equal(totalIndexes, 49);
+    assert.equal(await categories.countDocuments(), 0);
+    assert.equal(await db.collection('stock_movements').countDocuments(), 3);
+    assert.equal(await db.collection('cost_layers').countDocuments(), 2);
+    assert.equal(await db.collection('suppliers').countDocuments(), 1);
+    await writeFile(join(populated.folder, 'inventory.archive.gz.dpapi'), 'corrupt');
+    await assert.rejects(verifyArchive(populated.folder, populated.manifest));
+    await assert.rejects(review(), /CATEGORY_ARCHIVE/);
     await writeFile(join(backup.folder, 'inventory.archive.gz.dpapi'), 'corrupt');
     await assert.rejects(verifyArchive(backup.folder, backup.manifest));
   } catch (e) {
@@ -247,6 +357,9 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
       dirname(populated.folder) === resolve(process.env.LOCALAPPDATA) &&
       /^Inventory-categories-[a-f0-9-]{36}$/.test(basename(populated.folder))
     ) {
+      const proof = join(dirname(populated.folder), proofFolderName(basename(populated.folder)));
+      if (dirname(proof) === resolve(process.env.LOCALAPPDATA))
+        await rm(proof, { recursive: true, force: true });
       await rm(populated.folder, { recursive: true });
     }
     if (

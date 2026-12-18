@@ -17,7 +17,7 @@ import { inspectCategories } from '../src/modules/inventory/categories/readiness
 
 // Never serialize document contents or per-collection hashes to the console or manifest.
 // Collection UUIDs may change on restore, but must stay stable on each server.
-async function baseline(db, extended = false) {
+export async function baseline(db, extended = false) {
   const entries = await db.listCollections().toArray();
   const rows = entries
     .filter((c) => c.name !== 'categories')
@@ -59,7 +59,7 @@ async function baseline(db, extended = false) {
   return { content, identities };
 }
 
-async function checkCopy(copy, original, report) {
+export async function verifyOriginalCopy(copy, original) {
   const hello = await copy.command({ hello: 1 });
   const { authInfo } = await copy.command({ connectionStatus: 1 });
   const name = 'test_ims_preinit';
@@ -82,6 +82,11 @@ async function checkCopy(copy, original, report) {
       (await inspectCategories(copy)) === 'absent',
     'BACKUP_COMPARE - restore differed from the source. Keep the original unchanged.',
   );
+  return restored;
+}
+
+async function checkCopy(copy, original, report) {
+  const restored = await verifyOriginalCopy(copy, original);
   report('category rehearsal on disposable restore only');
   await copy.createCollection('categories');
   await copy
