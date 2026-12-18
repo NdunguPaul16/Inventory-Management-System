@@ -1,5 +1,22 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — Stage 12.4.3A–B, minimum configuration
+
+**Scope.** The purchasing functions in shared code are pure, non-persistent calculations. No purchase document, permission, route, receipt, new index or item field is introduced. The existing catalogue stays authoritative.
+
+| Reuse today | Smallest useful next decision |
+| --- | --- |
+| Active item, SKU, base unit, item-specific decimal factors and serial/batch flags | Start with the base unit. Optionally remember one preferred code per item after approval. Keep quantities and prices as strings in a preview. |
+| Active supplier, payment terms and unique three-letter currency codes | Recommend KES initially, only for suppliers supporting it. No inferred exchange rate. Confirm price scale, treatment of tax, discounts and freight before valuation. |
+| Active locations and type | Recommend active warehouses as the first receiving option, subject to owner agreement. Do not infer permission from visibility. |
+| Existing role middleware and transactional audit service | Explicit buyer lookups, submitter and independent approver permissions. The existing Purchasing Officer wildcard matches approval, while item and location reads are missing. Manager approval alone grants no supplier access. Resolve these grants and the single-owner policy before any protected purchase action. |
+| Nairobi-year counters | Reserve a unique permanent number transactionally at submission if approved. Keep voided numbers traceable. No new counter service or live sequence allocation. |
+| Integer-cent FIFO and transaction-bound stock actions | Keep receipt independently authorized. A preference, preview, draft or approval has no path to post stock. Reuse idempotent posting only in a separately approved receiving phase. |
+
+**Proposed preference.** Omit the preference or store null to follow the base at factor 1. An explicitly stored invalid choice must stop for review. An alternate must match exactly one selectable conversion on this item after trimming, case normalization and Unicode composition. An alias is never a match by suggestion. Preserve the existing factor text. An unrelated historical warning does not block the base. A duplicate matching code, collision with the base, inactive item, retired reference or invalid factor cannot be newly selected. Alternate activation is only a test input today. Existing item conversion rows have no active flag.
+
+**Approval gate.** If persistence is desired, add one optional item code, no default rewrite and no new lookup index. Revalidate the final item plus preference together on create or edit. Require deliberate reselection or clearing before removing a referenced conversion. Preserve the stocked identity lock. Use item read and update permissions and transactional audit with approved typed fields. Decide whether changing only the preference on stocked items is allowed. An independent conversion version is a separate design choice. No supplier-specific pack sizes or registry are needed for the proposed first release.
+
 ## 18 December 2026 — 12.4.2A–B unit review and catalogue choice
 
 **Recommendation for this phase.** Extend the existing suggestions, including ROLL, and keep package sizes on each item. A box may contain 10 pieces for one item and 24 for another. Even a familiar code is insufficient evidence for changing a stored factor. The review preserves the original strings, flags a possible spelling or quantity prefix and separately checks whether following a suggestion would create a conflict. A custom code alone is never a fault.

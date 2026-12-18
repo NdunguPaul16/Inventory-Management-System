@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.3A–B, configuration and unit selection
+
+Started on the existing review checkout at `64f288f`. The remote and draft PR matched, with 109 commits above the base. Doctor passed with expected offline warnings. Existing item, supplier, quantity, site, counter, audit, permission and stock code supports a lightweight design. The purchasing wildcard would include approval, so it is unsafe to treat a broad role name as evidence of independent authority. No grants have changed.
+
+The [decision sheet](procurement-readiness.md) describes the minimum configuration. A pure selector defaults an absent choice to the base, rejects unresolved references and preserves exact item-specific factors. Nine focused cases and shared type checking passed. No new item field, purchase endpoint, supplier override or stock posting. Keep the live unit comparison and category results. An owner walkthrough is separate from automated evidence.
+
 ## 18 December 2026 — Operator unit assessment confirmed
 
 The owner confirmed PASS and exit 0 for the live read-only comparison. Business and ledger fingerprints matched. A historical quantity prefix is a review finding. It does not establish the exact stored label or authorize a correction. Keep original text and pack sizes private and unchanged. The next operator step is optional [visual review](stage-12-owner-walkthrough.md). No new database exercise.
