@@ -174,7 +174,7 @@ describe('historical stock valuation', () => {
     expect(reversed.movements[0]?.totalCost).toBe(issued.movements[0]?.totalCost);
   });
 
-  it('checks valuation permission and validates the UTC cutoff before querying', async () => {
+  it('separates balance and valuation access and validates the UTC cutoff before querying', async () => {
     const [readerRole, valuationRole] = await Role.create([
       { name: 'Balance reader', permissions: ['inventory.balances.read'], isSystem: false },
       { name: 'Valuation reader', permissions: ['inventory.valuation.read'], isSystem: false },
@@ -199,6 +199,16 @@ describe('historical stock valuation', () => {
         expiresIn: 60,
       });
     const path = `/api/v1/inventory/valuation?asAt=${encodeURIComponent(T1)}`;
+    const balances = '/api/v1/inventory/balances';
+    await request(app).get(balances).expect(401);
+    await request(app)
+      .get(balances)
+      .set('Authorization', `Bearer ${token(valuationUser!._id)}`)
+      .expect(403);
+    await request(app)
+      .get(balances)
+      .set('Authorization', `Bearer ${token(reader!._id)}`)
+      .expect(200);
     await request(app)
       .get(path)
       .set('Authorization', `Bearer ${token(reader!._id)}`)
