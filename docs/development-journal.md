@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — 12.4.4E, numbering and revision evidence
+
+After `756e4f8`, five isolated tests and backend type checks passed. Used the existing counter, Nairobi date logic and audit writer with disposable claims. Verified competing keys, replay, changed-content denial, midnight, transactional rollback, retained cancellation and distinct revision evidence. No stock effects or live numbers. The [numbering proposal](procurement-readiness.md) still needs an approved transition, uniqueness strategy and transactional state checks.
+
 ## 18 December 2026 — 12.4.4D, authorized receiving locations
 
 After `e29fc63`, two additional server tests passed. Type checking caught a list widened to arbitrary strings. Iterating the shared LOCATION_TYPES removed the duplication and verifies every supported type. All seven HTTP cases and backend types then passed. The [location proposal](procurement-readiness.md) separates viewing, receiving and posting. No actual receipt, assignment or posting.
