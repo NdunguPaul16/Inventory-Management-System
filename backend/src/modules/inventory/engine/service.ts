@@ -1149,13 +1149,25 @@ export async function getMovementHistory(
 }
 
 async function reconcileBalancesInSession(session: ClientSession) {
+  // Count actual cursor rows inside this attempt. A transaction retry starts at zero.
+  const scanned = { balances: 0, layers: 0, movements: 0 };
   const balanceMap = new Map<string, { onHand: Types.Decimal128; value: number }>();
-  for await (const balance of StockBalance.find().session(session).lean().cursor()) {
+  for await (const balance of StockBalance.find()
+    .select('itemId locationId onHand value -_id')
+    .session(session)
+    .lean()
+    .cursor()) {
+    scanned.balances++;
     balanceMap.set(`${balance.itemId}:${balance.locationId}`, balance);
   }
   const layerMap = new Map<string, { quantity: Decimal; value: number }>();
   const movementMap = new Map<string, { quantity: Decimal; value: number }>();
-  for await (const layer of CostLayer.find().session(session).lean().cursor()) {
+  for await (const layer of CostLayer.find()
+    .select('itemId locationId remainingQty remainingValue unitCost -_id')
+    .session(session)
+    .lean()
+    .cursor()) {
+    scanned.layers++;
     const key = `${layer.itemId}:${layer.locationId}`;
     const aggregate = layerMap.get(key) ?? { quantity: new Quantity(0), value: 0 };
     const quantity = asDecimal(layer.remainingQty);
@@ -1163,7 +1175,12 @@ async function reconcileBalancesInSession(session: ClientSession) {
     aggregate.value = addCents(aggregate.value, remainingLayerValue(layer));
     layerMap.set(key, aggregate);
   }
-  for await (const movement of StockMovement.find().session(session).lean().cursor()) {
+  for await (const movement of StockMovement.find()
+    .select('itemId locationId quantity direction totalCost -_id')
+    .session(session)
+    .lean()
+    .cursor()) {
+    scanned.movements++;
     const key = `${movement.itemId}:${movement.locationId}`;
     const aggregate = movementMap.get(key) ?? { quantity: new Quantity(0), value: 0 };
     const quantity = asDecimal(movement.quantity);
@@ -1210,11 +1227,11 @@ async function reconcileBalancesInSession(session: ClientSession) {
       });
     }
   }
-  return { checked: allKeys.size, differences };
+  return { scanned, result: { checked: allKeys.size, differences } };
 }
 
 /** Compare all three ledger views at one committed MongoDB snapshot. */
-export async function reconcileBalances() {
+export async function reconcileWithScanCounts() {
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(() => reconcileBalancesInSession(session), {
@@ -1225,6 +1242,11 @@ export async function reconcileBalances() {
   } finally {
     await session.endSession();
   }
+}
+
+/** Keep job diagnostics out of the ordinary reconciliation API. */
+export async function reconcileBalances() {
+  return (await reconcileWithScanCounts()).result;
 }
 
 export async function postOpeningStock(

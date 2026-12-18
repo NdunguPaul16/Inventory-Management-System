@@ -23,12 +23,25 @@ async function main() {
       replSet: {
         count: 1,
         storageEngine: 'wiredTiger',
-        auth: { enable: true, customRootName: 'local-root', customRootPwd: rootPassword },
+        ip: '127.0.0.1',
+        auth: {
+          enable: true,
+          customRootName: 'local-root',
+          customRootPwd: rootPassword,
+          keyfileContent: randomBytes(32).toString('hex'),
+        },
       },
       instanceOpts: [{ launchTimeout: 60_000 }],
     });
     stage = 'root connection';
     const uri = replicaSet.getUri();
+    const endpoint = new URL(uri);
+    if (
+      endpoint.hostname !== '127.0.0.1' ||
+      !Number(endpoint.port) ||
+      ['27017', '27018'].includes(endpoint.port)
+    )
+      throw new Error('Expected a disposable replica');
     rootConnection = await mongoose
       .createConnection(uri, {
         dbName: 'ims_staging',
@@ -101,6 +114,7 @@ async function main() {
       pass: readerPassword,
       authSource: 'ims_staging',
       autoIndex: false,
+      autoCreate: false,
     });
     stage = 'read-only reconciliation';
     const result = await reconcileBalances();
@@ -113,6 +127,9 @@ async function main() {
     jobUri.username = 'local-reader';
     jobUri.password = readerPassword;
     jobUri.searchParams.set('authSource', 'ims_staging');
+    // The scheduler validates the full production configuration but never contacts Redis.
+    const limiter = new URL('redis://127.0.0.1:1');
+    limiter.password = randomBytes(32).toString('hex');
     const jobPath = fileURLToPath(new URL('../dist/jobs/reconcile-stock.js', import.meta.url));
     const job = await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [jobPath], {
@@ -121,7 +138,7 @@ async function main() {
           NODE_ENV: 'production',
           MONGODB_URI: jobUri.toString(),
           MONGODB_DB_NAME: 'ims_staging',
-          AUTH_RATE_LIMIT_REDIS_URL: 'redis://127.0.0.1:6379',
+          AUTH_RATE_LIMIT_REDIS_URL: limiter.href,
           AUTH_ACCESS_TOKEN_SECRET: randomBytes(32).toString('base64url'),
           AUTH_REFRESH_TOKEN_SECRET: randomBytes(32).toString('base64url'),
         },
@@ -137,7 +154,11 @@ async function main() {
         resolve({ code, stdout, stderr });
       });
     });
-    if (job.code !== 0 || !/checked=1, differences=0/.test(job.stdout) || job.stderr !== '') {
+    if (
+      job.code !== 0 ||
+      !/checked=1, differences=0, balances=1, layers=1, movements=1/.test(job.stdout) ||
+      job.stderr !== ''
+    ) {
       throw new Error('Compiled job did not complete with the local read role');
     }
 

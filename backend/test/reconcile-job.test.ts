@@ -56,6 +56,16 @@ describe('read-only stock reconciliation job', () => {
     expect(result.stderr).toBe('Stock reconciliation failed; no stock records were changed.\n');
   });
 
+  it('rejects missing storage without automatically creating collections', async () => {
+    const name = 'test_missing_' + randomUUID().slice(0, 8);
+    const db = mongoose.connection.getClient().db(name);
+    const job = await runReconciliationJob(name);
+    expect(job.code).toBe(1);
+    expect(job.stdout).toBe('');
+    expect(job.stderr).not.toContain(name);
+    expect(await db.listCollections().toArray()).toEqual([]);
+  });
+
   it('exits zero for consistent stock and two for drift without changing records', async () => {
     const databaseName = mongoose.connection.db?.databaseName;
     if (!databaseName) throw new Error('In-memory test database is unavailable');
@@ -91,6 +101,8 @@ describe('read-only stock reconciliation job', () => {
     const clean = await runReconciliationJob(databaseName);
     expect(clean.code).toBe(0);
     expect(clean.stdout).toMatch(/checked=1, differences=0/);
+    expect(clean.stdout).toMatch(/balances=1, layers=1, movements=1, elapsedMs=\d+/);
+    expect(clean.stdout).not.toContain(String(item._id));
     expect(clean.stderr).toBe('');
     expect(await stockCounts()).toEqual(before);
 
@@ -101,6 +113,8 @@ describe('read-only stock reconciliation job', () => {
     const drift = await runReconciliationJob(databaseName);
     expect(drift.code).toBe(2);
     expect(drift.stdout).toMatch(/checked=1, differences=1/);
+    expect(drift.stdout).toMatch(/balances=1, layers=1, movements=1/);
+    expect(drift.stdout).not.toContain(databaseName);
     expect(drift.stderr).toBe('');
     expect(await stockCounts()).toEqual(before);
     expect(

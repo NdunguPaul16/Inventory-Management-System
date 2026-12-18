@@ -21,6 +21,10 @@ and 1 means the check failed. It requires explicit `MONGODB_DB_NAME` and
 `MONGODB_URI` settings, prints counts only, and never repairs stock. Configure
 the nightly schedule and alert destination separately for the intended database.
 
+The scheduler disables automatic index and collection creation. A missing ledger collection is a failed check. Its database reader must be able to list collection names and read balances, movements and layers. The compiled job is tested with the built-in database read role on an isolated replica. Each successful snapshot reports elapsed milliseconds and actual scan counts. `checked` counts distinct item/location pairs. The job never prints row identifiers or individual discrepancies. The API response remains unchanged.
+
+Use the existing isolated benchmark with an approved test binary after building the backend. It generates a temporary authenticated replica and compares all three scan counts to fixture sizes. A clean synthetic result does not establish hosted capacity, notification delivery or write throughput.
+
 Historical valuation reads `stock_movements` through an inclusive UTC `postedAt`
 cutoff and sums recorded quantities and whole-cent `totalCost`. The compound
 `{ postedAt: 1, itemId: 1, locationId: 1 }` index is declared on the movement

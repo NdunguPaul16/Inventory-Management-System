@@ -7,6 +7,7 @@ mongoose.set('strictQuery', true);
 export interface ConnectOptions {
   dbName: string;
   autoIndex?: boolean;
+  autoCreate?: boolean;
 }
 
 function rejectLocalStartup(uri: string, name: string): void {
@@ -23,6 +24,7 @@ export async function connectDb(uri: string, options: ConnectOptions): Promise<t
   return mongoose.connect(uri, {
     dbName: options.dbName,
     autoIndex: options.autoIndex ?? true,
+    ...(options.autoCreate !== undefined && { autoCreate: options.autoCreate }),
     serverSelectionTimeoutMS: 10_000,
   });
 }

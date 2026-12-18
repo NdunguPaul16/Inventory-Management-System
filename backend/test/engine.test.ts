@@ -19,6 +19,7 @@ import {
   postOpeningStock,
   postOut,
   reconcileBalances,
+  reconcileWithScanCounts,
   reverse,
   transfer,
 } from '../src/modules/inventory/engine/service.js';
@@ -640,6 +641,10 @@ describe('FIFO stock engine', () => {
     ]);
 
     expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+    expect(await reconcileWithScanCounts()).toEqual({
+      scanned: { balances: 1, layers: 205, movements: 205 },
+      result: { checked: 1, differences: [] },
+    });
     await StockMovement.updateOne({ movementNo: 'BULK-204' }, { $set: { totalCost: 101 } });
     expect((await reconcileBalances()).differences).toMatchObject([
       { balanceQty: '205', ledgerQty: '205', layerQty: '205', ledgerValue: 20_501 },

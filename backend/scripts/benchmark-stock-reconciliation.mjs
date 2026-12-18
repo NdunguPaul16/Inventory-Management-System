@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import process from 'node:process';
+import { URL } from 'node:url';
 import { clearInterval, setInterval } from 'node:timers';
 import mongoose, { Types } from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -11,7 +12,7 @@ import { CostLayer, StockBalance, StockMovement } from '../dist/modules/inventor
 import {
   getFifoLayers,
   listStockBalances,
-  reconcileBalances,
+  reconcileWithScanCounts,
 } from '../dist/modules/inventory/engine/service.js';
 
 // This is a local algorithm benchmark, not a staging acceptance run. The URI is
@@ -60,12 +61,42 @@ async function main() {
     if (!process.env.MONGOMS_SYSTEM_BINARY || !existsSync(process.env.MONGOMS_SYSTEM_BINARY)) {
       throw new Error('A preinstalled local MongoDB binary is required');
     }
+    const dbName = `local_stock_benchmark_${randomUUID().slice(0, 8)}`;
+    const pass = randomUUID();
     replicaSet = await MongoMemoryReplSet.create({
-      replSet: { count: 1, storageEngine: 'wiredTiger' },
+      replSet: {
+        count: 1,
+        ip: '127.0.0.1',
+        storageEngine: 'wiredTiger',
+        auth: {
+          enable: true,
+          customRootPwd: randomUUID(),
+          keyfileContent: randomBytes(32).toString('hex'),
+          extraUsers: [
+            {
+              database: 'admin',
+              createUser: 'benchmark',
+              pwd: pass,
+              roles: [{ role: 'readWrite', db: dbName }],
+            },
+          ],
+        },
+      },
       instanceOpts: [{ launchTimeout: 60_000 }],
     });
-    await mongoose.connect(replicaSet.getUri(), {
-      dbName: `local_stock_benchmark_${randomUUID().slice(0, 8)}`,
+    const uri = replicaSet.getUri();
+    const endpoint = new URL(uri);
+    if (
+      endpoint.hostname !== '127.0.0.1' ||
+      !Number(endpoint.port) ||
+      ['27017', '27018'].includes(endpoint.port)
+    )
+      throw new Error('Expected a disposable local replica');
+    await mongoose.connect(uri, {
+      dbName,
+      user: 'benchmark',
+      pass,
+      authSource: 'admin',
       autoIndex: false,
     });
     const db = mongoose.connection.db;
@@ -214,16 +245,22 @@ async function main() {
     const sampler = setInterval(() => {
       peakRss = Math.max(peakRss, process.memoryUsage().rss);
     }, 100);
-    let result;
+    let result, scanned;
     const started = performance.now();
     try {
-      result = await reconcileBalances();
+      ({ result, scanned } = await reconcileWithScanCounts());
     } finally {
       clearInterval(sampler);
     }
     const elapsedMs = Math.round(performance.now() - started);
     peakRss = Math.max(peakRss, process.memoryUsage().rss);
-    if (result.checked !== counts.balances || result.differences.length !== 0) {
+    if (
+      scanned.balances !== counts.balances ||
+      scanned.layers !== counts.layers ||
+      scanned.movements !== counts.movements ||
+      result.checked !== counts.balances ||
+      result.differences.length !== 0
+    ) {
       throw new Error('Local benchmark ledger did not reconcile');
     }
 
@@ -365,6 +402,7 @@ async function main() {
         fixture: 'synthetic direct inserts; posting throughput not measured',
         counts,
         reconciliation: {
+          scanned,
           checked: result.checked,
           differences: result.differences.length,
           elapsedMs,
