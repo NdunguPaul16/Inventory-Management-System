@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — 12.4.4D, authorized receiving locations
+
+After `e29fc63`, two additional server tests passed. Type checking caught a list widened to arbitrary strings. Iterating the shared LOCATION_TYPES removed the duplication and verifies every supported type. All seven HTTP cases and backend types then passed. The [location proposal](procurement-readiness.md) separates viewing, receiving and posting. No actual receipt, assignment or posting.
+
 ## 18 December 2026 — 12.4.4C, independent authorization
 
 After `b237384`, the [proposed matrix](procurement-readiness.md) passed five authenticated HTTP tests including 77 role/action combinations, anonymous and revoked access, direct role/user changes and competing duties. Backend type checking passed. The first runner tried to download an unnecessary binary. Stopped it before the tests, removed its two temporary cache artifacts and used the matching verified 8.2.11 binary with runtime download disabled. Only disposable accounts and roles were exercised. The production matcher still accepts broad grants. The proposed guard is deliberately confined to tests until assignment and rollout decisions are approved.

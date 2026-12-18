@@ -4,11 +4,12 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { pinoHttp } from 'pino-http';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { permissionSchema, z } from '@ims/shared';
+import { LOCATION_TYPES, permissionSchema, z } from '@ims/shared';
 import { authenticate } from '../src/middleware/authenticate.js';
 import { createErrorHandler } from '../src/middleware/error-handler.js';
 import { hasPermission, requireAuthenticated } from '../src/middleware/require-permission.js';
 import { Role } from '../src/modules/roles/model.js';
+import { Location } from '../src/modules/inventory/locations/model.js';
 import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { roleRoutes } from '../src/modules/roles/routes.js';
 import { User } from '../src/modules/users/model.js';
@@ -62,6 +63,9 @@ async function identity(permissions: string[], authorized: readonly string[] = p
 type Actor = Awaited<ReturnType<typeof identity>>;
 const actors = new Map<string, Actor>();
 const makers = new Set<string>();
+const destinations = new Map<string, string>();
+let warehouse: string;
+const receiverIds = new Set<string>();
 const app = express();
 app.use(
   pinoHttp({ logger: silentLogger }),
@@ -82,21 +86,83 @@ app.post('/decision/:action', requireAuthenticated, async (req, res) => {
   const id = String(userId);
   if (!permissions.includes(permission) || !authorizations.get(id)?.includes(permission))
     return res.sendStatus(403);
-  z.strictObject({}).parse(req.body);
+  if (action === 'receive' || action === 'post') {
+    const { locationId } = z
+      .strictObject({ locationId: z.string().regex(/^[a-f0-9]{24}$/) })
+      .parse(req.body);
+    if (destinations.get(id) !== locationId || (action === 'post' && receiverIds.has(id)))
+      return res.sendStatus(403);
+    const eligible = await Location.exists({ _id: locationId, isActive: true, type: 'WAREHOUSE' });
+    if (!eligible) return res.sendStatus(403);
+  } else z.strictObject({}).parse(req.body);
   if (['approve', 'reject', 'cancel'].includes(action) && makers.has(id))
     return res.sendStatus(403);
   return res.sendStatus(204);
 });
 app.use(createErrorHandler({ exposeInternalErrors: false }));
-const probe = (actor: Actor, action: string, body: object = {}) =>
+const probe = (
+  actor: Actor,
+  action: string,
+  body: object = ['receive', 'post'].includes(action) ? { locationId: warehouse } : {},
+) =>
   request(app)
     .post('/decision/' + action)
     .set('Authorization', actor.header)
     .send(body);
 beforeAll(async () => {
+  warehouse = String(
+    (await Location.create({ code: 'LOC', name: 'Fictional warehouse', type: 'WAREHOUSE' }))._id,
+  );
   for (const [role, actions] of Object.entries(matrix)) {
-    actors.set(role, await identity(actions.map((a) => keys[a])));
+    const actor = await identity(actions.map((a) => keys[a]));
+    actors.set(role, actor);
+    if (role === 'storekeeper' || role === 'poster') destinations.set(actor.id, warehouse);
   }
+});
+
+describe('receiving destination decision', () => {
+  it('requires site authority and an exact operation even for an active warehouse', async () => {
+    const before = await snapshotStockState();
+    const viewer = await identity(['inventory.locations.read', 'deliveries.create']);
+    destinations.set(viewer.id, warehouse);
+    await probe(viewer, 'receive').expect(403);
+    await probe(await identity([keys.receive]), 'receive').expect(403);
+    const receiver = actors.get('storekeeper')!;
+    await probe(receiver, 'receive', { locationId: 'invalid' }).expect(400);
+    await probe(receiver, 'receive', {
+      locationId: warehouse,
+      type: 'WAREHOUSE',
+      isActive: true,
+    }).expect(400);
+    await probe(receiver, 'receive').expect(204);
+    await probe(receiver, 'post').expect(403);
+    const dual = await identity([keys.receive, keys.post]);
+    destinations.set(dual.id, warehouse);
+    receiverIds.add(dual.id);
+    await probe(dual, 'post').expect(403);
+    await probe(actors.get('poster')!, 'post').expect(204);
+    expect(await snapshotStockState()).toEqual(before);
+  });
+  it('checks live fixture state, type, existence and site reassignment on both operations', async () => {
+    const both = await identity([keys.receive, keys.post]);
+    const check = async (locationId: string, status: number) => {
+      for (const op of ['receive', 'post']) await probe(both, op, { locationId }).expect(status);
+    };
+    for (const type of LOCATION_TYPES) {
+      const place = await Location.create({ code: type, name: 'Example', type });
+      const id = String(place._id);
+      destinations.set(both.id, id);
+      await check(warehouse, 403);
+      await check(id, type === 'WAREHOUSE' ? 204 : 403);
+      if (type === 'WAREHOUSE') {
+        await Location.updateOne({ _id: id }, { $set: { isActive: false } });
+        await check(id, 403);
+      }
+    }
+    const absent = '0'.repeat(24);
+    destinations.set(both.id, absent);
+    await check(absent, 403);
+  });
 });
 
 describe('purchasing authority proposal over authenticated HTTP', () => {

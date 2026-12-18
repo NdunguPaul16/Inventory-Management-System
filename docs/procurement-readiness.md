@@ -1,5 +1,13 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.4D — Receiving destinations
+
+Reuse Location, its identifier, status and type. Initially require the exact receiving grant, an independently approved assignment to the destination, and a current active WAREHOUSE. The future transaction must bind this identifier to the approved revision, verify outstanding quantities and recheck destination and actor scope during posting. Protect against a concurrent deactivation or reassignment with a version guard. The current stocked-location lock does not cover a never-used warehouse. Never accept status, authority or type from a submitted form.
+
+A successful location lookup, stock view or delivery grant alone confers no receiving authority. Reject unknown, unassigned, inactive and in-transit targets. Return the same denial for nonexistent and inaccessible destinations. A changed destination requires renewed review. The receiving operator records a count only. Require a separate, site-authorized poster and the inventory receipt posting grant. The [decision tests](../backend/test/purchase-authority.test.ts) send authenticated requests with fictional site assignments and look up actual Location documents in the disposable database. A successful decision has no stock effect.
+
+Consider workshops and showrooms later only with explicit receiving controls, physical custody and stock count responsibilities. Manufacturing is not a current location type. Model a plant's controlled intake as an eligible warehouse with a later authorized transfer into production before proposing another type. No new location fields or grants.
+
 ## 18 December 2026 — 12.4.4C — Proposed purchasing authority
 
 **Finding.** The production permission matcher treats both a global wildcard and the Purchasing Officer's purchasing wildcard as sufficient for a new purchasing approval key. Owner / Manager has an older approval string. There is no live order handler. The seed can restore system grants during setup. A future rollout requires an explicit, reviewed change to seed definitions, stored assignments, lookup grants and role administration together. Do not rename one permission and assume that fixes the wildcard.
