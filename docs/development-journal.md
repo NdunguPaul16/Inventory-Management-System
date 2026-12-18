@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — 12.4.4A, item configuration
+
+Started from clean published `ce00d6b` on work/stage-12-category-review. Doctor passed with expected offline environment warnings. Reviewed existing item and location contracts, stock identity locks, quote preview, audit projections, purchasing design fixture and role seeds. [Two optional settings](procurement-readiness.md) keep old records usable. Five shared examples and shared type checking passed, including proof that live patch contracts still reject both settings. No change to catalogue data, roles or schemas. Keep previous walkthrough and recovery evidence. Next assess indivisible prices.
+
 ## 18 December 2026 — Stage 12.4.2E accepted locally
 
 The owner completed the pending [walkthrough](stage-12-owner-walkthrough.md) in the signed-in local app. The original warning and suggested code, base and factor matched. Search, selection, the half-pack preview, rejection of zero and cancellation passed. This closes the visual check left open in the earlier entries. The original item remains unchanged. Acceptance of a suggested spelling grants no authority to edit a record, split stock or value a purchase.

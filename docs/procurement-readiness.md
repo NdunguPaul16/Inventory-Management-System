@@ -1,5 +1,22 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.4A — Item settings for decision
+
+The following proposals consolidate the older 12.4.4–8 topics further down this page. All new examples run in test files. No field or endpoint is enabled.
+
+| Existing items collection | Proposed optional change | Meaning when missing |
+| --- | --- | --- |
+| baseUnit and unitConversions with decimal text | preferredPurchaseUnit, String or null, unitCodeSchema on explicit non-null input | Follow base at factor 1. Explicit null clears preference. |
+| No pack split setting | allowFractionalPacks, Boolean only, no type coercion | False. Every alternate is whole unless the item expressly allows splitting. |
+
+No default write, mass update, index, supplier override, conversion row change or extra collection. A base choice can be cleared to null. Keep the existing measured base quantity rules. The split flag applies to all alternate units for one item. A shop needing both a sealed carton and a divisible roll on the same item should keep the flag off until a finer policy is approved.
+
+**Future write path.** Add these optional fields to ItemDoc, the Mongoose schema, shared create/update and read contracts, public projection and an explicitly typed item audit projection together. Accept only existing item editors with server authorization. Omitted patch fields retain previous settings. Validate merged values in the transaction. Resolve only a unique valid code on that active item using existing trim, uppercase and NFC normalization. Reject an invalid explicit choice, require reselection on deletion and review historical codes privately. Permit unrelated edits without rewriting untouched legacy rows. Retain current stocked identity restrictions. Recommend permitting a preference-only change for future drafts with a recorded actor and before/after values. Review split eligibility independently.
+
+**Compatibility.** Use the existing exact decimal preview limits. Serialized receipts require positive whole safe base counts and one trimmed, case-normalized, distinct, nonempty serial per piece, plus a registry conflict check inside the future transaction. Revalidate source version, factor, status, serial and split settings against the server when submitting and deciding. Require a reviewed revision for changed inputs. Lock or conditionally update the authoritative version in the transaction to close races. An update timestamp alone is insufficient. Approved history must use its captured terms. A later incompatibility blocks receiving for review.
+
+**Rollback if later approved.** Deploy compatible readers before writers. On failure suspend preference writes and dependent actions, retain saved settings and history, and restore the prior compatible reader only after verifying it preserves unknown fields. Block full-document replacements and edits that could invalidate a hidden preference. Verify samples, audit trail and stock reconciliation before resuming. Never remove values or rewrite snapshots as a rollback shortcut. No rollback operation is required for the test-only proposal.
+
 ## 18 December 2026 — Stage 12.4.3F, review the proposed controls
 
 With the existing local launcher running, open [the fictional unit preview](http://127.0.0.1:5173/test/design/units.html). This development fixture under `frontend/test/design` uses the existing card, badge, colours, item-specific resolver and exact preview. No application route, sign-in, save action, API call, draft order or browser storage is involved. It is excluded from the production entry.
