@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.3 and GC publication
+
+GitHub and [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) confirmed the fast-forward from `64f288f` to [d5d4df4dd82c7bfce46de89fb2b9f39117f7ba06](https://github.com/NdunguPaul16/Inventory-Management-System/commit/d5d4df4dd82c7bfce46de89fb2b9f39117f7ba06) on `integration/phase-3.1-release-candidate`. [Push CI 63](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50314082687) and [PR CI 64](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50314092196) both passed, including the isolated stock-index rehearsal and build. Both intended preview checks succeeded. The base remained at `cd3670b`. The PR tracks the separate checks for this journal entry.
+
+Six focused commits covered 23 paths. The review checked each parent, author metadata, intermediate changes, final paths and 97 relative links. Deployment files, environment, branch mappings and automation were unchanged, so the existing isolation evidence applied. The review checkout was clean and matched the remote. No other branch, private history or operational data was published. Keep hosted acceptance, live form confirmation, purchasing policy, monitoring delivery and merge approval separate.
+
 ## 18 December 2026 — Stage 12.4.2E, 12.4.3E–F and selective monitoring
 
 Continued on the same review checkout from `64f288f` through `1b04237`. The live read-only comparison and previous 348-test baseline remain valid. The app responded locally, but browser access was unavailable for the [operator walkthrough](stage-12-owner-walkthrough.md). Leave that acceptance open. No live item correction, initialization, migration or backup.
