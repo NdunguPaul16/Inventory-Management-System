@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { previewConversion } from '@ims/shared';
+import { assertRepresentableStockQuantity } from '../src/modules/inventory/quantity.js';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import type { Types } from 'mongoose';
@@ -90,6 +92,52 @@ beforeEach(async () => {
 });
 
 describe('inventory item and location management', () => {
+  it('keeps conversion configuration and arithmetic out of FIFO and rejects fractional serial postings', async () => {
+    const saved = await request(app)
+      .post('/api/v1/inventory/items')
+      .set('Authorization', adminToken)
+      .send({
+        sku: 'SERIAL-BOX',
+        name: 'Fixture kit',
+        type: 'COMPONENT',
+        baseUnit: 'PCS',
+        trackSerial: true,
+        unitConversions: [{ unit: 'BOX', baseQuantity: '8' }],
+      })
+      .expect(201);
+    const item = await Item.findById(saved.body.data.id).lean().orFail();
+    const location = await Location.create({
+      code: 'SERIAL-WH',
+      name: 'Warehouse',
+      type: 'WAREHOUSE',
+    });
+    const before = await AuditLog.find().lean();
+    expect(
+      previewConversion('0.125', item.unitConversions[0]!.baseQuantity, item.trackSerial),
+    ).toEqual({ ok: true, quantity: '1' });
+    expect(previewConversion('0.1', '8', true)).toMatchObject({ reason: 'serial' });
+    expect(() => assertRepresentableStockQuantity('9'.repeat(34) + '0')).not.toThrow();
+    expect(() => assertRepresentableStockQuantity('9'.repeat(35))).toThrow(/decimal range/);
+    await expect(
+      postIn({
+        itemId: item._id,
+        locationId: location._id,
+        quantity: '0.8',
+        unitCost: 100,
+        serialNumbers: ['EXAMPLE-1'],
+        movementType: 'OPENING',
+        sourceDoc: { type: 'TEST', id: randomUUID(), number: 'TEST-SERIAL' },
+        postedBy: adminId,
+        idempotencyKey: randomUUID(),
+      }),
+    ).rejects.toThrow(/whole unit/);
+    expect(await Item.findById(item._id).lean()).toEqual(item);
+    expect(await AuditLog.find().lean()).toEqual(before);
+    expect(await StockMovement.countDocuments()).toBe(0);
+    expect(await CostLayer.countDocuments()).toBe(0);
+    expect(await StockBalance.countDocuments()).toBe(0);
+    expect(await PostingRequest.countDocuments()).toBe(0);
+  });
   it('protects the read-only unit review and retains original factors across pages', async () => {
     const path = '/api/v1/inventory/items/unit-review';
     const restricted = await Role.create({
