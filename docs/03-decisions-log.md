@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 18 December 2026 — After the approved category change
+
+Use the review checkout as the sole local development checkout for the new layout. Preserve the older checkout and the verified archive. The approved maintenance window ended with an empty catalogue and unchanged original records. Use runtime checks after reopening because authentication and audit access can legitimately append events. Never use the pre-change comparison as a daily readiness check. Keep all write rehearsals on disposable replicas. Keep hosted and production decisions separate.
+
 ## 18 December 2026 — Select the latest category backup automatically
 
 Remove the hidden folder prompt from review and application. An exact generated folder name is a machine-readable identifier. A user should not have to reproduce it. Accept only recognized private category folders and choose the newest timestamp for the correct database. Bind selection to the manifest digest. Reject missing, ambiguous, unreadable or changed evidence. Never silently fall back to another backup. Keep password entry, both archive digests, protected proof, source comparison and the separate approval phrase.

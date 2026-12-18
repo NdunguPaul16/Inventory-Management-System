@@ -1,5 +1,11 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — What changed when categories went live locally?
+
+The new collection holds categories. MongoDB supplies an identity index. A second index prevents duplicate normalized names. That explains why one collection added two indexes. No category records were created and no old items were edited. An older item can appear under **Uncategorized** without adding a field to the saved document.
+
+An exit code belongs to the most recent command. PLAN with 2 described a verified original layout. PASS with 0 after application confirmed the new layout and matching original data. A clean Git checkout tells us which program ran. Runtime health and owner checks show whether it works in use.
+
 ## 18 December 2026 — Why the folder prompt disappeared
 
 A hidden prompt protects a password. It also makes it difficult to spot an extra space in a long folder name. The review now discovers the saved folder directly. Its recorded time chooses the candidate. Its checksums and the comparison with the database tell us whether it is safe to use. A successful selection alone authorizes no changes.

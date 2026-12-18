@@ -1,10 +1,25 @@
 # Independent local operation
 
-## Stage 12.4.1G — Populated database preparation
+## Current local development after category initialization
+
+The owner applied the approved extension at `9047ffc` on 18 December 2026. The post-commit check verified 18 collections, 49 indexes, an empty category catalogue and unchanged original records. Keep both encrypted archives and the private evidence. This authorization was used once. Do not run the historical preparation, comparison, apply, first setup or administrator bootstrap as part of routine development.
+
+Use the existing `inventory-category-review` checkout for the upgraded local profile. From the repository root, run the following commands.
+
+```powershell
+Set-Location .worktrees\inventory-category-review
+npm.cmd run doctor
+```
+
+Use the [existing Windows development profile](#existing-windows-development-profile) and [owner walkthrough](stage-12-owner-walkthrough.md). If this same revision has passed runtime checks in the current session, keep it running. Leave the compatibility checkout and other worktrees intact. Never point the legacy build at this layout.
+
+## Historical procedure — Stage 12.4.1G, completed
+
+The following describes the reviewed change and its recovery plan. Further persistent changes require separate authorization.
 
 Use the clean `inventory-category-review` checkout on `work/stage-12-category-review` at the reviewed revision. Save work, stop only the Inventory launcher and close other clients of this database. Keep MongoDB running and maintain exclusive access. Use private Windows PowerShell. Keep paths, identities, hashes and secrets private.
 
-**Review first.** The owner already reported PLAN (2) and two successful encrypted backup rehearsals (0 each) on 18 December. Keep both archives. From the repository root run each line separately.
+**Pre-change evidence.** The owner reported PLAN (2) and two successful encrypted backup rehearsals (0 each) on 18 December. The later source comparison also returned PLAN (2). The following commands are retained for reference.
 
 ```powershell
 Set-Location .worktrees\inventory-category-review
@@ -24,7 +39,7 @@ Review makes no source database writes. It verifies the target, single primary, 
 
 Use `categories:check` for schema only and `categories:backup` if there is no usable backup. Windows user protection does not establish cross-machine recovery.
 
-**Approved scope subject to separate execution approval**
+**Approved scope applied on 18 December 2026**
 
 | Component | Required before | Expected immediately after |
 | --- | --- | --- |
@@ -51,9 +66,9 @@ When the catalogue is later used, category documents have a name, normalized nam
 
 ## Read-only item event check
 
-In the reliability worktree, use `node --import tsx backend/scripts/check-item-local.mjs` from private PowerShell. The existing local profile and application password are required. Enter the SKU only at the second hidden prompt. Check `$LASTEXITCODE`. A successful result reports a single linked creation event, active status, number of conversion rows and counts of movements, balances and layers. The check never provides the saved code, factor or item identifiers. It does not start the API or insert audit events. Run while the item is idle because counts are separate reads. Stop on a missing or duplicate event and investigate before any correction. Never initialize, retag or repost inventory to fix an audit display issue.
+If a new item audit discrepancy needs investigation, run `node --import tsx backend/scripts/check-item-local.mjs` from the current review checkout in private PowerShell. Enter the application password and SKU only at the hidden prompts. Share only sanitized status. This check reads the item and linked audit event without posting stock. Do not use it to edit the historical conversion.
 
-For the newly published build follow the [Stage 12.5A walkthrough](stage-12-owner-walkthrough.md). Keep the published worktree separate from subsequent development. A missing active administrator on a populated target requires recovery review. A local Redis exit requires a new guarded check, launcher restart and fresh login. Never use setup or a role change to clear these errors. The additional readiness checks are local follow-up work after `072b1ab`.
+A missing administrator on a populated target requires recovery review. A local Redis exit requires a new guarded check, launcher restart and fresh login. Never use setup or change roles to clear a launch error.
 
 ## Existing Windows development profile
 

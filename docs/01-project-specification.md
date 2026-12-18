@@ -2,6 +2,8 @@
 
 ## 18 December 2026 — Guarded category maintenance
 
+The approved local upgrade at `9047ffc` is complete. The newly provisioned empty catalogue has the automatic identity index and a unique normalized name index. Existing items remain uncategorized without a backfill. Category assignment is a later, audited business action. Local initialization grants no new permissions and has no effect on hosted environments.
+
 The [operator procedure](local-development.md) separates review from a separately authorized local write. Review verifies an isolated restore and saves a private encrypted fingerprint outside Git. Application requires the existing proof, both archive checksums, unchanged originals, exclusive authenticated access and explicit terminal confirmation. Collection creation and the unique name index share one transaction. Inspect the database after an interruption. No launch, API, backup or schema-check path can apply the upgrade.
 
 ## 18 December 2026 — Stock balance workbook

@@ -10,9 +10,7 @@ Use a disposable catalogue with two or more balances. Do not post stock in the p
 
 ## Stage 12.4.1H — Acceptance after approved category initialization
 
-The owner confirmed the 18 December pre-change comparison (PLAN, exit 2). The persistent change remains pending. Start this walkthrough only after separate execution approval and successful application with unchanged originals. A Git ancestry check confirms which code is present and cannot substitute for the operator result.
-
-Use the existing `inventory-category-review` folder as the single development checkout after the [controlled upgrade](local-development.md). Keep its published revision and clean status in the acceptance record. Until then use only the compatibility checkout below to operate on the old layout. Do not start the category build against an unprepared database.
+The owner approved and applied the category extension on 18 December at `9047ffc`. The result confirmed an empty catalogue, 18 collections, 49 indexes and unchanged original records. For new sessions use the [current launch instructions](#launch-from-private-windows-powershell). The following is the one-time acceptance sequence. Do not repeat recorded passes without a relevant change.
 
 1. Require `npm.cmd run categories:check` to return PASS and 0 after the approved change. Run `npm.cmd run doctor` and `npm.cmd run dev:check` individually, checking `$LASTEXITCODE` after each. Stop on errors, pending account setup or a different target. The check closes itself.
 2. Run `npm.cmd run dev:local` and leave the terminal open. Sign in using the existing account at the local URL. Confirm the existing item is uncategorized with its original unit row and historical audit. Record no private identifiers. Authentication can add security events after baseline comparison.
@@ -23,31 +21,21 @@ Use the existing `inventory-category-review` folder as the single development ch
 7. Record build, environment, task, expected and actual result, issue and retest. Keep manual, automated and hosted evidence separate. Protected development previews are unsuitable for authenticated acceptance.
 
 
-For the original database layout use the reviewed application at `6cc9ea1` in the dedicated compatibility worktree. Its folder name reflects the starting commit. Check the actual HEAD before launch. The later category build requires separate upgrade approval. The follow-up reliability worktree is for isolated tests. The account and initialized data live outside both folders. No setup, restore, first-user command or password change is needed. Keep unsaved work private and leave the old editor untouched. Once the guarded launch succeeds, open a fresh tab. Never sign in through a hosted preview during local acceptance.
-
 ## Launch from private Windows PowerShell
 
-**Owner checkpoint on 16 December 2026.** The guarded check passed with exit 0 on `072b1ab`. It closed its temporary session by design. Recheck the new compatible version before starting it.
-
-Preserve any unsaved input privately. Do not submit an ambiguous conversion. In the previous worktree, use `npm.cmd run dev:stop` only if that worktree is serving. Wait for the foreground terminal to confirm closure. The stop command uses a dedicated worktree channel. Never kill a process by port or stop MongoDB. If the previous launcher has already closed, skip that step.
-
-From the repository root, on separate lines, run
+Use the existing `inventory-category-review` worktree. Preserve the previous compatibility checkout for history only. If the current session is already running, use its local address. Otherwise start in the repository root. Run the commands individually and stop on an unexpected revision or failure.
 
 ```powershell
-Set-Location .worktrees\inventory-verified-63031dd
+Set-Location .worktrees\inventory-category-review
+git status --short
 git rev-parse --short HEAD
 npm.cmd run doctor
 $LASTEXITCODE
-```
-
-Require the reviewed revision and a zero exit. Generic runtime variables may be absent in this independent setup. Do not create an environment file to silence a warning. If the target, worktree or operator profile is unexpected, stop.
-
-```powershell
 npm.cmd run dev:check
 $LASTEXITCODE
 ```
 
-Type the existing database application password only at its hidden local prompt. Require PASS and 0. On STOP, keep the reason code and exit number and investigate before continuing. Never paste credentials or terminal transcripts into chat.
+The operator profile supplies the local settings. Generic environment warnings can be expected. Enter the application database password only at the hidden prompt. Require PASS and exit 0. The check closes its temporary runtime. Never share credentials or private records.
 
 ### Start the application
 
@@ -75,6 +63,6 @@ Authentication and audit viewing can create security events. Do not enter sample
 
 On 16 December the owner reported a user-friendly interface, successful creation and display of an active raw material, access to its edit controls and an empty balance list. The private read-only check confirmed a linked item creation and no posting. See [the partial acceptance record](stage-11-operational-acceptance.md). The first item is real. Do not repeat item creation or post a test quantity on the operator database.
 
-The follow-up item interface is included at `6cc9ea1`. When reviewing it, use the existing record in view mode. An earlier ambiguous conversion may show a review notice. Leave it unchanged pending an explicit decision. In an isolated test catalogue, enter BUNDLE as the conversion unit and 10 as the base quantity when one bundle contains ten pieces. Confirm the preview reads `1 BUNDLE = 10 PCS`. A unit entry of `1 BUNDLE` should now show guidance with no misleading equation.
+On the current review checkout, leave the existing item and historical conversion unchanged. For isolated input tests only, enter BUNDLE as the conversion unit and 10 as the base quantity. Verify the preview reads `1 BUNDLE = 10 PCS`. A unit entry of `1 BUNDLE` should show guidance without a misleading equation.
 
 For remaining tasks record pass, blocked, issue or untested, the screen, width, expected behavior and actual behavior. Include no names, screenshots, tokens or database identifiers. The December 16 original authentication pass remains valid for the earlier build. The complete walkthrough requires separate owner evidence.
