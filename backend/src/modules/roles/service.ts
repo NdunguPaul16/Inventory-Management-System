@@ -14,6 +14,8 @@ export const DEFAULT_ROLES: Array<
     permissions: [
       'dashboard.read',
       'reports.read',
+      'inventory.items.read',
+      'inventory.locations.read',
       'inventory.balances.read',
       'inventory.layers.read',
       'inventory.movements.read',
@@ -28,6 +30,11 @@ export const DEFAULT_ROLES: Array<
       'inventory.movements.reverse.approve',
       'inventory.movements.reverse.post',
       'inventory.transfers.post',
+      'inventory.counts.read',
+      'inventory.counts.freeze',
+      'inventory.counts.enter',
+      'inventory.counts.approve',
+      'inventory.counts.post',
       'purchasing.approve',
       'sales.approve',
       'settings.read',
@@ -38,19 +45,31 @@ export const DEFAULT_ROLES: Array<
   {
     name: 'Purchasing Officer',
     description: 'Purchasing and import workflows',
-    permissions: ['suppliers.*', 'purchasing.*', 'inventory.balances.read'],
+    permissions: [
+      'suppliers.read',
+      'suppliers.create',
+      'suppliers.update',
+      'suppliers.activity.read',
+      'purchasing.*',
+      'inventory.balances.read',
+    ],
     isSystem: true,
   },
   {
     name: 'Storekeeper',
     description: 'Stock receiving, transfers and counts',
     permissions: [
+      'inventory.items.read',
+      'inventory.locations.read',
       'inventory.balances.read',
       'inventory.layers.read',
       'inventory.movements.read',
       'inventory.requests.read',
       'inventory.adjustments.request',
       'inventory.transfers.post',
+      'inventory.counts.read',
+      'inventory.counts.freeze',
+      'inventory.counts.enter',
       'deliveries.create',
       'deliveries.read',
     ],
@@ -101,10 +120,13 @@ function publicRole(role: RoleDoc) {
   };
 }
 
-export async function seedDefaultRoles(): Promise<void> {
+export async function seedDefaultRoles(options: { initialOnly?: boolean } = {}): Promise<void> {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      if (options.initialOnly && (await Role.exists({}).session(session))) {
+        throw new Error('Initial role setup requires an empty role collection');
+      }
       for (const definition of DEFAULT_ROLES) {
         const role = await Role.findOne({ name: definition.name }).session(session);
         if (!role) {

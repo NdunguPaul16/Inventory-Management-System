@@ -136,6 +136,31 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
       if (!current) throw AppError.notFound('User not found');
       const before = publicUser(current.user, current.roles);
       const roles = input.roleIds ? await requireRoles(input.roleIds, session) : current.roles;
+      const admin = current.roles.find((role) => role.isSystem && role.name === 'Admin');
+      if (
+        current.user.isActive &&
+        admin &&
+        (input.isActive === false || !roles.some((role) => role._id.equals(admin._id)))
+      ) {
+        // Different users can otherwise both see a replacement in the same old snapshot.
+        // A real write to the common version makes withTransaction retry the losing writer.
+        const serialized = await Role.updateOne(
+          { _id: admin._id, name: 'Admin', isSystem: true },
+          { $inc: { __v: 1 } },
+          { session, timestamps: false },
+        );
+        if (serialized.modifiedCount !== 1)
+          throw AppError.conflict('Administrator role changed. Refresh and try again.');
+        const replacement = await User.exists({
+          _id: { $ne: current.user._id },
+          isActive: true,
+          roleIds: admin._id,
+        }).session(session);
+        if (!replacement)
+          throw AppError.conflict(
+            'Keep at least one active administrator. Assign another Admin first.',
+          );
+      }
       if (input.name !== undefined) current.user.name = input.name;
       if (input.isActive !== undefined) current.user.isActive = input.isActive;
       if (input.roleIds !== undefined) current.user.roleIds = roles.map((role) => role._id);
@@ -162,13 +187,18 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
 }
 
 /** Creates the initial administrator only when the users collection is empty. */
-export async function bootstrapAdministrator(input: BootstrapAdminInput): Promise<boolean> {
+export async function bootstrapAdministrator(
+  input: BootstrapAdminInput,
+  { preparedSchema = false } = {},
+): Promise<boolean> {
   const credentials = bootstrapAdminSchema.parse(input);
   const passwordHash = await hashPassword(credentials.password);
-  try {
-    await BootstrapLock.createCollection();
-  } catch (error) {
-    if (!isMongoErrorCode(error, 48)) throw error;
+  if (!preparedSchema) {
+    try {
+      await BootstrapLock.createCollection();
+    } catch (error) {
+      if (!isMongoErrorCode(error, 48)) throw error;
+    }
   }
 
   const session = await mongoose.startSession();
@@ -182,6 +212,12 @@ export async function bootstrapAdministrator(input: BootstrapAdminInput): Promis
           if (existing) return false;
           const administrator = await Role.findOne({ name: 'Admin' }).session(session);
           if (!administrator) throw new Error('Default Admin role has not been seeded');
+          if (
+            !administrator.isSystem ||
+            administrator.permissions.length !== 1 ||
+            administrator.permissions[0] !== '*'
+          )
+            throw new Error('Unexpected system Admin permissions');
           await BootstrapLock.create([{ _id: lockId, createdAt: new Date() }], { session });
           const [user] = await User.create(
             [

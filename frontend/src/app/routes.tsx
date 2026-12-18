@@ -1,13 +1,28 @@
+import { OverviewPage } from '../modules/dashboard/pages/OverviewPage';
 import type { RouteObject } from 'react-router';
 import { PlaceholderPage } from '../components/PlaceholderPage';
 import { SystemStatusPage } from '../modules/dashboard/pages/SystemStatusPage';
 import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { ProtectedRoute } from '../modules/auth/components/ProtectedRoute';
 import { PermissionGate } from '../modules/auth/components/PermissionGate';
-import { UsersPage } from '../modules/users/pages/UsersPage';
-import { RolesPage } from '../modules/roles/pages/RolesPage';
+
 import { AppLayout } from './AppLayout';
 import { PLACEHOLDER_ROUTES, SYSTEM_STATUS_PATH } from './navigation';
+import {
+  UsersPage,
+  RolesPage,
+  StockBalancesPage,
+  ItemStockPage,
+  StockCountsPage,
+  StockTransfersPage,
+  StockAdjustmentsPage,
+  OpeningStockPage,
+  StockReconciliationPage,
+  MasterDataPage,
+  CategoriesPage,
+  SuppliersPage,
+  AuditHistoryPage,
+} from './LazyPages';
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -18,12 +33,53 @@ export const routes: RouteObject[] = [
         path: '/',
         element: <AppLayout />,
         children: [
+          { index: true, element: <OverviewPage /> },
           { path: SYSTEM_STATUS_PATH, element: <SystemStatusPage /> },
+          {
+            path: '/purchasing/suppliers',
+            element: (
+              <PermissionGate permission="suppliers.read">
+                <SuppliersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/categories',
+            element: (
+              <PermissionGate permission="inventory.categories.read">
+                <CategoriesPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/items',
+            element: (
+              <PermissionGate permission="inventory.items.read">
+                <MasterDataPage kind="items" />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/locations',
+            element: (
+              <PermissionGate permission="inventory.locations.read">
+                <MasterDataPage kind="locations" />
+              </PermissionGate>
+            ),
+          },
           {
             path: '/settings/users',
             element: (
               <PermissionGate permission="users.read">
                 <UsersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/audit',
+            element: (
+              <PermissionGate permission="audit.read">
+                <AuditHistoryPage />
               </PermissionGate>
             ),
           },
@@ -35,10 +91,64 @@ export const routes: RouteObject[] = [
               </PermissionGate>
             ),
           },
+          {
+            path: '/inventory/balances',
+            element: (
+              <PermissionGate permission="inventory.balances.read">
+                <StockBalancesPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/items/:itemId/stock',
+            element: (
+              <PermissionGate permission="inventory.balances.read">
+                <ItemStockPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/counts',
+            element: (
+              <PermissionGate permission="inventory.counts.read">
+                <StockCountsPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/reconciliation',
+            element: (
+              <PermissionGate permission="inventory.reconciliation.read">
+                <StockReconciliationPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/transfers',
+            element: (
+              <PermissionGate permission="inventory.transfers.post">
+                <StockTransfersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/opening-stock',
+            element: (
+              <PermissionGate anyOf={['inventory.opening.request', 'inventory.requests.read']}>
+                <OpeningStockPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/inventory/adjustments',
+            element: (
+              <PermissionGate anyOf={['inventory.requests.read', 'inventory.adjustments.request']}>
+                <StockAdjustmentsPage />
+              </PermissionGate>
+            ),
+          },
           // Each later phase swaps its placeholders for real pages.
-          ...PLACEHOLDER_ROUTES.filter(
-            ({ path }) => !['/settings/users', '/settings/roles'].includes(path),
-          ).map(({ path, label, phase, permission }) => ({
+          ...PLACEHOLDER_ROUTES.map(({ path, label, phase, permission }) => ({
             path,
             element: (
               <PermissionGate permission={permission}>

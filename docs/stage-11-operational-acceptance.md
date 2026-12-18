@@ -1,0 +1,232 @@
+# Stage 11 operational acceptance — 14 December 2026
+
+## 18 December 2026 — Stage 12.4.5 development evidence
+
+The full candidate suite passed 413 tests across 49 files, with 73 shared, 218 backend and 122 frontend. Existing formula-based workbook and literal-text protections, audit, supplier, category and authentication tests remain green. Five separate assignment inspector checks and five isolated Windows runtime tests passed. Edge at 1366 and 390 pixels saved and reopened a fictional pack. Half of ten gave five only after allowing partial packs. The same exercise covered supplier search, audit, sign-out and authenticated Redis recovery. The browser test now targets the exact combobox name. See [walkthrough](stage-12-owner-walkthrough.md).
+
+All workspace types, lint, format and builds passed. Four build checks inspected 203 output files. Both dependency audits found zero known vulnerabilities. Doctor passed offline with private runtime settings absent. No owner catalogue mutation, category initialization, backup repetition, live role change or business transaction. Live assignment review, manual preference acceptance, external alert delivery and hosted staging remain separate. The original category, units, workbook and recovery evidence remains valid.
+
+## 18 December 2026 — Stage 12.4.4 design verification
+
+**Automated evidence.** Doctor passed offline on the clean review branch. Full workspace tests passed with 72 shared, 207 backend and 119 frontend tests, 398 total compared with 375 previously. Workspace type checks, lint, formatting and production builds passed. The full and production dependency audits reported zero known vulnerabilities. Four additional release inspection tests passed after building. No browser, recovery or persistent setup repetition was needed because the change set is confined to tests, verification tooling and documentation.
+
+| New coverage | Verified boundary |
+| --- | --- |
+| 5 item configuration cases | Legacy defaults, explicit split flag, removed preference, serial normalization and unchanged production patch contract. |
+| 6 cost cases | KSh 100 conserved across three pieces, grouped partial receipts, fractional values, invalid inputs, exact credit arithmetic and 3,180 amount/count combinations. No finance integration. |
+| 7 authenticated server cases | 77 role/action decisions plus anonymous, inactive, revoked, self-approval, unreviewed grants, real role/user route denials, inactive and wrong destinations, forged requests and independent posting checks. Existing broad matcher reproduced. No live policy mutation. |
+| 5 reservation and revision cases | Concurrent reservations, idempotent and conflicting replays, Nairobi midnight, abort, cancellation and distinct historical evidence on the temporary replica. No business document, live sequence or ledger writes. |
+
+**Outstanding.** See [owner decisions](procurement-readiness.md). The test-only HTTP decision app is separate from the application server. Real user assignment controls, transactional state changes, receipt costing, actual concurrent approvals and business acceptance are future requirements. Hosted staging remains blocked. No new production readiness claim.
+
+## 18 December 2026 — Local unit walkthrough and purchasing design
+
+**12.4.2E — Manually accepted locally on 18 December.** The owner compared the original historical code, suggestion, stock unit and factor in Items. All matched. The owner passed the [unsaved form exercise](stage-12-owner-walkthrough.md) covering search, suggestion selection, a half-pack example, zero validation and cancellation. Evidence comes from the owner in the signed-in application. No item was saved or corrected. This confirms usability only. Stored values remain private and any correction requires explicit approval.
+
+**12.4.3A–F.** All 375 workspace tests passed, including the new selection, exact preview, stale source, FIFO and control cases. The separate disposable recovery check passed. The fixture checked unchanged collections across a preview and compared the restored evidence, including the original conversion and source version. The stock regression exhausted a 51-cent layer through three issues with reconciliation after each. These tests establish no authorization to value a real receipt.
+
+**Design fixture.** Keyboard at 1366 pixels and touch at 390 pixels passed selection, validation, split guidance and reset. No overflow or Inventory API requests. The production output scan excluded the demo. Editable workbook formulas remain covered by existing tests. No live purchasing form or operational alert delivery was enabled. Hosted staging remains blocked.
+
+## 18 December 2026 — Stage 12.4.2A–D and selective recovery
+
+**Automatically verified on disposable data.** A 26-item fixture crossed the 25-row boundary, retained an ambiguous legacy conversion and identified two distinct codes and one warning. During assessment the driver recorded only collection listing and document reads. A second fixture compared an existing stocked item's raw field values, movements, balances, layers and audit documents before and after the report. Anonymous, unrelated and permitted reads returned 401, 403 and 200. Invalid cursors and attempted additional query fields returned 400. A valid page omitted category, description and costs. Legacy numeric strings remain verbatim, including zero. The review is intentionally separate from the item edit contract.
+
+**Exact sample evidence.** The 22 preview cases include 1 BUNDLE of 10 PCS, 1 BOX of 24 PCS, 1 KG of 1000 G, 0.125 times 8 giving 1, half of 24 giving 12 and 0.1 times 0.2 giving exactly 0.02. No global packaging rules are inferred. Zero, invalid decimal text, excess precision and fractional serialized results were rejected in previews. The existing posting engine rejected a fractional serialized quantity and left no request, movement, balance or layer. Existing item payload and audit snapshot remained intact. The preview cannot submit a transaction. Fractional pack policies are undecided.
+
+**UI evidence.** All 11 Items tests passed after the first route load used the established lazy-route wait. A simulated screen checked the original text alongside suggestions, pagination, error recovery, labels, custom entry, keyboard selection and sample isolation. Headless Edge using the production frontend bundle and intercepted fictional API responses at 1366 and 390 pixels passed review, keyboard or touch choice, an exact sample and cancellation without page overflow or Inventory writes. These checks are separate from live owner acceptance.
+
+**Security and operations.** All 11 admission tests passed after fixing the two newly reproduced address handling cases. The compiled job succeeded with a disposable MongoDB read role and an attempted test write was denied. Missing storage returned failure without creating collections. The authenticated synthetic benchmark scanned 5000 balances, 20000 cost layers and 100000 movements across 1000 items and five locations. It checked 5000 item/location pairs with zero differences in 8304 ms and peak process RSS of 342 MiB. Fixture insertion was outside the timer. The SKU substring query examined all 1000 items. Profile realistic search workloads before considering index changes. No claim of hosted performance, scheduler configuration or notification delivery.
+
+**Quality gate.** 41 shared, 190 backend and 117 frontend tests passed. Stock-engine coverage passed with 91.68% lines overall and 91.26% for the service. Four additional local inspection tests passed. Doctor, type checking, lint, formatting and the workspace build passed. Both npm dependency audits returned zero known vulnerabilities. The shared code, item UI, protected API, admission checks and snapshot reader changed, so these suites needed fresh evidence. The final inspection check covered the extended unit catalogue and changed reconciliation reader. No repeat persistent setup, backup, category migration or category walkthrough.
+
+**Local owner result.** On 18 December the owner confirmed PASS and exit 0 from the protected [unit check](local-development.md). The live business records and ledger matched before and after. The historical quantity prefix was subsequently reviewed in 12.4.2E. The summary deliberately omits raw codes, factors and identifiers. Keep the existing label, base unit and factor unchanged. No further database check is needed for this result.
+
+**Still open.** Hosted staging, merge and production remain gated.
+
+## 18 December 2026 — Stage 12.4.1G, persistent local initialization completed
+
+The owner explicitly approved a single category initialization at [9047ffc](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9047ffc6380af620d2313d0a56b433f3fe39c7c9). The reviewed worktree was clean. The approved profile identified the intended local database, application account and replica. The earlier PLAN had compared the original 17 collections and 47 indexes with the selected archive. The writer reused that proof and checked the source again immediately before creating storage.
+
+**Manually accepted.** The operator ran `npm.cmd run categories:apply` in private PowerShell and confirmed the exact operation. PASS and exit 0 confirmed an empty `categories` collection, automatic `_id_` and unique `category_name_key` on `nameKey`. Total storage became 18 collections and 49 indexes. The post-commit comparison verified every original collection, raw record, index definition and source identity. The administrator, grants, audit history, unit conversions, suppliers and FIFO data were preserved. No assignment, business posting, account creation, seeding or data migration was needed. This completes the single authorized schema change.
+
+### Stage 12.4.1H — Evidence by environment
+
+| Evidence | Result | Scope |
+| --- | --- | --- |
+| Local doctor | Exit 0 on the clean approved revision. The guarded launcher supplies settings outside generic environment files. | Offline tooling |
+| Category API | Seven cases cover grants, direct denial, normalized name conflicts, concurrent creates and edits, retained inactive links, assignment races, rollback on failed audit and stock preservation. | Disposable replica |
+| Stock invariant | A fictional stocked item retained six units and 1,080 cents after assignment, renaming and deactivation. Two movements, two FIFO layers, one balance and a supplier remained equal. | Disposable replica |
+| Category UI | Four cases cover protected navigation, search, retry, clearing, conflicts, cancellation, status changes and inactive links. | Component tests |
+| Browser workflows | Existing Edge runs at 1366 and 390 pixels covered category creation, assignment, retirement, filtering, reactivation and the audit label. | Disposable data and emulated width |
+| Independent category check | Owner reported PASS and exit 0 for storage and references. No writes. | Upgraded local source |
+| Guarded runtime | Owner reported PASS and exit 0 for account, replica, indexes, roles, audit, reconciliation, authenticated Redis, frontend entry and health proxy. Check-mode shutdown leaves the database service running. | Upgraded local runtime |
+| Live HTTP probes | A separate read-only probe confirmed development mode, healthy database and rate limiter, HTTP 200 for the health endpoint and category page shell and HTTP 401 on the anonymous category API. | Local launcher |
+| Owner walkthrough | The owner confirmed an empty category list, search and clearing, opening and cancelling creation, and switching from Uncategorized back to All categories. The existing active item retained its base unit. Balances were empty and the earlier Item created event was visible. | Live local UI |
+
+Category writes, assignment changes, duplicate attempts, concurrency and rollback were exercised only with disposable records. No persistent test category or stock transaction was requested. The application and category test sources are unchanged from those checks. This local result establishes neither a hosted release nor a replacement-server cutover.
+
+## Earlier evidence — Local archive selection correction, 18 December 2026
+
+Two manual review attempts stopped at the strict folder-name check (exit 1), before the archive or source comparison. The exact hidden entries are unknown. The automatic selector found a matching private archive and its encrypted and decrypted checksums passed. A deliberately mismatched manifest digest stopped. Missing proof blocked the write path. Those file-only checks used no database connection.
+
+**Owner-operated pre-change review passed.** The owner confirmed a clean checkout containing `dd3249b` and separately ran `categories:review`. Automatic selection, exclusive target, administrator, schema, roles, audit and stock checks passed. The existing archive was compared to the source. An isolated fallback was verified, a private comparison saved and source stability and exclusivity rechecked. PLAN with exit 2 verified the original 17 collections and 47 indexes. No source writes occurred during that review. The separately approved application is recorded above.
+
+## 18 December 2026 — Guarded change acceptance
+
+In the authenticated disposable Windows test, a failed index step aborted the transaction and retained all 17 collections. The test simulated losing the acknowledgement after a real commit. Review recognized the complete schema and repeated execution issued no writes. An acknowledged commit verified 18 collections and 49 indexes, no category records, the original raw contents, a supplier, three movements, two layers and the recorded balance. Changed source data, changes during confirmation, a missing proof, cancelled input, partial schema and a damaged archive all stopped. The protected fallback copy matched all original contents and the administrator. Keep actual source comparison, execution approval, live upgrade, owner sign-off and a replacement-server cutover separate.
+
+## 18 December 2026 — Owner-operated local recovery
+
+The owner reported the read-only PLAN (exit 2) and two successful encrypted Inventory backup runs (exit 0 each). Both checked the existing administrator and selected item, verified both checksums, restored to isolated replicas, compared raw records and indexes, rehearsed the category change on the copies and verified the original source and stock reconciliation. Both retained encrypted archive checksums and owner-only directory access were checked locally. Keep all archive details private.
+
+The approved local upgrade is recorded above. Replacement-server cutover, cross-machine disaster recovery and hosted acceptance remain unverified. See the [maintenance plan](local-development.md) for recovery boundaries.
+
+## 17 December 2026 — Populated recovery rehearsal
+
+A disposable authenticated source contained the initial protected record, eight roles and seed events, one fictional administrator and bootstrap lock, an uncategorized item with a legacy conversion, another uncategorized item, one supplier and three stock movements. An isolated Windows test verified the original schema and the category-only change on a freshly restored copy. All previous data and index definitions matched. The source still returned the absent category plan. The original balance retained eight units and 1,600 cents after FIFO issues. The two layer records and one supplier remained intact.
+
+The rehearsal exercised rejection of a missing administrator, unknown SKU, already upgraded source, altered manifest and corrupt ciphertext. The source client command assertion permits reads and closing a snapshot transaction. Only the temporary restore receives category storage during the backup. Separate fixture checks cover missing uniqueness and a no-op repeat. No live initialization or hosted acceptance follows from this evidence.
+
+Before approving an actual change, require a fresh guarded source result, private backup location, successful verified restore, unchanged checks, reviewed fallback and the [operator procedure](local-development.md). Do not record owner identities, item identifiers, archive locations or hashes here.
+
+
+## 17 December 2026 — Stage 12.4.1 automated acceptance
+
+The protected development checks on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) for `6cc9ea1` cover the earlier reliability and master-data work. The later category increment has separate [engineering evidence](development-journal.md).
+
+- Authenticated disposable API tests covered direct unauthorized calls, missing read grants, duplicate names across status, literal search, cursor pages, detail, stale versions, assignment races, inactive retention, explicit clearing and rollback when audit fails. The serialized history excluded category free text. Stocked identity remained protected.
+- Fictional stock retained two movements, two cost layers, one balance, six units, 1,080 cents and the unchanged supplier. Recovery restored the category, reference, supplier, audit, index definitions and remaining FIFO value. The separate guarded upgrade added one collection and one secondary index plus the automatic identity index. A repeat made no changes. Missing uniqueness blocked further action.
+- Edge at 1366 × 768 and 390 × 844 exercised category creation and editing, keyboard selection, item creation, retirement, retained filtering, reactivation, audit labels and logout. Both child APIs recovered their shared limits after a network interruption. A complete loss of the owned Redis process closed the session and required a guarded restart and fresh sign-in.
+- The owner supplied a screenshot of a previous item editor with a doubled quantity and a failed list. A subsequent port probe found no listener. Manual verification of the corrected build remains open. Preserve unsaved input and the stored row. No record was corrected or reclassified.
+
+**Still open.** Owner review on the compatible build, separately authorized migration and rollback, category walkthrough, supplier and stock business acceptance and hosted staging. No authenticated preview acceptance. Keep the PR draft.
+
+
+## Stage 12.4.0 — Partial manual item acceptance, 16 December 2026
+
+The owner registered an active raw material in PCS, saw the normalized SKU and saved record, then observed no stock balances. The editor exposed conversion rows, reorder level, reorder quantity, lead time, serial and batch settings and active status. The owner also found the updated navigation user-friendly. This is evidence of item creation, display and the presence of editing controls. Editing, stock posting, valuation and complete master-data acceptance remain open. The persistent catalogue contains live data. Preserve it, the existing administrator and all history.
+
+The owner ran `node --import tsx backend/scripts/check-item-local.mjs` privately with exit 0. The check found exactly one linked `item.create` event for entity `item`. The record was active with one conversion row and no movements, balances or FIFO layers. No stored conversion code or factor was returned. The doubled preview was reported during entry. Do not infer a stored quantity or authorize a correction from that preview. The diagnostic uses no application startup or data writes.
+
+In the local follow-up, verify that Audit history shows Item created, a known action code and its entity, without arbitrary business fields. Review the existing unit in the editor without saving. Check the correct preview and all invalid input cases using a disposable record. Confirm the setup check distinguishes active items from active locations and the balance page explains why registering an item leaves stock unchanged. Owner review of these local changes remains pending.
+
+## 16 December 2026 — Controlled publication and remaining acceptance
+
+Draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) reached `072b1ab4235e3363faccfe9400de01aa14c98efd`. [Push CI #31](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826319290) and [PR CI #32](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49826340774) passed. No merge, production deployment or shared migration was performed. Hosted acceptance remains blocked by billing. GitHub preview checks are build evidence only. Do not sign in through previews.
+
+The owner reported that both Vercel projects last tracked `dfstock` for production. A release-candidate push has no production trigger under those settings. The owner did not verify preview triggers. GitHub showed preview checks for this publication. Future preview behavior and backend routing still require provider confirmation. The Render blueprint selects `dfstock` with `autoDeployTrigger: off`. This is configuration evidence only.
+
+### Stage 12.5A — Local runtime passed on 16 December 2026
+
+After the previous session closed, doctor and profile integrity checks passed. The private-terminal guard stopped unattended verification before database access. The owner then ran `npm.cmd run dev:check` interactively in the publication worktree at `072b1ab` and reported **PASS with exit 0**. The checks covered the application account, replica, indexes, roles, audit, reconciliation, authenticated Redis, frontend entry and health proxy. The check closed its session and left shared MongoDB running.
+
+Keep [the updated interface walkthrough](stage-12-owner-walkthrough.md), business transaction acceptance and hosted verification open. This result applies to the published build. The separate reliability follow-up has disposable test evidence only.
+
+## Local acceptance addendum — 16 December 2026
+
+Hosted Stage 11 remains blocked by Render billing suspension. The latest checked draft PR #2 head is `6249840`. Keep the historical runs below separate from local results.
+
+**Stage 12.3 authentication and navigation manually accepted.** On the original local build the owner completed first administrator setup, observed one active administrator, signed in, opened Overview, Items, Categories, Locations, Stock balances, Suppliers, User management, Role management and Audit history, then signed out to the login screen. The owner reported login, audit access and logout events. Categories was a Phase 1 placeholder and Overview showed a Phase 9 placeholder during that visit.
+
+After signing out the owner ran `npm.cmd run admin:verify` privately and reported exit code **0**.
+
+> PASS Administrator, sign-in, session revocation and logout audit verified.
+
+This is owner evidence for the original build. No screenshot, private identifier or account detail is required. The replacement Overview and navigation in the separate candidate still need an owner walkthrough. Never run first account setup again on the initialized database.
+
+### Remaining acceptance checklist
+
+- [ ] Repeat ordinary sign-in, refresh, navigation and logout on the reviewed candidate. Check keyboard, phone, zoom and screen reader behavior. Confirm an old protected session cannot reopen a page.
+- [ ] In an isolated fictional workspace, create a restricted user, check direct API denials, permission changes and session handling. Verify administrator protection, redacted event detail and Nairobi search against known events.
+- [ ] Rehearse creating, editing, finding, duplicate checking, retiring and reactivating a fictional supplier. Include conflicting identifiers and a user without edit rights.
+- [ ] In isolation, post two opening cost layers, move quantities across layers and reconcile quantities, residual values, serials and audit records. Review counts, approvals and retries. Obtain owner evidence before closing business acceptance.
+- [ ] Verify actual hosted proxy identity, cookie and origin controls, authenticated shared throttling and recovery across instances. Confirm health, alerts and fail-closed behavior during an outage.
+- [ ] Require environment separation, reviewed indexes and migration plan, backup schedule, encrypted restore rehearsal with measured recovery time and data loss window, rollback owner and tested rollback before release. Follow the Phase 2 release record and the gates below.
+
+No persistent business writes, operational changes, schema work or release are authorized by these results.
+
+## Historical environment review (14 December 2026)
+
+Keep PR #2 in draft. Hosted acceptance is open. At that review GitHub served `4bc82da9e82518bffbb603c6f092a5ba0d28f561` with the publication journal and both supplier corrections. [Push CI #27](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360535815) and [PR CI #28](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/49360550627) passed. Subsequent local investigations are recorded below.
+
+Reuse the dedicated Inventory staging service and database from the Phase 2 handover if the owner confirms the live bindings. The staging blueprint on the Phase 2 security branch names `inventory-management-staging-backend`, selects `ims_staging` and expects a separate Key Value service. It currently describes a different source branch and staging-specific build/start commands. The application candidate's Render blueprint is for the existing production-facing service. Both Vercel projects tracked `dfstock` for production at publication. The candidate's checked-in API rewrite still points to the existing backend. Keep shared Nexora infrastructure outside this change.
+
+## Hosted operator steps
+
+1. Record the staged service ID, source commit, frontend origin, prior deploy ID and current branch/build/start settings. Confirm the prior release can be redeployed. A staging-specific protected gateway existed on the security branch. Establish equivalent staging access restrictions before changing that service to the candidate. Coordinate the switch with any other QA using it.
+2. In the staging backend secret store, set `MONGODB_URI` to the authenticated non-production replica set, and explicitly set `MONGODB_DB_NAME=ims_staging`. Verify the host differs from the production host using provider inventory. Use an app user scoped to read/write only that database. Use separate identities for backup and index administration. Get an owner-confirmed allowlist of target services and tester identities before live calls.
+3. Bind the existing private staging Redis using `AUTH_RATE_LIMIT_REDIS_URL` with authentication. Use independent random values of at least 32 characters for `AUTH_ACCESS_TOKEN_SECRET` and `AUTH_REFRESH_TOKEN_SECRET`. Set `NODE_ENV=production` for secure cookies and credential validation, and `CORS_ORIGINS` to the protected staging origin. Leave `AUTH_TRUSTED_PROXY_CIDRS` empty until verified. Empty means the direct peer supplies the IP and users behind one proxy may share a login budget. Enter secrets in the provider dashboard or approved secret manager.
+4. Before launch, use the staging operator's read access to check collection names, legacy `audit_log`, existing role definitions and the index plan below. Startup can migrate the legacy collection and synchronize roles. Obtain approval for resulting writes before starting against an existing database. The candidate supports the standard shared/backend build and backend start commands in its blueprint. Use them only on the staging service.
+5. Configure a protected staging frontend build with a same-origin `/api/:path*` rewrite to the dedicated staging backend's `/api/:path*`. A Vite development proxy variable does not override the checked-in Vercel rewrite. Verify the deployed rewrite, deployment SHA and staging backend request-log correlation with an anonymous health call before sending any login. The health payload alone cannot identify the database host.
+6. Confirm HTTPS cookie behavior, role-scoped test logins, shared Redis counters across two staged app clients, bounded rate-limit responses, fail-closed outage and recovery. Arrange the outage on a dedicated test Redis or in an approved maintenance window. Check bounded startup separately from reconnection after a healthy connection. Include a longer interruption and require recovery without an API restart. Confirm actual proxy identity handling using approved staging diagnostics before trusting any CIDR.
+7. Schedule the Phase 2 live authorization window and scope its opening, adjustment and stock-count fixtures. Use the allow/deny/replay matrix and before/after snapshots in [the Phase 2 release handover](phase-2-production-release.md). Run supplier lifecycle cases with fictional data under writer, reader and auditor accounts. Record tester, build, time, request ID, observed outcome and reconciled inventory deltas. Keep contact data, cookies, passwords, bearer tokens and connection strings out of evidence.
+
+### Candidate service configuration for operator review
+
+| Staging service setting | Prepared value or source |
+|---|---|
+| Repository / source | Inventory repository, `integration/phase-3.1-release-candidate`, pin the reviewed published SHA |
+| Build | `npm ci --include=dev && npm run build:shared && npm run build -w backend` |
+| Start / health | `npm run start -w backend` and `/api/v1/health` |
+| Automatic deploy | Off for controlled staging acceptance |
+| Public environment values | `NODE_ENV=production`, `MONGODB_DB_NAME=ims_staging`, exact protected staging origin in `CORS_ORIGINS` |
+| Secret bindings | Staging-only `MONGODB_URI`, `AUTH_RATE_LIMIT_REDIS_URL`, `AUTH_ACCESS_TOKEN_SECRET` and `AUTH_REFRESH_TOKEN_SECRET` |
+| Proxy trust | Empty pending verification of the actual forwarding chain |
+
+The live Render dashboard required sign-in during this review. A signed-in operator must confirm the service, source commit, isolated database and Redis bindings. Close that gate without copying secret values into the acceptance record.
+
+## Index preflight and separate apply procedure
+
+| Collection | Check before accepting writes |
+|---|---|
+| suppliers | Inspect the five indexes declared on normalized name/status, unique normalized KRA PIN, email and phone. Check missing normalized keys, legacy PIN fields, duplicate normalized PINs and existing index keys/options, including differently named equivalents. |
+| stock_counts | Inspect the unique count number, sparse unique active key, status/date/ID and item/location/date indexes. Check malformed keys and duplicates. |
+| audit_logs | Inspect entity type/ID/time, actor/time and descending time/ID. Verify key order and options and explain a representative newest-first page. |
+
+The supplier CLI's read-only mode expects a non-production SRV target that matches the explicit expected host. Its apply mode only accepts explicitly approved disposable loopback databases. The stock CLI targets production by design. For `ims_staging`, perform operator-reviewed read-only collection/index and duplicate queries. Never relabel a staging DB or disable a CLI guard to make it accept a target. Record absent collections separately. No existing staging database has been inspected or changed in this run.
+
+For a future approved staging apply, record the target, baseline indexes, verified backup and restore evidence, expected index definitions, duplicate-cleanup disposition, operator and time window. Create only reviewed missing indexes, repeat inspection and compare representative query plans. Stop on an incompatible existing index or ambiguous duplicate. Index deletion, data backfill and application rollback each require a separate decision.
+
+## Evidence from the isolated environment
+
+A fresh authenticated loopback MongoDB 8.2.11 replica set supplied all lab data. Two separate synthetic application identities logged into the built Express app through the built frontend's local preview proxy. The native application account had only database-scoped read/write. Anonymous reads, cross-database reads and user administration were denied. Health returned 200. The test app used a memory login limiter and invoked the app factory without the startup migration.
+
+Read-only inspection on empty fixture collections found 5 missing supplier, 4 missing stock and 3 missing audit indexes. The supplier index list was identical before and after inspection. Fixtures used model indexes on a fresh database for business checks. Existing hosted conflicts remain unknown.
+
+Supplier creation with and without a PIN, editing, normalized PIN search, duplicate warning lookup, duplicate rejection, pagination, filtering, soft deactivation/reactivation, reader denials, input errors and redacted activity passed over HTTP. Seeded synthetic balances, FIFO layers and movements matched exactly across the supplier workflow. These sentinels detect unintended writes. Full stock posting and costing behavior is covered separately by the Phase 2 suites. Headless Chrome at 1366 and 390 pixels verified login, create and supplier details. Document width matched viewport width at both sizes. Human usability sign-off and real-device testing remain open.
+
+A local runtime test observed ten failed logins followed by 429, a sanitized failure audit record and permitted/denied audit reads. The 25 focused audit history, limiter and environment cases passed, including direct-peer and trusted-hop rules, fail-closed store behavior and production configuration checks. Hosted Redis connectivity, distribution and recovery still need the dedicated service.
+
+The local Phase 2 HTTP rehearsal exercised approve, reject and post on both requests and counts. All six routes returned 401 anonymously and 403 for a supplier-only reader. No stock movement, balance or FIFO layer appeared. Separately, deliberately conflicting fixtures caused the read-only supplier and stock preflights to reject duplicate normalized PINs and duplicate count numbers before any index creation.
+
+## Backup, monitoring and rollback
+
+Using the database tools installed on this machine, a synthetic replica-set rehearsal ran a full compressed dump with oplog capture under the built-in backup role. That account was denied an application insert. Restore with oplog replay completed against another newly created loopback replica set. All documents and index definitions matched across eight application collections. This was a static fixture comparison, without concurrent business traffic or off-site transport.
+
+The archived shared infrastructure proposes daily backup at 02:00 EAT, encryption, checksum and off-site transfer. Its retention script reports proposed retention of 14 daily, 8 weekly and 12 monthly copies. It does not enforce pruning. Prometheus rules cover availability, disk, backup failure and backup age. Confirm the live schedule, encrypted remote objects, oldest retained recovery point, isolated restore and delivery of an approved test alert to the on-call recipient. A rule file does not prove someone receives the alert.
+
+If staging acceptance fails, stop the QA window, preserve evidence and restore the prior staging service revision, frontend routing and secret bindings. Repeat the anonymous routing and health checks, then reconcile stock and audit snapshots. Rollback of application code does not undo database writes. Restore data only into an isolated recovery target for comparison.
+
+## Code changes and learning
+
+The list search now normalizes a PIN prefix the same way the write path normalizes the PIN. The activity query now selects the entity fields its serializer consumes. Tests check a lowercase, hyphenated PIN search and the entity identity in activity. A projection can omit a field that TypeScript's declared document type still promises; a response-level assertion catches this mismatch.
+
+## Verification before publication
+
+The application tree tested locally was `ea6237fd77ed367aeb5b5c26308f6baf08e48730`. The final full workspace run passed all 261 tests (3 shared, 165 backend and 93 frontend). In the first run one opening-stock custom-role test timed out looking for the fixture request number. All six tests in that file passed on an isolated rerun, followed by the successful full rerun. No code or assertion changed between runs. The cause of the intermittent failure remains unconfirmed.
+
+Type checks, lint, formatting, production build, doctor tests (4/4), supplier and stock index migration tests and both dependency audits passed. Both audits reported zero known vulnerabilities. Doctor exited successfully with the offline runtime configuration warning. The build reported a 613.51 kB main chunk. These results cover local code and fixtures. Live provider settings and release acceptance require separate evidence.
+
+GitHub returned `31cadfa96e2c81b6b93b7243fe56cd7d25ad13ab` for both the candidate branch and PR #2 head, and `cd3670b88545126f325bf5d436e05c3b218bed2c` for `dfstock`. The publication journal, supplier fix and this documentation are prepared for separately authorized publication to the existing draft PR. Verify the new GitHub head and CI after publication.
+
+## Publication and local follow-up evidence
+
+The authorized push advanced only the candidate branch from `31cadfa` to `4bc82da`. GitHub independently returned the new SHA for both the branch and PR #2 head. The base remained at `cd3670b`. Runs #27 and #28 succeeded, the PR description was updated, and GitHub reported the PR open and draft.
+
+**Opening-stock test.** The failing lookup used Testing Library's default 1,000 ms wait starting at route render. Session refresh, user loading and the separately scheduled history query all preceded the fixture row. The original failure snapshot still showed imports loading. Six original cases passed in shuffled order. An isolated diagnostic delayed the fake refresh and history responses by 650 ms each. The published assertion timed out on `STKACT-0001`. Local commit `0eb8050` passed the identical experiment by waiting for the authenticated history view, then the fixture heading. It also verifies the requested history endpoint, displayed status and hidden action. The experiment establishes a sufficient timing cause; the historical run had no per-request timings. The temporary copies were removed. Application authorization, runner timeouts and retries were unchanged.
+
+**Redis recovery.** On the earlier adapter at `4bc82da`, the same three-retry cutoff applied both at startup and after a previously healthy connection dropped. Once the socket client exhausted its budget it stopped attempting to reconnect. The process checked readiness on subsequent logins and returned 503 while unavailable. Local commit `8f76e01` retains the startup cutoff. After first readiness it keeps attempting to reconnect with a maximum 5-second interval. Offline command queuing is disabled. The added regression test covers both retry policies, prompt rejection while offline, and enforcement of a denied counter decision after recovery.
+
+The loopback transport rehearsal used the installed Redis client and a disposable protocol fixture. Both versions connected initially and rejected consumption during a 6.5-second listener outage. After restoration the published client remained unready for the 10-second observation window. The corrected client reconnected in that window and returned a counter decision in the same process. The fixture supplies synthetic replies. A dedicated authenticated staging Redis is still needed to exercise real counters, Lua execution, multi-instance enforcement and provider recovery.
+
+**Local verification.** At `0eb8050`, the full workspace passed 262 tests (3 shared, 166 backend, 93 frontend). Type checking, lint and the production build passed. The existing 613.51 kB main chunk advisory remains. The Redis and opening-stock follow-ups require separate publication approval and fresh CI.

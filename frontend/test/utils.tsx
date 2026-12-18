@@ -6,6 +6,9 @@ import type { AuthUser, HealthResponse } from '@ims/shared';
 import { routes } from '../src/app/routes';
 import { AuthProvider } from '../src/modules/auth/AuthProvider';
 
+// Only for the first protected lazy import in a cold test worker. Keep default waits for actions.
+export const lazyRouteWait = { timeout: 3000 } as const;
+
 export function renderRoute(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -24,6 +27,7 @@ export function healthBody(overrides: Partial<HealthResponse['data']> = {}): Hea
       status: 'ok',
       app: { name: '@ims/server', version: '0.1.0', environment: 'test', uptimeSeconds: 125 },
       db: { status: 'up', state: 'connected', latencyMs: 3 },
+      authRateLimit: { status: 'up' },
       time: '2026-10-01T07:00:00.000Z',
       ...overrides,
     },

@@ -9,7 +9,7 @@ import { useState, type FormEvent } from 'react';
 import { Card } from '../../../components/Card';
 import { ApiRequestError } from '../../../lib/api';
 import type { RoleRecord } from '../api/roles';
-import { groupPermissions, permissionChoices } from '../permissions';
+import { permissionLabel, groupPermissions, permissionChoices } from '../permissions';
 
 type RoleFormProps = {
   roles: RoleRecord[];
@@ -227,7 +227,10 @@ export function RoleForm(props: RoleFormProps) {
                           disabled={busy}
                           className="accent-blue-700"
                         />
-                        <span>{permission}</span>
+                        <span className="break-words font-sans">
+                          {permissionLabel(permission)}{' '}
+                          <code className="block break-all text-xs">{permission}</code>
+                        </span>
                       </label>
                     ))}
                   </div>

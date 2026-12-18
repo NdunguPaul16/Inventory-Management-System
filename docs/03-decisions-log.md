@@ -1,5 +1,91 @@
 # Decisions Log
 
+## 18 December 2026 — 12.4.5 item configuration and review gates
+
+Reuse the item document and conversion list. Missing preference follows stock and missing partial-pack consent means whole packs. This avoids a duplicated conversion table and any conversion backfill. Send the existing item version with settings so a stale browser cannot silently overwrite another editor. Reconfirm a changed preferred factor. Preserve existing stocked identity locks. Save the setting and redacted event in one transaction.
+
+Keep approval checks and cent allocation in tests. An independently enrolled checker must still be disqualified by a conflicting role. An integer unit rate cannot express every agreed pack value. [Owner decisions](procurement-readiness.md) are required before role enrollment, valuation or a receipt model. Existing Excel formulas, suppliers and opening-stock behavior stay independent.
+
+## 18 December 2026 — 12.4.4 purchasing policy proposals
+
+[Decisions for owner review](procurement-readiness.md) are exercised as isolated tests. None is active. Recommend two optional item settings with missing values following base and whole alternates. Preserve input precision and use one immutable set of terms per revision. Keep any centrally managed unit catalogue and supplier-specific overrides out of this increment.
+
+Recommend KES with integer cents, owner confirmation of the extended total and cumulative allocation to preserve residual cents. A mathematical proof of conservation does not establish that a future partial issue will value the remainder correctly. Keep uneven costs blocked until receipt and FIFO evidence covers that boundary.
+
+Require literal grants and independently reviewed assignments because the current matcher expands wildcards and user permissions combine roles. Reuse current authentication and location checks. Protect each purchase revision from decisions by its own makers. Separate site eligibility, receiving and posting. A single-owner override would need explicit authorization, oversight and a defined expiry. Reuse the existing counter and audit writer with the same transaction at first submission. Never recycle cancelled numbers.
+
+Retain only a read-only build inspection from historical staging tooling. Keep diagnostics, scheduled jobs and notification delivery outside this publication.
+
+## 18 December 2026 — Separate pack maths, business permission and valuation
+
+Reuse the base unit when a preference is absent. Resolve an explicit choice on the same item, including after display or source changes. Block ambiguity and never infer an alternate from a similar spelling. Keep current and historical calculations independent by retaining scalar evidence instead of a reference to a live object. An update timestamp plus a factor comparison is a useful rehearsal, but a future transaction still needs a reliable server version.
+
+Treat fractional alternates as examples pending policy. A whole serialized result does not prove that a shop may split a carton. Document indivisible prices without inventing a rounding rule. Prefer blocking unrepresentable costs initially. The [owner decision sheet](procurement-readiness.md) covers alternatives. Keep the control design in a fictional local fixture until configuration is approved.
+
+Restore only the pure watchdog evaluator from older operational work. A job cannot detect its own failure to start. The future monitor must own the schedule and persist delivery decisions independently. No provider or messaging dependency is introduced.
+
+## 18 December 2026 — Keep units advisory and item-specific
+
+Keep the existing shared list plus ROLL. Retain controlled custom input under the item write contracts. A registry would add write authority and a migration before the business needs central administration. See the [trade-offs and approval gates](procurement-readiness.md). Separate the read-only report contract from validation of new data. A legacy quantity prefix or invalid decimal string must remain visible for review, even when it cannot pass current form validation. The report has no repair endpoint. Use the existing item read grant, bound each request and omit categories, descriptions and costs. Review a conversion conflict on its own item. Different item pack sizes are legitimate.
+
+## 18 December 2026 — After the approved category change
+
+Use the review checkout as the sole local development checkout for the new layout. Preserve the older checkout and the verified archive. The approved maintenance window ended with an empty catalogue and unchanged original records. Use runtime checks after reopening because authentication and audit access can legitimately append events. Never use the pre-change comparison as a daily readiness check. Keep all write rehearsals on disposable replicas. Keep hosted and production decisions separate.
+
+## 18 December 2026 — Select the latest category backup automatically
+
+Remove the hidden folder prompt from review and application. An exact generated folder name is a machine-readable identifier. A user should not have to reproduce it. Accept only recognized private category folders and choose the newest timestamp for the correct database. Bind selection to the manifest digest. Reject missing, ambiguous, unreadable or changed evidence. Never silently fall back to another backup. Keep password entry, both archive digests, protected proof, source comparison and the separate approval phrase.
+
+## 18 December 2026 — Evidence reuse and branch ownership
+
+The revised [standing policy](../AGENTS.md) supersedes the earlier per-push dashboard rule. Establish the current destination, clean ancestry, outgoing disclosure review, applicable checks and production isolation on every publication. Reuse live configuration evidence until a material change requires a new check. Protected previews are for review only. Keep the existing review checkout authoritative, the release candidate temporary and `dfstock` the intended permanent product branch after separate approval. Preserve all historical references.
+
+## 18 December 2026 — Editable Excel reports and protected source records
+
+- Support formulas in the downloaded stock balance report. Keep the transactional inventory ledger authoritative. A user can try a different reserved quantity offline without altering the recorded valuation or stock.
+- Limit the initial export to the visible result page. The user can reconcile it against the screen and the app needs no bulk data permission. Reuse the existing ZIP library in a lazy module. Keep fixed formula templates separate from literal catalogue text. Reject unsafe numeric precision and exclude database identifiers.
+- Reuse the verified archive. The original manifest hashes archive bytes only. One isolated comparison derives a Windows user-protected digest bound to the original records, index definitions and source identities. The apply command refuses a missing proof and checks current data again after confirmation. No repeated dump unless drift invalidates evidence.
+- Use one [MongoDB transaction for collection and index creation](https://www.mongodb.com/docs/manual/core/transactions-operations/). Explicit creation needs local read concern and the new collection must still be empty. Use majority write concern and verify after commit. A lost acknowledgement requires inspection. A partial legacy layout requires review. Keep exclusive access throughout because a socket check cannot prevent a later connection.
+
+## 17 December 2026 — Restore before adding category storage
+
+- Retain the one-record recovery check for the original first-install workflow. A populated source requires every original document and index to match on restore, after rehearsal and back on the source. Initial setup cannot be used to add categories.
+- Reuse the approved local binary, pinned database tools and Windows user encryption. Keep a temporary replica and its key inside private storage, pause expiry on that replica only, and remove the temporary files on normal completion. Never weaken the live expiry or authentication policy. A local Windows backup still needs a separately designed portable disaster recovery process.
+- Keep the existing review worktree as the sole candidate for day-to-day use once the schema and owner gates pass. Preserve the older compatibility checkout. Keep staging network and monitoring work separate from the product release.
+- Explain formulas in the forms where people use them. Users can check the arithmetic and units before submitting. No arbitrary expression evaluation, new calculation engine or change to posted costs.
+
+
+## 17 December 2026 — Catalogue identity and controlled publication
+
+- Use a flat category catalogue with an optional reference. A free-text field invites spelling variants. A tree would add parent editing, cycle checks and subtree filtering without an approved need. A single unique key protects names across status changes. Deactivation preserves links.
+- Separate the edit version from an internal assignment counter. When an item takes a new category, its transaction must successfully increment the active category's counter. This makes simultaneous retirement compete on the same record. An editor changes the public version only when saving the category. The winner commits once with its audit event. The loser rereads the active flag or receives a stale-version conflict.
+- Keep the original first-install fingerprint and the new extension separately checked. Permit only the isolated rehearsal to create category storage in the upgrade tool. An older runtime may reject extra collections, so rehearse a compatible fallback before live approval.
+- Publish verified increments by exact SHA to the authorized development branch following [the standing policy](../AGENTS.md). Keep private predecessors and mixed infrastructure separate. Apply the 18 December evidence rule to provider isolation and preview access.
+
+
+## 16 December 2026 — Catalogue acceptance decisions
+
+1. **Read the stored evidence first.** A fixed read-only diagnostic uses the guarded profile, validates the target and checks a privately entered SKU. It returns only a fixed linked event code, active flag and counts. A missing or duplicated creation fails closed. This avoids screenshots, a database export and broad record access. Counts are separate reads at inspection time.
+2. **Allow exact action and entity codes.** The transaction already captured the event. Repair the allowlist and labels instead of rewriting history. Reject arbitrary suffixes and retain typed payload filtering. Exercise both stored records and direct API responses.
+3. **Separate write and read validation.** A quantity-bearing code can produce a doubled quantity in the preview. New unit codes start with a letter and may include letters, combining marks, numbers, hyphens and underscores. Trim outer whitespace and retain existing uppercase normalization. Do not guess whether the first number in a legacy label is a factor. Display a review notice, omit unchanged units on unrelated edits and require explicit valid changes for a correction.
+4. **Use shared suggestions first.** Eleven common units and custom business codes need no extra service or persistent collection. Preserve positive decimal quantities as strings, including fractional values. A managed registry, optional flat category references and purchasing snapshots are proposals only. A single system-wide pack factor would misstate quantities because different items can use different packs.
+5. **Explain the missing balance.** Only suggest reviewing opening stock to a user with the request permission. A search with no results should offer clearing filters. An empty later page should lead back. Avoid automatic stock entry and distinguish missing setup from network errors.
+
+## 2026-12-16 — Reliability corrections after publication
+
+**Administrator concurrency.** The follow-up in `623621c` supersedes the earlier sequential-only mitigation. Two independent user writes could each observe an earlier snapshot with two administrators. A process-local mutex would miss another API instance. A separate lock collection would require a schema change. A no-op write need not create a write conflict. Increment the existing Admin role version only during dangerous transitions, without changing the role's business timestamp. Keep the write inside the user transaction. MongoDB transaction retry gives the conflicting operation a new view. If no replacement remains, return the existing conflict response and roll back all changes. Revisit this decision if role versioning or the authoritative administrator role changes. Direct database edits outside the application remain outside this guarantee.
+
+**Local rate limiting.** An interrupted connection can retry while the original Redis process holds its counters. Terminating the process loses those in-memory counters. Silently replacing it during a session would let users resume against empty limits. Close the runtime instead and require a verified restart. Idempotent shutdown lets the supervisor and outer cleanup safely request the same closure. On restart require sign-in again. Keep the shared database running. Never infer hosted durability from the local process-loss rehearsal.
+
+**Readiness.** Recheck database connectivity and Redis client readiness before enabling business traffic. An initialized account set with no active administrator must stop for recovery review. Do not automatically create a replacement or edit a lock.
+
+## 2026-12-16 — Independent operation and small-business navigation
+
+1. Preserve private history locally. Build a fresh branch from the verified PR head and reassemble reviewed changes. An ordinary deletion at the tip would leave earlier disclosures reachable. Keep operator settings outside Git and verify the exact approved profile before live use. The operator must securely retain that profile. The public digest cannot recover it. The generic connection path refuses local-suffix databases. Check compatibility for any existing development configuration before use.
+2. During user updates reject disabling or demoting the last active system administrator with a conflict response. The check and change use the existing transaction. This prevents an ordinary accidental lockout. Concurrent operations on different administrator records can read the same earlier state. Keep administrator changes sequential pending a reviewed serialization design and a parallel regression test.
+3. Keep the navigation catalogue, show available permitted tasks and retain gated deep links. Load feature modules on demand. Use server-backed search and cursor history for lists. Keep the current design system, API and database. Measure the entry bundle separately from total downloads.
+4. Present permission and event descriptions alongside the actual codes. Convert each current Nairobi day to inclusive UTC bounds at the existing API boundary. No new date service, scheduled jobs, dashboard aggregates, reporting infrastructure or changes to purchasing authority.
+
 Record of business and technical decisions. **Open** items have a working
 assumption so development can continue, and are revisited before the phase
 that depends on them.
@@ -15,9 +101,26 @@ that depends on them.
 | D5 | **KRA eTIMS** integration is in scope | 2026-10-01 | Adapter + queue (§9) |
 | D6 | Stack: React + TS, Node/Express + TS, MongoDB (Atlas M0 in development) | 2026-10-01 | From the original business plan |
 | D7 | Money stored as integer cents; quantities as Decimal128 | 2026-10-01 | Avoids floating-point errors |
-| D8 | Opening stock, adjustments and reversals use recorded approval requests | 2026-11-04 | Approved request is the posting reference; all adjustments require approval until threshold settings exist. Admin may self-approve opening stock before operational movements exist, with an explicit audit marker. |
+| D8 | Opening stock, adjustments and reversals use recorded approval requests | 2026-11-04 | Approved request is the posting reference; all adjustments require approval (the later D12 decision fixes Manager/Admin authority at every value). Admin may self-approve opening stock before operational movements exist, with an explicit audit marker. |
 | D9 | FIFO layers persist remaining value in whole cents | 2026-11-04 | Transfers and reversals carry the original movement slice's recorded total cost; fractional quantities cannot add value through a second rounding. |
 | D10 | `audit_logs` is the single audit collection | 2026-11-04 | Stock, user, role, approval and authentication state changes use it; legacy `audit_log` entries are migrated at startup. |
+| D11 | A stock count freezes a book snapshot, not warehouse operations | 2026-11-18 | A later balance version invalidates the count; count variances require a separate approver and post through FIFO. Serial counts also freeze the book serial set; missing and found serials post together atomically. |
+| D12 | Stock value thresholds never reduce approval authority | 2026-11-19 | Every adjustment and count variance requires a different Manager or Admin approver at every value. A future configurable threshold cannot permit automatic posting or delegate approval below it. |
+
+## Reconciliation questions — 2026-12-14
+
+| ID | Question | Working assumption | Needed before |
+|---|---|---|---|
+| R1 | Should Inventory production remain on Render/Vercel or move to the proposed VPS stack? | Keep current Render/Vercel as deployment baseline until owner approves target, staging plan, backup/restore evidence and rollback. Do not mix Bakery services into an Inventory deployment change. | Infrastructure promotion |
+| R2 | Which Redis service provides shared production login counters on each target? | Configure a provider-specific secret URL with authentication. The code now rejects a production Redis URL without a password. Render/VPS service credentials and connectivity have not been verified; keep endpoints separate by environment/provider. Production limiter remains fail-closed. | Enabling Redis-backed limiting on a deployment |
+| R3 | What is the ownership boundary for Bakery and Nexora host provisioning? | Preserve current work, but review Bakery deployment and parent-company provisioning separately from Inventory features/releases. Confirm whether a shared infrastructure repository/package is wanted. | Publishing MDB/VPS work |
+| R4 | Which Phase 1 master data is needed before purchase orders? | Require active item/base unit and purchase-unit conversion, location, currency/rate snapshot, document numbering and approval policy. Defer customer groups/payment methods/sales pricing; settle tax/KRA mapping before supplier invoicing. | Phase 3.2 design approval |
+
+## Proposed technical boundary (not deployment approval)
+
+For Stage 11, reuse the dedicated Inventory staging service if the operator confirms its bindings. The checked-in frontend rewrite points to the existing backend, so tester login requires a verified staging-only route. The [acceptance record](stage-11-operational-acceptance.md) describes the service settings, read-only preflight and recovery evidence required before a hosted QA window.
+
+Keep business modules and shared contracts in the existing monorepo. Review audit/auth hardening with its implementation and tests, separately from temporary staging diagnostics. Review shared VPS operations separately from Inventory features; keep Bakery application assets outside the Inventory release set unless the product owner confirms a multi-application platform boundary. See [`branch-scope-reconciliation-2026-12-14.md`](./branch-scope-reconciliation-2026-12-14.md) for evidence and commit boundaries.
 
 ## Open (with working assumptions)
 

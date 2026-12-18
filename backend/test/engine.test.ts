@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { previewPurchaseEvidence } from '@ims/shared';
+import { exactRate, extended, portions, price } from '../../shared/test/purchase-cost.fixture.js';
 import { Types } from 'mongoose';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CostLayer,
   PostingRequest,
@@ -9,9 +11,17 @@ import {
   StockMovement,
 } from '../src/modules/inventory/engine/models.js';
 import {
+  assertStockInvariants,
+  getFifoLayers,
+  getMovementHistory,
+  getStockBalance,
+  listStockBalances,
+  postAdjustment,
   postIn,
+  postOpeningStock,
   postOut,
   reconcileBalances,
+  reconcileWithScanCounts,
   reverse,
   transfer,
 } from '../src/modules/inventory/engine/service.js';
@@ -113,6 +123,181 @@ beforeEach(async () => {
 });
 
 describe('FIFO stock engine', () => {
+  describe('disposable receipt allocation rehearsal', () => {
+    const total = extended('100.00', '1');
+    async function reconcile(expected: bigint) {
+      expect((await assertStockInvariants()).differences).toEqual([]);
+      const balances = await StockBalance.find({ itemId }).lean();
+      const layers = await CostLayer.find({ itemId }).lean();
+      expect(balances.reduce((sum, row) => sum + BigInt(row.value), 0n)).toBe(expected);
+      expect(layers.reduce((sum, row) => sum + BigInt(row.remainingValue!), 0n)).toBe(expected);
+    }
+    function receipt(quantity: string, cents: bigint, index: number) {
+      return input({
+        quantity,
+        unitCost: exactRate(cents, quantity),
+        movementType: 'GRN',
+        sourceDoc: { type: 'TEST', id: 'fictional-line', number: 'DEMO', lineId: String(index) },
+        receivedAt: new Date(Date.UTC(2026, 0, index + 1)),
+      });
+    }
+    it('preserves the agreed total through three acceptances, FIFO, transfer, return and reversal', async () => {
+      const { amounts, outstanding } = portions(total, '3', ['1', '1', '1']);
+      expect(outstanding).toBe(0n);
+      expect(amounts).toEqual([3333n, 3334n, 3333n]);
+      let received = 0n;
+      for (const [i, slice] of amounts.entries()) {
+        const request = receipt('1', slice, i);
+        const result = await postIn(request);
+        expect(result.movements[0]!.totalCost).toBe(Number(slice));
+        expect((await postIn(request)).replayed).toBe(true);
+        await expect(postIn({ ...request, unitCost: 1 })).rejects.toMatchObject({ status: 409 });
+        received += slice;
+        await reconcile(received);
+      }
+      expect(received).toBe(total);
+      expect(await StockMovement.countDocuments()).toBe(3);
+      const sold = await postOut(input({ quantity: '1', movementType: 'SALE' }));
+      expect(sold.movements[0]!.totalCost).toBe(3333);
+      await reconcile(total - 3333n);
+      const moved = await transfer({
+        itemId,
+        fromLocationId: sourceLocationId,
+        toLocationId: destinationLocationId,
+        quantity: '1',
+        sourceDoc: source('TRANSFER'),
+        postedBy: actorId,
+        idempotencyKey: key('split'),
+      });
+      expect(moved.movements.map((m) => m.totalCost)).toEqual([3334, 3334]);
+      await reconcile(total - 3333n);
+      const returned = await postOut(
+        input({
+          quantity: '1',
+          locationId: destinationLocationId,
+          movementType: 'PURCHASE_RETURN',
+        }),
+      );
+      expect(returned.movements[0]!.totalCost).toBe(3334);
+      await reconcile(3333n);
+      const undo = {
+        movementId: returned.movementIds[0]!,
+        postedBy: actorId,
+        idempotencyKey: key('undo'),
+      };
+      expect((await reverse(undo)).movements[0]!.totalCost).toBe(3334);
+      expect((await reverse(undo)).replayed).toBe(true);
+      await expect(reverse({ ...undo, idempotencyKey: key('again') })).rejects.toMatchObject({
+        status: 409,
+      });
+      await reconcile(total - 3333n);
+      expect(
+        (
+          await reverse({
+            movementId: sold.movementIds[0]!,
+            postedBy: actorId,
+            idempotencyKey: key('restore'),
+          })
+        ).movements[0]!.totalCost,
+      ).toBe(3333);
+      await reconcile(total);
+    });
+    it('conserves three fractional receipts with one authoritative landed total through partial issues', async () => {
+      const landed = extended('25.00', '4') - price('2') + price('5') + price('1');
+      const { amounts } = portions(landed, '1.5', ['0.5', '0.5', '0.5']);
+      expect(amounts).toEqual([3467n, 3466n, 3467n]);
+      for (const [i, cost] of amounts.entries()) {
+        const posting = await postIn(receipt('0.5', cost, i));
+        expect(BigInt(posting.movements[0]!.totalCost)).toBe(cost);
+      }
+      await reconcile(landed);
+      let issued = 0n;
+      for (const quantity of ['0.125', '0.375', '0.75', '0.25']) {
+        const posting = await postOut(input({ quantity, movementType: 'SALE' }));
+        issued += BigInt(posting.movements[0]!.totalCost);
+        await reconcile(landed - issued);
+      }
+      expect(issued).toBe(landed);
+      expect(amount((await StockBalance.findOne({ itemId }).lean().orFail()).onHand)).toBe('0');
+    });
+    it('aborts a late failure then retries exactly once and rejects an indivisible combined receipt', async () => {
+      expect(() => receipt('3', total, 0)).toThrow('Unrepresentable slice');
+      const first = receipt('1', portions(total, '3', ['1']).amounts[0]!, 0);
+      await expect(
+        postIn(first, async () => {
+          throw new Error('Interrupted fixture');
+        }),
+      ).rejects.toThrow('Interrupted fixture');
+      for (const model of [StockMovement, CostLayer, StockBalance, PostingRequest, Counter]) {
+        expect(await model.countDocuments()).toBe(0);
+      }
+      expect((await postIn(first)).replayed).toBe(false);
+      expect((await postIn(first)).replayed).toBe(true);
+      await reconcile(3333n);
+      expect(await StockMovement.countDocuments()).toBe(1);
+    });
+  });
+  it('keeps an indivisible pack quote outside stock, including the residual cent', async () => {
+    const sample = await Item.findById(itemId).lean().orFail();
+    const preview = previewPurchaseEvidence(
+      {
+        ...sample,
+        id: String(itemId),
+        updatedAt: sample.updatedAt.toISOString(),
+        unitConversions: [{ unit: 'BOX', baseQuantity: '3' }],
+      },
+      '1',
+      'BOX',
+      { unitPrice: '1.00', currency: 'KES' },
+    );
+    if (!preview.ok) throw new Error('Missing example');
+    const { baseQuantity, unitPrice } = preview.evidence;
+    expect(baseQuantity).toBe('3');
+    // Test-only example with a two-decimal KES quote and whole items. No allocation policy.
+    const cents = BigInt(unitPrice.replace('.', ''));
+    const units = BigInt(baseQuantity);
+    const quotient = cents / units;
+    const remainder = cents % units;
+    expect([quotient, remainder]).toEqual([33n, 1n]);
+    expect(quotient * units + remainder).toBe(100n);
+    expect(quotient * units).not.toBe(cents);
+    expect((quotient + 1n) * units).not.toBe(cents);
+    expect(await Item.findById(itemId).lean()).toEqual(sample);
+    expect(await CostLayer.countDocuments()).toBe(0);
+    expect(await StockMovement.countDocuments()).toBe(0);
+    expect(await StockBalance.countDocuments()).toBe(0);
+    expect(await PostingRequest.countDocuments()).toBe(0);
+    expect(await Counter.countDocuments()).toBe(0);
+  });
+
+  it('conserves the final cent when a fractional layer is consumed in several slices', async () => {
+    const receipt = await postIn(
+      input({ quantity: '0.5', unitCost: 101, movementType: 'OPENING' }),
+    );
+    const original = receipt.movements[0]!.totalCost;
+    expect(original).toBe(51);
+    let issued = 0;
+    for (const quantity of ['0.1', '0.2', '0.2']) {
+      const result = await postOut(input({ quantity, movementType: 'SALE' }));
+      issued += result.movements[0]!.totalCost;
+      const layer = await CostLayer.findOne({ itemId }).lean().orFail();
+      expect(issued + layer.remainingValue!).toBe(original);
+      expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+    }
+    expect(issued).toBe(original);
+    expect((await StockBalance.findOne({ itemId }).lean().orFail()).value).toBe(0);
+  });
+  it('rejects an unrepresentable Decimal128 quantity before writing stock', async () => {
+    await expect(
+      postIn(input({ quantity: '9'.repeat(35), movementType: 'OPENING', unitCost: 0 })),
+    ).rejects.toMatchObject({ status: 400, code: 'BAD_REQUEST' });
+
+    expect(await StockMovement.countDocuments()).toBe(0);
+    expect(await CostLayer.countDocuments()).toBe(0);
+    expect(await StockBalance.countDocuments()).toBe(0);
+    expect(await PostingRequest.countDocuments()).toBe(0);
+  });
+
   it('consumes the oldest cost layers first and records the exact layer slices', async () => {
     await postIn(input({ quantity: '10', movementType: 'OPENING', unitCost: 26_000 }));
     await postIn(input({ quantity: '10', movementType: 'OPENING', unitCost: 28_000 }));
@@ -294,6 +479,342 @@ describe('FIFO stock engine', () => {
     expect(balance!.value).toBe(51);
     expect(layers.reduce((sum, layer) => sum + layer.remainingValue!, 0)).toBe(51);
     expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+  });
+
+  it('reverses a fully available receipt and rejects reversal after consumption', async () => {
+    const first = await postOpeningStock(
+      input({ quantity: '2', movementType: 'OPENING', unitCost: 101 }),
+    );
+    const removed = await reverse({
+      movementId: first.movementIds[0]!,
+      postedBy: actorId,
+      idempotencyKey: key('reverse-receipt'),
+      reason: 'Incorrect receipt',
+    });
+    expect(removed.movements).toMatchObject([{ direction: 'OUT', quantity: '2', totalCost: 202 }]);
+    expect((await StockBalance.findOne({ itemId, locationId: sourceLocationId }))?.value).toBe(0);
+    expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+
+    const second = await postIn(input({ quantity: '3', movementType: 'OPENING', unitCost: 103 }));
+    await postOut(input({ quantity: '1', movementType: 'SALE' }));
+    const before = await StockMovement.countDocuments();
+    await expect(
+      reverse({
+        movementId: second.movementIds[0]!,
+        postedBy: actorId,
+        idempotencyKey: key('partly-consumed'),
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await StockMovement.countDocuments()).toBe(before);
+    expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+  });
+
+  it('reverses a multi-layer transfer without losing quantity, value or FIFO order', async () => {
+    const older = new Date('2026-01-01T00:00:00.000Z');
+    const newer = new Date('2026-02-01T00:00:00.000Z');
+    await postIn(
+      input({ quantity: '2', movementType: 'OPENING', unitCost: 101, receivedAt: older }),
+    );
+    await postIn(
+      input({ quantity: '3', movementType: 'OPENING', unitCost: 203, receivedAt: newer }),
+    );
+    const moved = await transfer({
+      itemId,
+      fromLocationId: sourceLocationId,
+      toLocationId: destinationLocationId,
+      quantity: '4',
+      sourceDoc: source('TRANSFER'),
+      postedBy: actorId,
+      idempotencyKey: key('transfer-reversal'),
+    });
+    expect(moved.movements).toHaveLength(3);
+    const undone = await reverse({
+      movementId: moved.movementIds[0]!,
+      postedBy: actorId,
+      idempotencyKey: key('undo-transfer'),
+    });
+    expect(undone.movements.map((entry) => entry.totalCost).sort()).toEqual([202, 202, 406, 406]);
+    const [sourceBalance, destinationBalance] = await Promise.all([
+      StockBalance.findOne({ itemId, locationId: sourceLocationId }).lean(),
+      StockBalance.findOne({ itemId, locationId: destinationLocationId }).lean(),
+    ]);
+    expect(amount(sourceBalance!.onHand)).toBe('5');
+    expect(sourceBalance!.value).toBe(811);
+    expect(amount(destinationBalance!.onHand)).toBe('0');
+    expect(destinationBalance!.value).toBe(0);
+    expect(await reconcileBalances()).toEqual({ checked: 2, differences: [] });
+    await expect(
+      reverse({
+        movementId: moved.movementIds[1]!,
+        postedBy: actorId,
+        idempotencyKey: key('undo-twice'),
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('keeps serial identities with stock through transfer, issue and reversal', async () => {
+    await Item.updateOne({ _id: itemId }, { $set: { trackSerial: true } });
+    const receipt = await postIn(
+      input({ quantity: '2', movementType: 'OPENING', serialNumbers: ['SER-A', 'SER-B'] }),
+    );
+    expect(await SerialNumber.countDocuments({ status: 'IN_STOCK' })).toBe(2);
+    await expect(
+      postIn(input({ quantity: '1', movementType: 'OPENING', serialNumbers: ['SER-A'] })),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await transfer({
+      itemId,
+      fromLocationId: sourceLocationId,
+      toLocationId: destinationLocationId,
+      quantity: '1',
+      sourceDoc: source('TRANSFER'),
+      postedBy: actorId,
+      idempotencyKey: key('serial-transfer'),
+      serialNumbers: ['SER-A'],
+    });
+    expect((await SerialNumber.findOne({ serialNo: 'SER-A' }))?.locationId).toEqual(
+      destinationLocationId,
+    );
+    const issue = await postOut(
+      input({
+        locationId: destinationLocationId,
+        quantity: '1',
+        movementType: 'SALE',
+        serialNumbers: ['SER-A'],
+      }),
+    );
+    expect((await SerialNumber.findOne({ serialNo: 'SER-A' }))?.status).toBe('ISSUED');
+    await reverse({
+      movementId: issue.movementIds[0]!,
+      postedBy: actorId,
+      idempotencyKey: key('serial-return'),
+    });
+    expect((await SerialNumber.findOne({ serialNo: 'SER-A' }))?.status).toBe('IN_STOCK');
+    expect(await SerialNumber.countDocuments({ status: 'IN_STOCK' })).toBe(2);
+    expect(await reconcileBalances()).toEqual({ checked: 2, differences: [] });
+    expect(receipt.movements[0]?.quantity).toBe('2');
+  });
+
+  it('marks serials issued when an untouched serialized receipt is reversed', async () => {
+    await Item.updateOne({ _id: itemId }, { $set: { trackSerial: true } });
+    const received = await postIn(
+      input({ quantity: '2', movementType: 'OPENING', serialNumbers: ['UNDO-A', 'UNDO-B'] }),
+    );
+    const undone = await reverse({
+      movementId: received.movementIds[0]!,
+      postedBy: actorId,
+      idempotencyKey: key('undo-serial-receipt'),
+    });
+    expect(undone.movements).toMatchObject([{ direction: 'OUT', quantity: '2' }]);
+    expect(await SerialNumber.countDocuments({ status: 'ISSUED' })).toBe(2);
+    expect((await StockBalance.findOne({ itemId, locationId: sourceLocationId }))?.value).toBe(0);
+    expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+  });
+
+  it('detects ledger drift and returns filtered stock detail for review', async () => {
+    await postAdjustment({
+      ...input({ quantity: '3', movementType: 'ADJUSTMENT_IN', unitCost: 77 }),
+      direction: 'IN',
+      reason: 'Verified surplus',
+    });
+    const [balances, itemBalances, layers, history] = await Promise.all([
+      listStockBalances({ itemId: String(itemId) }),
+      getStockBalance(String(itemId), String(sourceLocationId)),
+      getFifoLayers(String(itemId), String(sourceLocationId)),
+      getMovementHistory(String(itemId), { locationId: String(sourceLocationId), limit: 1 }),
+    ]);
+    expect(balances).toHaveLength(1);
+    expect(itemBalances).toHaveLength(1);
+    expect(layers).toHaveLength(1);
+    expect(history).toHaveLength(1);
+    expect(await getMovementHistory(String(itemId), { before: String(history[0]!._id) })).toEqual(
+      [],
+    );
+    await expect(getMovementHistory(String(itemId), { before: 'invalid' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(await assertStockInvariants()).toEqual({ checked: 1, differences: [] });
+    await StockBalance.updateOne({ itemId, locationId: sourceLocationId }, { $inc: { value: 1 } });
+    const drift = await reconcileBalances();
+    expect(drift.differences).toHaveLength(1);
+    expect(drift.differences[0]).toMatchObject({
+      balanceValue: 232,
+      ledgerValue: 231,
+      layerValue: 231,
+    });
+    await expect(assertStockInvariants()).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('paginates and searches stock balances before populating records', async () => {
+    await postIn(input({ quantity: '1', movementType: 'OPENING', unitCost: 100 }));
+    await postIn(
+      input({
+        locationId: destinationLocationId,
+        quantity: '2',
+        movementType: 'OPENING',
+        unitCost: 75,
+        idempotencyKey: key('balance-page-2'),
+      }),
+    );
+    const first = await listStockBalances({ itemId: String(itemId), limit: 1 });
+    expect(first).toHaveLength(1);
+    const second = await listStockBalances({
+      itemId: String(itemId),
+      limit: 1,
+      before: String(first[0]!._id),
+    });
+    expect(second).toHaveLength(1);
+    expect(String(second[0]!._id)).not.toBe(String(first[0]!._id));
+    expect(await listStockBalances({ q: 'no such item' })).toEqual([]);
+    expect(await listStockBalances({ q: 'Source' })).toHaveLength(1);
+    expect(await listStockBalances({ q: 'Test inventory' })).toHaveLength(2);
+    const destinationCode = (await Location.findById(destinationLocationId).lean())?.code;
+    expect(destinationCode).toBeDefined();
+    expect(await listStockBalances({ locationCode: destinationCode!.toLowerCase() })).toHaveLength(
+      1,
+    );
+    expect(await listStockBalances({ locationCode: 'NO-SUCH-LOCATION' })).toEqual([]);
+    expect(
+      await listStockBalances({
+        locationCode: destinationCode,
+        locationId: String(sourceLocationId),
+      }),
+    ).toEqual([]);
+    expect(
+      await listStockBalances({ locationId: String(sourceLocationId), limit: 1 }),
+    ).toHaveLength(1);
+  });
+
+  it('pages FIFO layers in receipt order, including equal timestamps', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      await postIn(input({ quantity: '1', movementType: 'OPENING' }));
+    }
+    await CostLayer.updateMany(
+      { itemId, locationId: sourceLocationId },
+      { $set: { receivedAt: new Date('2026-11-18T08:00:00.000Z') } },
+    );
+    const first = await getFifoLayers(String(itemId), String(sourceLocationId), { limit: 2 });
+    expect(first).toHaveLength(2);
+    const second = await getFifoLayers(String(itemId), String(sourceLocationId), {
+      before: String(first[1]!._id),
+      limit: 2,
+    });
+    expect(second).toHaveLength(1);
+    expect(new Set([...first, ...second].map((layer) => String(layer._id))).size).toBe(3);
+    expect(
+      await getFifoLayers(String(itemId), String(sourceLocationId), {
+        before: String(second[0]!._id),
+        limit: 2,
+      }),
+    ).toEqual([]);
+    await expect(
+      getFifoLayers(String(itemId), String(sourceLocationId), { before: 'invalid' }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(
+      getFifoLayers(String(itemId), String(destinationLocationId), {
+        before: String(first[0]!._id),
+      }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('reconciles one snapshot while another stock receipt commits between ledger reads', async () => {
+    await postIn(input({ quantity: '1', movementType: 'OPENING', unitCost: 100 }));
+    const originalFind = CostLayer.find.bind(CostLayer);
+    let signalRead!: () => void;
+    let resumeRead!: () => void;
+    const readStarted = new Promise<void>((resolve) => {
+      signalRead = resolve;
+    });
+    const resume = new Promise<void>((resolve) => {
+      resumeRead = resolve;
+    });
+    const findSpy = vi.spyOn(CostLayer, 'find').mockImplementation((() => {
+      const query = originalFind();
+      const originalCursor = query.cursor.bind(query);
+      query.cursor = (() => {
+        const cursor = originalCursor();
+        const originalNext = cursor.next.bind(cursor);
+        let first = true;
+        cursor.next = (async () => {
+          if (first) {
+            first = false;
+            signalRead();
+            await resume;
+          }
+          return originalNext();
+        }) as typeof cursor.next;
+        return cursor;
+      }) as typeof query.cursor;
+      return query;
+    }) as typeof CostLayer.find);
+
+    try {
+      const checking = reconcileBalances();
+      await readStarted;
+      await postIn(input({ quantity: '1', movementType: 'GRN', unitCost: 100 }));
+      resumeRead();
+      expect(await checking).toEqual({ checked: 1, differences: [] });
+    } finally {
+      resumeRead();
+      findSpy.mockRestore();
+    }
+    expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+  });
+
+  it('reconciles records across cursor batches and detects drift in the last movement', async () => {
+    const now = new Date();
+    const fixtures = Array.from({ length: 205 }, (_, index) => {
+      const layerId = new Types.ObjectId();
+      const sourceDoc = { type: 'TEST', id: `bulk-${index}`, number: `BULK-${index}` };
+      return {
+        layer: {
+          _id: layerId,
+          itemId,
+          locationId: sourceLocationId,
+          sourceDoc,
+          receivedAt: now,
+          originalQty: Types.Decimal128.fromString('1'),
+          remainingQty: Types.Decimal128.fromString('1'),
+          originalValue: 100,
+          remainingValue: 100,
+          unitCost: 100,
+        },
+        movement: {
+          movementNo: `BULK-${index}`,
+          itemId,
+          locationId: sourceLocationId,
+          direction: 'IN' as const,
+          quantity: Types.Decimal128.fromString('1'),
+          movementType: 'OPENING' as const,
+          unitCost: 100,
+          totalCost: 100,
+          layerCreated: layerId,
+          sourceDoc,
+          idempotencyKey: `bulk-${index}`,
+          postedAt: now,
+          postedBy: actorId,
+        },
+      };
+    });
+    await Promise.all([
+      CostLayer.insertMany(fixtures.map(({ layer }) => layer)),
+      StockMovement.insertMany(fixtures.map(({ movement }) => movement)),
+      StockBalance.create({
+        itemId,
+        locationId: sourceLocationId,
+        onHand: Types.Decimal128.fromString('205'),
+        value: 20_500,
+      }),
+    ]);
+
+    expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+    expect(await reconcileWithScanCounts()).toEqual({
+      scanned: { balances: 1, layers: 205, movements: 205 },
+      result: { checked: 1, differences: [] },
+    });
+    await StockMovement.updateOne({ movementNo: 'BULK-204' }, { $set: { totalCost: 101 } });
+    expect((await reconcileBalances()).differences).toMatchObject([
+      { balanceQty: '205', ledgerQty: '205', layerQty: '205', ledgerValue: 20_501 },
+    ]);
   });
 
   it('replays an idempotent request without posting another movement', async () => {

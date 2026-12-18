@@ -8,7 +8,7 @@ import { useAuth } from '../../auth/auth-context';
 import { canAccess } from '../../auth/permissions';
 import { createRole, getRoles, updateRole, type RoleRecord } from '../api/roles';
 import { RoleForm } from '../components/RoleForm';
-import { groupPermissions } from '../permissions';
+import { permissionLabel, groupPermissions } from '../permissions';
 
 const ROLES_QUERY_KEY = ['admin', 'roles'] as const;
 
@@ -172,9 +172,10 @@ export function RolesPage() {
                       {group.permissions.map((permission) => (
                         <span
                           key={permission}
-                          className="rounded-md bg-blue-50 px-2 py-1 font-mono text-xs text-blue-900"
+                          className="rounded-md bg-blue-50 px-2 py-1 text-xs text-blue-900"
                         >
-                          {permission}
+                          {permissionLabel(permission)}{' '}
+                          <code className="block break-all text-xs">{permission}</code>
                         </span>
                       ))}
                     </div>

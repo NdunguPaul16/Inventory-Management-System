@@ -1,5 +1,83 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — Item purchase settings
+
+A user with item creation or editing rights can choose one eligible alternate conversion or follow the current stock unit. An independent whole-pack default controls previews of all alternate packages for this item. Serialized results remain whole. Purchasing settings use the existing item, item permissions, version and transactional event. Old items remain readable without backfill. Only authorized saves change records. Configuration has no ledger effects. [Compatibility, future permissions and costing boundaries](procurement-readiness.md) precede later purchasing work.
+
+## 18 December 2026 — 12.4.4 configuration boundary
+
+The [purchasing review](procurement-readiness.md) contains proposed item fields, authorization matrix, valuation rules, numbering and acceptance criteria. The examples live solely in shared/test and backend/test. They use the existing permission vocabulary, authentication, item previews, Location lookup, transactional counter and audit writer. No live models, routes, permissions, stock posting pathways or migrations change. The ordinary TypeScript builds include src only. The post-build inspection also checks for known test and staging markers.
+
+Future controls must revalidate item and location versions, roles, assignment scope, maker identity and current state atomically. Use the stored revision when presenting historical data. Never let an order or approval call the inventory engine. A separate, approved receiving and posting design must demonstrate value conservation before integrating with the ledger.
+
+## 18 December 2026 — Purchase unit planning
+
+The [readiness design](procurement-readiness.md) layers a pure selector and a draft calculation on top of the current item values and exact multiplication helper. It depends on shared validation only. The local design fixture is independent of the live application. It cannot submit an order, write unit configuration, select a live supplier, invoke a price rule or post to the stock ledger.
+
+Future document history must depend on the reviewed snapshot and amendment chain. It must not depend on a fresh lookup of item packaging. The source version in the rehearsal is conservative and does not replace transactional conflict detection. No persistent fields, indexes, API routes, audit action names, role seeds, exchange rates, document numbers or Excel formulas have changed.
+
+## 18 December 2026 — Item units and read-only diagnostics
+
+Unit codes and item-specific base quantities remain strings on the item. The shared catalogue supplies 12 common suggestions and permits existing custom codes. No unit collection, new grant, index or change to posting, valuation or Excel exports. Changes to a stocked identity remain blocked. The [catalogue decision](procurement-readiness.md) separates storage from display.
+
+`GET /api/v1/inventory/items/unit-review` requires `inventory.items.read`. The sole optional query field is `before`, a validated item cursor. Active and inactive rows share descending identifier order. A page contains up to 25 items and a nullable next cursor. Only the SKU, status, serial flag, base code and unit/factor pairs are returned. Cache storage is disabled. The historical read contract retains invalid strings. Write validation remains stricter. There is no bulk edit, unit posting or category disclosure.
+
+The preview uses decimal digits and integer multiplication in shared code. The item form never submits the sample amount. The engine continues to require base quantities. Stock reconciliation returns the original API shape while the scheduler can observe scan counts for the committed snapshot. No automatic alerts or new hosting dependencies.
+
+## 18 December 2026 — Guarded category maintenance
+
+The approved local upgrade at `9047ffc` is complete. The newly provisioned empty catalogue has the automatic identity index and a unique normalized name index. Existing items remain uncategorized without a backfill. Category assignment is a later, audited business action. Local initialization grants no new permissions and has no effect on hosted environments.
+
+The [operator procedure](local-development.md) separates review from a separately authorized local write. Review verifies an isolated restore and saves a private encrypted fingerprint outside Git. Application requires the existing proof, both archive checksums, unchanged originals, exclusive authenticated access and explicit terminal confirmation. Collection creation and the unique name index share one transaction. Inspect the database after an interruption. No launch, API, backup or schema-check path can apply the upgrade.
+
+## 18 December 2026 — Stock balance workbook
+
+From **Stock balances**, a user with `inventory.balances.read` can export the current result page, up to 20 rows. The browser loads the workbook generator on demand. It uses the rows already returned by the authorized API. There is no additional data endpoint, credential, export service or server-side file. No workbook edits flow back to Inventory.
+
+An XLSX sheet preserves SKU, item, location and unit as text. Quantities and recorded FIFO cents are the source numbers. Excel formulas subtract reserved quantities from on-hand quantities, convert cents to KES and total the exported values. Do not total quantities across different units or recalculate FIFO using an assumed price. Unsafe numeric inputs stop export. See the [worked example](learning-notes-phase-3.1.md) and [acceptance steps](stage-12-owner-walkthrough.md).
+
+## Stage 12.4.1G — Recovery and formula display
+
+A maintenance-only Windows command reuses the private Inventory backup utilities. It checks the complete pre-category layout and the selected existing item in a quiet window. Only the newly created authenticated restore receives a rehearsal collection and unique index. All original records are compared as raw BSON. No source write mode, account change, application startup or automatic rollback is present. See the [operator procedure](local-development.md).
+
+Business users can expand the formula and a worked example in item conversion setup, opening stock and the permitted FIFO layers view. Examples are teaching material and never feed a request or display as operational totals. The application uses decimal quantities, whole-cent costs and the recorded remaining layer values. A change to a formula that affects posting requires separate business approval and reconciliation tests.
+
+
+## Flat item categories, 17 December 2026
+
+Categories group products for browsing. Each item has zero or one category. A stable MongoDB identity survives renaming. The display name is normalized for spacing. The unique key uses Unicode NFC and uppercase, including for inactive rows. Descriptions are optional. Search escapes regular expression syntax and uses a bounded cursor. An item list page uses one batched lookup for authorized category summaries.
+
+The authenticated inventory router handles category list, detail, create and versioned patch. Reading categories requires category read. Writes additionally require category create or update. Assigning or clearing requires category read plus the corresponding item permission. No seeded role changes. Missing and null links mean uncategorized. Omitting the field preserves the current link. Inactive links remain visible to readers and cannot be newly assigned. Category changes do not call any stock or supplier writer.
+
+See [the decision sheet](procurement-readiness.md) and [the local upgrade plan](local-development.md). The ordinary API disables automatic category creation and indexing. A fresh in-memory development replica is provisioned explicitly. The guarded local process rejects an absent or incompatible extension.
+
+
+## Stage 12.4.0 — Catalogue and ledger boundaries
+
+The existing item service inserts the item and its `item.create` event in the same MongoDB transaction. The audit reader permits exact catalogue, location, count, stock request and movement codes. The display labels are frontend-only. The payload serializer continues to omit unapproved names, descriptions, SKU text, contacts and secrets. History uses the existing audit permission. A label correction requires no historical rewrite.
+
+Item lookup supports an optional validated `type` query parameter applied before cursor pagination. Item type is the operational classification, for example Raw material. Category is a separate, optional business grouping. Authorized item readers can filter by category ID or uncategorized items before paging. The optional Overview check asks the existing authenticated item and location list endpoints for one active record each. It returns presence only to the interface and reports lookup failures separately. It makes no claim about stock on hand.
+
+Shared Zod write contracts distinguish unit codes from positive decimal factors. The editor retains the stored representation for legacy reads, sends changed unit fields only and checks the complete draft for conflicts. The service still checks the resulting base unit against the other units on partial updates. Existing movement history continues to restrict unit changes. The common codes provide suggestions without any persistent lookup structures.
+
+An item alone creates no location balance, movement or FIFO layer. The unit preview is descriptive. Financial and receiving changes in the [12.4.1–12.4.3 proposal](procurement-readiness.md) are out of scope for the current code.
+
+## Stage 12 reliability follow-up — 16 December 2026
+
+Draft PR #2 published the reviewed candidate at `072b1ab`. The following safeguards belong to the subsequent local worktree only. They add no endpoint, collection, index, permission, financial rule or FIFO mutation.
+
+The user service coordinates removal of active system administrators by incrementing the existing Mongoose version of the shared Admin role inside the same transaction as the replacement check, user change and redacted audit event. No role grants or business timestamps change. An aborted transaction leaves no increment.
+
+The local runtime requires an active system administrator when accounts already exist. Empty workspaces retain their existing preview safeguards. The launcher rechecks dependency readiness before enabling business routes. Redis process loss closes the local runtime. A fresh verified launch rotates signing keys and starts new temporary rate counters. Hosted rate-store recovery and availability are separate responsibilities.
+
+## Implementation boundary — 16 December 2026
+
+The independent application uses shared Zod input contracts, React route and action visibility, Express authorization and Mongoose transactions. The local Windows launcher additionally requires an externally provisioned, integrity-checked profile. Production configuration and independent CI do not depend on the local profile or another business application. See [local operation](local-development.md).
+
+In the local candidate Overview links to authorized workflows without calculating totals. Future modules retain protected placeholder routes. The page catalogue controls discovery only. Backend checks remain authoritative for every action. Audit searches translate Nairobi wall-clock fields to UTC instants at the client boundary. Stored timestamps, ledger calculations, stock posting and database schemas are unchanged.
+
+Treat the feature descriptions below as design targets. Consult the [phase tracker](02-development-phases.md) and [procurement assessment](procurement-readiness.md) before implementing purchasing.
+
 > Master blueprint for building the system. Every coding phase in
 > [`02-development-phases.md`](./02-development-phases.md) refers back to the
 > sections here. Open questions and assumptions live in
@@ -157,7 +235,7 @@ server, never the client.
 
 ### 4.2 Item master fields
 
-- `sku`, `name`, `description`, `type`, `categoryId`
+- `sku`, `name`, `description`, `type`, optional `categoryId`
 - `baseUnit` (e.g. `PCS`, `M`, `KG`), plus `unitConversions[]`
   (e.g. 1 `ROLL` = 25 `M`, 1 `SET` = 3 `PCS`)
 - `trackSerial` (true for finished tables), `trackBatch` (optional for boards)
@@ -169,7 +247,7 @@ server, never the client.
 
 ### 4.3 Other master data
 
-- **Categories**: hierarchical (`parentId`).
+- **Categories** use a flat list. Hierarchy is deferred pending a demonstrated business need.
 - **Locations / warehouses**: `code`, `name`, `type` (`WAREHOUSE`, `WORKSHOP`,
   `SHOWROOM`, `IN_TRANSIT`). Multi-location is supported from day one.
 - **Currencies & exchange rates**: KES base; daily or manual rates.
@@ -234,6 +312,12 @@ calls. No module writes `stock_movements` or `cost_layers` directly.
   value: number /* cents */, lastMovementAt }
 ```
 
+Historical stock valuation uses each movement's recorded quantity and whole-cent
+`totalCost`, grouped by item and location through an inclusive UTC `postedAt`
+cutoff. A backdated FIFO `receivedAt` affects layer ordering but does not move
+the posting into an earlier valuation period. Late landed-cost revaluation is
+separate work and must supply its own auditable valuation effect.
+
 ### 5.2 Posting algorithm
 
 ```
@@ -267,10 +351,24 @@ postMovement(input):
 **Controlled stock actions:** opening stock, adjustments and reversals create a
 `stock_action_requests` record first. An authorised approver reviews the request,
 and that approver posts it after approval. The posting uses the approved request
-as its source document and a stable idempotency key. Until configurable approval
-thresholds are delivered, every adjustment requires approval. A different user
-must approve a request, except that an Admin may self-approve opening stock
+as its source document and a stable idempotency key. Every adjustment requires
+a different Manager or Admin approver, regardless of value. A different user
+must approve other requests, except that an Admin may self-approve opening stock
 before any operational stock movement exists; the override remains in the audit trail.
+
+**Stock counts:** for an item and location, a Storekeeper freezes a
+book quantity and balance version, enters the physical quantity or serial set and reason, then
+a different Manager or Admin approves the result. The approver posts any
+variance as `COUNT_VARIANCE` through the FIFO engine. A surplus requires an
+explicit approved unit cost; a shortage consumes existing FIFO layers. If any
+stock posting changes the balance after the snapshot, posting the count fails
+and a new count is required. A matching count records completion without a
+stock movement. The snapshot does not block ordinary stock operations. For a
+serial-tracked item, the snapshot includes the book serial set. Missing serials
+post OUT and found serials post IN together in one transaction, even when the
+net quantity is unchanged. Found serials require an approved inbound unit cost;
+an existing serial already stocked elsewhere is rejected. The serial set and
+balance version must still match the snapshot when the count is posted.
 
 ### 5.3 Late landed cost (revaluation)
 
@@ -288,6 +386,11 @@ When a landed-cost document is posted after the goods were received:
 A nightly job (and an admin button) recomputes `onHand` and `value` per item and location
 from `stock_movements` and `cost_layers`, and flags any difference from
 `stock_balances`.
+
+The three collections must be read from one committed MongoDB snapshot so a
+concurrent posting cannot be mistaken for drift. A scheduler runs the read-only
+reconciliation command nightly; a nonzero result requires review rather than
+automatic balance repair.
 
 ---
 
@@ -500,11 +603,12 @@ approve and post approved opening-stock, adjustment and reversal requests;
 Managers or Admins can request reversals. System role permissions are seeded
 from code and refreshed at startup; custom roles can be created separately.
 
-**Approval rules** (configurable in settings):
+**Approval rules** (some configurable in settings):
 
 - PO above amount X → Manager approval.
-- Any stock adjustment / count variance above value Y → Manager approval. Until
-  the threshold setting is available, every adjustment requires approval.
+- Every stock adjustment and count variance requires approval from a different
+  Manager or Admin, regardless of value. A future value threshold must not
+  reduce that authority or authorise automatic posting.
 - Opening stock and stock reversals require an approved request before posting.
 - Price override beyond Z% discount or below cost → Manager approval.
 - Invoice cancellation (credit note) → Manager approval.
@@ -549,7 +653,7 @@ only. Schedule `mongodump` backups from day one, and plan the paid tier before g
 | Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
 | Users/roles | `GET/POST /users`, `PATCH /users/:id`, `GET/POST /roles` |
 | Items | `GET/POST /items`, `GET/PATCH /items/:id`, `GET /items/:id/stock`, `GET /items/:id/movements` |
-| Stock | `GET /inventory/balances`, `GET /inventory/items/:itemId/movements`, `POST /inventory/opening-stock`, `POST /inventory/adjustments`, `POST /inventory/movements/:movementId/reverse` (request creation), `GET /inventory/requests`, `POST /inventory/requests/:requestId/approve`, `POST /inventory/requests/:requestId/reject`, `POST /inventory/requests/:requestId/post`, `POST /inventory/transfers`; stock counts are pending |
+| Stock | `GET /inventory/balances`, `GET /inventory/valuation?asAt=...`, `GET /inventory/items/:itemId/movements`, `POST /inventory/opening-stock`, `POST /inventory/opening-stock/batches` (one reviewed, atomic request for up to 100 resolved item/location lines), `POST /inventory/adjustments`, `POST /inventory/movements/:movementId/reverse` (request creation), `GET /inventory/requests`, `POST /inventory/requests/:requestId/approve`, `POST /inventory/requests/:requestId/reject`, `POST /inventory/requests/:requestId/post`, `POST /inventory/transfers`; counts: `GET /inventory/counts`, `GET /inventory/counts/options/items`, `GET /inventory/counts/options/locations`, `GET /inventory/counts/:countId`, `POST /inventory/counts`, `PATCH /inventory/counts/:countId/entry` (quantity), `PATCH /inventory/counts/:countId/serial-entry` (serial set), `POST /inventory/counts/:countId/approve`, `POST /inventory/counts/:countId/reject`, `POST /inventory/counts/:countId/post` |
 | Purchasing | `/purchase-orders`, `/purchase-orders/:id/approve`, `/import-shipments`, `/grns`, `/grns/:id/post`, `/supplier-invoices`, `/landed-costs`, `/landed-costs/:id/post`, `/purchase-returns` |
 | Manufacturing | `/boms`, `/boms/:id/copy`, `/production-orders`, `/production-orders/:id/release`, `/:id/issue`, `/:id/complete`, `/:id/close` |
 | Sales | `/quotations`, `/quotations/:id/convert`, `/sales-orders`, `/delivery-notes`, `/delivery-notes/:id/post`, `/invoices`, `/invoices/:id/issue`, `/invoices/:id/pdf`, `/credit-notes`, `/cash-sales` |
@@ -560,6 +664,10 @@ only. Schedule `mongodump` backups from day one, and plan the paid tier before g
 | Dashboard | `GET /dashboard/kpis?from&to`, `GET /dashboard/charts/:name` |
 | eTIMS | `GET /etims/queue`, `POST /etims/queue/:id/retry`, `POST /etims/sync-lookups` |
 | Audit | `GET /audit-logs?entity&user&from&to` |
+
+Opening-stock sheets can submit `POST /inventory/opening-stock/imports` with up
+to 100 rows of existing item SKUs and location codes. The server resolves those
+references into one approved batch request; posting is one FIFO transaction.
 
 ---
 

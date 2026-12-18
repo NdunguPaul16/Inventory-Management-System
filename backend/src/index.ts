@@ -1,15 +1,39 @@
 import { createApp } from './app.js';
+import mongoose from 'mongoose';
 import { appInfo } from './config/app-info.js';
 import { connectDbWithRetry, disconnectDb } from './config/db.js';
 import { EnvValidationError, loadEnvFile, parseEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import { migrateLegacyAuditLog } from './modules/audit/migrate.js';
+import { Category } from './modules/inventory/categories/model.js';
+import { inspectCategories } from './modules/inventory/categories/readiness.js';
 import { seedDefaultRoles } from './modules/roles/service.js';
+import { loginRateLimiter, MemoryRateLimitStore } from './modules/auth/rate-limit.js';
+import { createRedisRateLimitStore } from './modules/auth/redis-rate-limit-store.js';
 
 async function main(): Promise<void> {
   loadEnvFile();
   const env = parseEnv(process.env);
   const logger = createLogger(env);
+  let redisStore: ReturnType<typeof createRedisRateLimitStore> | undefined;
+  if (env.AUTH_RATE_LIMIT_REDIS_URL) {
+    try {
+      redisStore = createRedisRateLimitStore(env.AUTH_RATE_LIMIT_REDIS_URL, logger);
+      await redisStore.connect();
+    } catch {
+      await redisStore?.close();
+      throw new Error('Authentication rate-limit store connection failed');
+    }
+  }
+  const loginLimiter = loginRateLimiter({
+    store: redisStore ?? new MemoryRateLimitStore(),
+    keySecret: env.AUTH_ACCESS_TOKEN_SECRET,
+    policy: {
+      perIpMinute: env.AUTH_LOGIN_LIMIT_PER_IP_MINUTE,
+      perIpHour: env.AUTH_LOGIN_LIMIT_PER_IP_HOUR,
+      perAccountFifteenMinutes: env.AUTH_LOGIN_LIMIT_PER_ACCOUNT_15_MIN,
+    },
+  });
 
   let mongoUri = env.MONGODB_URI;
   let stopInMemoryDb: (() => Promise<unknown>) | undefined;
@@ -24,10 +48,15 @@ async function main(): Promise<void> {
     stopInMemoryDb = () => replSet.stop();
   }
 
+  let prepared = false;
   const app = createApp({
+    databaseReady: () => prepared && mongoose.connection.readyState === 1,
     logger,
     environment: env.NODE_ENV,
     corsOrigins: env.CORS_ORIGINS,
+    trustedProxyCidrs: env.AUTH_TRUSTED_PROXY_CIDRS,
+    loginLimiter,
+    rateLimitReady: () => redisStore?.isReady() ?? true,
     auth: {
       accessTokenSecret: env.AUTH_ACCESS_TOKEN_SECRET,
       refreshTokenSecret: env.AUTH_REFRESH_TOKEN_SECRET,
@@ -48,10 +77,25 @@ async function main(): Promise<void> {
     logger,
   })
     .then(async () => {
+      await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+      if (stopInMemoryDb) {
+        await Category.createCollection();
+        await Category.createIndexes();
+      }
+      const db = mongoose.connection.db;
+      if (!db || (await inspectCategories(db)) !== 'ready') {
+        logger.error('Category storage requires a separate approved initialization.');
+        return;
+      }
       await migrateLegacyAuditLog();
       await seedDefaultRoles();
+      prepared = true;
     })
-    .catch((err: unknown) => logger.error({ err }, 'Identity bootstrap failed'));
+    .catch(() =>
+      logger.error(
+        'Database preparation failed. Business routes remain unavailable. Check the target and initialization diagnostics.',
+      ),
+    );
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
@@ -60,6 +104,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, 'Shutting down');
     server.close();
     await disconnectDb().catch((err: unknown) => logger.error({ err }, 'DB disconnect failed'));
+    await redisStore?.close();
     await stopInMemoryDb?.();
     process.exit(0);
   };
@@ -69,7 +114,10 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
   // The logger may not exist yet (e.g. invalid env), so fall back to stderr.
-  const message = err instanceof EnvValidationError ? err.message : err;
+  const message =
+    err instanceof EnvValidationError
+      ? err.message
+      : 'API startup failed. Verify runtime configuration and service availability.';
   // eslint-disable-next-line no-console
   console.error(message);
   process.exit(1);
