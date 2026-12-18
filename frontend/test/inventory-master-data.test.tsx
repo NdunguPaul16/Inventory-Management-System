@@ -1,7 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
+import {
+  healthBody,
+  jsonResponse,
+  renderRoute,
+  sessionBody,
+  testUser,
+  lazyRouteWait,
+} from './utils';
 
 const ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const now = '2026-11-18T08:00:00.000Z';
@@ -58,6 +65,57 @@ function mockMasterData(
 }
 
 describe('inventory master data pages', () => {
+  it('searches labels by keyboard and keeps sample amounts and serial warnings out of writes', async () => {
+    const calls = mockMasterData(['*']);
+    renderRoute('/inventory/items');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Edit Pool cue' }, lazyRouteWait),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Add unit conversion' }));
+    const unit = screen.getByLabelText('Conversion unit 1');
+    await userEvent.type(unit, 'rolls');
+    expect(screen.getByRole('option', { name: /ROLL.*Rolls/ })).toBeVisible();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(unit).toHaveValue('ROLL');
+    expect(unit).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.type(screen.getByLabelText('Base quantity 1'), '8');
+    await userEvent.click(screen.getByText('Try a quantity in ROLL'));
+    const sample = screen.getByLabelText('Preview amount 1');
+    fireEvent.change(sample, { target: { value: '0.125' } });
+    expect(screen.getByText('0.125 × 8 = 1 PCS')).toBeVisible();
+    await userEvent.click(screen.getByLabelText(/Track serial numbers/));
+    fireEvent.change(sample, { target: { value: '0.1' } });
+    expect(screen.getByText(/Serial tracking requires/)).toBeVisible();
+    fireEvent.change(sample, { target: { value: '9'.repeat(34) } });
+    expect(screen.getByText(/No rounding applied/)).toBeVisible();
+    fireEvent.change(sample, { target: { value: '0' } });
+    expect(sample).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.click(sample);
+    await userEvent.keyboard('{Enter}');
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Item saved.');
+    const patch = calls.find((c) => c.method === 'PATCH')?.body;
+    expect(patch).toMatchObject({ unitConversions: [{ unit: 'ROLL', baseQuantity: '8' }] });
+    expect(patch).not.toHaveProperty('amount');
+    expect(calls.filter((c) => c.url.includes('/inventory/') && c.method !== 'GET')).toHaveLength(
+      1,
+    );
+  });
+  it('allows pointer selection or a custom code without substituting an alias', async () => {
+    mockMasterData(['*']);
+    renderRoute('/inventory/items');
+    await userEvent.click(await screen.findByRole('button', { name: 'Create item' }));
+    const base = screen.getByLabelText('Base unit');
+    await userEvent.clear(base);
+    await userEvent.type(base, 'kilog');
+    await userEvent.click(screen.getByRole('option', { name: /KG.*Kilograms/ }));
+    expect(base).toHaveValue('KG');
+    await userEvent.clear(base);
+    await userEvent.type(base, 'Crate-2{Escape}');
+    expect(base).toHaveValue('Crate-2');
+    expect(base).toHaveAttribute('aria-invalid', 'false');
+  });
   it('loads private review pages only on request and keeps guesses separate from source text', async () => {
     const calls = mockMasterData(['inventory.items.read'], [], (url) =>
       jsonResponse(200, {

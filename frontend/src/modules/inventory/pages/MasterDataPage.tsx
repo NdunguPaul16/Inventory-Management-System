@@ -1,12 +1,12 @@
 import { FormulaHelp } from './FormulaHelp';
 import { CategoryPicker } from './CategoryPicker';
 import { UnitReview } from './UnitReview';
+import { ConversionPreview, UnitField } from './UnitFields';
 import type { CategorySummary } from '@ims/shared';
 import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import {
-  COMMON_UNITS,
   itemUnitsSchema,
   z,
   createItemSchema,
@@ -298,13 +298,6 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
             {kind === 'items' && (
               <>
                 <h3 className="font-semibold text-navy-900 sm:col-span-2">Item details</h3>
-                <datalist id="unit-codes">
-                  {COMMON_UNITS.map(([code, label]) => (
-                    <option key={code} value={code}>
-                      {label}
-                    </option>
-                  ))}
-                </datalist>
               </>
             )}
             <label className="text-sm font-medium text-slate-700">
@@ -343,26 +336,20 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
               </select>
             </label>
             {kind === 'items' && (
-              <label className="text-sm font-medium text-slate-700">
-                Base unit
-                <input
-                  list="unit-codes"
-                  aria-describedby="unit-help"
-                  aria-invalid={Boolean(baseError)}
-                  required
-                  maxLength={80}
-                  value={draft.baseUnit}
-                  onChange={(event) => setDraft({ ...draft, baseUnit: event.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </label>
+              <UnitField
+                label="Base unit"
+                help="unit-help"
+                invalid={Boolean(baseError)}
+                value={draft.baseUnit}
+                onChange={(baseUnit) => setDraft({ ...draft, baseUnit })}
+              />
             )}
             {kind === 'items' && (
               <>
                 <div id="unit-help" className="text-sm sm:col-span-2">
                   <p className="text-slate-600">
-                    Choose or type the unit you count in stock. Use a code such as PCS, SHEET or a
-                    custom code.
+                    Search by name or code, then choose a suggestion. You can also type your own
+                    code for the unit you count in stock. Use the arrow keys and Enter to select.
                   </p>
                   {baseError && <p className="text-red-700">{baseError}</p>}
                   {legacyUnits && (
@@ -401,27 +388,21 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                   </p>
                   <FormulaHelp kind="conversion" />
                   {draft.unitConversions.map((conversion, index) => (
-                    <div key={index} className="flex flex-wrap items-end gap-3">
-                      <label className="min-w-32 flex-1 text-sm text-slate-700">
-                        Conversion unit {index + 1}
-                        <input
-                          required
-                          maxLength={80}
-                          list="unit-codes"
-                          aria-invalid={Boolean(rowError(index, 'unit'))}
-                          aria-describedby={'unit-error-' + index}
-                          value={conversion.unit}
-                          onChange={(event) =>
-                            setDraft({
-                              ...draft,
-                              unitConversions: draft.unitConversions.map((row, rowIndex) =>
-                                rowIndex === index ? { ...row, unit: event.target.value } : row,
-                              ),
-                            })
-                          }
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-                        />
-                      </label>
+                    <div key={index} className="flex flex-wrap items-start gap-3">
+                      <UnitField
+                        label={'Conversion unit ' + (index + 1)}
+                        invalid={Boolean(rowError(index, 'unit'))}
+                        help={'unit-error-' + index}
+                        value={conversion.unit}
+                        onChange={(unit) =>
+                          setDraft({
+                            ...draft,
+                            unitConversions: draft.unitConversions.map((row, i) =>
+                              i === index ? { ...row, unit } : row,
+                            ),
+                          })
+                        }
+                      />
                       <label className="min-w-32 flex-1 text-sm text-slate-700">
                         Base quantity {index + 1}
                         <input
@@ -454,7 +435,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                             ),
                           })
                         }
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:mt-6"
                       >
                         Remove
                       </button>
@@ -465,13 +446,14 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
                       {!baseError &&
                         !rowError(index, 'unit') &&
                         !rowError(index, 'baseQuantity') && (
-                          <p
-                            className="w-full text-sm font-medium text-navy-700"
-                            aria-live="polite"
-                          >
-                            1 {conversion.unit.trim().toUpperCase()} ={' '}
-                            {conversion.baseQuantity.trim()} {draft.baseUnit.trim().toUpperCase()}
-                          </p>
+                          <ConversionPreview
+                            key={draft.unitConversions.length + '-' + index}
+                            index={index}
+                            unit={conversion.unit.trim().toUpperCase()}
+                            factor={conversion.baseQuantity.trim()}
+                            base={draft.baseUnit.trim().toUpperCase()}
+                            serial={draft.trackSerial}
+                          />
                         )}
                     </div>
                   ))}
