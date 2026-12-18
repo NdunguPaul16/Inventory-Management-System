@@ -1,5 +1,29 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.4C — Proposed purchasing authority
+
+**Finding.** The production permission matcher treats both a global wildcard and the Purchasing Officer's purchasing wildcard as sufficient for a new purchasing approval key. Owner / Manager has an older approval string. There is no live order handler. The seed can restore system grants during setup. A future rollout requires an explicit, reviewed change to seed definitions, stored assignments, lookup grants and role administration together. Do not rename one permission and assume that fixes the wildcard.
+
+| Proposed role | Read | Create / edit | Submit | Approve / reject | Cancel | Receive | Post | Audit / reports |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Purchasing Officer | Yes | Yes | Yes | No | No | No | No | No |
+| Approver | Yes | No | No | Yes | Yes | No | No | No |
+| Storekeeper | Limited | No | No | No | No | Yes | No | No |
+| Accounts | Yes | No | No | No | No | No | No | Yes |
+| Administrator | No | No | No | No | No | No | No | No |
+| Owner | Yes | No | No | Yes | Yes | No | No | Yes |
+| Independent inventory poster | Limited | No | No | No | No | No | Yes | No |
+
+These are functions, not new role seeds. Initially an independently authorized second store employee could handle posting. Do not give the receiver that authority for the same receipt. Limited read means destination, item, allowed remaining quantities and references only. Return only necessary active supplier, item and warehouse lookup fields to an authorized buyer. Do not broaden general catalogue, valuation or audit access.
+
+**Exact grants.** Use `purchasing.orders.read`, `purchasing.drafts.create`, `purchasing.drafts.edit`, `purchasing.orders.submit`, `purchasing.orders.approve`, `purchasing.orders.reject`, `purchasing.orders.cancel`, `purchasing.goods.receive`, `inventory.receipts.post`, `purchasing.audit.read` and `purchasing.reports.read` individually. Reject unknown actions. No legacy alias, prefix wildcard or implicit administrator bypass. Check a current authenticated user, a literal grant and an independently reviewed assignment. Prevent any role or user administrator from granting themselves a protected function, including through a second role. Require separate authorization and audit of grant changes. No arbitrary existing custom role should acquire these rights when the keys are introduced.
+
+**Independent approval.** Derive the creator, every material editor and submitter from the stored revision, never the request. None may approve, reject or cancel that revision, even through another role. Include checks for allowed state, stale version, scope and remaining obligations just before committing. A buyer may request withdrawal. Only a separate checker can cancel outstanding commitments. No received quantity disappears. Preserve rejection or cancellation reason and actor. See [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [transaction controls](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html).
+
+**Single-owner exception remains off.** If separately approved, bind it to one verified owner, expiring dates, specified amounts and organization. Require fresh authentication, a visible conflict warning, justification, a distinct audited override event and periodic independent review. No form flag or wildcard can activate it. Receiving and posting remain independent unless separately reviewed.
+
+**Evidence boundary.** The [HTTP probe](../backend/test/purchase-authority.test.ts) uses actual authentication, database-backed role resolution, role and user routes and an isolated policy fixture. The reviewed assignments and revision participants are test data. A success means the request would qualify for that gate. No business command is executed. Durable entitlements, concurrent changes, scoped output projections, deployment and live permissions remain future verification gates.
+
 ## 18 December 2026 — 12.4.4B — Proposed KES cost policy, owner decision required
 
 Only the [fictional allocation test](../shared/test/purchase-cost.test.ts) uses this proposal. Keep the existing posting boundary closed to purchasing. A passing allocation example does not establish an accounting policy.

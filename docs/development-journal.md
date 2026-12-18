@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — 12.4.4C, independent authorization
+
+After `b237384`, the [proposed matrix](procurement-readiness.md) passed five authenticated HTTP tests including 77 role/action combinations, anonymous and revoked access, direct role/user changes and competing duties. Backend type checking passed. The first runner tried to download an unnecessary binary. Stopped it before the tests, removed its two temporary cache artifacts and used the matching verified 8.2.11 binary with runtime download disabled. Only disposable accounts and roles were exercised. The production matcher still accepts broad grants. The proposed guard is deliberately confined to tests until assignment and rollout decisions are approved.
+
 ## 18 December 2026 — 12.4.4B, pack price allocation
 
 After `5ad1f9f`, six cost cases and shared type checking passed. The [decision sheet](procurement-readiness.md) shows why using one rounded piece price loses value. Cumulative integer ratios assigned 3333, 3334 and 3333 cents and conserved totals across 3,180 count and price combinations. The test includes partial receipts, a half-cent tie, a fictional landed cost and reversal arithmetic. Tax classification, rounding, invoice variances, actual FIFO posting and all financial policy remain gated. No price or stock changes.
