@@ -1,5 +1,22 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — Stage 12.4.3E, cost decision before receiving
+
+**Existing behavior.** The ledger expects non-negative safe integer cents per base unit. Inbound value uses decimal quantity times unit cents with half-up whole-cent rounding. On issue the consumed value is the previous layer value less its new remaining value. The final slice takes the remainder. Transfers and reversals preserve recorded cents. An internal recorded total for these operations is not an approved pack-price override.
+
+| Fictional example | Exact result | Implication |
+| --- | --- | --- |
+| 120 cents per pack of 3 | 40 cents per base unit | Directly representable for a whole pack. |
+| 100 cents per pack of 3 | 33 cents each with 1 cent left | Flat 33 gives 99. Flat 34 gives 102. Neither conserves 100. |
+| Half a pack at 101 cents | 50.5 cents | A split price requires a total-rounding rule as well as a quantity rule. |
+| Existing stock layer of 0.5 units at 101 cents per unit | 51 recorded cents | Three issues of 0.1, 0.2 and 0.2 must exhaust exactly 51 cents. This is a stock regression, not a purchasing price policy. |
+
+**Recommendation awaiting approval.** Start with KES and whole-cent prices. Only permit automatically valued receipts when the unit price divides exactly into integer base-unit cents and the extended receipt value is exactly representable. Block unsupported fractions and residuals with a clear explanation. Never silently round a unit price or discard cents. Recheck quantity, value, currency, duplicates and prior accepted receipts in one transaction. Require total issued plus remaining layer value to reconcile to the accepted receipt.
+
+**Alternative requiring financial sign-off.** If indivisible amounts are essential, approve one authoritative line total and an explicit rounding point. Consider cumulative proportional allocation using exact integer ratios. At each partial receipt, allocated cents equal the rounded cumulative target less cents already allocated. Fix the final cumulative target at the agreed total. For 100 cents over three equal parts, nearest-cent cumulative targets of 33, 67 and 100 would give 33, 34 and 33. This needs a defined ordering, replay-safe residual records and reconciliation through FIFO, returns and cancellations. No allocation or rounding policy has been activated.
+
+**Boundary.** Unit selection, a quote, draft confirmation and any future order approval have no stock effect. A future receiving service alone may request a stock transaction after explicit approval of its rules. Do not turn a discrepancy into an automatic adjustment.
+
 ## 18 December 2026 — Stage 12.4.3C–D, exact samples and revision evidence
 
 The non-persistent preview resolves one unit on the selected item, then reuses the shared exact multiplier. For 0.125 of an eight-piece pack the result is exactly one piece. A fractional alternate is identified separately even if it yields a whole serial quantity. Integer multiplication with an explicit decimal scale avoids binary floating point. Positive plain decimal inputs have the current 80-character and 34-significant-digit preview limits. Reject a product that needs rounding. These are compatibility checks. The approved purchasing scale and split rules remain open.

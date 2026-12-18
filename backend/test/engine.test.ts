@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { previewPurchaseEvidence } from '@ims/shared';
 import { Types } from 'mongoose';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -121,6 +122,56 @@ beforeEach(async () => {
 });
 
 describe('FIFO stock engine', () => {
+  it('keeps an indivisible pack quote outside stock, including the residual cent', async () => {
+    const sample = await Item.findById(itemId).lean().orFail();
+    const preview = previewPurchaseEvidence(
+      {
+        ...sample,
+        id: String(itemId),
+        updatedAt: sample.updatedAt.toISOString(),
+        unitConversions: [{ unit: 'BOX', baseQuantity: '3' }],
+      },
+      '1',
+      'BOX',
+      { unitPrice: '1.00', currency: 'KES' },
+    );
+    if (!preview.ok) throw new Error('Missing example');
+    const { baseQuantity, unitPrice } = preview.evidence;
+    expect(baseQuantity).toBe('3');
+    // Test-only example with a two-decimal KES quote and whole items. No allocation policy.
+    const cents = BigInt(unitPrice.replace('.', ''));
+    const units = BigInt(baseQuantity);
+    const quotient = cents / units;
+    const remainder = cents % units;
+    expect([quotient, remainder]).toEqual([33n, 1n]);
+    expect(quotient * units + remainder).toBe(100n);
+    expect(quotient * units).not.toBe(cents);
+    expect((quotient + 1n) * units).not.toBe(cents);
+    expect(await Item.findById(itemId).lean()).toEqual(sample);
+    expect(await CostLayer.countDocuments()).toBe(0);
+    expect(await StockMovement.countDocuments()).toBe(0);
+    expect(await StockBalance.countDocuments()).toBe(0);
+    expect(await PostingRequest.countDocuments()).toBe(0);
+    expect(await Counter.countDocuments()).toBe(0);
+  });
+
+  it('conserves the final cent when a fractional layer is consumed in several slices', async () => {
+    const receipt = await postIn(
+      input({ quantity: '0.5', unitCost: 101, movementType: 'OPENING' }),
+    );
+    const original = receipt.movements[0]!.totalCost;
+    expect(original).toBe(51);
+    let issued = 0;
+    for (const quantity of ['0.1', '0.2', '0.2']) {
+      const result = await postOut(input({ quantity, movementType: 'SALE' }));
+      issued += result.movements[0]!.totalCost;
+      const layer = await CostLayer.findOne({ itemId }).lean().orFail();
+      expect(issued + layer.remainingValue!).toBe(original);
+      expect(await reconcileBalances()).toEqual({ checked: 1, differences: [] });
+    }
+    expect(issued).toBe(original);
+    expect((await StockBalance.findOne({ itemId }).lean().orFail()).value).toBe(0);
+  });
   it('rejects an unrepresentable Decimal128 quantity before writing stock', async () => {
     await expect(
       postIn(input({ quantity: '9'.repeat(35), movementType: 'OPENING', unitCost: 0 })),
