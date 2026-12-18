@@ -1,5 +1,15 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — Stage 12.4.3F, review the proposed controls
+
+With the existing local launcher running, open [the fictional unit preview](http://127.0.0.1:5173/test/design/units.html). This development fixture under `frontend/test/design` uses the existing card, badge, colours, item-specific resolver and exact preview. No application route, sign-in, save action, API call, draft order or browser storage is involved. It is excluded from the production entry.
+
+1. The first choice follows the stock unit. Search for boxes by label or code and select BOX using a pointer or keyboard. Only active conversions for this sample are available.
+2. Enter 2.5 and check the exact result of 60 PCS. The advisory message calls out the split pack. Zero and excess precision display an inline explanation. Clear the search with **Show all units** after an unmatched query. **Reset example** restores the stock unit.
+3. On a narrow screen, the calculation sits below the choices. Use the tab order from search to the radio group, quantity and reset. Users can move within the radio group using arrow keys. Validation is associated with the field and the result is announced.
+
+**Proposed integration after approval.** Place a single optional control under item conversions. Show the current base and selected factor, including an unavailable state for stale data. Show permitted viewers the existing setting, and restrict changes to authorized editors with server-side checks. A changed factor should display both quantities and require a fresh decision. Never let this screen post stock. Keep Excel exports and their editable formulas separate from the authoritative result.
+
 ## 18 December 2026 — Stage 12.4.3E, cost decision before receiving
 
 **Existing behavior.** The ledger expects non-negative safe integer cents per base unit. Inbound value uses decimal quantity times unit cents with half-up whole-cent rounding. On issue the consumed value is the previous layer value less its new remaining value. The final slice takes the remainder. Transfers and reversals preserve recorded cents. An internal recorded total for these operations is not an approved pack-price override.
