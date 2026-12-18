@@ -1,5 +1,13 @@
 # Stage 12.5A — Owner walkthrough
 
+## Stage 12.4.5F — Try purchasing settings without saving
+
+1. In the [current local app](http://127.0.0.1:5173/inventory/items), sign in privately with permission to create items. Follow [local operation](local-development.md) if the app is closed. Use **Create item** and keep PCS as the stock unit. Leave saved records alone.
+2. Under **How do you buy this item?** verify **Follow the stock unit** and that **Allow partial packs** is off. Choose **Add unit conversion**, select BOX and enter 24 as base quantity.
+3. In **Search purchase units** enter “Boxes”. Use Tab and Space or tap the BOX choice. **Quantity in BOX** of 2 should give 48 PCS. Try 0.5 and check the whole-pack warning.
+4. Select **Allow partial packs**. The same half box now shows 12 PCS. Zero should give a helpful warning. The sample is never saved. Clear the search and switch back to the stock unit.
+5. Choose **Cancel**. The item list and any historical unit warning remain as before. No receipt, stock entry or approval is involved. Record any failed step and screen size only. Saving and reopening was tested separately with disposable data.
+
 ## Stage 12.4.3F — Optional purchase-unit design feedback
 
 Use the [local design preview](http://127.0.0.1:5173/test/design/units.html) while Inventory is running in the review checkout. The sample uses fictional cabinet handles. It never opens or changes a catalogue record. Try **Boxes** and enter 2.5. Check the result of 60 PCS and the split-pack message. Enter zero to see the field guidance. Use **Reset example** to return to PCS. Only a design decision is being requested. No stock or purchase document is created.

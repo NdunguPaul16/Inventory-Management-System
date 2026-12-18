@@ -1,5 +1,20 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.5A–C and F, approved item settings
+
+This entry supersedes the earlier design-only status for item preferences. Purchasing documents, approval and financial rules remain proposals.
+
+| Layer | Before | Current development candidate |
+| --- | --- | --- |
+| Stored item | Stock unit and conversion rows | Two optional fields. `preferredPurchaseUnit` holds a normalized eligible alternate or null. `allowFractionalPacks` holds a boolean. Absence means follow stock and disallow split packs. No default is written by reading. |
+| API | Existing item creation and update permissions | Same endpoints and permissions. Item output includes effective settings and `version` from the document's version key, zero if missing. Send the current version with settings. A configured conversion edit also needs it. Re-read on conflict. |
+| Operator | A pack could be defined without choosing how to buy | [Item form](../frontend/src/modules/inventory/pages/PurchaseFields.tsx) searches the item's choices and checks exact sample quantities. Reconfirm or clear when changing the selected conversion. No automatic alias mapping. |
+| Stock and history | Stock identity locks and transactional item events | Locks retained. A preference-only update can reference an existing pack even after first stock use. It cannot redefine that pack. Only changed settings appear in the item-specific audit projection. The preview never posts or saves the example quantity. |
+
+No migration, additional index, collection or mandatory rewrite. No new lookup by purchasing field. The transaction reads an item by its existing identifier. Other applications must use the same concurrency guard before editing units. Roll out compatible API and UI together. On a rollback freeze item edits, preserve new fields and history, and keep a compatible server-side guard until a corrected build passes stale edit, audit and stock checks. An older server may ignore a preference when changing a conversion.
+
+[No-save walkthrough](stage-12-owner-walkthrough.md) and [automated evidence](stage-11-operational-acceptance.md) are separate from live acceptance. No permission activation, order posting or new valuation follows from a settings save.
+
 ## 18 December 2026 — 12.4.5E — Proposed receipt valuation, approval required
 
 **Decisions for the owner.** Start with KES, non-negative prices in integer cents and exact decimal quantities. Agree one landed line value before allocating it. Propose rounding the exact positive extended price once to the nearest cent, half up at a tie. Apply agreed discount cents once. Add allocated freight and non-recoverable tax cents once. Exclude recoverable tax from inventory. Keep quoted gross, discounts, freight, each tax treatment and landed total separately. Percentage discounts, invoice-level freight basis and tax rounding order require explicit accounting review. Do not infer them from a supplier total. Block unsupported currencies, negative results, unsafe amounts, excess precision and unresolved differences. Changes after approval require a revision. No new financial policy is enabled.

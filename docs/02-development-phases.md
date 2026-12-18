@@ -1,5 +1,17 @@
 # Development Phases
 
+## 18 December 2026 — 12.4.5 progress
+
+| Increment | State and release boundary |
+| --- | --- |
+| A–C | Implemented and automatically verified. Items support optional preferred packs, exact examples, controlled partial packs, stale update rejection and transactional history. No migration. |
+| D | Rollout proposal and disposable checks verified. Confirm stored assignments privately per target. Enrollment, grants and override remain disabled for future orders. |
+| E | Allocation and FIFO rehearsal verified. Owner decision required on rounding, charges, indivisible receipts and linked returns. |
+| F | Disposable desktop and narrow-screen checks passed. [Optional owner walkthrough](stage-12-owner-walkthrough.md) prepared. No manual acceptance claimed. |
+| GC | Test-only monitoring and query-plan comparisons. No scheduler, provider or index activation. |
+
+Keep existing category and unit acceptance. Require separate approval for Phase 3.2, hosted acceptance, release, infrastructure changes and any base merge. See [purchasing decisions](procurement-readiness.md).
+
 ## 18 December 2026 — 12.4.4 decision and verification status
 
 - **A — Design verified on examples.** Two optional item settings, no backfill. [Schema, compatibility and rollback](procurement-readiness.md) await approval.

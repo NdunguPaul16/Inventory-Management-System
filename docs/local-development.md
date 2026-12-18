@@ -1,5 +1,11 @@
 # Independent local operation
 
+## 18 December 2026 — Review purchasing controls
+
+Use the current review checkout. Run `npm.cmd run doctor` for offline readiness. When authorized to use the existing private runtime, use `npm.cmd run dev:local` and follow the [no-save walkthrough](stage-12-owner-walkthrough.md). No setup, grant change, backfill or category upgrade is needed for purchasing settings. Keep credentials at hidden prompts.
+
+For a separately arranged read-only assignment review, pause business edits and run `node --import tsx backend/scripts/check-local.mjs` from the same root. Check the exit code immediately. Retain the private detailed output locally. The ASSIGNMENTS line contains counts only. Review overlapping wildcards and incompatible responsibilities even if the general readiness check passes. This script never grants authority. See the [rollout plan](procurement-readiness.md).
+
 ## Read-only unit check
 
 Use the existing review checkout in a private Windows terminal. After a fresh checkout run `npm.cmd run build:shared` once. Pause business edits, leave MongoDB running, then run `npm.cmd run units:check` and inspect `$LASTEXITCODE`. Enter the existing database password only at the hidden prompt. No restart, backup, account setup or upgrade is needed. The guarded connection disables automatic collection and index creation.

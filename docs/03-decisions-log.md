@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 18 December 2026 — 12.4.5 item configuration and review gates
+
+Reuse the item document and conversion list. Missing preference follows stock and missing partial-pack consent means whole packs. This avoids a duplicated conversion table and any conversion backfill. Send the existing item version with settings so a stale browser cannot silently overwrite another editor. Reconfirm a changed preferred factor. Preserve existing stocked identity locks. Save the setting and redacted event in one transaction.
+
+Keep approval checks and cent allocation in tests. An independently enrolled checker must still be disqualified by a conflicting role. An integer unit rate cannot express every agreed pack value. [Owner decisions](procurement-readiness.md) are required before role enrollment, valuation or a receipt model. Existing Excel formulas, suppliers and opening-stock behavior stay independent.
+
 ## 18 December 2026 — 12.4.4 purchasing policy proposals
 
 [Decisions for owner review](procurement-readiness.md) are exercised as isolated tests. None is active. Recommend two optional item settings with missing values following base and whole alternates. Preserve input precision and use one immutable set of terms per revision. Keep any centrally managed unit catalogue and supplier-specific overrides out of this increment.

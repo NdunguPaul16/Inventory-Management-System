@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — 12.4.5F, operational readiness and quality gate
+
+The review checkout advanced from `632b1d3` through API `fbe7c4c`, UI `a79f3d3`, role rehearsal `6bc2643`, FIFO rehearsal `ee0f8cf` and operational checks `6df4541`. Added a [no-save owner exercise](stage-12-owner-walkthrough.md). The two optional item settings need neither an index nor a migration. Roll out both application layers together. Keep receipt costing and approval changes disabled pending [owner decisions](procurement-readiness.md).
+
+Doctor passed offline. The changed shared, stock rehearsal, item API and forms warranted a full regression. All 413 workspace tests passed including Excel formula safety, with separate inspector, runtime and build checks in the [acceptance record](stage-11-operational-acceptance.md). Prior 398-test, local category and unit, encrypted recovery and CI evidence through run 72 retained. No new owner acceptance or persistent changes claimed. Continue private role assessment before activation and keep hosted acceptance and base integration gated.
+
 ## 18 December 2026 — GC after `ee0f8cf`, reconciliation operations
 
 Added fake delivery tests to the existing independent watchdog suite and index comparisons to the isolated benchmark. All five monitor checks passed within the backend suite. Reconciliation of 100,000 fictional movements had zero differences. Exact and prefix SKU plans examined one and ten records against 1,000 for existing general search. Keep search behavior unchanged. Earlier staging jobs tied delivery to a specific environment. [Record and remaining gates](branch-scope-reconciliation-2026-12-14.md) cover independent scheduling, recovery and a later operational trial.

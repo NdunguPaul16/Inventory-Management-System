@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — Why a pack setting can be safe on a stocked item
+
+Stock is counted in the base unit. Choosing a box for the next purchase changes a preference. Changing how many pieces a recorded box meant could reinterpret history. The UI separates those actions. The server compares the version you opened with the version it can now save. A conflict means reopen the latest copy. A transaction also prevents half a change if audit writing fails.
+
+Three equal pieces cannot each cost an identical whole number of cents and total 10000 cents. Assign the difference between consecutive cumulative targets, 3333, 6667 and 10000. That gives 3333, 3334 and 3333. [FIFO tests](../backend/test/engine.test.ts) follow those amounts through stock. They deliberately stop before a single combined receipt that cannot carry this exact value.
+
+Role permissions accumulate. A buyer who also has an approver role still has a conflict. A separate reviewed assignment and a current conflict check answer two different questions. Similarly, an alert can be sent without being acknowledged. The monitor rehearsal retries with a stable key so a future recipient can suppress duplicates.
+
 ## 18 December 2026 — A cent, a second signature and a retry
 
 **Keep a running target.** A carton costing KSh 100 contains three pieces. After one piece the rounded share is 3,333 cents. After two pieces the target is 6,667 cents. Subtract the 3,333 already recorded and the second share is 3,334. The final piece brings the total to exactly 10,000 cents. The extra cent has a clear home. This is a proposed calculation example. It has no authority to post anything.

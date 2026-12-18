@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — Item purchase settings
+
+A user with item creation or editing rights can choose one eligible alternate conversion or follow the current stock unit. An independent whole-pack default controls previews of all alternate packages for this item. Serialized results remain whole. Purchasing settings use the existing item, item permissions, version and transactional event. Old items remain readable without backfill. Only authorized saves change records. Configuration has no ledger effects. [Compatibility, future permissions and costing boundaries](procurement-readiness.md) precede later purchasing work.
+
 ## 18 December 2026 — 12.4.4 configuration boundary
 
 The [purchasing review](procurement-readiness.md) contains proposed item fields, authorization matrix, valuation rules, numbering and acceptance criteria. The examples live solely in shared/test and backend/test. They use the existing permission vocabulary, authentication, item previews, Location lookup, transactional counter and audit writer. No live models, routes, permissions, stock posting pathways or migrations change. The ordinary TypeScript builds include src only. The post-build inspection also checks for known test and staging markers.

@@ -1,5 +1,11 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 18 December 2026 — Stage 12.4.5 development evidence
+
+The full candidate suite passed 413 tests across 49 files, with 73 shared, 218 backend and 122 frontend. Existing formula-based workbook and literal-text protections, audit, supplier, category and authentication tests remain green. Five separate assignment inspector checks and five isolated Windows runtime tests passed. Edge at 1366 and 390 pixels saved and reopened a fictional pack. Half of ten gave five only after allowing partial packs. The same exercise covered supplier search, audit, sign-out and authenticated Redis recovery. The browser test now targets the exact combobox name. See [walkthrough](stage-12-owner-walkthrough.md).
+
+All workspace types, lint, format and builds passed. Four build checks inspected 203 output files. Both dependency audits found zero known vulnerabilities. Doctor passed offline with private runtime settings absent. No owner catalogue mutation, category initialization, backup repetition, live role change or business transaction. Live assignment review, manual preference acceptance, external alert delivery and hosted staging remain separate. The original category, units, workbook and recovery evidence remains valid.
+
 ## 18 December 2026 — Stage 12.4.4 design verification
 
 **Automated evidence.** Doctor passed offline on the clean review branch. Full workspace tests passed with 72 shared, 207 backend and 119 frontend tests, 398 total compared with 375 previously. Workspace type checks, lint, formatting and production builds passed. The full and production dependency audits reported zero known vulnerabilities. Four additional release inspection tests passed after building. No browser, recovery or persistent setup repetition was needed because the change set is confined to tests, verification tooling and documentation.
