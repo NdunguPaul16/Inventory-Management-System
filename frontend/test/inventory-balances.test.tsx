@@ -1,4 +1,6 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { strFromU8, unzipSync } from 'fflate';
+import { balanceWorkbook } from '../src/modules/inventory/balance-export';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
@@ -87,6 +89,7 @@ describe('stock balances page', () => {
     renderRoute('/inventory/balances');
     expect(await screen.findByText(/Creating an item adds it to the catalogue/)).toBeVisible();
     expect(screen.queryByRole('link', { name: 'review opening stock' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Export this page/ })).toBeNull();
   });
   it('offers an authorized opening stock review and clears a failed search without posting', async () => {
     const calls = mockBalancesApi(['inventory.balances.read', 'inventory.opening.request'], 200, [
@@ -129,6 +132,7 @@ describe('stock balances page', () => {
     const fetchMock = mockBalancesApi(['dashboard.read']);
     renderRoute('/inventory/balances');
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Export this page/ })).toBeNull();
     expect(
       fetchMock.mock.calls.some(([url]) => url.startsWith('/api/v1/inventory/balances?')),
     ).toBe(false);
@@ -138,6 +142,92 @@ describe('stock balances page', () => {
     mockBalancesApi(['inventory.balances.read'], 503);
     renderRoute('/inventory/balances');
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load stock balances');
+    expect(screen.queryByRole('button', { name: /Export this page/ })).toBeNull();
+  });
+
+  it('exports the filtered page locally without fetching or mutating any records', async () => {
+    const requests = mockBalancesApi();
+    renderRoute('/inventory/balances');
+    await screen.findByText('CUE-001');
+    await userEvent.type(screen.getByRole('searchbox'), 'ball');
+    await userEvent.click(screen.getByRole('button', { name: 'Search all balances' }));
+    await waitFor(() => expect(screen.queryByText('CUE-001')).toBeNull());
+    await screen.findByText('BALL-002');
+    const before = requests.mock.calls.length;
+    const create = vi.fn((_file: Blob) => 'blob:fixture');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const original = URL.createObjectURL;
+    URL.createObjectURL = create;
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Export this page to Excel' }));
+      await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+      expect(requests.mock.calls).toHaveLength(before);
+      const file = create.mock.calls[0]![0];
+      const bytes = await new Promise<Uint8Array>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
+      const sheet = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']!);
+      expect(sheet).toContain('BALL-002');
+      expect(sheet).not.toContain('CUE-001');
+      expect(sheet).toContain('<f>SUM(J7:J7)</f>');
+    } finally {
+      URL.createObjectURL = original;
+      click.mockRestore();
+    }
+  });
+
+  it('uses only internal Excel formulas, exact quantities and literal catalogue text', () => {
+    const first = records[0]!;
+    const hostile = '=1+1</t><f>9</f> & "quoted"';
+    const files = unzipSync(
+      balanceWorkbook(
+        [{ ...first, itemId: { ...first.itemId, sku: '0001', name: hostile } }, records[1]!],
+        2,
+      ),
+    );
+    for (const bytes of Object.values(files))
+      expect(
+        new DOMParser()
+          .parseFromString(strFromU8(bytes), 'application/xml')
+          .querySelector('parsererror'),
+      ).toBeNull();
+    const xml = strFromU8(files['xl/worksheets/sheet1.xml']!);
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const cell = (ref: string) => doc.querySelector('c[r="' + ref + '"]')!;
+    expect(cell('B7').textContent).toBe('0001');
+    expect(cell('C7').getAttribute('t')).toBe('inlineStr');
+    expect(cell('C7').textContent).toBe(hostile);
+    expect(cell('F7').textContent).toBe('2.5');
+    expect(cell('G7').textContent).toBe('0');
+    expect(cell('I7').textContent).toBe('12550');
+    expect(Array.from(doc.querySelectorAll('f'), (c) => c.textContent)).toEqual([
+      'F7-G7',
+      'I7/100',
+      'F8-G8',
+      'I8/100',
+      'SUM(J7:J8)',
+    ]);
+    expect(xml).not.toContain(first._id);
+    expect(xml).not.toContain(ITEM_A);
+    expect(xml).not.toContain(LOCATION_A);
+  });
+
+  it('rejects empty, overlong, malformed or unsafe numeric exports', () => {
+    const first = records[0]!;
+    expect(() => balanceWorkbook([], 1)).toThrow();
+    expect(() =>
+      balanceWorkbook(
+        Array.from({ length: 21 }, () => first),
+        1,
+      ),
+    ).toThrow();
+    for (const raw of ['1.000000000000001', '1e-400', '-1', '1</v><f>2</f>', 'NaN']) {
+      expect(() => balanceWorkbook([{ ...first, reserved: { $numberDecimal: raw } }], 1)).toThrow();
+    }
+    expect(() => balanceWorkbook([{ ...first, value: 999999999999999 }, first], 1)).toThrow();
   });
 
   it('requests the next balance page using the last balance id', async () => {

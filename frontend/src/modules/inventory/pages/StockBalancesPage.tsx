@@ -16,6 +16,8 @@ export function StockBalancesPage() {
   const [locationCodeInput, setLocationCodeInput] = useState('');
   const [locationCode, setLocationCode] = useState('');
   const [cursors, setCursors] = useState<string[]>([]);
+  const [exportError, setExportError] = useState('');
+  const [exporting, setExporting] = useState(false);
   const before = cursors.at(-1);
   const balances = useQuery({
     queryKey: ['inventory', 'balances', search, locationCode, before],
@@ -30,8 +32,23 @@ export function StockBalancesPage() {
 
   const visible = balances.data ?? [];
   const totalValue = visible.reduce((sum, balance) => sum + balance.value, 0);
+  async function exportPage() {
+    setExportError('');
+    setExporting(true);
+    try {
+      const { downloadBalances } = await import('../balance-export');
+      downloadBalances(visible, cursors.length + 1);
+    } catch {
+      setExportError(
+        'Excel export failed. Check browser downloads and whether any quantity or value exceeds Excel precision.',
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setExportError('');
     setSearch(searchInput.trim());
     setLocationCode(locationCodeInput.trim().toUpperCase());
     setCursors([]);
@@ -151,6 +168,24 @@ export function StockBalancesPage() {
           </div>
         ) : (
           <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={exporting || balances.isFetching}
+                onClick={() => void exportPage()}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+              >
+                {exporting ? 'Preparing Excel…' : 'Export this page to Excel'}
+              </button>
+              <span className="text-xs text-slate-600">
+                Only the rows shown. Excel calculates unreserved quantities and KES totals.
+              </span>
+            </div>
+            {exportError && (
+              <p role="alert" className="mb-3 text-sm text-red-700">
+                {exportError}
+              </p>
+            )}
             <div className="overflow-x-auto">
               <table className="min-w-[750px] w-full text-left text-sm">
                 <thead>
