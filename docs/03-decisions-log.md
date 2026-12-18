@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 18 December 2026 — Evidence reuse and branch ownership
+
+The revised [standing policy](../AGENTS.md) supersedes the earlier per-push dashboard rule. Establish the current destination, clean ancestry, outgoing disclosure review, applicable checks and production isolation on every publication. Reuse live configuration evidence until a material change requires a new check. Protected previews are for review only. Keep the existing review checkout authoritative, the release candidate temporary and `dfstock` the intended permanent product branch after separate approval. Preserve all historical references.
+
 ## 18 December 2026 — Editable Excel reports and protected source records
 
 - Support formulas in the downloaded stock balance report. Keep the transactional inventory ledger authoritative. A user can try a different reserved quantity offline without altering the recorded valuation or stock.
@@ -19,7 +23,7 @@
 - Use a flat category catalogue with an optional reference. A free-text field invites spelling variants. A tree would add parent editing, cycle checks and subtree filtering without an approved need. A single unique key protects names across status changes. Deactivation preserves links.
 - Separate the edit version from an internal assignment counter. When an item takes a new category, its transaction must successfully increment the active category's counter. This makes simultaneous retirement compete on the same record. An editor changes the public version only when saving the category. The winner commits once with its audit event. The loser rereads the active flag or receives a stale-version conflict.
 - Keep the original first-install fingerprint and the new extension separately checked. Permit only the isolated rehearsal to create category storage in the upgrade tool. An older runtime may reject extra collections, so rehearse a compatible fallback before live approval.
-- Publish verified increments by exact SHA to the authorized development branch following [the standing policy](../AGENTS.md). Keep private predecessors and mixed infrastructure separate. Verify live provider branch isolation and preview access on each publication.
+- Publish verified increments by exact SHA to the authorized development branch following [the standing policy](../AGENTS.md). Keep private predecessors and mixed infrastructure separate. Apply the 18 December evidence rule to provider isolation and preview access.
 
 
 ## 16 December 2026 — Catalogue acceptance decisions
