@@ -1,5 +1,23 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — Stage 12.4.3C–D, exact samples and revision evidence
+
+The non-persistent preview resolves one unit on the selected item, then reuses the shared exact multiplier. For 0.125 of an eight-piece pack the result is exactly one piece. A fractional alternate is identified separately even if it yields a whole serial quantity. Integer multiplication with an explicit decimal scale avoids binary floating point. Positive plain decimal inputs have the current 80-character and 34-significant-digit preview limits. Reject a product that needs rounding. These are compatibility checks. The approved purchasing scale and split rules remain open.
+
+**Proposed policy for owner review.** Start with whole packaging units such as cartons unless an item is expressly marked splittable. Support measured fractions for mass, length and volume where the item permits them. A label alone cannot distinguish a sealed container from loose material. Do not impose a blanket decimal-place cap before checking actual stock and supplier precision. Every serialized receipt still needs whole base units and one distinct serial per unit. An arithmetic preview is never permission to split or receive.
+
+| Evidence field | How to preserve it |
+| --- | --- |
+| Item ID, SKU and serial requirement | Copy scalar values from the selected authoritative item. Preserve identity through later renames. |
+| Entered unit and quantity | Store the selected canonical code and exact decimal quantity text. Retain scale, including trailing zeros. |
+| Base unit, approved factor and base quantity | Capture the selected item factor and exact calculated result once. Use 1 for the base. Do not look up a live pack size when displaying history. |
+| Conversion source version | The rehearsal uses item update time plus a comparison of identity, active state, selected factor, base and serial flag. A descriptive edit can therefore trigger a conservative review. A future durable version must be server-controlled and transactionally compared. An update time alone cannot prevent concurrent edits. |
+| Price per purchase unit and currency | Copy original plain decimal text and a validated three-letter code. This tests syntax only. No price acceptance, minor-unit rounding, supplier eligibility, exchange rate or payable amount is inferred. |
+
+**Revision protocol for future approval.** A draft must be re-read against the selected source in the submission transaction. If a factor changes, disappears, becomes ambiguous or inactive, display the old and proposed results side by side and require a reviewed revision. Recheck the authoritative price, currency and eligibility independently. After approval, display the original snapshot even if the catalogue changes. An amendment gets a new revision linked to its predecessor, with a reason, actor, timestamp and fresh approval. Never update an approved line in place. Frozen objects in these tests guard against accidental mutation in memory only. Permanent enforcement, transaction conflicts, indexed uniqueness, audit projections, authorization and receipt replay controls are future design gates.
+
+**Example.** At 24 PCS per BOX, 2.50 BOX gives 60 PCS. At a later factor of 12, the revised example gives 30 PCS. The original still shows 60 PCS. This is a fictional source change and does not relax the existing lock on stocked items.
+
 ## 18 December 2026 — Stage 12.4.3A–B, minimum configuration
 
 **Scope.** The purchasing functions in shared code are pure, non-persistent calculations. No purchase document, permission, route, receipt, new index or item field is introduced. The existing catalogue stays authoritative.

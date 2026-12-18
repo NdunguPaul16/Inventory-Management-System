@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import process from 'node:process';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { previewPurchaseEvidence, requiresConversionRevision } from '@ims/shared';
 import { createCategory } from '../src/modules/inventory/categories/service.ts';
 import { inspectCategories } from '../src/modules/inventory/categories/readiness.ts';
 import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
@@ -109,6 +110,7 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
       name: 'Demo item',
       type: 'TRADING_GOOD',
       baseUnit: 'PCS',
+      unitConversions: [{ unit: 'BOX', baseQuantity: '8.00' }],
     });
     const location = await Location.create({ code: 'DEMO', name: 'Demo store', type: 'WAREHOUSE' });
     const posting = () => ({
@@ -128,6 +130,24 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
     });
     assert.equal((await assertStockInvariants()).checked, 1);
     const original = await snapshot(db);
+    const unitSource = (record) => ({
+      id: String(record._id),
+      sku: record.sku,
+      updatedAt: record.updatedAt.toISOString(),
+      baseUnit: record.baseUnit,
+      isActive: record.isActive,
+      trackSerial: record.trackSerial,
+      unitConversions: record.unitConversions,
+    });
+    const evidence = previewPurchaseEvidence(
+      unitSource(original.items.documents[0]),
+      '0.125',
+      'BOX',
+      { unitPrice: '12.00', currency: 'KES' },
+    );
+    assert.equal(evidence.ok, true);
+    assert.equal(evidence.evidence.baseQuantity, '1');
+    assert.deepEqual(await snapshot(db), original);
     assert.equal(original.suppliers.documents.length, 1);
     assert.ok(original.audit_logs.documents.some((row) => row.action === 'supplier.create'));
     assert.equal(original.stock_balances.documents[0].value, 1600);
@@ -183,6 +203,18 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
       await unlink(config);
       await rmdir(folder);
     }
+    const recovered = await snapshot(restored);
+    assert.deepEqual(recovered, original);
+    const sourceAfterRestore = unitSource(recovered.items.documents[0]);
+    assert.equal(requiresConversionRevision(evidence.evidence, sourceAfterRestore), false);
+    assert.equal(
+      requiresConversionRevision(evidence.evidence, {
+        ...sourceAfterRestore,
+        unitConversions: [{ unit: 'BOX', baseQuantity: '12' }],
+      }),
+      true,
+    );
+    assert.equal(evidence.evidence.factor, '8.00');
     assert.deepEqual(await snapshot(restored), original);
     await mongoose.disconnect();
     await mongoose.connect(repl.getUri(target), login);

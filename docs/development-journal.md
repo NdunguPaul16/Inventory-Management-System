@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.3C–D, exact calculation and evidence
+
+After `eb2dce3`, shared previews use the existing exact multiplier, flag fractional alternates and freeze scalar evidence for the selected item and quote. The source check compares version and selected fields. An example retained 60 PCS after a factor change would have produced 30 PCS on a new draft. All 11 new cases, shared build and type checks passed. The [snapshot design](procurement-readiness.md) explains why an in-memory freeze cannot substitute for durable approval controls.
+
+The isolated recovery fixture previously had no alternate pack. Its new assertion checks that factor text and source version survive a fictional dump and restore. The single recovery test passed, including whole database comparisons before and after preview, a changed-factor check on a detached object, supplier, audit, category and FIFO checks. No live database, archive or installation was used for that rehearsal.
+
 ## 18 December 2026 — Stage 12.4.3A–B, configuration and unit selection
 
 Started on the existing review checkout at `64f288f`. The remote and draft PR matched, with 109 commits above the base. Doctor passed with expected offline warnings. Existing item, supplier, quantity, site, counter, audit, permission and stock code supports a lightweight design. The purchasing wildcard would include approval, so it is unsafe to treat a broad role name as evidence of independent authority. No grants have changed.
