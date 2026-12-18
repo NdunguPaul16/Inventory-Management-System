@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { previewPurchaseEvidence } from '@ims/shared';
+import { exactRate, extended, portions, price } from '../../shared/test/purchase-cost.fixture.js';
 import { Types } from 'mongoose';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -122,6 +123,120 @@ beforeEach(async () => {
 });
 
 describe('FIFO stock engine', () => {
+  describe('disposable receipt allocation rehearsal', () => {
+    const total = extended('100.00', '1');
+    async function reconcile(expected: bigint) {
+      expect((await assertStockInvariants()).differences).toEqual([]);
+      const balances = await StockBalance.find({ itemId }).lean();
+      const layers = await CostLayer.find({ itemId }).lean();
+      expect(balances.reduce((sum, row) => sum + BigInt(row.value), 0n)).toBe(expected);
+      expect(layers.reduce((sum, row) => sum + BigInt(row.remainingValue!), 0n)).toBe(expected);
+    }
+    function receipt(quantity: string, cents: bigint, index: number) {
+      return input({
+        quantity,
+        unitCost: exactRate(cents, quantity),
+        movementType: 'GRN',
+        sourceDoc: { type: 'TEST', id: 'fictional-line', number: 'DEMO', lineId: String(index) },
+        receivedAt: new Date(Date.UTC(2026, 0, index + 1)),
+      });
+    }
+    it('preserves the agreed total through three acceptances, FIFO, transfer, return and reversal', async () => {
+      const { amounts, outstanding } = portions(total, '3', ['1', '1', '1']);
+      expect(outstanding).toBe(0n);
+      expect(amounts).toEqual([3333n, 3334n, 3333n]);
+      let received = 0n;
+      for (const [i, slice] of amounts.entries()) {
+        const request = receipt('1', slice, i);
+        const result = await postIn(request);
+        expect(result.movements[0]!.totalCost).toBe(Number(slice));
+        expect((await postIn(request)).replayed).toBe(true);
+        await expect(postIn({ ...request, unitCost: 1 })).rejects.toMatchObject({ status: 409 });
+        received += slice;
+        await reconcile(received);
+      }
+      expect(received).toBe(total);
+      expect(await StockMovement.countDocuments()).toBe(3);
+      const sold = await postOut(input({ quantity: '1', movementType: 'SALE' }));
+      expect(sold.movements[0]!.totalCost).toBe(3333);
+      await reconcile(total - 3333n);
+      const moved = await transfer({
+        itemId,
+        fromLocationId: sourceLocationId,
+        toLocationId: destinationLocationId,
+        quantity: '1',
+        sourceDoc: source('TRANSFER'),
+        postedBy: actorId,
+        idempotencyKey: key('split'),
+      });
+      expect(moved.movements.map((m) => m.totalCost)).toEqual([3334, 3334]);
+      await reconcile(total - 3333n);
+      const returned = await postOut(
+        input({
+          quantity: '1',
+          locationId: destinationLocationId,
+          movementType: 'PURCHASE_RETURN',
+        }),
+      );
+      expect(returned.movements[0]!.totalCost).toBe(3334);
+      await reconcile(3333n);
+      const undo = {
+        movementId: returned.movementIds[0]!,
+        postedBy: actorId,
+        idempotencyKey: key('undo'),
+      };
+      expect((await reverse(undo)).movements[0]!.totalCost).toBe(3334);
+      expect((await reverse(undo)).replayed).toBe(true);
+      await expect(reverse({ ...undo, idempotencyKey: key('again') })).rejects.toMatchObject({
+        status: 409,
+      });
+      await reconcile(total - 3333n);
+      expect(
+        (
+          await reverse({
+            movementId: sold.movementIds[0]!,
+            postedBy: actorId,
+            idempotencyKey: key('restore'),
+          })
+        ).movements[0]!.totalCost,
+      ).toBe(3333);
+      await reconcile(total);
+    });
+    it('conserves three fractional receipts with one authoritative landed total through partial issues', async () => {
+      const landed = extended('25.00', '4') - price('2') + price('5') + price('1');
+      const { amounts } = portions(landed, '1.5', ['0.5', '0.5', '0.5']);
+      expect(amounts).toEqual([3467n, 3466n, 3467n]);
+      for (const [i, cost] of amounts.entries()) {
+        const posting = await postIn(receipt('0.5', cost, i));
+        expect(BigInt(posting.movements[0]!.totalCost)).toBe(cost);
+      }
+      await reconcile(landed);
+      let issued = 0n;
+      for (const quantity of ['0.125', '0.375', '0.75', '0.25']) {
+        const posting = await postOut(input({ quantity, movementType: 'SALE' }));
+        issued += BigInt(posting.movements[0]!.totalCost);
+        await reconcile(landed - issued);
+      }
+      expect(issued).toBe(landed);
+      expect(amount((await StockBalance.findOne({ itemId }).lean().orFail()).onHand)).toBe('0');
+    });
+    it('aborts a late failure then retries exactly once and rejects an indivisible combined receipt', async () => {
+      expect(() => receipt('3', total, 0)).toThrow('Unrepresentable slice');
+      const first = receipt('1', portions(total, '3', ['1']).amounts[0]!, 0);
+      await expect(
+        postIn(first, async () => {
+          throw new Error('Interrupted fixture');
+        }),
+      ).rejects.toThrow('Interrupted fixture');
+      for (const model of [StockMovement, CostLayer, StockBalance, PostingRequest, Counter]) {
+        expect(await model.countDocuments()).toBe(0);
+      }
+      expect((await postIn(first)).replayed).toBe(false);
+      expect((await postIn(first)).replayed).toBe(true);
+      await reconcile(3333n);
+      expect(await StockMovement.countDocuments()).toBe(1);
+    });
+  });
   it('keeps an indivisible pack quote outside stock, including the residual cent', async () => {
     const sample = await Item.findById(itemId).lean().orFail();
     const preview = previewPurchaseEvidence(

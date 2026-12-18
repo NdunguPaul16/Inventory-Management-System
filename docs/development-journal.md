@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — 12.4.5E, disposable FIFO valuation
+
+Following `6bc2643`, reused the proposed integer allocation fixture in stock engine tests only. Six shared financial checks including 3,180 conservation combinations and 24 engine tests passed. Backend types passed. Whole and fractional receipts reconciled through issue, transfer, return and reversal. A forced failure left no movement, layer, balance, counter or request. The retry posted once. No persistent data or engine changes.
+
+A three-unit lot worth 10000 cents has no exact integer-cent rate. Refused it before posting. [Financial decisions](procurement-readiness.md) cover the rounding boundary, charges, authoritative extended value and linked returns. Owner review is required before changes to valuation or permissions.
+
 ## 18 December 2026 — 12.4.5D, independent purchasing decisions
 
 After `a79f3d3`, compared all eight defaults, seed behavior, custom roles and combined assignments. Added a snapshot with aggregate output to the local inspector. Five inspector tests passed including read-only command checks. Nine authority tests passed including the 77 role/action combinations and a real disposable user update. A protected decision in the test policy needs independent enrollment and no conflict across current roles or stored participants. A broad grant alone cannot qualify. Backend types passed.
