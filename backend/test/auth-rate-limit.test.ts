@@ -56,6 +56,27 @@ function attempt(app: ReturnType<typeof limitedApp>, email: string, forwarded?: 
 }
 
 describe('login admission control', () => {
+  it('shares one budget across plain and mapped representations from a trusted proxy', async () => {
+    const app = limitedApp({ trustedProxyCidrs: ['loopback'], policy: { perIpMinute: 1 } });
+    await attempt(app, 'mapped1@example.test', '192.0.2.1').expect(401);
+    for (const [i, address] of [
+      '::ffff:192.0.2.1',
+      '::FFFF:192.0.2.1',
+      '0:0:0:0:0:ffff:c000:201',
+      '::ffff:c000:201',
+    ].entries())
+      await attempt(app, 'mapped' + (i + 2) + '@example.test', address).expect(429);
+    await attempt(app, 'other@example.test', '::ffff:c000:202').expect(401);
+  });
+
+  it('fails closed on unusable forwarded identities without returning their value', async () => {
+    const app = limitedApp({ trustedProxyCidrs: ['loopback'] });
+    for (const address of ['invalid-address', 'fe80::1%fixture']) {
+      const res = await attempt(app, 'scope@example.test', address).expect(503);
+      expect(res.body.error.code).toBe('SERVICE_UNAVAILABLE');
+      expect(JSON.stringify(res.body)).not.toContain(address);
+    }
+  });
   it('ignores spoofed forwarded addresses when no proxy is trusted', async () => {
     const app = limitedApp({ policy: { perIpMinute: 1 } });
     await attempt(app, 'first@example.test', '203.0.113.1').expect(401);

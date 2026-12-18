@@ -60,11 +60,18 @@ export class MemoryRateLimitStore implements RateLimitStore {
 }
 
 function canonicalIp(value: string | undefined): string | null {
-  if (!value) return null;
-  const ip = value.startsWith('::ffff:') ? value.slice(7) : value;
-  const version = isIP(ip);
+  // Scoped interface names are local to a host and cannot identify a forwarded client.
+  if (!value || value.includes('%')) return null;
+  const version = isIP(value);
   if (!version) return null;
-  return version === 6 ? new URL(`http://[${ip}]/`).hostname.slice(1, -1) : ip;
+  if (version === 4) return value;
+  // Canonicalize before checking for IPv4 mapping so case and compression cannot split a budget.
+  const ip = new URL(`http://[${value}]/`).hostname.slice(1, -1);
+  const mapped = /^::ffff:([a-f0-9]{1,4}):([a-f0-9]{1,4})$/.exec(ip);
+  if (!mapped) return ip;
+  const high = Number.parseInt(mapped[1]!, 16);
+  const low = Number.parseInt(mapped[2]!, 16);
+  return [high >>> 8, high & 255, low >>> 8, low & 255].join('.');
 }
 
 function key(secret: string, scope: string, value: string) {
