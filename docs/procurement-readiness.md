@@ -1,5 +1,29 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.4B — Proposed KES cost policy, owner decision required
+
+Only the [fictional allocation test](../shared/test/purchase-cost.test.ts) uses this proposal. Keep the existing posting boundary closed to purchasing. A passing allocation example does not establish an accounting policy.
+
+**Quote and valuation.** Start with KES only and require an eligible supplier supporting KES. Keep currency explicit on every price and revision. Parse a nonnegative decimal purchase-unit price with at most two decimal places directly into integer cents. Reject exponents, excess places and unsafe cent totals. Keep quantities as decimal text. For each positive extended line multiply the exact purchase quantity by the quoted cents using integer ratios. Propose nearest cent with halves upward only at the extended line boundary. Example, half a pack quoted at 101 cents yields 50.5 cents, proposed as 51. Require explicit agreement on that rounded total and any invoice variance. Do not round the pack factor or the base price. Reject negative totals and require review of free goods. Future currencies need an explicit minor scale, original amount, KES equivalent, rate, source and timestamp, plus separate approval.
+
+**Partial receipts.** Fix T as agreed landed line cents and Q as agreed base quantity. Scale all quantities to a common integer denominator. Serialize acceptances in committed receipt order per line. Let q be cumulative accepted quantity.
+
+- Cumulative cents = floor((2 × T × q + Q) ÷ (2 × Q)).
+- New slice = cumulative cents less the amount previously assigned.
+- Outstanding = T less cumulative cents. At q = Q the target equals T exactly.
+
+| Pieces accepted so far | Cumulative KSh | This receipt KSh | Outstanding KSh |
+| --- | ---: | ---: | ---: |
+| 1 of 3 | 33.33 | 33.33 | 66.67 |
+| 2 of 3 | 66.67 | 33.34 | 33.33 |
+| 3 of 3 | 100.00 | 33.33 | 0.00 |
+
+At the same cumulative quantity the target is identical across batch sizes. Individual slices depend on order. Reject excess, repeated or stale submissions before allocation. Persist receipt identity, accepted quantities, previous and new targets and the precise assigned cents atomically. An interrupted retry must replay its original result. Cancelling unreceived units releases only the open commitment. Never capitalize the balance onto an earlier receipt automatically.
+
+**Components and correction.** Propose subtracting explicitly agreed line discounts and adding approved freight and nonrecoverable tax. Keep recoverable tax and payables separate. Confirm classification, timing, discount basis and document-level apportionment with the owner and accountant. No tax rates assumed. For shared charges consider a separately approved stable line order and cumulative allocation by net merchandise value. Block zero weight, unknown components or invoice differences pending review. Later changes need linked adjustments. Reverse the exact stored slice once, with its original references. For a partial return subdivide that slice's original cost by cumulative returned quantity, cap at the original and retain previous credits. Never reprice a return using current item settings. Block already consumed or transferred quantities until the stock reversal path can reconcile them.
+
+**FIFO gate.** Current inbound valuation uses integer cents per base unit. A rounded flat rate cannot represent every slice. The fixture proves mathematical conservation only. Keep unrepresentable receipts blocked until a separate ledger design can safely preserve the assigned extended cents through every partial issue, return, transfer and reversal. Require received less reversed value to match net issued and remaining value across affected layers, with transfers cancelling across locations. Never pass purchase totals through the engine's internal reversal override. No stock code changes here.
+
 ## 18 December 2026 — 12.4.4A — Item settings for decision
 
 The following proposals consolidate the older 12.4.4–8 topics further down this page. All new examples run in test files. No field or endpoint is enabled.

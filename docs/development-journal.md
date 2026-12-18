@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — 12.4.4B, pack price allocation
+
+After `5ad1f9f`, six cost cases and shared type checking passed. The [decision sheet](procurement-readiness.md) shows why using one rounded piece price loses value. Cumulative integer ratios assigned 3333, 3334 and 3333 cents and conserved totals across 3,180 count and price combinations. The test includes partial receipts, a half-cent tie, a fictional landed cost and reversal arithmetic. Tax classification, rounding, invoice variances, actual FIFO posting and all financial policy remain gated. No price or stock changes.
+
 ## 18 December 2026 — 12.4.4A, item configuration
 
 Started from clean published `ce00d6b` on work/stage-12-category-review. Doctor passed with expected offline environment warnings. Reviewed existing item and location contracts, stock identity locks, quote preview, audit projections, purchasing design fixture and role seeds. [Two optional settings](procurement-readiness.md) keep old records usable. Five shared examples and shared type checking passed, including proof that live patch contracts still reject both settings. No change to catalogue data, roles or schemas. Keep previous walkthrough and recovery evidence. Next assess indivisible prices.
