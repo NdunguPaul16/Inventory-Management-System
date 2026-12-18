@@ -1,5 +1,13 @@
 # Stage 12.5A — Owner walkthrough
 
+## Stock balances — Excel acceptance on fictional data
+
+Use a disposable catalogue with two or more balances. Do not post stock in the persistent catalogue for this test.
+
+1. With balance read access, search for one location and choose **Export this page to Excel**. Open the XLSX in desktop Excel. Check the SKU, unit, location and amounts against the selected page. Confirm a leading zero in a SKU survives.
+2. Inspect H7 and J7 in the formula bar, then check the KES total covers just the exported rows. Follow the [worked example](learning-notes-phase-3.1.md) in a copy. Confirm changing the reserved amount updates the unreserved quantity without changing the FIFO value. Verify Inventory remains unchanged.
+3. Repeat on a later page. Confirm an empty search has no export button. Check a user lacking balance read permission cannot open the route or obtain balances from the API. Record any Excel repair prompt or download error as a failure. Keep downloaded files private.
+
 ## Stage 12.4.1H — Acceptance after approved category initialization
 
 Use the existing `inventory-category-review` folder as the single development checkout after the [controlled upgrade](local-development.md). Keep its published revision and clean status in the acceptance record. Until then use only the compatibility checkout below to operate on the old layout. Do not start the category build against an unprepared database.

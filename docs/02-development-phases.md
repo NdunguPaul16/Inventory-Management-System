@@ -1,5 +1,12 @@
 # Development Phases
 
+## 18 December 2026 — Local recovery evidence and Excel export
+
+- **12.4.1G preparation — Manually verified.** The owner reported PLAN (2) on the populated source and two successful encrypted backup and restore rehearsals (0 each). Both left the source unchanged. The [live change](local-development.md) still needs a guarded writer, fallback verification, a fresh exclusive window and explicit approval.
+- **12.4.1H — Blocked on the approved upgrade.** Use one existing review checkout. The [walkthrough](stage-12-owner-walkthrough.md) includes the separate workbook check. Hosted acceptance remains blocked.
+- **Stock balance export — Automatically verified.** Excel formulas in a current-page XLSX download. Desktop Excel acceptance remains open.
+- **GC — Rechecked.** The branch assessment stands. Only reviewed changes on the clean candidate are eligible for publication. Base integration and production release remain separate decisions.
+
 ## 17 December 2026 — Stage 12.4.1G, H and GC
 
 - **G — Automatically verified on a fictional populated replica.** Added an encrypted Inventory-only backup, isolated restoration and category rehearsal. [Operator plan and schema comparison](local-development.md). Require fresh private operator evidence, approved fallback and explicit live change authorization.

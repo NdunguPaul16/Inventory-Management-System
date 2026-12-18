@@ -27,6 +27,8 @@ The backup command repeats preflight, checks the first administrator and linked 
 
 **Protection and verification.** Only the approved application database is dumped. No server accounts, system configuration or unrelated databases are included. The dump contains private application records, including authentication data. The tool checks pinned dump and restore binaries, encrypts with current-user DPAPI, compares encrypted and decrypted SHA-256 checksums, and uses an authenticated single-use local replica in the private folder. Only that replica has its expiry monitor paused to allow exact comparisons. No application is served from the copy. The tool compares sorted raw BSON digests, counts, names, collection options and ordered index definitions. It checks collection identities on each server individually because restore can change them. After rehearsal it verifies that only the manifest and encrypted archive remain and rechecks the source and ledger. A client isolation check is a point-in-time observation. Maintain the quiet window throughout. Any concurrent activity or session expiry can invalidate the result.
 
+**Evidence on 18 December 2026.** The owner obtained PLAN and exit 2 followed by two independent backup runs returning PASS and exit 0. Both rehearsals left the source unchanged. Keep both private archives. This is a recovery checkpoint. There is no persistent category command to run at this stage.
+
 **Approval scope for a later, reviewed live writer**
 
 | Component | Required before | Expected immediately after |
@@ -36,6 +38,8 @@ The backup command repeats preflight, checks the first administrator and linked 
 | Items and conversions | Missing or null category allowed | Same raw documents. No new item index or default assignment. |
 | Administrator, locks, sessions, audit and eight default roles | Verified current state | Same raw documents and indexes. No role or database grant changes. |
 | Prior protected record, location, supplier, counts, serials, requests, counters, balances, movements and FIFO layers | Captured and reconciled | Same documents, original identities, quantities and valuation. Zero reconciliation differences. |
+
+When the catalogue is later used, category documents have a name, normalized name key, description, active flag, edit version, assignment revision, timestamps and identity. Missing or null `categoryId` continues to mean uncategorized. The backend requires `inventory.categories.read`, plus `inventory.categories.create` to create or `inventory.categories.update` to edit or change status. Assignments require the appropriate item write permission and category read access. Creating storage grants no new permissions.
 
 1. Require a reviewed fallback and successful restoration, private owner sign-off and explicit authorization naming the source, approved revision and two schema operations. There is no persistent apply option in either command.
 2. On the change date repeat both checks and produce a fresh verified backup in the same exclusive window. Abort on any drift. Repeat the identity, grants, fingerprint and active-client checks immediately before writing.

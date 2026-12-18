@@ -1,5 +1,11 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 18 December 2026 — Owner-operated local recovery
+
+The owner reported the read-only PLAN (exit 2) and two successful encrypted Inventory backup runs (exit 0 each). Both checked the existing administrator and selected item, verified both checksums, restored to isolated replicas, compared raw records and indexes, rehearsed the category change on the copies and verified the original source and stock reconciliation. Both retained encrypted archive checksums and owner-only directory access were checked locally. Keep all archive details private.
+
+This evidence covers the existing local source at those times. A live category upgrade, replacement-server cutover, cross-machine disaster recovery and hosted acceptance remain unverified. Follow the [maintenance plan](local-development.md) before any live change.
+
 ## 17 December 2026 — Populated recovery rehearsal
 
 A disposable authenticated source contained the initial protected record, eight roles and seed events, one fictional administrator and bootstrap lock, an uncategorized item with a legacy conversion, another uncategorized item, one supplier and three stock movements. An isolated Windows test verified the original schema and the category-only change on a freshly restored copy. All previous data and index definitions matched. The source still returned the absent category plan. The original balance retained eight units and 1,600 cents after FIFO issues. The two layer records and one supplier remained intact.

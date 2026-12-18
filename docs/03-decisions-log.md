@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 18 December 2026 — Editable Excel reports and protected source records
+
+- Support formulas in the downloaded stock balance report. Keep the transactional inventory ledger authoritative. A user can try a different reserved quantity offline without altering the recorded valuation or stock.
+- Limit the initial export to the visible result page. The user can reconcile it against the screen and the app needs no bulk data permission. Reuse the existing ZIP library in a lazy module. Keep fixed formula templates separate from literal catalogue text. Reject unsafe numeric precision and exclude database identifiers.
+- A verified backup proves recovery for the inspected window. Repeat the check and backup immediately before a separately approved live change. Existing tests permit category creation only on the isolated replica. Preserve that restriction.
+
 ## 17 December 2026 — Restore before adding category storage
 
 - Retain the one-record recovery check for the original first-install workflow. A populated source requires every original document and index to match on restore, after rehearsal and back on the source. Initial setup cannot be used to add categories.

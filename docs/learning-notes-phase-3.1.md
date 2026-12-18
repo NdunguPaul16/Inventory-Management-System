@@ -1,5 +1,19 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — Read a balance export
+
+In **Stock balances**, search for the rows you want and choose **Export this page to Excel**. Click a calculated cell to see its formula in Excel. In a two-row fictional example the first data row is row 7.
+
+| Result | Formula | Check |
+| --- | --- | --- |
+| Unreserved quantity H7 | `=F7-G7` | 2.5 on hand minus 0 reserved gives 2.5 |
+| Value in shillings J7 | `=I7/100` | 12,550 recorded cents gives KES 125.50 |
+| Page total J9 | `=SUM(J7:J8)` | KES 125.50 plus KES 48.00 gives KES 173.50 |
+
+Try changing G7 to 2 in a copy. H7 becomes 0.5. The value of stock on hand stays the same because a reservation does not issue stock. Change I7 to 0 and the total falls to KES 48.00. The final row moves with the number of results. Other pages are excluded. A SKU with leading zeroes stays text. Item names beginning with an equals sign must also stay text so they can never introduce a formula.
+
+Keep the workbook private. It contains business information and anyone with the file can change it. Compare it to Inventory before relying on it. The download cannot post a transaction.
+
 ## 17 December 2026 — Stock formulas and evidence
 
 **Unit conversion**

@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — Stock balance workbook
+
+From **Stock balances**, a user with `inventory.balances.read` can export the current result page, up to 20 rows. The browser loads the workbook generator on demand. It uses the rows already returned by the authorized API. There is no additional data endpoint, credential, export service or server-side file. No workbook edits flow back to Inventory.
+
+An XLSX sheet preserves SKU, item, location and unit as text. Quantities and recorded FIFO cents are the source numbers. Excel formulas subtract reserved quantities from on-hand quantities, convert cents to KES and total the exported values. Do not total quantities across different units or recalculate FIFO using an assumed price. Unsafe numeric inputs stop export. See the [worked example](learning-notes-phase-3.1.md) and [acceptance steps](stage-12-owner-walkthrough.md).
+
 ## Stage 12.4.1G — Recovery and formula display
 
 A maintenance-only Windows command reuses the private Inventory backup utilities. It checks the complete pre-category layout and the selected existing item in a quiet window. Only the newly created authenticated restore receives a rehearsal collection and unique index. All original records are compared as raw BSON. No source write mode, account change, application startup or automatic rollback is present. See the [operator procedure](local-development.md).
