@@ -2,8 +2,8 @@
 
 ## 18 December 2026 — Local recovery evidence and Excel export
 
-- **12.4.1G source comparison — Manually accepted.** The corrected review selected the existing backup and verified its isolated fallback and live match at 17 collections and 47 indexes (PLAN, exit 2). No source writes. [Persistent upgrade](local-development.md) blocked pending explicit owner approval. Retain the existing proof while valid.
-- **12.4.1H — Blocked on the approved upgrade.** Use one existing review checkout. The [walkthrough](stage-12-owner-walkthrough.md) includes the separate workbook check. Hosted acceptance remains blocked.
+- **12.4.1G — Manually accepted locally.** Owner-approved execution at `9047ffc` returned PASS (0). One empty category catalogue and two indexes increased totals from 17/47 to 18/49. The post-commit comparison confirmed unchanged original data. The [historical procedure](local-development.md) is complete.
+- **12.4.1H — Local runtime verified.** The owner accepted the local read-only walkthrough. Persistent category creation and assignment were outside the approved scope. Use the [daily checkout](local-development.md). See [acceptance evidence by environment](stage-11-operational-acceptance.md) for owner results and disposable write tests. Hosted acceptance remains blocked.
 - **Stock balance export — Automatically verified.** Excel formulas in a current-page XLSX download. Desktop Excel acceptance remains open.
 - **GC — Rechecked.** The branch assessment stands. Only reviewed changes on the clean candidate are eligible for publication. Base integration and production release remain separate decisions.
 
@@ -37,7 +37,7 @@ The reliability, catalogue and health fixes reached draft PR #2 at `6cc9ea1`. Bo
 This supersedes the older snapshots below. Draft PR #2 at `6249840` includes opening-stock test synchronization and Redis connection recovery. Hosted acceptance is blocked by Render billing suspension. The separate Stage 12 candidate remains local.
 
 - **12.3** Administrator creation, authentication, logout revocation and the original navigation are manually accepted. [Business and operational acceptance](stage-11-operational-acceptance.md) remains open. Publication needs separate approval and CI.
-- **12.4** Phase 1 purchasing dependency assessment complete. Item and location maintenance exist. Categories now has a permission-gated implementation awaiting live approval. [Purchasing decisions and missing capabilities](procurement-readiness.md) block Phase 3.2. Phase 2 FIFO and Phase 3.1 suppliers are implemented with automated coverage and await business and release acceptance.
+- **12.4** Phase 1 purchasing dependency assessment complete. Item and location maintenance exist. Category storage is now initialized locally. [Purchasing decisions and missing capabilities](procurement-readiness.md) block Phase 3.2. Phase 2 FIFO and Phase 3.1 suppliers are implemented with automated coverage and await business and release acceptance.
 - **12.5** The candidate includes a task-based Overview, accessible navigation, catalogue guidance, role descriptions and Nairobi audit filters. Owner validation is outstanding. Phase 9 analytics remain planned. See [the comparison and verification record](stage-12-product-review.md).
 
 Keep Phase 3.2 on hold until prerequisites, authorization policy and design are approved.

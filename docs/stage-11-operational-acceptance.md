@@ -1,10 +1,32 @@
 # Stage 11 operational acceptance — 14 December 2026
 
-## 18 December 2026 — Local archive selection correction
+## 18 December 2026 — Stage 12.4.1G, persistent local initialization completed
+
+The owner explicitly approved a single category initialization at [9047ffc](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9047ffc6380af620d2313d0a56b433f3fe39c7c9). The reviewed worktree was clean. The approved profile identified the intended local database, application account and replica. The earlier PLAN had compared the original 17 collections and 47 indexes with the selected archive. The writer reused that proof and checked the source again immediately before creating storage.
+
+**Manually accepted.** The operator ran `npm.cmd run categories:apply` in private PowerShell and confirmed the exact operation. PASS and exit 0 confirmed an empty `categories` collection, automatic `_id_` and unique `category_name_key` on `nameKey`. Total storage became 18 collections and 49 indexes. The post-commit comparison verified every original collection, raw record, index definition and source identity. The administrator, grants, audit history, unit conversions, suppliers and FIFO data were preserved. No assignment, business posting, account creation, seeding or data migration was needed. This completes the single authorized schema change.
+
+### Stage 12.4.1H — Evidence by environment
+
+| Evidence | Result | Scope |
+| --- | --- | --- |
+| Local doctor | Exit 0 on the clean approved revision. The guarded launcher supplies settings outside generic environment files. | Offline tooling |
+| Category API | Seven cases cover grants, direct denial, normalized name conflicts, concurrent creates and edits, retained inactive links, assignment races, rollback on failed audit and stock preservation. | Disposable replica |
+| Stock invariant | A fictional stocked item retained six units and 1,080 cents after assignment, renaming and deactivation. Two movements, two FIFO layers, one balance and a supplier remained equal. | Disposable replica |
+| Category UI | Four cases cover protected navigation, search, retry, clearing, conflicts, cancellation, status changes and inactive links. | Component tests |
+| Browser workflows | Existing Edge runs at 1366 and 390 pixels covered category creation, assignment, retirement, filtering, reactivation and the audit label. | Disposable data and emulated width |
+| Independent category check | Owner reported PASS and exit 0 for storage and references. No writes. | Upgraded local source |
+| Guarded runtime | Owner reported PASS and exit 0 for account, replica, indexes, roles, audit, reconciliation, authenticated Redis, frontend entry and health proxy. Check-mode shutdown leaves the database service running. | Upgraded local runtime |
+| Live HTTP probes | A separate read-only probe confirmed development mode, healthy database and rate limiter, HTTP 200 for the health endpoint and category page shell and HTTP 401 on the anonymous category API. | Local launcher |
+| Owner walkthrough | The owner confirmed an empty category list, search and clearing, opening and cancelling creation, and switching from Uncategorized back to All categories. The existing active item retained its base unit. Balances were empty and the earlier Item created event was visible. | Live local UI |
+
+Category writes, assignment changes, duplicate attempts, concurrency and rollback were exercised only with disposable records. No persistent test category or stock transaction was requested. The application and category test sources are unchanged from those checks. This local result establishes neither a hosted release nor a replacement-server cutover.
+
+## Earlier evidence — Local archive selection correction, 18 December 2026
 
 Two manual review attempts stopped at the strict folder-name check (exit 1), before the archive or source comparison. The exact hidden entries are unknown. The automatic selector found a matching private archive and its encrypted and decrypted checksums passed. A deliberately mismatched manifest digest stopped. Missing proof blocked the write path. Those file-only checks used no database connection.
 
-**Subsequent owner-operated review passed.** The owner confirmed a clean checkout containing `dd3249b` and separately ran `categories:review`. Automatic selection, exclusive target, administrator, schema, roles, audit and stock checks passed. The existing archive was compared to the source. An isolated fallback was verified, a private comparison saved and source stability and exclusivity rechecked. PLAN with exit 2 verified the original 17 collections and 47 indexes. No source writes. The next gate is explicit permission for the empty category extension. No rerun or new dump is required while this evidence remains valid. Application independently rechecks it.
+**Owner-operated pre-change review passed.** The owner confirmed a clean checkout containing `dd3249b` and separately ran `categories:review`. Automatic selection, exclusive target, administrator, schema, roles, audit and stock checks passed. The existing archive was compared to the source. An isolated fallback was verified, a private comparison saved and source stability and exclusivity rechecked. PLAN with exit 2 verified the original 17 collections and 47 indexes. No source writes occurred during that review. The separately approved application is recorded above.
 
 ## 18 December 2026 — Guarded change acceptance
 
@@ -14,7 +36,7 @@ In the authenticated disposable Windows test, a failed index step aborted the tr
 
 The owner reported the read-only PLAN (exit 2) and two successful encrypted Inventory backup runs (exit 0 each). Both checked the existing administrator and selected item, verified both checksums, restored to isolated replicas, compared raw records and indexes, rehearsed the category change on the copies and verified the original source and stock reconciliation. Both retained encrypted archive checksums and owner-only directory access were checked locally. Keep all archive details private.
 
-This evidence covers the existing local source at those times. A live category upgrade, replacement-server cutover, cross-machine disaster recovery and hosted acceptance remain unverified. Follow the [maintenance plan](local-development.md) before any live change.
+The approved local upgrade is recorded above. Replacement-server cutover, cross-machine disaster recovery and hosted acceptance remain unverified. See the [maintenance plan](local-development.md) for recovery boundaries.
 
 ## 17 December 2026 — Populated recovery rehearsal
 

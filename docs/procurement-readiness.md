@@ -1,8 +1,16 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — Next owner review after local initialization
+
+The empty category catalogue is in place locally at `9047ffc`. Existing items stayed uncategorized. Keep the category lifecycle independent of stock posting and use the [operational record](stage-11-operational-acceptance.md) for the acceptance scope.
+
+**Proposed Stage 12.4.2, pending review.** Begin with a read-only unit and conversion report. Compare existing item codes with the shared suggestions. Show the original text beside any proposed correction and flag unclear quantity prefixes, duplicates, invalid factors and base-unit collisions. Do not rewrite existing rows, change stock units or post movements. Restrict item data to authorized viewers. Acceptance requires unchanged item and ledger snapshots, exact fractional examples and a clear empty state.
+
+Next agree pack defaults, fractional and serialized quantities and frozen conversion factors. Identify permissible receiving locations. Settle currency and exchange-rate snapshots, rounding and numbering before defining purchasing permissions and independent approval. Review the purchasing wildcard before granting new actions. The [decision table below](#what-exists) remains the basis for those decisions. No purchase-order implementation is authorized.
+
 ## Owner review — 12.4.1 to 12.4.3, 16 December 2026
 
-On 17 December the owner approved category implementation and disposable verification. Persistent migration, managed units and purchasing rules still need approval. Preserve the live catalogue and its existing alternate unit row.
+On 17 December the owner approved category implementation and disposable verification. The separate local initialization was approved and completed on 18 December. Managed units and purchasing rules still need decisions. Preserve existing alternate unit rows.
 
 ### 12.4.1 — Optional flat categories
 
@@ -47,7 +55,7 @@ Reviewed 16 December 2026. This is a dependency assessment. No purchase order im
 
 | Area | Verified code and business use | Remaining decision or gap |
 |---|---|---|
-| Product master | `shared/src/master-data.ts`, item model, service and `MasterDataPage` support SKU, name, type, description, base unit, serial and batch flags, status, replenishment and item-specific conversions. Stock movements restrict identity edits and deactivation. | Flat categories and optional assignment are implemented and await live approval. Hierarchy, variants, default prices, tax and KRA fields remain deferred. Classification is optional. |
+| Product master | Item data covers SKU, name, type, description, base unit, serial and batch flags, status, replenishment and item-specific conversions. Stock movements restrict identity edits and deactivation. | Flat categories and optional assignment are provisioned locally. Hierarchy, variants, default prices, tax and KRA fields remain deferred. Classification is optional. |
 | Units | Codes are normalized. Duplicate conversion units and using the base unit as a conversion are rejected. A positive base quantity represents one alternate unit. | No central unit catalogue, supplier pack default, purchase quantity conversion workflow or frozen historical factor. Define precision, fractional and serialized quantities before allowing non-base purchases. Never reinterpret historical movements after a factor changes. |
 | Places | Locations have code, name, active state and warehouse, workshop, showroom or in-transit type. Item and location APIs implement list, detail, create and edit with separate read, create and update checks. Stock options are searchable. | No dedicated receiving designation, storage bins or purchase destination policy. Do not infer that every active site may receive. Decide eligible types and whether defaults are required. Recheck on the server. |
 | Suppliers and money | Supplier CRUD, lifecycle, search, duplicate suggestions, partial unique normalized PIN, activity, terms and supported currencies exist. The contract validates unique three-letter codes. | No currency catalogue, rate source, effective date, purchase snapshot or foreign-total rounding contract. A code passing syntax does not establish an approved rate. Confirm KES-only versus multi-currency scope and snapshot timing. Retain decimal precision and historical rate evidence. |
