@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { objectIdSchema } from './inventory.js';
+import { exceedsStockPrecision } from './unit-values.js';
+export { exceedsStockPrecision } from './unit-values.js';
 import { COMMON_UNITS, positiveUnitQuantitySchema, unitCodeSchema } from './master-data.js';
 
 export const unitReviewQuerySchema = z.strictObject({ before: objectIdSchema.optional() });
@@ -48,11 +50,6 @@ export const unitWarnings = {
 type Warning = keyof typeof unitWarnings;
 
 const key = (value: string) => value.trim().toUpperCase().normalize('NFC');
-
-// Inputs here are bounded, positive decimal text. Their exponents are safely inside Decimal128.
-export function exceedsStockPrecision(decimal: string) {
-  return decimal.replace('.', '').replace(/^0+|0+$/g, '').length > 34;
-}
 
 function inspectCode(original: string, factor: string | null, serialized: boolean) {
   const normalized = key(original);

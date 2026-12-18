@@ -7,6 +7,7 @@ import type { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditLog } from '../src/modules/audit/model.js';
+import { serializeAuditDetail } from '../src/modules/audit/serialize.js';
 import { Counter } from '../src/modules/counters/model.js';
 import {
   CostLayer,
@@ -92,6 +93,179 @@ beforeEach(async () => {
 });
 
 describe('inventory item and location management', () => {
+  const url = '/api/v1/inventory/items';
+  const packs = {
+    sku: 'PACK',
+    name: 'Handle',
+    type: 'COMPONENT' as const,
+    baseUnit: 'PCS',
+    unitConversions: [{ unit: 'BOX', baseQuantity: '8' }],
+  };
+  const change = (id: string, values: object, auth = adminToken) =>
+    request(app)
+      .patch(url + '/' + id)
+      .set('Authorization', auth)
+      .send(values);
+  it('creates, reads and audits normalized settings and rejects stale or removed choices', async () => {
+    const create = (values: object) =>
+      request(app)
+        .post(url)
+        .set('Authorization', adminToken)
+        .send({ ...packs, ...values });
+    await create({ preferredPurchaseUnit: '1 BOX' }).expect(400);
+    await create({ preferredPurchaseUnit: 'BAG' }).expect(400);
+    const { id, version } = (
+      await create({ preferredPurchaseUnit: ' box ', allowFractionalPacks: true }).expect(201)
+    ).body.data;
+    const read = await request(app)
+      .get(url + '/' + id)
+      .set('Authorization', storekeeperToken)
+      .expect(200);
+    expect(read.body.data).toMatchObject({
+      preferredPurchaseUnit: 'BOX',
+      allowFractionalPacks: true,
+      version: 0,
+    });
+    await change(id, { allowFractionalPacks: false, version }, storekeeperToken).expect(403);
+    await request(app)
+      .patch(url + '/' + id)
+      .send({ allowFractionalPacks: false, version })
+      .expect(401);
+    await change(id, { allowFractionalPacks: false }).expect(400);
+    await change(id, { preferredPurchaseUnit: 'MISSING', version }).expect(400);
+    await change(id, { unitConversions: [], version }).expect(400);
+    const updated = [{ unit: 'BOX', baseQuantity: '12' }];
+    await change(id, { unitConversions: updated, version }).expect(400);
+    const edited = await change(id, {
+      unitConversions: updated,
+      preferredPurchaseUnit: 'BOX',
+      version,
+    }).expect(200);
+    expect(edited.body.data.version).toBe(1);
+    await change(id, { version, allowFractionalPacks: false }).expect(409);
+    const cleared = await change(id, {
+      unitConversions: [],
+      preferredPurchaseUnit: null,
+      allowFractionalPacks: false,
+      version: 1,
+    }).expect(200);
+    expect(cleared.body.data).toMatchObject({
+      version: 2,
+      preferredPurchaseUnit: null,
+      allowFractionalPacks: false,
+    });
+    const events = await AuditLog.find({ entityId: id }).sort({ _id: 1 }).lean();
+    expect(events).toHaveLength(3);
+    const enabled = { preferredPurchaseUnit: 'BOX', allowFractionalPacks: true };
+    expect(serializeAuditDetail(events[0]!)).toMatchObject({ after: enabled });
+    expect(serializeAuditDetail(events[1]!).after).toEqual({ isActive: true });
+    expect(serializeAuditDetail(events[2]!)).toMatchObject({
+      actorId: String(adminId),
+      before: enabled,
+      after: { preferredPurchaseUnit: null, allowFractionalPacks: false },
+    });
+    expect(
+      serializeAuditDetail({
+        ...events[0]!,
+        after: {
+          ...enabled,
+          preferredPurchaseUnit: 'Private name',
+          allowFractionalPacks: 'true',
+          description: 'private',
+        },
+      }).after,
+    ).toEqual({});
+    expect(
+      serializeAuditDetail({ ...events[0]!, entityType: 'user', after: enabled }).after,
+    ).toEqual({});
+  });
+  it('preserves unversioned historical rows without guessing an ambiguous unit', async () => {
+    const unitConversions = [{ unit: '1 BOX', baseQuantity: '8.00' }];
+    const now = new Date();
+    const id = String(
+      (
+        await Item.db.db!.collection('items').insertOne({
+          ...packs,
+          unitConversions,
+          createdAt: now,
+          updatedAt: now,
+          isActive: true,
+          trackSerial: false,
+          trackBatch: false,
+        })
+      ).insertedId,
+    );
+    const listed = await request(app).get(url).set('Authorization', adminToken).expect(200);
+    expect(listed.body.data[0]).toMatchObject({
+      preferredPurchaseUnit: null,
+      allowFractionalPacks: false,
+      version: 0,
+      unitConversions,
+    });
+    expect(await Item.findById(id).lean()).not.toHaveProperty('preferredPurchaseUnit');
+    await change(id, { preferredPurchaseUnit: 'BOX', version: 0 }).expect(400);
+    await change(id, { name: 'New label', version: 0 }).expect(200);
+    const stored = await Item.findById(id).lean();
+    expect(stored).toMatchObject({ unitConversions, __v: 1 });
+    expect(stored).not.toHaveProperty('allowFractionalPacks');
+  });
+  it('rejects a second writer with the same version and rolls back an audit failure', async () => {
+    const { id } = await Item.create(packs);
+    const results = await Promise.all([
+      change(id, { version: 0, preferredPurchaseUnit: 'BOX' }),
+      change(id, { version: 0, allowFractionalPacks: true }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const prior = await Item.findById(id).lean().orFail();
+    expect(prior.__v).toBe(1);
+    const failure = vi
+      .spyOn(AuditLog, 'create')
+      .mockRejectedValueOnce(new Error('fixture rollback'));
+    try {
+      await change(id, { version: 1, allowFractionalPacks: !prior.allowFractionalPacks }).expect(
+        500,
+      );
+    } finally {
+      failure.mockRestore();
+    }
+    expect(await Item.findById(id).lean()).toEqual(prior);
+    expect(await AuditLog.countDocuments({ entityId: id })).toBe(1);
+  });
+  it('permits preference-only changes on stocked items while preserving immutable stock identity and every ledger record', async () => {
+    const item = await Item.create(packs);
+    const place = await Location.create({ code: 'SAMPLE', type: 'WAREHOUSE', name: 'Sample' });
+    await postIn({
+      itemId: item._id,
+      locationId: place._id,
+      quantity: '16',
+      unitCost: 125,
+      movementType: 'OPENING',
+      sourceDoc: { type: 'TEST', id: randomUUID(), number: 'EXAMPLE' },
+      postedBy: adminId,
+      idempotencyKey: randomUUID(),
+    });
+    const snapshot = () =>
+      Promise.all([
+        StockMovement.find().lean(),
+        StockBalance.find().lean(),
+        CostLayer.find().lean(),
+        PostingRequest.find().lean(),
+        Counter.find().lean(),
+      ]);
+    const before = await snapshot();
+    await change(item.id, { preferredPurchaseUnit: 'BOX', version: 0 }).expect(409);
+    const saved = await change(item.id, { preferredPurchaseUnit: 'BOX', version: 1 }).expect(200);
+    expect(saved.body.data).toMatchObject({
+      preferredPurchaseUnit: 'BOX',
+      version: 2,
+      unitConversions: packs.unitConversions,
+    });
+    await change(item.id, { version: 2, preferredPurchaseUnit: null, unitConversions: [] }).expect(
+      409,
+    );
+    await change(item.id, { version: 2, baseUnit: 'KG', preferredPurchaseUnit: null }).expect(409);
+    expect(await snapshot()).toEqual(before);
+  });
   it('keeps conversion configuration and arithmetic out of FIFO and rejects fractional serial postings', async () => {
     const saved = await request(app)
       .post('/api/v1/inventory/items')

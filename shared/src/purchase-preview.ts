@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { previewConversion } from './conversion-preview.js';
 import { objectIdSchema } from './inventory.js';
-import { resolvePurchaseUnit, type PurchaseUnitSource } from './purchase-units.js';
+import {
+  resolvePurchaseUnit,
+  purchasePreferenceIssue,
+  type PurchaseSettings,
+  type PurchaseUnitSource,
+} from './purchase-units.js';
 import { supplierCreateSchema } from './suppliers.js';
 
 /** The caller may show fractional examples. A preview never authorizes a split or a posting. */
@@ -20,6 +25,19 @@ export function previewPurchaseQuantity(
     baseQuantity: product.quantity,
     fractionalAlternate: choice.unit !== choice.baseUnit && /\.\d*[1-9]/.test(amount),
   } as const;
+}
+
+/** A sample only. The stock posting engine never consumes this result. */
+export function previewConfiguredPurchase(
+  item: PurchaseUnitSource & PurchaseSettings,
+  amount: string,
+) {
+  if (purchasePreferenceIssue(item, item.preferredPurchaseUnit))
+    return { ok: false, reason: 'preference' } as const;
+  const sample = previewPurchaseQuantity(item, amount, item.preferredPurchaseUnit);
+  if (sample.ok && sample.fractionalAlternate && item.allowFractionalPacks !== true)
+    return { ok: false, reason: 'sealed' } as const;
+  return sample;
 }
 
 // A document design rehearsal only. Price text is evidence, never a valuation instruction.

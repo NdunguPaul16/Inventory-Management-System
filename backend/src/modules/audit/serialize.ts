@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import type { AuditEvent, AuditEventDetail } from '@ims/shared';
+import { unitCodeSchema } from '@ims/shared';
 import type { AuditLogDoc } from './model.js';
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -193,6 +194,30 @@ export function serializeAuditDetail(record: AuditLogDoc): AuditEventDetail {
   }
   const snapshot = (value: unknown) => {
     const fields = safeRecord(value);
+    if (
+      record.entityType === 'item' &&
+      (record.action === 'item.create' || record.action === 'item.update') &&
+      value &&
+      typeof value === 'object'
+    ) {
+      const { preferredPurchaseUnit, allowFractionalPacks } = value as Record<string, unknown>;
+      const unitChanged =
+        (record.before?.preferredPurchaseUnit ?? null) !==
+        (record.after?.preferredPurchaseUnit ?? null);
+      const splitChanged =
+        (record.before?.allowFractionalPacks ?? false) !==
+        (record.after?.allowFractionalPacks ?? false);
+      if (splitChanged && typeof allowFractionalPacks === 'boolean')
+        fields.allowFractionalPacks = allowFractionalPacks;
+      if (
+        unitChanged &&
+        (preferredPurchaseUnit === null ||
+          (typeof preferredPurchaseUnit === 'string' &&
+            unitCodeSchema.safeParse(preferredPurchaseUnit).data === preferredPurchaseUnit))
+      ) {
+        fields.preferredPurchaseUnit = preferredPurchaseUnit;
+      }
+    }
     if (
       record.entityType === 'item' &&
       value &&

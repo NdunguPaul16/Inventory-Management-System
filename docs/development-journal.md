@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — 12.4.5A and C, item purchase settings and transactional protection
+
+From clean `632b1d3` in work/stage-12-category-review, doctor passed offline. Added two optional fields to the current item schema and the existing API. Missing values read as base and whole packs. No collection, index or backfill. The item version also protects first stock use. An amended pack needs an explicit decision. Server-side grants, stocked identity checks and transactional item audits remain in force.
+
+The 39 focused shared tests and 33 backend item, category and audit tests passed. The first API run caught default purchasing values in unrelated audit detail. Restricted the projection to actual changes. Confirmed one winner under concurrent edits, rollback on audit failure, legacy compatibility and unchanged stock records. Corrected a widened test literal and a lint finding on patch validation. Type checks passed. No live item or permissions changed.
+
 ## 18 December 2026 — Stage 12.4.4 and GC publication
 
 GitHub and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) confirmed the normal fast-forward from `ce00d6b` to [61764696dac60162a9a3b38c72971bc4454ce3f4](https://github.com/NdunguPaul16/Inventory-Management-System/commit/61764696dac60162a9a3b38c72971bc4454ce3f4) on `integration/phase-3.1-release-candidate`. [Push CI 69](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50318999718) and [PR CI 70](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50319011323) passed. Both intended Vercel previews succeeded. The base remained at `cd3670b`. The draft records the separate CI results for this journal-only follow-up.

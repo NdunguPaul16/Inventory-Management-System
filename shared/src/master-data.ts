@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import { objectIdSchema } from './inventory.js';
+import {
+  code,
+  nonnegativeQuantity,
+  positiveUnitQuantitySchema,
+  unitCodeSchema,
+} from './unit-values.js';
+import { purchaseSettingsSchema, purchasePreferenceIssue } from './purchase-units.js';
+export { positiveUnitQuantitySchema, unitCodeSchema } from './unit-values.js';
 
 export const ITEM_TYPES = [
   'RAW_MATERIAL',
@@ -11,22 +19,7 @@ export const ITEM_TYPES = [
 ] as const;
 export const LOCATION_TYPES = ['WAREHOUSE', 'WORKSHOP', 'SHOWROOM', 'IN_TRANSIT'] as const;
 
-const code = z
-  .string()
-  .trim()
-  .min(1)
-  .max(80)
-  .transform((value) => value.toUpperCase());
 const name = z.string().trim().min(2).max(160);
-const nonnegativeQuantity = z
-  .string()
-  .trim()
-  .max(80)
-  .regex(/^\d+(?:\.\d+)?$/, 'must be a nonnegative decimal quantity');
-export const positiveUnitQuantitySchema = nonnegativeQuantity.refine(
-  (value) => /[1-9]/.test(value),
-  'must be greater than zero',
-);
 // Suggestions only. No unit or packaging factor is inferred when a code is selected.
 export const COMMON_UNITS = [
   ['PCS', 'Pieces'],
@@ -43,15 +36,6 @@ export const COMMON_UNITS = [
   ['ROLL', 'Rolls'],
 ] as const;
 
-export const unitCodeSchema = code.pipe(
-  z
-    .string()
-    .max(80)
-    .regex(
-      /^\p{L}[\p{L}\p{M}\p{N}_-]*$/u,
-      'Enter a unit code such as BUNDLE without a quantity or spaces. Start with a letter.',
-    ),
-);
 // Stored values predate the stricter input rules. Keep old rows readable without rewriting them.
 export const storedUnitConversionSchema = z.strictObject({
   unit: z.string().min(1),
@@ -96,6 +80,7 @@ export const itemUnitsSchema = z
   .superRefine(checkBaseUnit);
 
 const itemFields = z.strictObject({
+  ...purchaseSettingsSchema.shape,
   sku: code,
   categoryId: objectIdSchema.nullable().optional(),
   name,
@@ -114,12 +99,28 @@ export const createItemSchema = itemFields
     trackSerial: z.boolean().default(false),
     trackBatch: z.boolean().default(false),
   })
-  .superRefine(checkBaseUnit);
+  .superRefine(checkBaseUnit)
+  .superRefine((value, ctx) => {
+    const issue = purchasePreferenceIssue(
+      { ...value, isActive: true, unitConversions: value.unitConversions ?? [] },
+      value.preferredPurchaseUnit,
+    );
+    if (issue) ctx.addIssue({ code: 'custom', path: ['preferredPurchaseUnit'], message: issue });
+  });
 export const updateItemSchema = itemFields
   .partial()
-  .extend({ isActive: z.boolean().optional() })
+  .extend({ isActive: z.boolean().optional(), version: z.number().int().nonnegative().optional() })
   .superRefine(checkBaseUnit)
-  .refine((value) => Object.keys(value).length > 0, 'at least one field is required');
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== 'version'),
+    'at least one field is required',
+  )
+  .refine(
+    (v) =>
+      v.version !== undefined ||
+      (v.preferredPurchaseUnit === undefined && v.allowFractionalPacks === undefined),
+    { path: ['version'], message: 'Reload this item before changing purchasing settings.' },
+  );
 
 export const createLocationSchema = z.strictObject({
   code,

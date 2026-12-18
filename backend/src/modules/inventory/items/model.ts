@@ -10,6 +10,8 @@ export interface ItemDoc {
   name: string;
   type: ItemType;
   baseUnit: string;
+  preferredPurchaseUnit?: string | null;
+  allowFractionalPacks?: boolean;
   description?: string;
   unitConversions: { unit: string; baseQuantity: string }[];
   reorderLevel?: string | null;
@@ -29,6 +31,8 @@ const itemSchema = new Schema<ItemDoc>(
     name: { type: String, required: true, trim: true },
     type: { type: String, enum: ITEM_TYPES, required: true },
     baseUnit: { type: String, required: true, trim: true, uppercase: true },
+    preferredPurchaseUnit: String,
+    allowFractionalPacks: Boolean,
     description: { type: String, trim: true },
     unitConversions: {
       type: [

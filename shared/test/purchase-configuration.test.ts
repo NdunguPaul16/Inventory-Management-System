@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  previewPurchaseQuantity,
+  previewConfiguredPurchase,
   resolvePurchaseUnit,
-  unitCodeSchema,
+  purchaseSettingsSchema as settings,
+  createItemSchema,
   updateItemSchema,
-  z,
 } from '../src/index.js';
 
-// Proposed fields only. No production contract accepts them.
-const settings = z.strictObject({
-  preferredPurchaseUnit: unitCodeSchema.nullable().optional(),
-  allowFractionalPacks: z.boolean().optional(),
-});
 const item = {
   baseUnit: 'PCS',
   isActive: true,
@@ -22,9 +17,8 @@ const item = {
 function sample(source: typeof item, input: unknown, amount: string, serials: string[] = []) {
   const parsed = settings.safeParse(input);
   if (!parsed.success) return 'invalid-settings';
-  const result = previewPurchaseQuantity(source, amount, parsed.data.preferredPurchaseUnit);
+  const result = previewConfiguredPurchase({ ...source, ...parsed.data }, amount);
   if (!result.ok) return result.reason;
-  if (result.fractionalAlternate && parsed.data.allowFractionalPacks !== true) return 'sealed';
   const ids = serials.map((s) => s.trim().toUpperCase());
   if (
     source.trackSerial
@@ -37,7 +31,7 @@ function sample(source: typeof item, input: unknown, amount: string, serials: st
   return result.baseQuantity;
 }
 
-describe('proposed purchasing settings, disposable examples', () => {
+describe('item purchasing settings, disposable examples', () => {
   const pack = { preferredPurchaseUnit: ' pack ' };
   const split = { ...pack, allowFractionalPacks: true };
   it('keeps a legacy item unchanged and clears a preference to base', () => {
@@ -57,7 +51,7 @@ describe('proposed purchasing settings, disposable examples', () => {
     expect(sample(item, { ...pack, allowFractionalPacks: false }, '1.0')).toBe('8');
   });
   it('rejects a removed pack and a quantity prefix instead of substituting a base', () => {
-    expect(sample({ ...item, unitConversions: [] }, pack, '1')).toBe('missing');
+    expect(sample({ ...item, unitConversions: [] }, pack, '1')).toBe('preference');
     expect(sample(item, { preferredPurchaseUnit: '1 PACK' }, '1')).toBe('invalid-settings');
     expect(resolvePurchaseUnit(item, 'BOX').ok).toBe(false);
   });
@@ -71,9 +65,41 @@ describe('proposed purchasing settings, disposable examples', () => {
     expect(sample(serial, split, '0.25', ['A', 'B'])).toBe('2');
     expect(sample(item, split, '0.25', ['A', 'B'])).toBe('serials');
   });
-  it('keeps both proposed fields outside the current item write contract', () => {
+  it('rejects unversioned settings writes and accepts an explicit version', () => {
     for (const field of [pack, { allowFractionalPacks: true }]) {
       expect(updateItemSchema.safeParse({ name: 'Sample', ...field }).success).toBe(false);
+      expect(updateItemSchema.safeParse({ ...field, version: 0 }).success).toBe(true);
     }
+    expect(updateItemSchema.safeParse({ version: 1 }).success).toBe(false);
+    expect(updateItemSchema.safeParse({ version: 1, allowFractionalPacks: 'false' }).success).toBe(
+      false,
+    );
+  });
+  it('requires a valid alternate on create and a whole pack for serialized stock', () => {
+    const source = {
+      name: 'Sample',
+      sku: 'DEMO',
+      type: 'COMPONENT',
+      baseUnit: 'PCS',
+      unitConversions: item.unitConversions,
+      ...pack,
+    };
+    expect(createItemSchema.parse(source).preferredPurchaseUnit).toBe('PACK');
+    for (const preferredPurchaseUnit of ['PCS', '1 PACK', 'CRATE', '']) {
+      expect(createItemSchema.safeParse({ ...source, preferredPurchaseUnit }).success).toBe(false);
+    }
+    expect(
+      createItemSchema.safeParse({
+        ...source,
+        trackSerial: true,
+        unitConversions: [{ unit: 'PACK', baseQuantity: '1.5' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      createItemSchema.safeParse({
+        ...source,
+        unitConversions: [{ unit: 'PACK', baseQuantity: '9'.repeat(35) }],
+      }).success,
+    ).toBe(false);
   });
 });

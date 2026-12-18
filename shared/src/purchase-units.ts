@@ -1,5 +1,19 @@
-import { positiveUnitQuantitySchema, unitCodeSchema } from './master-data.js';
-import { exceedsStockPrecision, type UnitReviewItem } from './unit-review.js';
+import { z } from 'zod';
+import {
+  positiveUnitQuantitySchema,
+  unitCodeSchema,
+  exceedsStockPrecision,
+} from './unit-values.js';
+import type { UnitReviewItem } from './unit-review.js';
+
+export const purchaseSettingsSchema = z.strictObject({
+  preferredPurchaseUnit: unitCodeSchema
+    .transform((value) => value.normalize('NFC'))
+    .nullable()
+    .optional(),
+  allowFractionalPacks: z.boolean().optional(),
+});
+export type PurchaseSettings = z.infer<typeof purchaseSettingsSchema>;
 
 // Local input to a pure calculation. There is no persisted alternate status today.
 export type PurchaseUnitSource = Pick<UnitReviewItem, 'baseUnit' | 'trackSerial' | 'isActive'> & {
@@ -31,4 +45,31 @@ export function resolvePurchaseUnit(item: PurchaseUnitSource, preference?: strin
   if (!factor.success) return { ok: false, reason: 'factor' } as const;
   if (exceedsStockPrecision(factor.data)) return { ok: false, reason: 'precision' } as const;
   return { ok: true, unit, baseUnit, factor: factor.data } as const;
+}
+
+// Null follows the base. An explicit preference must always point to a usable alternate.
+export function purchasePreferenceIssue(item: PurchaseUnitSource, preference?: string | null) {
+  if (preference == null) return;
+  const choice = resolvePurchaseUnit(item, preference);
+  if (!choice.ok || choice.unit === choice.baseUnit)
+    return 'Choose an available purchase unit or switch back to the stock unit.';
+  if (item.trackSerial && /\.\d*[1-9]/.test(choice.factor))
+    return 'Choose a pack containing a whole number of serialized units.';
+}
+
+export function purchasePreferenceChanged(
+  before: PurchaseUnitSource,
+  next: PurchaseUnitSource,
+  preference: string,
+) {
+  const old = resolvePurchaseUnit({ ...before, isActive: true }, preference);
+  const current = resolvePurchaseUnit({ ...next, isActive: true }, preference);
+  return (
+    !old.ok ||
+    !current.ok ||
+    old.factor !== current.factor ||
+    old.baseUnit !== current.baseUnit ||
+    old.unit === old.baseUnit ||
+    current.unit === current.baseUnit
+  );
 }
