@@ -1,5 +1,20 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.2A–B unit review and catalogue choice
+
+**Recommendation for this phase.** Extend the existing suggestions, including ROLL, and keep package sizes on each item. A box may contain 10 pieces for one item and 24 for another. Even a familiar code is insufficient evidence for changing a stored factor. The review preserves the original strings, flags a possible spelling or quantity prefix and separately checks whether following a suggestion would create a conflict. A custom code alone is never a fault.
+
+| Question | Shared suggestions, selected for this increment | Managed registry, deferred for approval |
+| --- | --- | --- |
+| Daily work | Search a short list by code or label. Enter a custom code on the item. | Authorized staff maintain shared labels, aliases and available codes. |
+| Uniqueness | One entry per suggested code. Existing writes trim and uppercase. No repeated alternates or alternate equal to the base. Review also compares Unicode NFC without rewriting. | Unique normalized key including inactive records. Review historical collisions before importing. Resolve aliases explicitly. |
+| Access and history | Existing item read, create and update grants. The existing transactional item audit and limited public fields remain in force. No global unit writes. | Separate read and maintenance grants with audited create, edit, retire and reactivate operations. Retain references, hide retired choices for new assignments and prohibit hard deletion. |
+| Cost | No new service, deployment requirements, global data or migration. Updating the suggestion list needs a code release. | Needs collection, indexes, conflict handling, administration, recovery, permission review and compatibility tests. Useful when several teams need one controlled vocabulary. |
+
+**Approval gates.** Before a registry, decide who owns codes, uniqueness across custom units, how to handle retired units and how to preserve old labels. Before any automatic conversion, agree pack fractions per item, approved serial handling, exact input limits and historical snapshots of source quantity, source unit, factor and base result. Conversion arithmetic alone cannot authorize a stock posting. No preferred packaging, purchase order, automatic normalization or new inventory rule is introduced.
+
+**What the report means.** Items → Review units reads active and inactive items, 25 at a time, independent of list filters. Load remaining pages before treating the counts as catalogue totals. Each page is current when read. Concurrent changes can affect a multi-page review. The local comparison checks for changes across the full scan. Counts of distinct codes reflect trimmed, uppercase NFC text before applying any suggestion. Aliases are possibilities, never automatic mappings. A quoted original preserves spaces, case and decimal zeros. Verify ambiguous packs against the supplier label before considering any correction. Existing stock history continues to lock identity and conversions.
+
 ## 18 December 2026 — Next owner review after local initialization
 
 The empty category catalogue is in place locally at `9047ffc`. Existing items stayed uncategorized. Keep the category lifecycle independent of stock posting and use the [operational record](stage-11-operational-acceptance.md) for the acceptance scope.

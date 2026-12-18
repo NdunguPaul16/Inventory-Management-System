@@ -43,6 +43,22 @@ describe('flat categories', () => {
 
 describe('catalogue units', () => {
   it('supports unique suggested codes and exact fractional custom factors', () => {
+    expect(COMMON_UNITS.map(([code]) => code)).toEqual(
+      expect.arrayContaining([
+        'PCS',
+        'SHEET',
+        'KG',
+        'G',
+        'L',
+        'ML',
+        'M',
+        'BOX',
+        'CARTON',
+        'BUNDLE',
+        'ROLL',
+        'BAG',
+      ]),
+    );
     expect(new Set(COMMON_UNITS.map(([code]) => code)).size).toBe(COMMON_UNITS.length);
     for (const [unit] of COMMON_UNITS)
       expect(unitConversionSchema.parse({ unit, baseQuantity: '10' }).unit).toBe(unit);

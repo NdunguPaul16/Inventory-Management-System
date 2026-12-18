@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.2A–B, historical units and catalogue choice
+
+Started at `58ead8c` on `work/stage-12-category-review` in the existing review checkout. Doctor passed with the expected offline configuration warnings. The prior category and backup evidence still applies. A field designed for valid positive decimals can hide a historical error by rejecting the entire list. `295fdb2` adds a narrower authorized read with original strings and a private comparison command. `27ab9c7` exposes the on-demand report with incomplete-page, empty, retry and warning states. The existing write contract is unchanged. Four inspection tests passed with only find and list commands recorded during the new check. All 19 shared, 12 focused API and 9 focused web tests passed. Backend and web type checks passed. The stocked fixture retained its item, ledger, layers, balances and audit snapshot.
+
+The [catalogue comparison](procurement-readiness.md) favors one additional shared suggestion over a persistent registry. Preserve custom units, per-item packaging and original rows. No schema change. The next check is advisory decimal multiplication and serial constraints on fictional data. Record private runtime results separately from fixture evidence.
+
 ## 18 December 2026 — Stage 12.4.1G and H, owner-approved local category storage
 
 **Published.** GitHub and open draft PR #2 confirmed the fast-forward from `9047ffc` to `face95131254d233b2cfc8599a7a1cf760c136d3` on `integration/phase-3.1-release-candidate`. [face951](https://github.com/NdunguPaul16/Inventory-Management-System/commit/face95131254d233b2cfc8599a7a1cf760c136d3) passed [push CI 53](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50239979906) and [PR CI 54](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50239987564). Both protected previews passed. The two commits updated nine documents. Their paths and intermediate patches passed disclosure review. All 78 local link references resolved. The approved application, migration and deployment code is unchanged. The [draft PR](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) records the subsequent journal-only revision and its separate checks.

@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 18 December 2026 — Keep units advisory and item-specific
+
+Keep the existing shared list plus ROLL. Retain controlled custom input under the item write contracts. A registry would add write authority and a migration before the business needs central administration. See the [trade-offs and approval gates](procurement-readiness.md). Separate the read-only report contract from validation of new data. A legacy quantity prefix or invalid decimal string must remain visible for review, even when it cannot pass current form validation. The report has no repair endpoint. Use the existing item read grant, bound each request and omit categories, descriptions and costs. Review a conversion conflict on its own item. Different item pack sizes are legitimate.
+
 ## 18 December 2026 — After the approved category change
 
 Use the review checkout as the sole local development checkout for the new layout. Preserve the older checkout and the verified archive. The approved maintenance window ended with an empty catalogue and unchanged original records. Use runtime checks after reopening because authentication and audit access can legitimately append events. Never use the pre-change comparison as a daily readiness check. Keep all write rehearsals on disposable replicas. Keep hosted and production decisions separate.

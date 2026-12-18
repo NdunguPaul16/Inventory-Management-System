@@ -40,6 +40,7 @@ export const COMMON_UNITS = [
   ['BOX', 'Boxes'],
   ['CARTON', 'Cartons'],
   ['BUNDLE', 'Bundles'],
+  ['ROLL', 'Rolls'],
 ] as const;
 
 export const unitCodeSchema = code.pipe(

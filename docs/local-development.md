@@ -1,5 +1,11 @@
 # Independent local operation
 
+## Read-only unit check
+
+Use the existing review checkout in a private Windows terminal. After a fresh checkout run `npm.cmd run build:shared` once. Pause business edits, leave MongoDB running, then run `npm.cmd run units:check` and inspect `$LASTEXITCODE`. Enter the existing database password only at the hidden prompt. No restart, backup, account setup or upgrade is needed. The guarded connection disables automatic collection and index creation.
+
+The command checks the target, reads item units by page and compares ordered raw document fingerprints for 12 catalogue, supplier, stock, request, serial and counter collections before and after. It prints aggregate counts only. Exit 0 means the read and comparison succeeded. A nonzero flagged count still requires review in Items. Exit 1 means an incomplete assessment. A concurrent business edit may invalidate the comparison. Check activity before investigating a discrepancy. The check is intentionally outside normal request handling because it reads the full ledger twice. It excludes session, account, audit and system data. It neither repairs nor backs up anything.
+
 ## Current local development after category initialization
 
 The owner applied the approved extension at `9047ffc` on 18 December 2026. The post-commit check verified 18 collections, 49 indexes, an empty category catalogue and unchanged original records. Keep both encrypted archives and the private evidence. This authorization was used once. Do not run the historical preparation, comparison, apply, first setup or administrator bootstrap as part of routine development.
