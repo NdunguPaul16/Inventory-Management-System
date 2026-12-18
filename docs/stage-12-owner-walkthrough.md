@@ -1,5 +1,9 @@
 # Stage 12.5A — Owner walkthrough
 
+## Stage 12.4.3F — Optional purchase-unit design feedback
+
+Use the [local design preview](http://127.0.0.1:5173/test/design/units.html) while Inventory is running in the review checkout. The sample uses fictional cabinet handles. It never opens or changes a catalogue record. Try **Boxes** and enter 2.5. Check the result of 60 PCS and the split-pack message. Enter zero to see the field guidance. Use **Reset example** to return to PCS. Only a design decision is being requested. No stock or purchase document is created.
+
 ## Stage 12.4.2 — Review units without changing records
 
 1. Use the [current local development checkout](local-development.md). In Items, choose **Review units**. Check that any original ambiguous code and its exact factor appear beside a suggested code. The report includes inactive items. If **Check more items** appears, continue until **Review complete**.

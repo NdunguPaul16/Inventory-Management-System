@@ -1,5 +1,15 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.2E, 12.4.3E–F and selective monitoring
+
+Continued on the same review checkout from `64f288f` through `1b04237`. The live read-only comparison and previous 348-test baseline remain valid. The app responded locally, but browser access was unavailable for the [operator walkthrough](stage-12-owner-walkthrough.md). Leave that acceptance open. No live item correction, initialization, migration or backup.
+
+- `eb2dce3` and `538f07b` resolve item-specific packs and capture exact draft evidence. `c2fd7e8` demonstrates why a pack price can lose a cent and verifies FIFO depletion and reconciliation. See the [cost proposal](procurement-readiness.md). The existing ledger policy is unchanged.
+- `d02f2d6` provides the keyboard and mobile sample outside application routes. Both browser sizes passed using fictional data with external requests blocked. A shell check mistakenly treated a list of negative matches as true. A recursive content scan of all 27 build outputs found no demonstration entry or sample.
+- `1b04237` recovered the pure watchdog decision with three tests. A missed run needs an independent observer. Preserve the existing branches and uncommitted checkouts. No alert delivery or service configuration.
+
+Doctor passed with local environment warnings. All 61 shared, 195 backend and 119 frontend tests passed. The separate recovery test, workspace type checks, lint, formatting and production builds passed. Full and production dependency audits each reported zero known vulnerabilities. The [acceptance record](stage-11-operational-acceptance.md) separates this evidence from hosted and business acceptance. Next review the optional item preference, quantity scale, partial packs, valuation and approval boundaries before any persistent changes.
+
 ## 18 December 2026 — Stage 12.4.3C–D, exact calculation and evidence
 
 After `eb2dce3`, shared previews use the existing exact multiplier, flag fractional alternates and freeze scalar evidence for the selected item and quote. The source check compares version and selected fields. An example retained 60 PCS after a factor change would have produced 30 PCS on a new draft. All 11 new cases, shared build and type checks passed. The [snapshot design](procurement-readiness.md) explains why an in-memory freeze cannot substitute for durable approval controls.

@@ -1,5 +1,13 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 18 December 2026 — Local unit walkthrough and purchasing design
+
+**12.4.2E.** The private assessment already passed. The local frontend and health proxy responded, but browser access to the signed-in session was unavailable. The [owner controls](stage-12-owner-walkthrough.md) still require confirmation. The historical suggestion remains advisory. Do not change a stored value based on the diagnostic.
+
+**12.4.3A–F.** All 375 workspace tests passed, including the new selection, exact preview, stale source, FIFO and control cases. The separate disposable recovery check passed. The fixture checked unchanged collections across a preview and compared the restored evidence, including the original conversion and source version. The stock regression exhausted a 51-cent layer through three issues with reconciliation after each. These tests establish no authorization to value a real receipt.
+
+**Design fixture.** Keyboard at 1366 pixels and touch at 390 pixels passed selection, validation, split guidance and reset. No overflow or Inventory API requests. The production output scan excluded the demo. Editable workbook formulas remain covered by existing tests. No live purchasing form or operational alert delivery was enabled. Hosted staging remains blocked.
+
 ## 18 December 2026 — Stage 12.4.2A–D and selective recovery
 
 **Automatically verified on disposable data.** A 26-item fixture crossed the 25-row boundary, retained an ambiguous legacy conversion and identified two distinct codes and one warning. During assessment the driver recorded only collection listing and document reads. A second fixture compared an existing stocked item's raw field values, movements, balances, layers and audit documents before and after the report. Anonymous, unrelated and permitted reads returned 401, 403 and 200. Invalid cursors and attempted additional query fields returned 400. A valid page omitted category, description and costs. Legacy numeric strings remain verbatim, including zero. The review is intentionally separate from the item edit contract.

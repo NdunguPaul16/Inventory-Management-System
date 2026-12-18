@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — Purchase unit planning
+
+The [readiness design](procurement-readiness.md) layers a pure selector and a draft calculation on top of the current item values and exact multiplication helper. It depends on shared validation only. The local design fixture is independent of the live application. It cannot submit an order, write unit configuration, select a live supplier, invoke a price rule or post to the stock ledger.
+
+Future document history must depend on the reviewed snapshot and amendment chain. It must not depend on a fresh lookup of item packaging. The source version in the rehearsal is conservative and does not replace transactional conflict detection. No persistent fields, indexes, API routes, audit action names, role seeds, exchange rates, document numbers or Excel formulas have changed.
+
 ## 18 December 2026 — Item units and read-only diagnostics
 
 Unit codes and item-specific base quantities remain strings on the item. The shared catalogue supplies 12 common suggestions and permits existing custom codes. No unit collection, new grant, index or change to posting, valuation or Excel exports. Changes to a stocked identity remain blocked. The [catalogue decision](procurement-readiness.md) separates storage from display.

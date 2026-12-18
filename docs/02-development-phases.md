@@ -1,12 +1,19 @@
 # Development Phases
 
+## 18 December 2026 — Purchase unit readiness and monitoring
+
+- **12.4.2E — Awaiting operator confirmation.** The [no-save walkthrough](stage-12-owner-walkthrough.md) covers the historical warning, searchable suggestion, exact sample and validation. Preserve the accepted read-only check. A correction requires separate approval.
+- **12.4.3A–D — Assessed and automatically verified in isolation.** Item-specific selection, exact quantities, draft version checks and frozen sample evidence. The [configuration review](procurement-readiness.md) lists the decisions required before persistence.
+- **12.4.3E–F — Cost review and design demonstrated.** FIFO regressions and the fictional mobile and desktop example passed. Preferred unit storage, split eligibility, decimal scale, valuation, receiving sites and independent approval remain open. No order implementation.
+- **GC — Monitoring decisions tested.** Schedule, durable status, alert delivery and hosted acceptance are still open. Preserve the [branch separation](branch-scope-reconciliation-2026-12-14.md) and separate merge gate.
+
 ## 18 December 2026 — Phase 1 units and selective consolidation
 
 - **12.4.2A — Live read-only assessment passed.** The operator confirmed an unchanged business and stock comparison and a historical quantity-prefix warning. See the [acceptance record](stage-11-operational-acceptance.md). Original values remain unchanged.
 - **12.4.2B — Shared suggestions selected.** Twelve common codes and custom entry. A managed registry requires [owner decisions](procurement-readiness.md).
 - **12.4.2C–D — Automatically verified.** Exact unsaved samples, searchable suggestions and keyboard and mobile checks. [Local operator walkthrough](stage-12-owner-walkthrough.md) remains separate.
 - **GC — Selectively recovered.** Login address tests, read-only job safeguards, scan counts and authenticated benchmark. See the [branch matrix](branch-scope-reconciliation-2026-12-14.md). Hosted acceptance and operational alert delivery remain open.
-- **12.4.3 — Design review next.** Confirm partial packs, preferred purchase units, immutable snapshots, receiving locations, currency rounding, numbering and separate approval rules. No purchase-order implementation.
+- **12.4.3 — Initial design reviewed above.** Business and storage decisions remain with the owner.
 
 ## 18 December 2026 — Local recovery evidence and Excel export
 

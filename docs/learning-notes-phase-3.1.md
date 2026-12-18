@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — What changes when a supplier repacks an item?
+
+Imagine that a box used to contain 24 handles. Two and a half boxes represented 60 handles. The supplier now offers a box of 12. A new calculation would give 30. A history screen must still show 60. A snapshot keeps the original numbers together. A version check warns that a draft needs a decision, while a later amendment preserves the earlier agreement.
+
+**Exact units and exact money are different checks.** A pack of three can be counted exactly. If it costs 100 cents, a fixed price of 33 cents per piece loses a cent. Rounding up to 34 overstates the total by two. Compare the extended total with the agreed price before posting. The remaining cent needs a policy and evidence. The existing FIFO engine already preserves recorded cents when issuing stock. That does not decide how a purchase price should enter the ledger.
+
+**A missed job needs an outside observer.** A timer inside the stock check cannot warn anyone if the process never starts. An independent monitor compares the expected time with durable evidence. The tested helper decides when a warning, failure, discrepancy or recovery is due. Hosting and sending the alert are separate responsibilities.
+
 ## 18 December 2026 — Reading a conversion without changing history
 
 Think of a unit as a label, and the factor as a property of this item. A carton of lamps and a carton of tiles need different factors. If an old label reads `1 BOX`, keep the original visible while suggesting `BOX`. Never infer a new pack size from the label. A suggestion that duplicates another code needs a human decision.

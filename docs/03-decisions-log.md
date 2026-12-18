@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 18 December 2026 — Separate pack maths, business permission and valuation
+
+Reuse the base unit when a preference is absent. Resolve an explicit choice on the same item, including after display or source changes. Block ambiguity and never infer an alternate from a similar spelling. Keep current and historical calculations independent by retaining scalar evidence instead of a reference to a live object. An update timestamp plus a factor comparison is a useful rehearsal, but a future transaction still needs a reliable server version.
+
+Treat fractional alternates as examples pending policy. A whole serialized result does not prove that a shop may split a carton. Document indivisible prices without inventing a rounding rule. Prefer blocking unrepresentable costs initially. The [owner decision sheet](procurement-readiness.md) covers alternatives. Keep the control design in a fictional local fixture until configuration is approved.
+
+Restore only the pure watchdog evaluator from older operational work. A job cannot detect its own failure to start. The future monitor must own the schedule and persist delivery decisions independently. No provider or messaging dependency is introduced.
+
 ## 18 December 2026 — Keep units advisory and item-specific
 
 Keep the existing shared list plus ROLL. Retain controlled custom input under the item write contracts. A registry would add write authority and a migration before the business needs central administration. See the [trade-offs and approval gates](procurement-readiness.md). Separate the read-only report contract from validation of new data. A legacy quantity prefix or invalid decimal string must remain visible for review, even when it cannot pass current form validation. The report has no repair endpoint. Use the existing item read grant, bound each request and omit categories, descriptions and costs. Review a conversion conflict on its own item. Different item pack sizes are legitimate.
