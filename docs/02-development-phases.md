@@ -2,7 +2,7 @@
 
 ## 18 December 2026 — Phase 1 units and selective consolidation
 
-- **12.4.2A — Implemented and fixture tested.** Read-only item report and local fingerprint comparison. See the [acceptance record](stage-11-operational-acceptance.md) for live evidence separately.
+- **12.4.2A — Live read-only assessment passed.** The operator confirmed an unchanged business and stock comparison and a historical quantity-prefix warning. See the [acceptance record](stage-11-operational-acceptance.md). Original values remain unchanged.
 - **12.4.2B — Shared suggestions selected.** Twelve common codes and custom entry. A managed registry requires [owner decisions](procurement-readiness.md).
 - **12.4.2C–D — Automatically verified.** Exact unsaved samples, searchable suggestions and keyboard and mobile checks. [Local operator walkthrough](stage-12-owner-walkthrough.md) remains separate.
 - **GC — Selectively recovered.** Login address tests, read-only job safeguards, scan counts and authenticated benchmark. See the [branch matrix](branch-scope-reconciliation-2026-12-14.md). Hosted acceptance and operational alert delivery remain open.

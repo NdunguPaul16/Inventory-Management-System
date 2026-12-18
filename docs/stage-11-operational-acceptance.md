@@ -12,7 +12,9 @@
 
 **Quality gate.** 41 shared, 190 backend and 117 frontend tests passed. Stock-engine coverage passed with 91.68% lines overall and 91.26% for the service. Four additional local inspection tests passed. Doctor, type checking, lint, formatting and the workspace build passed. Both npm dependency audits returned zero known vulnerabilities. The shared code, item UI, protected API, admission checks and snapshot reader changed, so these suites needed fresh evidence. The final inspection check covered the extended unit catalogue and changed reconciliation reader. No repeat persistent setup, backup, category migration or category walkthrough.
 
-**Pending at this checkpoint.** Separate live owner [unit check](local-development.md) and optional [UI walkthrough](stage-12-owner-walkthrough.md). Hosted staging, merge and production remain gated.
+**Local owner result.** On 18 December the owner confirmed PASS and exit 0 from the protected [unit check](local-development.md). The live business records and ledger matched before and after. A historical quantity prefix needs review. The summary deliberately omits raw codes, factors and identifiers. Check the quoted original alongside the suggested code in Items before considering any authorized correction. Keep the existing label, base unit and factor unchanged. No further database check is needed for this result.
+
+**Still open.** The separate [UI walkthrough](stage-12-owner-walkthrough.md), hosted staging, merge and production remain gated.
 
 ## 18 December 2026 — Stage 12.4.1G, persistent local initialization completed
 
