@@ -259,7 +259,9 @@ The API exposes health, login, refresh, logout and current identity, role and us
 
 No purchase implementation should start until the required choices, data preparation and design are accepted. Existing tests prove current behavior only.
 
-## Stage 12.4 decision sheet — 16 December 2026
+## Historical Stage 12.4 decision sheet — 16 December 2026
+
+The original topic numbers below predate the 18 December review. Use sections 12.4.4A–F above for the current recommendations, remaining gates and evidence. No policy has been activated.
 
 Each item is a proposed increment. None of the following schema or policy decisions is in force. Start with an isolated fixture representing a small shop that buys cartons and sells individual units. Retain the current API permission middleware, transaction audit helper, decimal quantity contracts and stock engine. Require read-only compatibility reports and an approved rollback path before altering existing data.
 

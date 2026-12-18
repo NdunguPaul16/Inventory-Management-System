@@ -1,5 +1,15 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — A cent, a second signature and a retry
+
+**Keep a running target.** A carton costing KSh 100 contains three pieces. After one piece the rounded share is 3,333 cents. After two pieces the target is 6,667 cents. Subtract the 3,333 already recorded and the second share is 3,334. The final piece brings the total to exactly 10,000 cents. The extra cent has a clear home. This is a proposed calculation example. It has no authority to post anything.
+
+**Check the person and the action.** A permission ending in a star covers many actions, including future ones. In the proposed design even an authorized checker must stand aside if they created, edited or submitted this revision. A separate warehouse assignment answers a different question about where they may work. A second signature must come from a different person.
+
+**Make retry safe.** A connection might close after saving but before showing the result. Retrying with the same request reference and unchanged details should return the original number. A transaction ties the counter, claim and audit together. If the operation really failed, all three roll back. A cancelled submission already existed, so its number must remain in history.
+
+**Check the output.** A successful build can leave an old test file in an output directory. Examine the built files in addition to running tests. A marker search is a focused safeguard. Keep the wider release review.
+
 ## 18 December 2026 — What changes when a supplier repacks an item?
 
 Imagine that a box used to contain 24 handles. Two and a half boxes represented 60 handles. The supplier now offers a box of 12. A new calculation would give 30. A history screen must still show 60. A snapshot keeps the original numbers together. A version check warns that a draft needs a decision, while a later amendment preserves the earlier agreement.

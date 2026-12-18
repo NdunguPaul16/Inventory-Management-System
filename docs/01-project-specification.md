@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — 12.4.4 configuration boundary
+
+The [purchasing review](procurement-readiness.md) contains proposed item fields, authorization matrix, valuation rules, numbering and acceptance criteria. The examples live solely in shared/test and backend/test. They use the existing permission vocabulary, authentication, item previews, Location lookup, transactional counter and audit writer. No live models, routes, permissions, stock posting pathways or migrations change. The ordinary TypeScript builds include src only. The post-build inspection also checks for known test and staging markers.
+
+Future controls must revalidate item and location versions, roles, assignment scope, maker identity and current state atomically. Use the stored revision when presenting historical data. Never let an order or approval call the inventory engine. A separate, approved receiving and posting design must demonstrate value conservation before integrating with the ledger.
+
 ## 18 December 2026 — Purchase unit planning
 
 The [readiness design](procurement-readiness.md) layers a pure selector and a draft calculation on top of the current item values and exact multiplication helper. It depends on shared validation only. The local design fixture is independent of the live application. It cannot submit an order, write unit configuration, select a live supplier, invoke a price rule or post to the stock ledger.

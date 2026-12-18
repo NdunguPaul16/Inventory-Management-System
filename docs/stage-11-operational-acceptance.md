@@ -1,5 +1,18 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 18 December 2026 — Stage 12.4.4 design verification
+
+**Automated evidence.** Doctor passed offline on the clean review branch. Full workspace tests passed with 72 shared, 207 backend and 119 frontend tests, 398 total compared with 375 previously. Workspace type checks, lint, formatting and production builds passed. The full and production dependency audits reported zero known vulnerabilities. Four additional release inspection tests passed after building. No browser, recovery or persistent setup repetition was needed because the change set is confined to tests, verification tooling and documentation.
+
+| New coverage | Verified boundary |
+| --- | --- |
+| 5 item configuration cases | Legacy defaults, explicit split flag, removed preference, serial normalization and unchanged production patch contract. |
+| 6 cost cases | KSh 100 conserved across three pieces, grouped partial receipts, fractional values, invalid inputs, exact credit arithmetic and 3,180 amount/count combinations. No finance integration. |
+| 7 authenticated server cases | 77 role/action decisions plus anonymous, inactive, revoked, self-approval, unreviewed grants, real role/user route denials, inactive and wrong destinations, forged requests and independent posting checks. Existing broad matcher reproduced. No live policy mutation. |
+| 5 reservation and revision cases | Concurrent reservations, idempotent and conflicting replays, Nairobi midnight, abort, cancellation and distinct historical evidence on the temporary replica. No business document, live sequence or ledger writes. |
+
+**Outstanding.** See [owner decisions](procurement-readiness.md). The test-only HTTP decision app is separate from the application server. Real user assignment controls, transactional state changes, receipt costing, actual concurrent approvals and business acceptance are future requirements. Hosted staging remains blocked. No new production readiness claim.
+
 ## 18 December 2026 — Local unit walkthrough and purchasing design
 
 **12.4.2E — Manually accepted locally on 18 December.** The owner compared the original historical code, suggestion, stock unit and factor in Items. All matched. The owner passed the [unsaved form exercise](stage-12-owner-walkthrough.md) covering search, suggestion selection, a half-pack example, zero validation and cancellation. Evidence comes from the owner in the signed-in application. No item was saved or corrected. This confirms usability only. Stored values remain private and any correction requires explicit approval.

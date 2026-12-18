@@ -1,5 +1,15 @@
 # Decisions Log
 
+## 18 December 2026 — 12.4.4 purchasing policy proposals
+
+[Decisions for owner review](procurement-readiness.md) are exercised as isolated tests. None is active. Recommend two optional item settings with missing values following base and whole alternates. Preserve input precision and use one immutable set of terms per revision. Keep any centrally managed unit catalogue and supplier-specific overrides out of this increment.
+
+Recommend KES with integer cents, owner confirmation of the extended total and cumulative allocation to preserve residual cents. A mathematical proof of conservation does not establish that a future partial issue will value the remainder correctly. Keep uneven costs blocked until receipt and FIFO evidence covers that boundary.
+
+Require literal grants and independently reviewed assignments because the current matcher expands wildcards and user permissions combine roles. Reuse current authentication and location checks. Protect each purchase revision from decisions by its own makers. Separate site eligibility, receiving and posting. A single-owner override would need explicit authorization, oversight and a defined expiry. Reuse the existing counter and audit writer with the same transaction at first submission. Never recycle cancelled numbers.
+
+Retain only a read-only build inspection from historical staging tooling. Keep diagnostics, scheduled jobs and notification delivery outside this publication.
+
 ## 18 December 2026 — Separate pack maths, business permission and valuation
 
 Reuse the base unit when a preference is absent. Resolve an explicit choice on the same item, including after display or source changes. Block ambiguity and never infer an alternate from a similar spelling. Keep current and historical calculations independent by retaining scalar evidence instead of a reference to a live object. An update timestamp plus a factor comparison is a useful rehearsal, but a future transaction still needs a reliable server version.

@@ -1,5 +1,16 @@
 # Development Phases
 
+## 18 December 2026 — 12.4.4 decision and verification status
+
+- **A — Design verified on examples.** Two optional item settings, no backfill. [Schema, compatibility and rollback](procurement-readiness.md) await approval.
+- **B — Automatically verified arithmetic.** KES line and cumulative allocation examples conserve cents. Financial policy and ledger integration remain gated.
+- **C–D — Automatically verified server decisions in test fixtures.** Exact grants, independent decisions and site scope. No live grant or endpoint changes.
+- **E — Automatically verified primitives.** Transactional counter, replay, cancellation and revision evidence on disposable records only.
+- **F — Proposed workflow documented.** Ten steps and acceptance conditions. No order lifecycle or payments implemented.
+- **GC — Build separation check recovered.** Scheduling, alert delivery, representative performance checks and hosted acceptance remain open. Retain the [branch matrix](branch-scope-reconciliation-2026-12-14.md).
+
+Next obtain explicit agreement on the decision sheet and a separately scoped implementation plan. Preserve all prior category, unit and Excel acceptance evidence. Phase 3.2, persistent changes and base integration remain separate gates.
+
 ## 18 December 2026 — Purchase unit readiness and monitoring
 
 - **12.4.2E — Manually accepted locally.** The owner confirmed the historical warning, searchable suggestion, exact sample, zero validation and cancellation in the [no-save walkthrough](stage-12-owner-walkthrough.md). A correction requires separate approval.
