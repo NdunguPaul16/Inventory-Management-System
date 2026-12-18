@@ -1,5 +1,9 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — Why the folder prompt disappeared
+
+A hidden prompt protects a password. It also makes it difficult to spot an extra space in a long folder name. The review now discovers the saved folder directly. Its recorded time chooses the candidate. Its checksums and the comparison with the database tell us whether it is safe to use. A successful selection alone authorizes no changes.
+
 ## 18 December 2026 — Can I reuse a backup?
 
 An archive checksum verifies the saved file. It cannot tell you whether somebody edited the live catalogue yesterday. The first review compares a restored copy to the live catalogue and saves an encrypted digest of the comparison inputs. Later reviews can check the same file and current records without another restore. A changed digest stops the operation so the owner can investigate.

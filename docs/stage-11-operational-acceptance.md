@@ -1,5 +1,9 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 18 December 2026 — Local archive selection correction
+
+Two manual review attempts stopped at the strict folder-name check (exit 1), before the archive or source comparison. The exact hidden entries are unknown. The automatic selector found a matching private archive and its encrypted and decrypted checksums passed. A deliberately mismatched manifest digest stopped. Missing proof blocked the write path. Those file-only checks used no database connection. Require the new operator review result before any execution decision.
+
 ## 18 December 2026 — Guarded change acceptance
 
 In the authenticated disposable Windows test, a failed index step aborted the transaction and retained all 17 collections. The test simulated losing the acknowledgement after a real commit. Review recognized the complete schema and repeated execution issued no writes. An acknowledged commit verified 18 collections and 49 indexes, no category records, the original raw contents, a supplier, three movements, two layers and the recorded balance. Changed source data, changes during confirmation, a missing proof, cancelled input, partial schema and a damaged archive all stopped. The protected fallback copy matched all original contents and the administrator. Keep actual source comparison, execution approval, live upgrade, owner sign-off and a replacement-server cutover separate.

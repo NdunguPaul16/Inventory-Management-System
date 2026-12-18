@@ -14,7 +14,9 @@ npm.cmd run categories:review
 $LASTEXITCODE
 ```
 
-Use the existing application password and latest verified backup folder name only, without its parent path, at the hidden prompts. Review makes no source database writes. It verifies the target, single primary, sole grant, exclusive access, roles, owner, audit links, protected namespace, ledger and both archive hashes. Original manifests lack document fingerprints. The first review of this archive restores it once to an authenticated disposable replica, with expiry paused there. It compares every sorted raw document digest, count and ordered index definition, checks the administrator and verifies absent category links. A separate private folder holds a Windows user-encrypted digest binding this archive to the original records and source identities at review. Subsequent checks reuse it and verify the archive and current source without another restore. Keep the original folders intact.
+Enter only the existing application password at the hidden prompt. The command finds the latest Inventory category backup by the creation time saved in its manifest. Do not paste a path or use the clipboard. An inaccessible archive folder, missing match, invalid timestamp, tied newest time or changed manifest stops the operation. There is no silent fallback to an older archive.
+
+Review makes no source database writes. It verifies the target, single primary, sole grant, exclusive access, roles, owner, audit links, protected namespace, ledger and both archive hashes. The first review restores the selected archive once to an authenticated disposable replica, with expiry paused there. It compares sorted raw document digests, counts and ordered index definitions, checks the administrator and verifies absent category links. A separate private folder holds a Windows user-encrypted digest binding this archive to the original records and source identities at review. Subsequent checks reuse that evidence without another restore. Keep the original folders intact.
 
 - PLAN/2 confirms the original layout and data. Stop pending explicit owner approval.
 - PASS/0 means empty storage already exists and originals match. Skip creation.
@@ -36,7 +38,7 @@ When the catalogue is later used, category documents have a name, normalized nam
 
 ### After explicit execution approval only
 
-1. Require authorization naming the reviewed revision, local source and two operations above. With traffic still closed run `npm.cmd run categories:apply`. Use the same private inputs. Only when authorized type `CREATE EMPTY CATEGORIES` at the confirmation prompt. Check `$LASTEXITCODE`.
+1. Require authorization naming the reviewed revision, local source and two operations above. With traffic still closed run `npm.cmd run categories:apply`. Enter the existing database password privately. Automatic selection must resolve to a backup with a valid proof for the current records. Only when authorized type `CREATE EMPTY CATEGORIES` at the confirmation prompt. Check `$LASTEXITCODE`.
 2. The writer requires an existing proof and rechecks the source after confirmation. Both operations share a transaction with local read concern and majority acknowledgement. The command checks the empty catalogue, original identities and full original equality after commit. No automatic transaction body retry.
 3. Require PASS with exit 0 before the [runtime and acceptance sequence](stage-12-owner-walkthrough.md). Authentication changes sessions and audit records. Once traffic resumes use runtime checks instead of the pre-change fingerprint.
 

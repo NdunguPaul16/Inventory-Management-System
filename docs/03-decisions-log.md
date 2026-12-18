@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 18 December 2026 — Select the latest category backup automatically
+
+Remove the hidden folder prompt from review and application. An exact generated folder name is a machine-readable identifier. A user should not have to reproduce it. Accept only recognized private category folders and choose the newest timestamp for the correct database. Bind selection to the manifest digest. Reject missing, ambiguous, unreadable or changed evidence. Never silently fall back to another backup. Keep password entry, both archive digests, protected proof, source comparison and the separate approval phrase.
+
 ## 18 December 2026 — Evidence reuse and branch ownership
 
 The revised [standing policy](../AGENTS.md) supersedes the earlier per-push dashboard rule. Establish the current destination, clean ancestry, outgoing disclosure review, applicable checks and production isolation on every publication. Reuse live configuration evidence until a material change requires a new check. Protected previews are for review only. Keep the existing review checkout authoritative, the release candidate temporary and `dfstock` the intended permanent product branch after separate approval. Preserve all historical references.
