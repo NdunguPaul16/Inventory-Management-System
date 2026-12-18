@@ -8,6 +8,7 @@ import {
   LOCATION_TYPES,
   objectIdSchema,
   storedUnitConversionSchema,
+  unitReviewPageSchema,
   z,
 } from '@ims/shared';
 import type {
@@ -50,6 +51,15 @@ export const locationRecordSchema = z.object({
 });
 export type ItemRecord = z.infer<typeof itemRecordSchema>;
 export type LocationRecord = z.infer<typeof locationRecordSchema>;
+
+export async function getUnitPage(request: Request, before: string | null, signal: AbortSignal) {
+  const query = before ? '?before=' + encodeURIComponent(before) : '';
+  return (
+    await request('/inventory/items/unit-review' + query, apiSuccessSchema(unitReviewPageSchema), {
+      signal,
+    })
+  ).data;
+}
 
 function queryPath(
   kind: 'items' | 'locations' | 'categories',

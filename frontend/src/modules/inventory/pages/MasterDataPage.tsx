@@ -1,5 +1,6 @@
 import { FormulaHelp } from './FormulaHelp';
 import { CategoryPicker } from './CategoryPicker';
+import { UnitReview } from './UnitReview';
 import type { CategorySummary } from '@ims/shared';
 import { CatalogEmpty, CatalogSearch } from '../../../components/CatalogControls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -92,6 +93,8 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   const canCreate = Boolean(user && canAccess(user, `inventory.${kind}.create`));
   const canUpdate = Boolean(user && canAccess(user, `inventory.${kind}.update`));
   const [searchInput, setSearchInput] = useState('');
+  const [showUnits, setShowUnits] = useState(false);
+  const canReview = kind === 'items' && user && canAccess(user, 'inventory.items.read');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const canCategorize = Boolean(
@@ -156,6 +159,7 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
   }
 
   function openForm(record: Record | 'new') {
+    setShowUnits(false);
     setSelected(
       record !== 'new' && 'sku' in record
         ? (record.category ??
@@ -253,16 +257,30 @@ export function MasterDataPage({ kind }: { kind: Kind }) {
               : 'Manage stock locations.'
           }
         />
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => openForm('new')}
-            className="mb-5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            Create {kind === 'items' ? 'item' : 'location'}
-          </button>
-        )}
+        <div className="mb-5 flex flex-wrap gap-2">
+          {canReview && !editing && (
+            <button
+              type="button"
+              aria-expanded={showUnits}
+              aria-controls="unit-review"
+              onClick={() => setShowUnits(!showUnits)}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-navy-900 hover:bg-slate-50"
+            >
+              {showUnits ? 'Close unit review' : 'Review units'}
+            </button>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => openForm('new')}
+              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+            >
+              Create {kind === 'items' ? 'item' : 'location'}
+            </button>
+          )}
+        </div>
       </div>
+      {canReview && <div id="unit-review">{showUnits && <UnitReview />}</div>}
       {success && (
         <p
           role="status"

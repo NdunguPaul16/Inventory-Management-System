@@ -30,6 +30,7 @@ const location = {
 function mockMasterData(
   permissions: string[],
   unitConversions: { unit: string; baseQuantity: string }[] = [],
+  review?: (url: string) => Response,
 ) {
   const user = testUser(permissions);
   const calls: { url: string; method: string; body?: unknown }[] = [];
@@ -39,6 +40,7 @@ function mockMasterData(
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
     if (url === '/api/v1/health') return jsonResponse(200, healthBody());
+    if (url.startsWith('/api/v1/inventory/items/unit-review') && review) return review(url);
     if (url.startsWith('/api/v1/inventory/items?'))
       return jsonResponse(200, { data: [{ ...item, unitConversions }], meta: {} });
     if (url === `/api/v1/inventory/items/${ID}` && method === 'PATCH')
@@ -56,6 +58,57 @@ function mockMasterData(
 }
 
 describe('inventory master data pages', () => {
+  it('loads private review pages only on request and keeps guesses separate from source text', async () => {
+    const calls = mockMasterData(['inventory.items.read'], [], (url) =>
+      jsonResponse(200, {
+        data: url.includes('before=' + ID)
+          ? {
+              items: [
+                {
+                  ...item,
+                  sku: 'OTHER',
+                  isActive: false,
+                  unitConversions: [{ unit: '1 BUNDLE', baseQuantity: '0.000' }],
+                },
+              ],
+              next: null,
+            }
+          : { items: [item], next: ID },
+        meta: {},
+      }),
+    );
+    renderRoute('/inventory/items');
+    const open = await screen.findByRole('button', { name: 'Review units' });
+    expect(calls.some((c) => c.url.endsWith('unit-review'))).toBe(false);
+    await userEvent.click(open);
+    expect(await screen.findByText(/Partial review/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Check more items' }));
+    expect(await screen.findByText(/Review complete/)).toHaveTextContent('Items checked 2');
+    expect(screen.getByText('"1 BUNDLE"')).toBeVisible();
+    expect(screen.getByText('"0.000"')).toBeVisible();
+    expect(screen.getByText(/Suggested code/)).toHaveTextContent('BUNDLE');
+    expect(screen.getByText(/Check the factor/)).toBeVisible();
+    expect(screen.getByText(/OTHER/)).toHaveTextContent('Inactive');
+    await userEvent.click(screen.getByLabelText(/Include items/));
+    expect(screen.getByRole('heading', { name: 'CUE-01' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Close unit review' }));
+    expect(screen.queryByText(/Review complete/)).toBeNull();
+    expect(
+      calls.filter((c) => c.url.includes('/inventory/')).every((c) => c.method === 'GET'),
+    ).toBe(true);
+  });
+  it('recovers a failed review and explains an empty catalogue', async () => {
+    let attempt = 0;
+    mockMasterData(['*'], [], () =>
+      ++attempt === 1
+        ? jsonResponse(500, {})
+        : jsonResponse(200, { data: { items: [], next: null }, meta: {} }),
+    );
+    renderRoute('/inventory/items');
+    await userEvent.click(await screen.findByRole('button', { name: 'Review units' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry review' }));
+    expect(await screen.findByText('No items to review yet.')).toBeVisible();
+  });
   it('lists readable type and base unit and sends the type filter to the server', async () => {
     const calls = mockMasterData(['inventory.items.read']);
     renderRoute('/inventory/items');
