@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { verifyProfile } from './local-target.mjs';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
-import { inspectInventory, isolated, needsReview } from './check-local.mjs';
+import {
+  inspectInventory,
+  inspectPurchaseAssignments,
+  isolated,
+  needsReview,
+} from './check-local.mjs';
 import { inspectItem } from './check-item-local.mjs';
 import { inspectUnits } from './check-units-local.mjs';
 
@@ -24,6 +29,64 @@ const auth = {
   authenticatedUsers: [{ user: 'fixture_app', db: 'fixture_local' }],
   authenticatedUserRoles: [{ role: 'readWrite', db: 'fixture_local' }],
 };
+
+test('counts assigned and inherited purchasing risks without exposing records or writing', async () => {
+  const data = {
+    roles: [
+      { _id: 'wide', isSystem: true, name: 'Sample', permissions: ['purchasing.*'] },
+      { _id: 'custom', name: 'Restricted', permissions: ['purchasing.orders.approve'] },
+      {
+        _id: 'other',
+        permissions: ['purchasing.orders.submit', 'users.update', 'purchasing.approve'],
+      },
+    ],
+    users: [
+      { roleIds: ['wide'], isActive: true },
+      { roleIds: ['custom', 'other'], isActive: false },
+      { roleIds: ['missing'], isActive: true },
+    ],
+  };
+  let closed = false;
+  const session = {
+    endSession() {
+      closed = true;
+    },
+    withTransaction(fn, options) {
+      assert.equal(options.readConcern.level, 'snapshot');
+      return fn();
+    },
+  };
+  const db = {
+    client: { startSession: () => session },
+    collection(name) {
+      return {
+        find(_filter, options) {
+          assert.equal(options.session, session);
+          if (name === 'users')
+            assert.deepEqual(options.projection, { _id: 0, roleIds: 1, isActive: 1 });
+          return name === 'roles' ? { toArray: () => data.roles } : data.users;
+        },
+      };
+    },
+  };
+  const result = await inspectPurchaseAssignments(db);
+  assert.equal(closed, true);
+  assert.deepEqual(result, {
+    systemRoles: 1,
+    customRoles: 2,
+    systemDrift: 8,
+    customApprovalRoles: 1,
+    users: 3,
+    inactive: 1,
+    unresolved: 1,
+    wildcard: 1,
+    literal: 1,
+    legacy: 1,
+    combinedDuties: 2,
+    assignmentEditors: 1,
+  });
+  assert.doesNotMatch(JSON.stringify(result), /Restricted|purchasing\.orders|Sample|missing/);
+});
 
 test('accepts the pinned single primary and rejects alternate targets', () => {
   assert.ok(isolated(hello, auth, 'fixture_local', fixture));
@@ -73,6 +136,7 @@ test('checks a disposable replica snapshot without creating missing collections 
       .getClient()
       .on('commandStarted', (event) => commands.add(event.commandName));
     const report = await inspectInventory(db);
+    assert.equal((await inspectPurchaseAssignments(db)).users, 0);
     assert.equal(report.namespaceCount, 4);
     assert.equal(report.counts.bootstrap_locks, 1);
     assert.equal(report.missingCollections.length, 14);

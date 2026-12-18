@@ -95,8 +95,20 @@ app.post('/decision/:action', requireAuthenticated, async (req, res) => {
     const eligible = await Location.exists({ _id: locationId, isActive: true, type: 'WAREHOUSE' });
     if (!eligible) return res.sendStatus(403);
   } else z.strictObject({}).parse(req.body);
-  if (['approve', 'reject', 'cancel'].includes(action) && makers.has(id))
-    return res.sendStatus(403);
+  if (['approve', 'reject', 'cancel'].includes(action)) {
+    // Look across all current roles, even if an independent assignment was granted earlier.
+    const incompatible = [
+      keys.create,
+      keys.edit,
+      keys.submit,
+      'users.create',
+      'users.update',
+      'roles.create',
+      'roles.update',
+    ];
+    if (makers.has(id) || incompatible.some((key) => hasPermission(permissions, key)))
+      return res.sendStatus(403);
+  }
   return res.sendStatus(204);
 });
 app.use(createErrorHandler({ exposeInternalErrors: false }));
@@ -236,5 +248,41 @@ describe('purchasing authority proposal over authenticated HTTP', () => {
       permissions: [keys.post],
       singleOwner: true,
     }).expect(400);
+  });
+  it('withdraws decision authority on taking a conflicting role even for an independently enrolled checker', async () => {
+    const actor = await identity([keys.approve, keys.reject, keys.cancel]);
+    await probe(actor, 'approve').expect(204);
+    for (const grant of [
+      '*',
+      'roles.*',
+      'users.update',
+      'users.create',
+      'roles.create',
+      'roles.update',
+      'purchasing.*',
+      keys.create,
+      keys.edit,
+      keys.submit,
+    ]) {
+      const extra = await Role.create({ name: randomUUID(), permissions: [grant] });
+      await User.updateOne({ _id: actor.id }, { $set: { roleIds: [actor.role, extra._id] } });
+      for (const action of ['approve', 'reject', 'cancel']) await probe(actor, action).expect(403);
+    }
+  });
+  it('keeps a simulated administrator self-grant ineffective against the protected decision probe', async () => {
+    const actor = await identity(['*']);
+    const checker = actors.get('approver')!;
+    await request(app)
+      .patch('/users/' + actor.id)
+      .set('Authorization', actor.header)
+      .send({ roleIds: [actor.role, checker.role] })
+      .expect(200);
+    await probe(actor, 'approve').expect(403);
+    await request(app)
+      .patch('/users/' + actor.id)
+      .set('Authorization', actor.header)
+      .send({ roleIds: [checker.role] })
+      .expect(200);
+    await probe(actor, 'approve').expect(403);
   });
 });

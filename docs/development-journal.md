@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — 12.4.5D, independent purchasing decisions
+
+After `a79f3d3`, compared all eight defaults, seed behavior, custom roles and combined assignments. Added a snapshot with aggregate output to the local inspector. Five inspector tests passed including read-only command checks. Nine authority tests passed including the 77 role/action combinations and a real disposable user update. A protected decision in the test policy needs independent enrollment and no conflict across current roles or stored participants. A broad grant alone cannot qualify. Backend types passed.
+
+The [permission matrix and rollout](procurement-readiness.md) specify startup coordination, rollback, review and acceptance gates. The generic administrator can assign roles today, so a future order route cannot trust a role name. No new route, seed, enrollment, single-owner exception or permission migration. Live assignment review remains environment-specific.
+
 ## 18 December 2026 — 12.4.5B–C, operator controls and compatibility
 
 After `fbe7c4c`, integrated searchable radio choices, a partial-pack switch and a sample-only exact preview into the item form. The fictional design exercise uses the same component. Editors explicitly clear or confirm changed packs. A read-only user can see the setting but cannot edit. All 24 focused UI checks and frontend type checking passed.

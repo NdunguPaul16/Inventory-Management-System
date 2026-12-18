@@ -244,6 +244,94 @@ export async function inspectInventory(db, options) {
   return result;
 }
 
+// Report aggregate exposure only. Never print role names, grants or user identifiers.
+export async function inspectPurchaseAssignments(db) {
+  const { hasPermission } = await import('../src/middleware/require-permission.ts');
+  const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');
+  const session = db.client.startSession();
+  try {
+    return await session.withTransaction(
+      async () => {
+        const roles = await db
+          .collection('roles')
+          .find({}, { session, projection: { isSystem: 1, name: 1, permissions: 1 } })
+          .toArray();
+        const byId = new Map(roles.map((r) => [String(r._id), r]));
+        const summary = {
+          systemRoles: roles.filter((r) => r.isSystem === true).length,
+          customRoles: roles.filter((r) => r.isSystem !== true).length,
+          systemDrift: DEFAULT_ROLES.filter(
+            (def) =>
+              !roles.some(
+                (role) =>
+                  role.isSystem === true &&
+                  role.name === def.name &&
+                  Array.isArray(role.permissions) &&
+                  isDeepStrictEqual([...role.permissions].sort(), [...def.permissions].sort()),
+              ),
+          ).length,
+          customApprovalRoles: 0,
+          users: 0,
+          inactive: 0,
+          unresolved: 0,
+          wildcard: 0,
+          literal: 0,
+          legacy: 0,
+          combinedDuties: 0,
+          assignmentEditors: 0,
+        };
+        const approval = 'purchasing.orders.approve';
+        for (const role of roles) {
+          if (
+            !Array.isArray(role.permissions) ||
+            role.permissions.some((p) => typeof p !== 'string')
+          )
+            throw new Error('Invalid role grants');
+          if (role.isSystem !== true && hasPermission(role.permissions, approval))
+            summary.customApprovalRoles++;
+        }
+        const users = db
+          .collection('users')
+          .find({}, { session, projection: { _id: 0, roleIds: 1, isActive: 1 } });
+        for await (const user of users) {
+          summary.users++;
+          if (user.isActive !== true) summary.inactive++;
+          if (!Array.isArray(user.roleIds) || !user.roleIds.length) {
+            summary.unresolved++;
+            continue;
+          }
+          const assigned = user.roleIds.map((id) => byId.get(String(id)));
+          if (assigned.some((role) => !role)) summary.unresolved++;
+          const grants = assigned.flatMap((role) => role?.permissions ?? []);
+          const allowed = (key) => hasPermission(grants, key);
+          if (
+            hasPermission(
+              grants.filter((p) => p.endsWith('*')),
+              approval,
+            )
+          )
+            summary.wildcard++;
+          if (grants.includes(approval)) summary.literal++;
+          if (grants.includes('purchasing.approve')) summary.legacy++;
+          if (
+            allowed(approval) &&
+            ['purchasing.orders.submit', 'purchasing.drafts.create', 'purchasing.drafts.edit'].some(
+              allowed,
+            )
+          )
+            summary.combinedDuties++;
+          if (['users.create', 'users.update', 'roles.create', 'roles.update'].some(allowed))
+            summary.assignmentEditors++;
+        }
+        return summary;
+      },
+      { readConcern: { level: 'snapshot' } },
+    );
+  } finally {
+    await session.endSession();
+  }
+}
+
 async function main() {
   let stage = 'interactive terminal and hidden input';
   try {
@@ -273,6 +361,9 @@ async function main() {
     );
     stage = 'Inventory metadata and snapshot reconciliation';
     const result = await inspectInventory(db);
+    stage = 'read-only purchasing assignment summary';
+    const summary = await inspectPurchaseAssignments(db);
+    process.stdout.write('ASSIGNMENTS ' + JSON.stringify(summary) + '\n');
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
     if (needsReview(result)) process.exitCode = 2;
     process.stdout.write(

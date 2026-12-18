@@ -1,5 +1,35 @@
 # Phase 1 readiness for purchasing
 
+## 18 December 2026 — 12.4.5D — Proposed role change set, disabled
+
+The eight current seeds below come from [role service](../backend/src/modules/roles/service.ts). This table specifies the complete delta for purchasing. Keep every unlisted permission and existing assignment unchanged. A grant in this proposal requires a second, independently reviewed enrollment for the actor, action and scope. No implicit enrollment for system roles. There is no active order API.
+
+| Role | Before, relevant grants | Proposed delta after separate approval |
+| --- | --- | --- |
+| Admin | `*` | Keep administrative access. Ignore wildcards on all new purchasing actions and `inventory.receipts.post`. Add nothing. |
+| Owner / Manager | `purchasing.approve` | Remove that key. Add `purchasing.orders.read`, `purchasing.orders.approve`, `purchasing.orders.reject`, `purchasing.orders.cancel`, `purchasing.audit.read`, `purchasing.reports.read`. |
+| Purchasing Officer | `purchasing.*`, separate supplier grants | Replace only the wildcard with `purchasing.orders.read`, `purchasing.drafts.create`, `purchasing.drafts.edit`, `purchasing.orders.submit`. |
+| Storekeeper | No purchasing keys. Deliveries are separate. | Add scoped `purchasing.orders.read` and `purchasing.goods.receive`. |
+| Accountant | `finance.*`, `reports.*` | Add `purchasing.orders.read`, `purchasing.audit.read`, `purchasing.reports.read`. |
+| Workshop Supervisor | No purchasing keys | No change. |
+| Sales Officer | No purchasing keys. Sales receipts are separate. | No change. |
+| Viewer / Auditor | General reporting and audit access | No change. No access to protected purchasing details. |
+| Existing custom roles | May contain literal, legacy or wildcard keys | Preserve every stored role pending individual review. No automatic enrollment. |
+| Optional new independent approver | Absent from seeds | Separately reviewed read, approve, reject and cancel keys exactly as above. |
+| Optional independent poster | Absent from seeds | Only scoped `purchasing.orders.read` and `inventory.receipts.post` for this function. |
+
+**Read before changing anything.** The existing [local inspector](../backend/scripts/check-local.mjs) now reports anonymous counts for system drift, custom approval exposure, inactive accounts, broken assignments, literal, wildcard and legacy authority, conflicting duties and assignment administration. Each user is counted across the union of all their roles. Counts overlap and include inactive accounts so reactivation cannot conceal a conflict. A clean general check does not certify independent authority. Obtain and review a private snapshot in each intended environment before approving an exact per-role and per-user manifest. Never publish the manifest. Current inspection is a preparation tool, not a migration.
+
+**Rollout under separate authorization**
+
+1. Leave all new commands disabled. Resolve drift and missing roles, confirm two independent operators, freeze assignment changes and old application startup, then verify an encrypted backup and isolated restore. Compare role IDs, flags, exact grants and user references to the approved manifest. Abort on any mismatch.
+2. Ship versioned defaults, startup and bootstrap seeding, local role checks and migration together. Name-based seed synchronization can otherwise undo the change. Reject older startup versions. Independently manage enrollment with audited dual control outside generic role and user editing. Block protected grants through those editors. Invalidate enrollment on an incompatible assignment or account change and require fresh review. Never accept a client-supplied exception.
+3. Rehearse first. Apply only the authorized delta with transactional before-state predicates, retained IDs, one version marker and linked audit evidence. Verify a repeat is a no-op. Refresh sessions and re-resolve active users and the full role union on each request and at commit. Separately approve enrollment. Leave the single-owner override disabled.
+4. Require positive and negative HTTP tests for every key, site and role, a buyer with an extra role, self-assignment then removal of administration, former makers, stale sessions, revocation races, grant changes during a decision, transaction failure, restart and replay. Approval, rejection and cancellation must deny creators, editors, submitters, anyone with those current capabilities and anyone able to create or edit users or roles. Keep review independent even after a maker changes job. Verify no stock effect.
+5. On failure keep commands off, freeze grant writes, revoke new enrollment and invalidate sessions. Roll back only matched changed grants and seed/check versions from the reviewed preimage in a compensating audited transaction. Stop on intervening edits. Recheck assignments, denials, startup, audit and ledger consistency. Preserve later records and all events. Never rely on a blanket database restore.
+
+The disposable [HTTP gate](../backend/test/purchase-authority.test.ts) exercises real user updates and role lookup against simulated enrollment. A generic editor can currently assign an extra role. This rehearsal rejects the self-grant even after the administrator drops their original role. A durable independent enrollment mechanism, role-write interlocks, revocation and migration remain unimplemented approval gates.
+
 ## 18 December 2026 — 12.4.4F — Small-business workflow and acceptance plan
 
 This is a review plan. The earlier topic numbers below are historical. No workflow screen, purchase command, finance integration or persistent configuration is enabled.
