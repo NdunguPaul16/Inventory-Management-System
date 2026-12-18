@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.2 and GC publication
+
+**Published and verified.** GitHub and the open draft PR confirmed the fast-forward from `58ead8c` to `b7a554b9193dc9f83d4ef09cebbdb5484a29e2d9` on `integration/phase-3.1-release-candidate`. [b7a554b](https://github.com/NdunguPaul16/Inventory-Management-System/commit/b7a554b9193dc9f83d4ef09cebbdb5484a29e2d9) passed [push CI 57](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50243873208) and [PR CI 58](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50243882025). Both protected preview checks succeeded. CI included the isolated stock-index rehearsal and production build. The final journal-only change and its independent checks are tracked in [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2).
+
+The eight reviewed commits changed 39 paths. The preflight checked authors, parent order, intermediate patches, final paths and all 87 local document links. No deployment, branch mapping, routing, automation or environment setting changed. The database connection option disables collection creation only for the read-only job. Existing provider isolation evidence therefore remains applicable. Doctor passed on the clean reviewed checkout with expected offline warnings. The base stayed at `cd3670b`. Preserved worktrees and archives remain separate. The live unit comparison requires the operator's private prompt. Do not infer business acceptance from CI.
+
 ## 18 December 2026 — Stage 12.4.2C–D and GC on the review checkout
 
 **Unit entry.** Following `295fdb2` and `27ab9c7`, `5fec33b` kept the shared catalogue and added ROLL. The catalogue and review tests passed 16 cases. `b45d626` introduced bounded exact digit multiplication with separate precision and serial warnings. All 22 arithmetic cases and 13 focused item API tests passed on fictional data. `94fe4da` connected it to a searchable form with optional private sample amounts. The first UI test initially timed out waiting for a code-split screen. Using the established first-load wait left interaction assertions intact. Eleven focused web tests and two mocked Edge sizes passed. Existing Excel formulas are unchanged.
