@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — Item units and read-only diagnostics
+
+Unit codes and item-specific base quantities remain strings on the item. The shared catalogue supplies 12 common suggestions and permits existing custom codes. No unit collection, new grant, index or change to posting, valuation or Excel exports. Changes to a stocked identity remain blocked. The [catalogue decision](procurement-readiness.md) separates storage from display.
+
+`GET /api/v1/inventory/items/unit-review` requires `inventory.items.read`. The sole optional query field is `before`, a validated item cursor. Active and inactive rows share descending identifier order. A page contains up to 25 items and a nullable next cursor. Only the SKU, status, serial flag, base code and unit/factor pairs are returned. Cache storage is disabled. The historical read contract retains invalid strings. Write validation remains stricter. There is no bulk edit, unit posting or category disclosure.
+
+The preview uses decimal digits and integer multiplication in shared code. The item form never submits the sample amount. The engine continues to require base quantities. Stock reconciliation returns the original API shape while the scheduler can observe scan counts for the committed snapshot. No automatic alerts or new hosting dependencies.
+
 ## 18 December 2026 — Guarded category maintenance
 
 The approved local upgrade at `9047ffc` is complete. The newly provisioned empty catalogue has the automatic identity index and a unique normalized name index. Existing items remain uncategorized without a backfill. Category assignment is a later, audited business action. Local initialization grants no new permissions and has no effect on hosted environments.

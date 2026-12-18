@@ -1,5 +1,13 @@
 # Development Phases
 
+## 18 December 2026 — Phase 1 units and selective consolidation
+
+- **12.4.2A — Implemented and fixture tested.** Read-only item report and local fingerprint comparison. See the [acceptance record](stage-11-operational-acceptance.md) for live evidence separately.
+- **12.4.2B — Shared suggestions selected.** Twelve common codes and custom entry. A managed registry requires [owner decisions](procurement-readiness.md).
+- **12.4.2C–D — Automatically verified.** Exact unsaved samples, searchable suggestions and keyboard and mobile checks. [Local operator walkthrough](stage-12-owner-walkthrough.md) remains separate.
+- **GC — Selectively recovered.** Login address tests, read-only job safeguards, scan counts and authenticated benchmark. See the [branch matrix](branch-scope-reconciliation-2026-12-14.md). Hosted acceptance and operational alert delivery remain open.
+- **12.4.3 — Design review next.** Confirm partial packs, preferred purchase units, immutable snapshots, receiving locations, currency rounding, numbering and separate approval rules. No purchase-order implementation.
+
 ## 18 December 2026 — Local recovery evidence and Excel export
 
 - **12.4.1G — Manually accepted locally.** Owner-approved execution at `9047ffc` returned PASS (0). One empty category catalogue and two indexes increased totals from 17/47 to 18/49. The post-commit comparison confirmed unchanged original data. The [historical procedure](local-development.md) is complete.
@@ -23,7 +31,7 @@ The reliability, catalogue and health fixes reached draft PR #2 at `6cc9ea1`. Bo
 
 - **12.4.0 partial manual acceptance.** The owner registered an active raw material, saw the normalized SKU and inspected the editor. A scoped read confirmed a linked item creation and zero ledger entries for the item. The local follow-up fixes audit labels, unit entry and the empty balance experience. Updated UI acceptance remains open.
 - **12.4.1 automatically verified.** Flat categories, optional assignment, filtering and audit work on isolated databases. The existing catalogue still uses the preceding schema.
-- **12.4.2 shared unit suggestions published for development review.** Custom codes remain available. A managed registry and any review of existing unit mappings require owner decisions.
+- **12.4.2 initial shared unit suggestions.** The later read-only review is recorded above. Registry and historical edits still require owner decisions.
 - **12.4.3 purchasing configuration proposed.** Preferred units, snapshot timing, precision and pack cost allocation remain decisions. No purchase posting or receipt logic was added. See [the decision sheet](procurement-readiness.md).
 
 - **12.3.6 published to draft PR #2.** Six sanitized commits reached `072b1ab`. Both GitHub checks passed. Integration into the base branch, hosted staging and release remain open.

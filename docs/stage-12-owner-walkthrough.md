@@ -1,5 +1,13 @@
 # Stage 12.5A — Owner walkthrough
 
+## Stage 12.4.2 — Review units without changing records
+
+1. Use the [current local development checkout](local-development.md). In Items, choose **Review units**. Check that any original ambiguous code and its exact factor appear beside a suggested code. The report includes inactive items. If **Check more items** appears, continue until **Review complete**.
+2. Select **Include items without warnings** to see ordinary codes too. Close the report. It never applies suggestions.
+3. Open **Create item** without saving. Keep PCS as the base. Choose **Add unit conversion**, type “bundles” and select BUNDLE using arrows and Enter or by tapping it. Enter 10 as the base quantity. Verify **1 BUNDLE = 10 PCS**.
+4. Expand **Try a quantity**, enter 0.5 and verify 5 PCS. Check that zero prompts for a positive amount. A sample is private to the form. Choose **Cancel**. No item creation, existing record edits or stock posting are needed.
+5. Report only whether each control worked. Keep business data, identifiers, passwords and screenshots private. A successful walkthrough establishes local usability only.
+
 ## Stock balances — Excel acceptance on fictional data
 
 Use a disposable catalogue with two or more balances. Do not post stock in the persistent catalogue for this test.

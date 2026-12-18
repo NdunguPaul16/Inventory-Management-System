@@ -1,5 +1,19 @@
 # Branch scope reconciliation — 2026-12-14
 
+## 18 December 2026 — Selective recovery from the published 58ead8c baseline
+
+Refreshed all branches without pruning. Compared 24 local branches, nine remote branches and 11 worktrees. Preserved the 17 other references. At this baseline the candidate contained 99 commits beyond the base and lacked no base commits. The private same-named branch had 22 exclusive commits and lacked 43 candidate commits. All nine extra reliability patches have equivalents by patch comparison. Never publish a private branch by name.
+
+| Source | Decision and evidence |
+| --- | --- |
+| Earlier supplier, audit and setup branches | The existing supplier, audit and identity changes remain selected. Earlier supplier grants are present in the current role service and frontend permissions. Preserve the original working files. |
+| Stock-count and release checkouts | Current tests cover admin self-approval, anonymous stock requests including existing versus missing IDs, and separate human adjustment references. CI already runs the index rehearsal. Retain earlier operational handovers privately. |
+| Staging security | Preserve the gateway and provider diagnostics on their own branch. Recover the trusted address test intent through the regular login limiter. Equivalent mapped addresses share a budget. Invalid scoped identities fail closed. No trust list, ingress or environment setting changed. |
+| Phase 2 security | Adapt the scan counts and elapsed time to the existing snapshot, scheduled job and isolated benchmark. Avoid the old staging target, email settings and alternative transaction path. Keep normal transaction retries. No additional data access from the HTTP API. |
+| Operational and mixed histories | Preserve all originals. No machine profiles, database playgrounds, historical volume targets, unrelated deployment files or checkpoint ancestry are part of this increment. |
+
+Next review scheduler heartbeat and missed-run detection independently of outbound notification delivery. Confirm scheduler ownership and authorized recipients before enabling external alerts. Validate real hosted timing and retention before setting thresholds. The release gates remain hosted acceptance, provider isolation, recovery and rollback evidence, then separate owner merge approval. No base update, cleanup or deployment.
+
 ## Purpose and limits
 
 This review began as a Git/source reconciliation and has continued into selective local integration on the existing PR #2 candidate. No branch was merged, rebased, reset, deleted, or pushed. No configured application database was contacted and no migration was run. Automated checks use local tooling and a disposable MongoDB test server. Existing local edits in the root, Phase 2 release, and stock-count worktrees remain untouched.

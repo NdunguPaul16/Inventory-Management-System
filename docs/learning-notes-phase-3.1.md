@@ -1,5 +1,15 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — Reading a conversion without changing history
+
+Think of a unit as a label, and the factor as a property of this item. A carton of lamps and a carton of tiles need different factors. If an old label reads `1 BOX`, keep the original visible while suggesting `BOX`. Never infer a new pack size from the label. A suggestion that duplicates another code needs a human decision.
+
+For a preview of 0.125 packs of eight, multiply 125 by 8 to get 1000. Put the three decimal places back to get 1.000, exactly one base unit. The preview may drop display zeros while the saved factor retains them. Decimal128 supports 34 significant digits. A calculated result can exceed this limit even when both inputs fit. Flag it instead of rounding. A whole base result alone says nothing about whether the supplier sells split packs. A serial-tracked posting also needs an individual serial number for every base unit.
+
+**Why two protections?** The form helps a person choose valid data. The server checks permission independently because a client can request data directly. Keeping report reads separate from write validation makes legacy problems visible without silently repairing them.
+
+**Why count scans?** A clean comparison of an empty or missing ledger can be misleading. Check that storage exists and measure the actual rows read. One item at one location can have hundreds of movements. Count rows inside the snapshot so a retry cannot inflate the totals.
+
 ## 18 December 2026 — What changed when categories went live locally?
 
 The new collection holds categories. MongoDB supplies an identity index. A second index prevents duplicate normalized names. That explains why one collection added two indexes. No category records were created and no old items were edited. An older item can appear under **Uncategorized** without adding a field to the saved document.

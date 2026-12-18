@@ -10,6 +10,8 @@ Conversions describe the item master only; stock requests and imports still
 require quantities in the item's base unit. Existing conversion definitions
 cannot be changed after a stock movement has been posted for that item.
 
+Items also includes a permission-gated unit review. It loads a separate read-only page only when opened. Original labels and decimal strings are shown alongside advisory suggestions. Search suggestions in the form by name or code. A trial pack amount stays in the preview component and never enters the save payload. The shared exact decimal helper refuses to round excess precision. A preview grants no purchasing or stock authority.
+
 The reconciliation page is available to users with
 `inventory.reconciliation.read`. It starts a read-only check only when the user
 presses the button, then displays any quantity and value differences. The

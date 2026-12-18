@@ -46,7 +46,7 @@ The mutation transaction writes category creation, editing and status events. It
 
 ### 12.4.2 — Unit code catalogue
 
-**Decision requested.** Keep the lightweight shared suggestions for now or approve a managed unit registry. The lightweight option is the recommendation for a small shop. It already presents PCS, KG, G, L, ML, M, SHEET, BAG, BOX, CARTON and BUNDLE. Both entry fields support custom codes such as ROLL and PACK-2. Common codes describe units and never prescribe an item's pack quantity.
+**Shared suggestions retained.** PCS, KG, G, L, ML, M, SHEET, BAG, BOX, CARTON, BUNDLE and ROLL are searchable by code and label. Both fields still support custom codes such as PACK-2. No code prescribes a pack quantity. A registry is a separate owner decision.
 
 If a managed registry is needed, use one unique immutable normalized code, display label, active flag, timestamps and version per unit. Keep existing item code strings as references. Avoid parallel IDs or a global conversion table. Only authorized catalogue maintainers may register, relabel or retire codes. Deny new uses of inactive codes and keep old rows readable. Require exact permission and audit contracts as for categories. A read-only inventory of distinct codes, aliases and legacy entries must precede any enforcement. Group potential aliases for manual review. Never rewrite PCS into SHEET or remove a numeric prefix based on appearance. Keep the server's stocked-item identity guard. A future migration requires independent approval, a tested restore, explicit mappings and reconciliation.
 
