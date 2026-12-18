@@ -1,5 +1,13 @@
 # Development journal
 
+## 18 December 2026 — 12.4.5 and GC publication
+
+The existing review worktree fast-forwarded the GitHub branch `integration/phase-3.1-release-candidate` from `632b1d3` to `633ea9b5723377fbccbb86ac40e4fd092ffe8367`. [`633ea9b`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/633ea9b5723377fbccbb86ac40e4fd092ffe8367) passed [push CI 73](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50327337071) and [PR CI 74](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50327352047). Both intended previews succeeded. GitHub, the tracking reference and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) matched. The base remained `cd3670b`. The draft records the final journal-only follow-up checks.
+
+Reviewed six linear commits, parent and author metadata, intermediate patches, 34 paths and 25 relative links. No private ancestry, credentials, business records or provider changes were included. Reused the documented production isolation evidence with unchanged automation. The [verification record](stage-11-operational-acceptance.md) covers the 413-test gate. A separate monitor run downloaded a development test binary into the ignored cache and passed all five checks and backend types. Reuse the verified cache for future disposable runs.
+
+Existing category, unit and recovery acceptance remain intact. Enabling financial valuation or protected purchasing roles requires independent review. No live grant change, scheduler, manual purchase-setting sign-off, hosted acceptance, deployment or base merge.
+
 ## 18 December 2026 — 12.4.5F, operational readiness and quality gate
 
 The review checkout advanced from `632b1d3` through API `fbe7c4c`, UI `a79f3d3`, role rehearsal `6bc2643`, FIFO rehearsal `ee0f8cf` and operational checks `6df4541`. Added a [no-save owner exercise](stage-12-owner-walkthrough.md). The two optional item settings need neither an index nor a migration. Roll out both application layers together. Keep receipt costing and approval changes disabled pending [owner decisions](procurement-readiness.md).
