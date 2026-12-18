@@ -2,7 +2,7 @@
 
 ## 18 December 2026 — Local unit walkthrough and purchasing design
 
-**12.4.2E.** The private assessment already passed. The local frontend and health proxy responded, but browser access to the signed-in session was unavailable. The [owner controls](stage-12-owner-walkthrough.md) still require confirmation. The historical suggestion remains advisory. Do not change a stored value based on the diagnostic.
+**12.4.2E — Manually accepted locally on 18 December.** The owner compared the original historical code, suggestion, stock unit and factor in Items. All matched. The owner passed the [unsaved form exercise](stage-12-owner-walkthrough.md) covering search, suggestion selection, a half-pack example, zero validation and cancellation. Evidence comes from the owner in the signed-in application. No item was saved or corrected. This confirms usability only. Stored values remain private and any correction requires explicit approval.
 
 **12.4.3A–F.** All 375 workspace tests passed, including the new selection, exact preview, stale source, FIFO and control cases. The separate disposable recovery check passed. The fixture checked unchanged collections across a preview and compared the restored evidence, including the original conversion and source version. The stock regression exhausted a 51-cent layer through three issues with reconciliation after each. These tests establish no authorization to value a real receipt.
 
@@ -20,9 +20,9 @@
 
 **Quality gate.** 41 shared, 190 backend and 117 frontend tests passed. Stock-engine coverage passed with 91.68% lines overall and 91.26% for the service. Four additional local inspection tests passed. Doctor, type checking, lint, formatting and the workspace build passed. Both npm dependency audits returned zero known vulnerabilities. The shared code, item UI, protected API, admission checks and snapshot reader changed, so these suites needed fresh evidence. The final inspection check covered the extended unit catalogue and changed reconciliation reader. No repeat persistent setup, backup, category migration or category walkthrough.
 
-**Local owner result.** On 18 December the owner confirmed PASS and exit 0 from the protected [unit check](local-development.md). The live business records and ledger matched before and after. A historical quantity prefix needs review. The summary deliberately omits raw codes, factors and identifiers. Check the quoted original alongside the suggested code in Items before considering any authorized correction. Keep the existing label, base unit and factor unchanged. No further database check is needed for this result.
+**Local owner result.** On 18 December the owner confirmed PASS and exit 0 from the protected [unit check](local-development.md). The live business records and ledger matched before and after. The historical quantity prefix was subsequently reviewed in 12.4.2E. The summary deliberately omits raw codes, factors and identifiers. Keep the existing label, base unit and factor unchanged. No further database check is needed for this result.
 
-**Still open.** The separate [UI walkthrough](stage-12-owner-walkthrough.md), hosted staging, merge and production remain gated.
+**Still open.** Hosted staging, merge and production remain gated.
 
 ## 18 December 2026 — Stage 12.4.1G, persistent local initialization completed
 

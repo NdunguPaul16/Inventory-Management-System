@@ -2,7 +2,7 @@
 
 ## 18 December 2026 — Purchase unit readiness and monitoring
 
-- **12.4.2E — Awaiting operator confirmation.** The [no-save walkthrough](stage-12-owner-walkthrough.md) covers the historical warning, searchable suggestion, exact sample and validation. Preserve the accepted read-only check. A correction requires separate approval.
+- **12.4.2E — Manually accepted locally.** The owner confirmed the historical warning, searchable suggestion, exact sample, zero validation and cancellation in the [no-save walkthrough](stage-12-owner-walkthrough.md). A correction requires separate approval.
 - **12.4.3A–D — Assessed and automatically verified in isolation.** Item-specific selection, exact quantities, draft version checks and frozen sample evidence. The [configuration review](procurement-readiness.md) lists the decisions required before persistence.
 - **12.4.3E–F — Cost review and design demonstrated.** FIFO regressions and the fictional mobile and desktop example passed. Preferred unit storage, split eligibility, decimal scale, valuation, receiving sites and independent approval remain open. No order implementation.
 - **GC — Monitoring decisions tested.** Schedule, durable status, alert delivery and hosted acceptance are still open. Preserve the [branch separation](branch-scope-reconciliation-2026-12-14.md) and separate merge gate.

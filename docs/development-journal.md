@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.2E accepted locally
+
+The owner completed the pending [walkthrough](stage-12-owner-walkthrough.md) in the signed-in local app. The original warning and suggested code, base and factor matched. Search, selection, the half-pack preview, rejection of zero and cancellation passed. This closes the visual check left open in the earlier entries. The original item remains unchanged. Acceptance of a suggested spelling grants no authority to edit a record, split stock or value a purchase.
+
+The review checkout matched the published journal revision [a5fa08d](https://github.com/NdunguPaul16/Inventory-Management-System/commit/a5fa08d8d725d5a334572ac8eb413def5a1a456d). [Push CI 65](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50314773890), [PR CI 66](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50314786068) and both preview checks passed. This follow-up updates three documents only. Preserve the 375 workspace tests, recovery and browser evidence. The [draft PR](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) records the follow-up checks. Next review the [purchasing decisions](procurement-readiness.md) separately.
+
 ## 18 December 2026 — Stage 12.4.3 and GC publication
 
 GitHub and [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) confirmed the fast-forward from `64f288f` to [d5d4df4dd82c7bfce46de89fb2b9f39117f7ba06](https://github.com/NdunguPaul16/Inventory-Management-System/commit/d5d4df4dd82c7bfce46de89fb2b9f39117f7ba06) on `integration/phase-3.1-release-candidate`. [Push CI 63](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50314082687) and [PR CI 64](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50314092196) both passed, including the isolated stock-index rehearsal and build. Both intended preview checks succeeded. The base remained at `cd3670b`. The PR tracks the separate checks for this journal entry.
