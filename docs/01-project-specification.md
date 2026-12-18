@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 18 December 2026 — Guarded category maintenance
+
+The [operator procedure](local-development.md) separates review from a separately authorized local write. Review verifies an isolated restore and saves a private encrypted fingerprint outside Git. Application requires the existing proof, both archive checksums, unchanged originals, exclusive authenticated access and explicit terminal confirmation. Collection creation and the unique name index share one transaction. Inspect the database after an interruption. No launch, API, backup or schema-check path can apply the upgrade.
+
 ## 18 December 2026 — Stock balance workbook
 
 From **Stock balances**, a user with `inventory.balances.read` can export the current result page, up to 20 rows. The browser loads the workbook generator on demand. It uses the rows already returned by the authorized API. There is no additional data endpoint, credential, export service or server-side file. No workbook edits flow back to Inventory.

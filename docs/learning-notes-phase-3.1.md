@@ -1,5 +1,11 @@
 # Phase 3.1 learning notes
 
+## 18 December 2026 — Can I reuse a backup?
+
+An archive checksum verifies the saved file. It cannot tell you whether somebody edited the live catalogue yesterday. The first review compares a restored copy to the live catalogue and saves an encrypted digest of the comparison inputs. Later reviews can check the same file and current records without another restore. A changed digest stops the operation so the owner can investigate.
+
+The collection and its name index belong together. A transaction lets the database commit both or abort both. If the client loses the reply, it cannot tell which happened. The safe step is to inspect the outcome before acting. Review of the original 17 collections confirms the change is still pending. A verified 18 with exactly 49 indexes and unchanged original records confirms success.
+
 ## 18 December 2026 — Read a balance export
 
 In **Stock balances**, search for the rows you want and choose **Export this page to Excel**. Click a calculated cell to see its formula in Excel. In a two-row fictional example the first data row is row 7.

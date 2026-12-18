@@ -8,7 +8,8 @@ The revised [standing policy](../AGENTS.md) supersedes the earlier per-push dash
 
 - Support formulas in the downloaded stock balance report. Keep the transactional inventory ledger authoritative. A user can try a different reserved quantity offline without altering the recorded valuation or stock.
 - Limit the initial export to the visible result page. The user can reconcile it against the screen and the app needs no bulk data permission. Reuse the existing ZIP library in a lazy module. Keep fixed formula templates separate from literal catalogue text. Reject unsafe numeric precision and exclude database identifiers.
-- A verified backup proves recovery for the inspected window. Repeat the check and backup immediately before a separately approved live change. Existing tests permit category creation only on the isolated replica. Preserve that restriction.
+- Reuse the verified archive. The original manifest hashes archive bytes only. One isolated comparison derives a Windows user-protected digest bound to the original records, index definitions and source identities. The apply command refuses a missing proof and checks current data again after confirmation. No repeated dump unless drift invalidates evidence.
+- Use one [MongoDB transaction for collection and index creation](https://www.mongodb.com/docs/manual/core/transactions-operations/). Explicit creation needs local read concern and the new collection must still be empty. Use majority write concern and verify after commit. A lost acknowledgement requires inspection. A partial legacy layout requires review. Keep exclusive access throughout because a socket check cannot prevent a later connection.
 
 ## 17 December 2026 — Restore before adding category storage
 

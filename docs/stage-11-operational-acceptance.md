@@ -1,5 +1,9 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 18 December 2026 — Guarded change acceptance
+
+In the authenticated disposable Windows test, a failed index step aborted the transaction and retained all 17 collections. The test simulated losing the acknowledgement after a real commit. Review recognized the complete schema and repeated execution issued no writes. An acknowledged commit verified 18 collections and 49 indexes, no category records, the original raw contents, a supplier, three movements, two layers and the recorded balance. Changed source data, changes during confirmation, a missing proof, cancelled input, partial schema and a damaged archive all stopped. The protected fallback copy matched all original contents and the administrator. Keep actual source comparison, execution approval, live upgrade, owner sign-off and a replacement-server cutover separate.
+
 ## 18 December 2026 — Owner-operated local recovery
 
 The owner reported the read-only PLAN (exit 2) and two successful encrypted Inventory backup runs (exit 0 each). Both checked the existing administrator and selected item, verified both checksums, restored to isolated replicas, compared raw records and indexes, rehearsed the category change on the copies and verified the original source and stock reconciliation. Both retained encrypted archive checksums and owner-only directory access were checked locally. Keep all archive details private.

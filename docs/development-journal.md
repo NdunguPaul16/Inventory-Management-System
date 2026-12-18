@@ -1,5 +1,17 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.1G guarded upgrade and GC
+
+From `1fcdfbc` on the existing review checkout, `c711f7d`, `0e33f57` and `5d66090` close the balance export development and operator evidence. `e7578d6` updates the standing policy. `58a1c9d` adds the [guarded review and separate atomic writer](local-development.md). No changes to the persistent database. Use one existing review checkout. The release candidate is temporary. Keep the base and original histories intact.
+
+**Why another comparison?** The two earlier backups passed and remain preserved. They contain no saved source-record fingerprint. Review restores the selected archive once to compare original contents and prepare a private reusable digest. No new dump or repeat category rehearsal on that archive. The single-user source must still match during explicit application. A Windows user-bound proof has no portability guarantee.
+
+**Automatically verified.** Changed backup helpers and the new writer required a populated disposable test. The two focused cases passed, including abort and ambiguous commit. Extending the test for changes during confirmation and the acknowledged commit required just those two cases again. Both passed with the exact 18/49 layout. See [acceptance evidence](stage-11-operational-acceptance.md). The workspace results below still apply to unchanged application behavior. Doctor passed offline with generic runtime warnings. A live category launch is blocked pending approval.
+
+**GC.** The refreshed branch comparison matches the matrix below. No new missing product patch was identified. Keep old staging diagnostics and unrelated infrastructure isolated. Review monitoring, missed-job alerts and the volume harness as separate candidates. Keep the existing stock migration coverage and selective acceptance notes. A merge needs operational acceptance, deployment isolation and owner approval.
+
+**Publication.** Reuse documented provider observations under the revised policy. Both frontend projects use the base for production and allow protected development previews. The backend follows the base with automatic deployment disabled in the blueprint. No routing, workflow, hosting, environment or deploy script change. The root scripts are manual local commands. The compression dependency retains its installed version. See [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) for verified head and run links after publication.
+
 ## 18 December 2026 — Excel balance export and recovery checkpoint
 
 On `work/stage-12-category-review` the verified starting point was [1fcdfbc](https://github.com/NdunguPaul16/Inventory-Management-System/commit/1fcdfbca6c9e36cb1f852ce5100dee5f6b3d49cb). GitHub confirmed [push 41](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50123711608) and [PR 42](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50123724892) passed. Both preview checks passed. The [draft PR](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) description and head were read back. The existing review worktree held only the expected permission test and documentation after the export commit. The 24 local branches, nine remote branches, 11 checkouts and 17 protected references matched the earlier assessment. The published line was 85 commits ahead of the base. The private same-named local line still has 22 exclusive commits.
