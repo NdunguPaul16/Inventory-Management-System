@@ -1,5 +1,11 @@
 # Development journal
 
+## 18 December 2026 — Stage 12.4.4 and GC publication
+
+GitHub and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) confirmed the normal fast-forward from `ce00d6b` to [61764696dac60162a9a3b38c72971bc4454ce3f4](https://github.com/NdunguPaul16/Inventory-Management-System/commit/61764696dac60162a9a3b38c72971bc4454ce3f4) on `integration/phase-3.1-release-candidate`. [Push CI 69](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50318999718) and [PR CI 70](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50319011323) passed. Both intended Vercel previews succeeded. The base remained at `cd3670b`. The draft records the separate CI results for this journal-only follow-up.
+
+Reviewed all eight parents, authors, intermediate changes, 13 paths and 114 relative links. Two flagged test configuration values use fresh randomness at run time. No credentials, business data, private ancestors, operational configuration or deployment changes were included. The review worktree was clean and matched the remote. Existing provider isolation evidence remains applicable. The [decision sheet](procurement-readiness.md) awaits approval. Hosted staging, operational alert delivery, persistent changes and base integration remain separate gates.
+
 ## 18 December 2026 — 12.4.4 quality gate
 
 On the existing review branch from `ce00d6b` through `01c9238`, the full suites passed with 72 shared, 207 backend and 119 frontend tests. The 23 new examples cover proposed settings, finance, authority, location and numbering risks. All type checks, corrected lint, formatting and production builds passed. Full and production audits reported zero known vulnerabilities. Four build-inspection tests also passed. The [acceptance record](stage-11-operational-acceptance.md) records the limits. Preserved the earlier 375-test baseline, owner walkthrough, workbook, benchmark and recovery evidence. No change to business source, persisted data, production configuration or the UI required rerunning the live exercises. Keep the [policy decisions](procurement-readiness.md) open for owner review.
