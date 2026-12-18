@@ -6,10 +6,14 @@ import mongoose from 'mongoose';
 import { checkOwner } from './admin-local.mjs';
 import { baseline } from './category-backup.mjs';
 import { categoryPreflight } from './category-local.mjs';
-import { hiddenPrompt, terminalPrompt } from './check-local.mjs';
+import { terminalPrompt } from './check-local.mjs';
 import { connectLocal, validate } from './diagnose-local.mjs';
 import { checkedRead, guard, safeReason } from './local-diagnostics.mjs';
-import { proofFolderName, verifyCategoryArchive } from './local-preinit-backup.mjs';
+import {
+  latestCategoryArchive,
+  proofFolderName,
+  verifyCategoryArchive,
+} from './local-preinit-backup.mjs';
 import { localTarget } from './local-target.mjs';
 
 const phrase = 'CREATE EMPTY CATEGORIES';
@@ -62,7 +66,7 @@ async function createStorage(db) {
   }
 }
 
-async function run(db, id, apply, confirm, report) {
+async function run(db, id, apply, confirm, report, selectedHash) {
   proofFolderName(id);
   report('exclusive target, administrator, schema, roles, audit and stock');
   const before = await inspect(db);
@@ -72,6 +76,7 @@ async function run(db, id, apply, confirm, report) {
     db.databaseName,
     before.original,
     !apply && before.state === 'absent',
+    selectedHash,
   );
   if (recovered) report('isolated fallback verified and private comparison saved');
   const write = apply && before.state === 'absent';
@@ -93,12 +98,12 @@ async function run(db, id, apply, confirm, report) {
 }
 
 // Tests exercise the same writer without exposing an importable live apply function.
-export async function rehearseGuardedUpgrade(db, id, apply, confirm, report) {
+export async function rehearseGuardedUpgrade(db, id, apply, confirm, report, selectedHash) {
   guard(
     db === mongoose.connection.db && db.databaseName === 'test_ims_preinit_source',
     'CATEGORY_FIXTURE - use a disposable fixture.',
   );
-  return run(db, id, apply, confirm, report);
+  return run(db, id, apply, confirm, report, selectedHash);
 }
 
 async function main() {
@@ -122,7 +127,9 @@ async function main() {
       db.databaseName === profile.database && db.databaseName !== 'test_ims_preinit_source',
       'CATEGORY_TARGET - check the approved local database.',
     );
-    const id = await hiddenPrompt('Verified backup folder name only (hidden): ');
+    stage = 'private backup selection';
+    process.stdout.write('Selecting the latest Inventory category backup automatically...\n');
+    const { id, hash } = await latestCategoryArchive(db.databaseName);
     const result = await run(
       db,
       id,
@@ -138,6 +145,7 @@ async function main() {
         stage = label;
         process.stdout.write('Checking ' + label + '...\n');
       },
+      hash,
     );
     if (result === 'absent') {
       process.stdout.write(

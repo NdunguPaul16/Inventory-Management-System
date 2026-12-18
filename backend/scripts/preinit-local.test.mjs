@@ -7,7 +7,7 @@ import process from 'node:process';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { rehearse, quietConnections } from './preinit-local.mjs';
-import { proofFolderName, verifyArchive } from './local-preinit-backup.mjs';
+import { proofFolderName, selectCategoryArchive, verifyArchive } from './local-preinit-backup.mjs';
 import { rehearseGuardedUpgrade } from './category-upgrade.mjs';
 
 test('requires a matched local listener and only this process as a client', () => {
@@ -199,8 +199,15 @@ test('Windows encrypted backup and authenticated restore precede guarded initial
     await assert.rejects(verifyArchive(populated.folder, { ...populated.manifest, bytes: 0 }));
     const id = basename(populated.folder);
     const approved = () => 'CREATE EMPTY CATEGORIES';
-    const review = () => rehearseGuardedUpgrade(db, id, false, assert.fail, report);
-    const apply = (confirm = approved) => rehearseGuardedUpgrade(db, id, true, confirm, report);
+    const selection = await selectCategoryArchive(database, [id], () => populated.manifest);
+    const review = () =>
+      rehearseGuardedUpgrade(db, selection.id, false, assert.fail, report, selection.hash);
+    const apply = (confirm = approved) =>
+      rehearseGuardedUpgrade(db, selection.id, true, confirm, report, selection.hash);
+    await assert.rejects(
+      rehearseGuardedUpgrade(db, id, false, assert.fail, report, 'changed'),
+      /CATEGORY_REPLACED/,
+    );
     assert.throws(() => proofFolderName('../' + id), /ARCHIVE_NAME/);
     await assert.rejects(
       rehearseGuardedUpgrade({}, id, true, approved, report),

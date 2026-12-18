@@ -315,18 +315,59 @@ async function privateFiles(id, files) {
   return folder;
 }
 
+const categoryFolder = /^Inventory-categories-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+
 export function proofFolderName(id) {
   guard(
-    typeof id === 'string' &&
-      /^Inventory-categories-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id),
-    'CATEGORY_ARCHIVE_NAME - enter the private backup folder name only, without its parent path.',
+    typeof id === 'string' && categoryFolder.test(id),
+    'CATEGORY_ARCHIVE_NAME - unexpected private backup directory format. Review the backup locally.',
   );
   return id.replace('Inventory-categories-', 'Inventory-category-proof-');
 }
 
+// Never turn pasted text into a path. Use the backup tool's creation time, not
+// directory modification time. A failed verification never falls back to an older copy.
+export async function selectCategoryArchive(database, names, readManifest) {
+  const matches = [];
+  for (const id of names) {
+    if (!categoryFolder.test(id)) continue;
+    const manifest = await checkedRead(
+      'CATEGORY_DISCOVERY - inspect private access and incomplete category backup folders.',
+      () => readManifest(id),
+    );
+    if (manifest?.database !== database) continue;
+    const time = Date.parse(manifest.created);
+    guard(
+      Number.isFinite(time) && new Date(time).toISOString() === manifest.created,
+      'CATEGORY_DATE - invalid backup timestamp. Review the manifest privately.',
+    );
+    matches.push({ id, time, hash: digest(JSON.stringify(manifest)) });
+  }
+  matches.sort((a, b) => b.time - a.time);
+  guard(
+    matches.length,
+    'CATEGORY_MISSING - no category backup found for this database and Windows user.',
+  );
+  guard(
+    matches[0].time !== matches[1]?.time,
+    'CATEGORY_AMBIGUOUS - multiple backups have the latest timestamp. Stop for review.',
+  );
+  return matches[0];
+}
+
+export async function latestCategoryArchive(database) {
+  return checkedRead('CATEGORY_DISCOVERY - check the private Windows profile.', async () => {
+    const names = await readdir(process.env.LOCALAPPDATA);
+    return selectCategoryArchive(database, names, async (id) => {
+      const folder = await privateFiles(id, archiveFiles);
+      return JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8'));
+    });
+  });
+}
+
 // Old manifests contain archive hashes only. Restore once into a separate private
 // sandbox to bind a verified archive to the current source. Keep the archive untouched.
-export async function verifyCategoryArchive(id, database, original, allowRestore) {
+export async function verifyCategoryArchive(id, database, original, allowRestore, selectedHash) {
   const proofId = proofFolderName(id);
   const { archive, manifest } = await checkedRead(
     'CATEGORY_ARCHIVE - check the original folder, private access, Windows identity and both checksums.',
@@ -334,6 +375,10 @@ export async function verifyCategoryArchive(id, database, original, allowRestore
       const folder = await privateFiles(id, archiveFiles);
       const manifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8'));
       requireCheck(manifest.database === database && manifest.tools === '100.18.0');
+      guard(
+        digest(JSON.stringify(manifest)) === selectedHash,
+        'CATEGORY_REPLACED - the selected manifest changed during review. Keep Inventory closed.',
+      );
       return { manifest, archive: await verifyArchive(folder, manifest) };
     },
   );
