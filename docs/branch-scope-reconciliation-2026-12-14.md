@@ -1,5 +1,18 @@
 # Branch scope reconciliation — 2026-12-14
 
+## 18 December 2026 — Stage 12.4.4 branch review and build safety
+
+Refreshed all 24 local branches, nine remote branches and 11 worktrees against published `ce00d6b`. The candidate contained the base and 117 additional commits. The older local branch with the remote candidate name had 22 exclusive commits and lacked 61 published commits. Three other worktrees retained 21, one and seven changed paths. Prior equivalence decisions remain in force. Exclusive ancestors alone do not establish missing business logic.
+
+| Area reviewed | Disposition and next evidence |
+| --- | --- |
+| Build verification in Phase 2 security and staging | Recovered the separation check as [read-only tests](../tools/verify-release-build.test.mjs). Run `node --test tools/verify-release-build.test.mjs` after a normal build. Check required entries and known test, prototype and diagnostic markers across the three outputs. The old script built staging, inserted stale files and started a process. None of that is needed for this check. A marker scan cannot prove the absence of every possible secret or establish build provenance. Keep clean CI builds and disclosure review. |
+| Scheduled reconciliation | Retain the existing read-only job and independent watchdog. The old runner's internal timers miss a process that never starts. Before activation agree on business timezone, cadence and service owner. Require an external expected-run record, overlap prevention and durable state. Distinguish exit 0, 2 and 1 as clean, discrepancy and execution failure. No scheduler enabled. |
+| Delivery and security | Historical alert code couples staging configuration to an external mail provider. Leave it isolated. Approve recipients, sender and provider first. Prove timeout, retry, duplicate suppression and delivery failure separately using a fake transport. Send only aggregate status and use an independent missed-run alert. No credentials, gateway, client address diagnostic, messaging or hosting changes. |
+| Performance and operational acceptance | Retain authenticated benchmark and read-role evidence. Do not import old target-specific loaders or seeds. Prior substring search examined the whole sample. Compare exact SKU and prefix plans to the current query on representative fictional data before changing search or indexes. Hosted acceptance, measured alert delivery, recovery ownership and rollback remain open. |
+
+A future base merge needs a clean recheck of the latest candidate and provider triggers, approval of outstanding release gates and separate merge authorization. No historical branch merge or cleanup.
+
 ## 18 December 2026 — Selective monitoring recovery from 64f288f
 
 The refreshed release candidate was 109 commits ahead of the base and missing no base commits. All 24 local and nine remote branch comparisons and 11 worktree states were checked. The private branch with the same destination name still held 22 exclusive commits and lacked 53 published commits. Three other checkouts retain the earlier 21, one and seven changed paths. Preserve them. Prior supplier, audit, stock-test, migration and nine equivalent reliability patch findings still apply.

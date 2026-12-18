@@ -1,5 +1,9 @@
 # Development journal
 
+## 18 December 2026 — GC, read-only release output check
+
+After `fa37b02`, reviewed the staging and Phase 2 job, alert, build and benchmark tooling. The [branch assessment](branch-scope-reconciliation-2026-12-14.md) separates useful verification from environment-specific runners. Recovered a read-only guard in tools/verify-release-build.test.mjs. Lint found an unbound URL global. An explicit Node import fixed it. Lint, formatting and production build passed. All four post-build checks passed across 124 backend, 48 shared and 27 frontend files. No automated scheduling, external delivery or provider settings changed.
+
 ## 18 December 2026 — 12.4.4F, purchasing workflow
 
 Following `32f02c4`, mapped ten business steps and their [acceptance gates](procurement-readiness.md) from optional requisition through returns. Keep the initial checks simple, separate purchasing approval from physical intake, and require independent posting before changing inventory. No supplier communications, bank integration or new application routes. Concurrent business decisions and full purchase acceptance require future implementation.
