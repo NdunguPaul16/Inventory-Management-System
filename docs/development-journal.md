@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — Phase 3.2I, published development candidate
+
+[`6ee3456`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/6ee3456490f68a8c1e9eb34cb2f601b339a16511) passed [push CI 81](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50610682342) and [PR CI 82](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50610686726). Confirmed the exact remote head on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). Five direct commits from `b3e8486` to `6ee3456` reached the existing release-candidate branch by normal fast-forward. The original base stayed at `cd3670b`. The 48-file review covered every intermediate commit. Its matches were a fictional request key and generated fixture credential variables. No private history, configuration, backups or mixed branches were sent.
+
+The recorded production mapping still applies to this change. No deployment settings, workflow or dependency changes. Both preview checks passed. Preview checks are review evidence only. The local activation gates in the [order review](purchase-order-review.md) remain closed. No permission, schema or business changes on the live database. The final journal follow-up and its checks are recorded on the PR.
+
 ## 20 December 2026 — Phase 3.2H, prepared for separate authorization
 
 From `b3e8486` to `d9703a2` on the existing review branch. Shared contracts `14ededd`, transaction and authority service `578bee9`, interface and documents `d54473b`, activation guards and tests `d9703a2`. See [verification](stage-11-operational-acceptance.md) and [activation steps](purchase-order-review.md). Offline doctor passed with no live configuration. Type checking, lint, formatting, build, four bundle checks and both audits passed. The minified entry was 500.35 kB with a size advisory. Profile initial loading before choosing further splits. The orders page and Excel writer load separately.
