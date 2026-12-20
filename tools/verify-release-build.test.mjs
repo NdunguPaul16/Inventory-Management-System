@@ -7,7 +7,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const marker =
-  /client-ip-diagnostic|staging-login-identity|reconcile-stock-staging|Brass cabinet handles|PurchaseUnitDesign|test_number_claims|fixture\.reserved|\/decision\/:action/i;
+  /client-ip-diagnostic|staging-login-identity|reconcile-stock-staging|Brass cabinet handles|PurchaseUnitDesign|PurchasingWalkthrough|Sample Hardware Co|test_number_claims|fixture\.reserved|\/decision\/:action/i;
 
 function check(path, contents) {
   if (
@@ -58,6 +58,8 @@ test('rejects stale diagnostics and test fixtures even when embedded in a bundle
   for (const text of [
     'client-ip-diagnostic',
     'Brass cabinet handles',
+    'Sample Hardware Co',
+    'PurchasingWalkthrough',
     'test_number_claims',
     '/decision/:action',
   ]) {

@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — 12.4.6E, illustrated purchasing responsibilities
+
+Following `aa5cce3`, added a [five-step review](stage-12-owner-walkthrough.md) in frontend/test/design only. The count and posted totals are separate. Two frontend tests passed, including comparison with the proposed cost fixture and no storage writes or fetch calls. Frontend types passed. Edge checked all five steps at 1366 px by keyboard and 390 and 320 px by touch without overflow or API calls. The browser attempted to load an external security script. The harness blocked and separately counted it at each width. No machine settings changed.
+
+The review uses fictional data and no business commands. Added walkthrough markers to the release artifact checks. No new production route, endpoint, dependency or collection.
+
 ## 20 December 2026 — 12.4.6D, separation of duties
 
 After `0a2e27f`, expanded [disposable HTTP checks](../backend/test/purchase-authority.test.ts) using the application's current user and role lookup. All 12 authority tests and backend types passed. With the same signed test identity, access stopped after grant withdrawal, deactivation and simulated enrollment withdrawal. Prior buyers and counters remained excluded from conflicting decisions after changing roles. Stock snapshots agreed.

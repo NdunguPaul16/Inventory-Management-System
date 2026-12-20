@@ -1,5 +1,18 @@
 # Stage 12.5A — Owner walkthrough
 
+## 20 December 2026 — 12.4.6A and E, two different reviews
+
+For the real item controls, use the 12.4.5F no-save exercise immediately below. Report only which checks passed, failed or were skipped. Do not edit any saved item. The [read-only role check](local-development.md) is separate.
+
+For the proposed workflow, open [the fictional three-box walkthrough](http://127.0.0.1:5173/test/design/handoffs.html) in the current development server. No login or database is required for the example. To use a frontend-only server when the app is closed, run `npm.cmd run dev -w frontend -- --host 127.0.0.1 --strictPort` from the review root and close that server afterwards. Use the existing server if already running.
+
+1. Choose **Quote**, then **Review**. Check why a buyer cannot approve their own work and why stock is still zero.
+2. Choose **Delivery**. One box contains 24 pieces. All 72 are ordered, 24 are counted and zero are posted.
+3. Choose **Stock**. A different person checks the first box. Only now does the illustration show 24 posted. The remaining two boxes represent KES 960.00.
+4. Choose **Invoice**. All 72 are posted in the illustration. Compare the delivered cost and the amount payable. Check the hold guidance for a return.
+
+The figures are fixed examples. These buttons move between illustrations. They cannot order, receive, change a balance or authorize payment. This exercise does not establish acceptance of a working purchase-order system.
+
 ## Stage 12.4.5F — Try purchasing settings without saving
 
 1. In the [current local app](http://127.0.0.1:5173/inventory/items), sign in privately with permission to create items. Follow [local operation](local-development.md) if the app is closed. Use **Create item** and keep PCS as the stock unit. Leave saved records alone.
