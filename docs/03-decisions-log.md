@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 20 December 2026 — 12.4.6, proposed controls awaiting approval
+
+- Review one KES line from extension to discount, delivered cost and invoice. Freeze component cents and allocate by cumulative targets in a fixed order. An invoiced tax component can affect the payable amount separately from the stock amount. Obtain accounting approval before activation.
+- Require current permissions and independent enrollment, then check the participants on the specific revision or receipt. A change in job title must never erase a previous conflict. Leave the single-owner exception off.
+- Use a [fictional review page](stage-12-owner-walkthrough.md) to compare ordered, counted and posted quantities. Keep the exercise outside the product. Enforce production artifact separation and defer order commands.
+- Retain [prior design proposals](procurement-readiness.md) on number reservation, scope, cancellation and amendments. No migration or changes to live valuation, permissions, supplier records or inventory.
+
 ## 18 December 2026 — 12.4.5 item configuration and review gates
 
 Reuse the item document and conversion list. Missing preference follows stock and missing partial-pack consent means whole packs. This avoids a duplicated conversion table and any conversion backfill. Send the existing item version with settings so a stale browser cannot silently overwrite another editor. Reconfirm a changed preferred factor. Preserve existing stocked identity locks. Save the setting and redacted event in one transaction.

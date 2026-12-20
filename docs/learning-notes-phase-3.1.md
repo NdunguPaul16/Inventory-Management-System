@@ -1,5 +1,11 @@
 # Phase 3.1 learning notes
 
+## 20 December 2026 — 12.4.6, follow the goods and the money
+
+In [the three-box example](stage-12-owner-walkthrough.md), 72 pieces were agreed. After one delivery, 24 have been counted but none has been posted yet. That distinction prevents someone from selling stock simply because an order was approved. When the receipt is independently verified, the example shows a first cost of 480.00 and a remainder of 960.00. Together they equal 1,440.00. A separate example tax amount explains the different supplier total.
+
+An overlap between today's permissions and yesterday's work is easy to miss. Someone can become a reviewer after making the original request. Today’s role tells us what they may generally do. The immutable participant list tells us whether they may do it for this particular request. The [HTTP rehearsal](../backend/test/purchase-authority.test.ts) checks both ideas using fictional assignments.
+
 ## 18 December 2026 — Why a pack setting can be safe on a stocked item
 
 Stock is counted in the base unit. Choosing a box for the next purchase changes a preference. Changing how many pieces a recorded box meant could reinterpret history. The UI separates those actions. The server compares the version you opened with the version it can now save. A conflict means reopen the latest copy. A transaction also prevents half a change if audit writing fails.

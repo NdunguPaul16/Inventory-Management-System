@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — 12.4.6F, readiness verdict and verification
+
+From `8c589fb` through costing `0a2e27f`, authority `aa5cce3` and walkthrough `1c71251`, kept product source, data and releases unchanged. The [decision sheet](procurement-readiness.md) now separates the order review, later receiving and accounts work. Preserved the old numbering proposal. The live owner exercise and private stored assignments are still pending. Do not assume an administrator qualifies as an independent checker.
+
+The changed fixtures, access checks and design page warranted the complete suite and artifact inspection. One administration test timed out on the initial run. The unchanged isolated file and complete frontend suite passed on rerun. Across workspaces 422 tests passed after rerun. See [timings, browser and build evidence](stage-11-operational-acceptance.md). Existing recovery and real catalogue evidence was retained. A staged file boundary check caught the later preview guard during the costing commit. Explicit file selection kept the changes separate. Preserve the older local candidate history and use only the reviewed commit for publication.
+
 ## 20 December 2026 — 12.4.6E, illustrated purchasing responsibilities
 
 Following `aa5cce3`, added a [five-step review](stage-12-owner-walkthrough.md) in frontend/test/design only. The count and posted totals are separate. Two frontend tests passed, including comparison with the proposed cost fixture and no storage writes or fetch calls. Frontend types passed. Edge checked all five steps at 1366 px by keyboard and 390 and 320 px by touch without overflow or API calls. The browser attempted to load an external security script. The harness blocked and separately counted it at each width. No machine settings changed.

@@ -1,5 +1,18 @@
 # Development Phases
 
+## 20 December 2026 — 12.4.6, procurement readiness review
+
+| Work | Current state | Next evidence |
+| --- | --- | --- |
+| A. Preferred pack walkthrough | Automated evidence retained. Owner acceptance pending. | [Unsaved item exercise](stage-12-owner-walkthrough.md). |
+| B. Actual assignments | Inspector available. Current stored grants unverified. | Review private aggregate output and resolve conflicts before any role rollout. |
+| C. Quote and charges | Proposed formula tests verified. | Owner and accounting review of rounding, charge basis and non-divisible receipt costs. |
+| D. Independent review | Decision tests verified. | Approve the responsibility matrix and review durable enrollment and revocation. |
+| E. Handoffs | Fictional walkthrough verified outside production. | Confirm who can perform each step at the intended sites. |
+| F. Readiness | [Decision sheet](procurement-readiness.md) prepared. | Separate decisions on scope, design and implementation before Phase 3.2. |
+
+The earlier 16 December numbering headings are historical. Keep Nairobi-year reservation at submission as a proposal. The sequence below preserves prior evidence. Keep procurement design approval distinct from permission rollout, receiving, release and deployment.
+
 ## 18 December 2026 — 12.4.5 progress
 
 | Increment | State and release boundary |

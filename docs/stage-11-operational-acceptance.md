@@ -1,5 +1,17 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 20 December 2026 — 12.4.6, local engineering evidence
+
+| Check | Observed outcome |
+| --- | --- |
+| Focused | 10 costing, 12 authority and 2 walkthrough tests passed. These are included in the workspace totals. |
+| Full regression | 77 shared and 221 backend passed. First frontend run passed 123 of 124. The existing grouped role selection test timed out after 5 seconds while builds and other checks overlapped. All six administration tests then passed alone, including that case in 1,578 ms. All 124 frontend tests passed on the subsequent full frontend run. Total 422 across 50 files after rerun. |
+| Quality | Offline doctor, all workspace types, lint, formatting, production builds and four artifact checks passed. The checks covered 203 output files. Both dependency audits reported zero known vulnerabilities. |
+| Illustrated example | Headless Edge traversed five steps by keyboard at 1366 px and by touch at 390 and 320 px. No overflow or API calls. An injected external browser script was blocked and counted separately. |
+| Live boundary | Preferred-unit owner walkthrough and the private role snapshot remain unconfirmed. No live account, grant, item, stock, migration, backup or posting change. Hosted acceptance remains blocked. |
+
+No timeouts, assertions or product behavior were changed to obtain the result. Concurrent load may explain the first failure. An isolated pass cannot prove its cause. Run the UI suite separately on constrained machines and capture timings if it recurs. The prior 413-test baseline, category and conversion walkthroughs, recovery and Redis evidence remain valid for their original scope. The new examples are outside application routes. No new recovery exercise was warranted.
+
 ## 18 December 2026 — Stage 12.4.5 development evidence
 
 The full candidate suite passed 413 tests across 49 files, with 73 shared, 218 backend and 122 frontend. Existing formula-based workbook and literal-text protections, audit, supplier, category and authentication tests remain green. Five separate assignment inspector checks and five isolated Windows runtime tests passed. Edge at 1366 and 390 pixels saved and reopened a fictional pack. Half of ten gave five only after allowing partial packs. The same exercise covered supplier search, audit, sign-out and authenticated Redis recovery. The browser test now targets the exact combobox name. See [walkthrough](stage-12-owner-walkthrough.md).

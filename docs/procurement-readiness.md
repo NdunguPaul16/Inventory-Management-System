@@ -1,5 +1,33 @@
 # Phase 1 readiness for purchasing
 
+## 20 December 2026 — 12.4.6F, owner decision sheet
+
+**Readiness verdict.** The local development candidate is ready for a business review. Purchase orders remain outside the application. This sheet uses the current Stage 12.4.6 plan. The earlier historical topic numbered 12.4.6 dealt with numbering only.
+
+| Decision before implementation | Recommended first scope | Evidence or unresolved condition |
+| --- | --- | --- |
+| Item readiness | Use the existing active item and its exact eligible pack. Snapshot quantity, base unit, factor, tracking and current version. Allow the base unit without a conversion. | The earlier unit and category walkthroughs stand. Confirm the [preferred pack exercise](stage-12-owner-walkthrough.md) separately. Hold ambiguous alternate units without correcting the source. |
+| People | A buyer and a different independent checker for every submitted revision. No implicit administrator or single-owner override. Separate warehouse counting from stock posting. | Review the aggregate report privately. A zero exit on the general inspection alone does not certify eligibility. Missing, inactive or conflicting assignments need explicit review. |
+| Money | KES only. Owner-approved two-decimal charges, one discount, confirmed tax classification, cumulative freight and partial receipt targets. | Approve the examples below. Hold non-representable unit rates pending an extended-value receipt design. Do not silently round a posting rate. |
+| Supplier and delivery | Active supplier supporting the selected currency. Require an active authorized warehouse. Preserve supplier, destination and terms on the revision. | Test restricted lookups, deactivation and concurrent scope changes before enabling. No supplier contact from approval. |
+| References | Temporary draft ID. Reserve PO-YYYY-NNNNN at first submission in the Nairobi calendar year, preserve it through revisions and never recycle a cancelled number. | Prior counter rehearsal retained. Future real document uniqueness, version, audit, replay and uncertain-commit behavior still need verification. |
+| Scope | First consider preparation, submission, independent decision and cancellation of unreceived commitments. Separately authorize later receipt, posting and financial integration. | No Phase 3.2 commands, schema, live policy or deployment authorized. |
+
+### Proposed screen and exception map
+
+| View | Operator sees | Decision and recovery |
+| --- | --- | --- |
+| Work list | Search by reference and supplier. Show status, destination, remaining quantities and next responsible role. | Filter by assignment and scope on the server. Distinguish nothing assigned, no matches, failure and forbidden. |
+| Prepare | Supplier, active destination, searchable items, unit, quantity, conversion, KES quote and reviewed charges. | Keep draft input on errors. Recheck active references and version. Freeze the submitted revision and number atomically. |
+| Review | Read-only terms, participant conflicts and changes since the preceding revision. | An independent checker can decide that revision once. Require reasons for rejection and cancellation. A revised proposal needs a fresh decision. Never silently resend or auto-approve. |
+| Open commitment | Supplier confirmation reference, due quantity and any holds. | Record ordering separately from approval. Cancel only an unreceived remainder, with a reason and preserved history. Never remove posted receipts. |
+| Later delivery | Ordered, counted, posted and outstanding amounts shown separately. | Hold excess, damaged, duplicate or disputed quantities. No stock effect from a count. Only a separately verified posting may change FIFO. |
+| Later matching | Approved amount, receipts, invoice differences and linked credits. | Hold unresolved returns or charge differences. Payment and statutory reporting remain external. |
+
+Use [the fictional walkthrough](stage-12-owner-walkthrough.md) for discussion. All figures and roles appear together only for demonstration. A live receiver must not acquire access to financial details through this design. Retain editable formulas for applicable exports, with approved historical values clearly identified.
+
+**Acceptance before a future implementation decision.** Record owner feedback on the pack controls, inspect actual grants privately, agree the decisions above and approve a separate design scope. Before activation, exercise role revocation during commit, simultaneous edits, duplicate requests, replacement revisions, cancellation after partial receipt, transactional audit failure and zero ledger impact on ordering. Resolve hosted staging, protected API routing, backup freshness, release and rollback separately. Never merge historical branches to close an acceptance gap.
+
 ## 20 December 2026 — 12.4.6D, who can make a decision
 
 **Recommend independent review for every value initially.** Keep the existing eight-role delta and rollback plan below. Do not treat general administration, a job title, a wildcard or an approval amount as independent authorization.

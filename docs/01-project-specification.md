@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 20 December 2026 — 12.4.6, proposed responsibility boundaries
+
+The [illustrated workflow](stage-12-owner-walkthrough.md) uses example figures only. A buyer proposes terms and an independent reviewer decides. A site receiver counts physical goods. A separate stock poster would eventually commit a receipt through the transactional ledger. Accounts checks invoices separately. Ordered, counted and posted quantities require distinct labels. Planning or approving an order cannot change stock. [Readiness decisions](procurement-readiness.md) remain open. No new application route, API, collection or pricing engine.
+
 ## 18 December 2026 — Item purchase settings
 
 A user with item creation or editing rights can choose one eligible alternate conversion or follow the current stock unit. An independent whole-pack default controls previews of all alternate packages for this item. Serialized results remain whole. Purchasing settings use the existing item, item permissions, version and transactional event. Old items remain readable without backfill. Only authorized saves change records. Configuration has no ledger effects. [Compatibility, future permissions and costing boundaries](procurement-readiness.md) precede later purchasing work.

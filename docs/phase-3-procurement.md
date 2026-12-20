@@ -1,5 +1,9 @@
 # Phase 3 procurement — supplier increment
 
+## 20 December 2026 — 12.4.6, review before order development
+
+The existing supplier service and item preferences remain the starting point. Disposable runtime evidence already covers the supplier lifecycle, authentication recovery and item settings. Preserve that evidence. Business acceptance, actual assignment review and protected hosted staging are separate. The [workflow example](stage-12-owner-walkthrough.md) is a review aid. No purchase order has been implemented. An approval would authorize specific terms only. Receiving, inventory posting, matching and settlement require separately scoped work. See the [decision sheet](procurement-readiness.md).
+
 ## 16 December 2026 — Local candidate status
 
 Supplier maintenance is implemented. The owner visited the list. The complete supplier lifecycle still needs a fictional-data walkthrough. Local improvements add permission-aware guidance, clearing a search and returning one cursor page at a time. See [acceptance](stage-11-operational-acceptance.md) and the [Phase 1 gap analysis](procurement-readiness.md). No purchase order work has started.
@@ -26,7 +30,7 @@ Indexes support normalized-name ordering and filtering, exact normalized PIN uni
 
 ## Outstanding acceptance
 
-- Review the local opening-stock test and Redis recovery follow-ups before the next publication.
+- Keep the verified opening-stock and Redis recovery evidence. Reopen these checks if their dependencies or behavior change.
 - Run hosted business and security acceptance on the protected staging route in an authorized QA window.
 - Phase 2 production readiness remains unverified; do not claim this increment or Phase 2 is production-ready.
 
