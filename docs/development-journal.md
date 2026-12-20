@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — 12.4.6D, separation of duties
+
+After `0a2e27f`, expanded [disposable HTTP checks](../backend/test/purchase-authority.test.ts) using the application's current user and role lookup. All 12 authority tests and backend types passed. With the same signed test identity, access stopped after grant withdrawal, deactivation and simulated enrollment withdrawal. Prior buyers and counters remained excluded from conflicting decisions after changing roles. Stock snapshots agreed.
+
+The durable assignment review and conflict history remain prerequisites. In-memory enrollment and participants stand in for reviewed records. These tests exercise access decisions only. No live role or account change.
+
 ## 20 December 2026 — 12.4.6A–C, quote review and acceptance preparation
 
 Started in the clean category review checkout at `8c589fb` on work/stage-12-category-review. Doctor passed offline without private runtime configuration. Requested a no-save owner exercise and the existing read-only assignment summary. The earlier walkthrough tested conversions, not the later preferred-unit control. No repeated initialization, backup, historical edit or live policy activation.

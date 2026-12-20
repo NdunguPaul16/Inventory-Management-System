@@ -285,4 +285,46 @@ describe('purchasing authority proposal over authenticated HTTP', () => {
       .expect(200);
     await probe(actor, 'approve').expect(403);
   });
+
+  it('rechecks revoked grants, inactive users and withdrawn enrollment with the same access token', async () => {
+    const before = await snapshotStockState();
+    const checker = await identity([keys.approve]);
+    await probe(checker, 'approve').expect(204);
+    await Role.updateOne({ _id: checker.role }, { $set: { permissions: [keys.read] } });
+    await probe(checker, 'approve').expect(403);
+    await Role.updateOne({ _id: checker.role }, { $set: { permissions: [keys.approve] } });
+    await User.updateOne({ _id: checker.id }, { $set: { isActive: false } });
+    await probe(checker, 'approve').expect(401);
+    authorizations.delete(checker.id);
+    await User.updateOne({ _id: checker.id }, { $set: { isActive: true } });
+    await probe(checker, 'approve').expect(403);
+    expect(await snapshotStockState()).toEqual(before);
+  });
+
+  it('keeps a prior participant excluded after the buyer role is replaced', async () => {
+    const actor = await identity([keys.submit]);
+    makers.add(actor.id);
+    const reviewer = actors.get('approver')!;
+    await User.updateOne({ _id: actor.id }, { $set: { roleIds: [reviewer.role] } });
+    authorizations.set(actor.id, [keys.approve, keys.reject, keys.cancel, keys.read]);
+    await probe(actor, 'read').expect(204);
+    for (const action of ['approve', 'reject', 'cancel']) await probe(actor, action).expect(403);
+  });
+
+  it('requires independent people for counting and posting even when a receiver changes jobs', async () => {
+    const before = await snapshotStockState();
+    const counter = await identity([keys.receive]);
+    destinations.set(counter.id, warehouse);
+    await probe(counter, 'receive').expect(204);
+    receiverIds.add(counter.id);
+    await User.updateOne({ _id: counter.id }, { $set: { roleIds: [actors.get('poster')!.role] } });
+    authorizations.set(counter.id, [keys.post]);
+    await probe(counter, 'post').expect(403);
+    const independent = await identity([keys.post]);
+    destinations.set(independent.id, warehouse);
+    await probe(independent, 'post').expect(204);
+    destinations.delete(independent.id);
+    await probe(independent, 'post').expect(403);
+    expect(await snapshotStockState()).toEqual(before);
+  });
 });

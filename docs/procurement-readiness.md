@@ -1,5 +1,21 @@
 # Phase 1 readiness for purchasing
 
+## 20 December 2026 — 12.4.6D, who can make a decision
+
+**Recommend independent review for every value initially.** Keep the existing eight-role delta and rollback plan below. Do not treat general administration, a job title, a wildcard or an approval amount as independent authorization.
+
+| Decision | Who may act in the proposal | Hold and remedy |
+| --- | --- | --- |
+| Prepare and submit | Enrolled buyer with the exact action | Missing information, inactive master data or changed terms require review. |
+| Approve, reject or cancel | A separately enrolled checker who never prepared that revision | Anyone who created, edited or submitted it is excluded. Current buyer and role or user administration capabilities also conflict. Assign a different reviewer. |
+| Count | Site-authorized receiver at the approved active warehouse | Unknown site, excess, damage or missing serials stop the affected quantity. |
+| Post | A different site-authorized poster | Exclude everyone who counted that receipt even after reassignment. A duplicate reference returns to the original receipt for review. |
+| Check invoice | Entitled accounts reviewer | Hold discrepancies. Payment remains a separate decision. |
+
+**Small teams.** A single owner may review examples and, once approved for development, prepare drafts. Keep final decisions blocked until an independent eligible person exists. Do not create a second identity for the same person. Defer thresholds and exceptions. Account management alone cannot grant enrollment.
+
+**Evidence limits.** The fixture uses real authenticated HTTP and disposable users and roles. It explicitly supplies prior participants, site access and enrollment. A user can lose a grant while a sign-in is still current. The next request must recheck the user and combined permissions. A future command also needs atomic checks against changes between authorization and commit, durable enrollment revocation and immutable participants per revision and receipt. Test those races before activation. Never publish the raw assignment list.
+
 ## 20 December 2026 — 12.4.6C, cost decisions for review
 
 **Recommendation for the first increment.** Use only explicit KES quotes, active supplier support for KES, positive exact quantities and agreed two-decimal component amounts. Preserve the unrounded quantity and pack factor. Calculate monetary targets with integer ratios and cent bounds. Hold unsupported currency, unsupported precision, ambiguous charges, over-receipt and unexplained differences for review. These are [test examples](../shared/test/purchase-cost.test.ts). No tax rate, tax entitlement or live posting policy is determined here.
