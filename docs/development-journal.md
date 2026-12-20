@@ -1,5 +1,13 @@
 # Development journal
 
+## 20 December 2026 — 3.2B–D, protected purchase decisions
+
+After `14ededd`, the new order API uses the Mongoose connection and explicit typed collections with no startup creation. The first compile exposed optional collection metadata. Require a full description and exact indexes. A transactional test-only installer is restricted to the authenticated disposable runner. No live installer, assignments or setup.
+
+All 18 API and authority checks and backend type checking passed. Separate site-scoped enrollment and literal permissions are both required. Generic user and role editors now reject new protected grants. The previous rehearsal allowed an ineffective administrative self-grant. Updated it to require a refusal and an unchanged account. A conflicting permission, inactive user, withdrawn enrollment or previous participant cannot approve. Tests covered audit rollback, migration abort and retry, duplicate submission keys, competing edits and decisions and unchanged ledger snapshots.
+
+The current record and append-only revision, audit event, actor request key and first-submission number share a transaction. A rejected revision can return to draft. Cancellation keeps previous evidence. No invoice, receiving, posting or payment command is exposed.
+
 ## 20 December 2026 — 3.2A and C, approved contracts
 
 At clean `b3e8486` on work/stage-12-category-review, doctor passed offline and the remote candidate matched the open draft with green CI. Recorded the owner's [Stage 12 assessment](stage-11-operational-acceptance.md). Keep the unidentified namespace. No further live inspection or initialization. Reviewed the historical purchase module paths and the readiness decisions.

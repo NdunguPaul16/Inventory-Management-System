@@ -276,13 +276,14 @@ describe('purchasing authority proposal over authenticated HTTP', () => {
       .patch('/users/' + actor.id)
       .set('Authorization', actor.header)
       .send({ roleIds: [actor.role, checker.role] })
-      .expect(200);
+      .expect(403);
     await probe(actor, 'approve').expect(403);
     await request(app)
       .patch('/users/' + actor.id)
       .set('Authorization', actor.header)
       .send({ roleIds: [checker.role] })
-      .expect(200);
+      .expect(403);
+    expect((await User.findById(actor.id).lean())!.roleIds.map(String)).toEqual([actor.role]);
     await probe(actor, 'approve').expect(403);
   });
 

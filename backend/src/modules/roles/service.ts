@@ -3,6 +3,8 @@ import mongoose, { Types } from 'mongoose';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from './model.js';
+import { refuseNewOrderGrants } from '../purchases/authority.js';
+import { revokeEnrollment } from '../purchases/storage.js';
 
 export const DEFAULT_ROLES: Array<
   Pick<RoleDoc, 'name' | 'description' | 'permissions' | 'isSystem'>
@@ -173,6 +175,7 @@ export async function listRoles() {
 }
 
 export async function createRole(input: CreateRoleInput, actorId: string) {
+  refuseNewOrderGrants(input.permissions);
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
@@ -220,6 +223,10 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
       const before = publicRole(role);
       if (input.name !== undefined) role.name = input.name;
       if (input.description !== undefined) role.description = input.description ?? undefined;
+      if (input.permissions !== undefined) {
+        refuseNewOrderGrants(input.permissions, role.permissions);
+        await revokeEnrollment({ roleId: id.toLowerCase() }, session);
+      }
       if (input.permissions !== undefined)
         role.permissions = [...new Set(input.permissions)].sort();
       await role.save({ session });

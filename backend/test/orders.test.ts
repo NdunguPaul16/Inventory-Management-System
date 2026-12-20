@@ -1,0 +1,316 @@
+import { randomUUID } from 'node:crypto';
+import jwt from 'jsonwebtoken';
+import mongoose, { Types } from 'mongoose';
+import request from 'supertest';
+import { it, expect, vi, beforeAll } from 'vitest';
+import { poPermissions, type POAction, type PODraft, type PurchaseOrder } from '@ims/shared';
+import { createApp } from '../src/app.js';
+import { silentLogger, unlimitedTestLoginLimiter } from './helpers.js';
+import {
+  inspectOrders,
+  orderStorage,
+  rehearseOrderStorage,
+} from '../src/modules/purchases/storage.js';
+import { Supplier } from '../src/modules/suppliers/model.js';
+import { Item } from '../src/modules/inventory/items/model.js';
+import { Location } from '../src/modules/inventory/locations/model.js';
+import { User } from '../src/modules/users/model.js';
+import { Role } from '../src/modules/roles/model.js';
+import { AuditLog } from '../src/modules/audit/model.js';
+import { Counter } from '../src/modules/counters/model.js';
+
+const signing = randomUUID();
+const app = createApp({
+  logger: silentLogger,
+  environment: 'test',
+  corsOrigins: [],
+  trustedProxyCidrs: [],
+  loginLimiter: unlimitedTestLoginLimiter,
+  databaseReady: () => true,
+  rateLimitReady: () => true,
+  auth: { accessTokenSecret: signing, refreshTokenSecret: randomUUID(), secureCookies: false },
+});
+const base = '/api/v1/purchase-orders';
+const identity = () => String(new Types.ObjectId());
+async function person(actions: POAction[], other: string[] = [], enroll = true) {
+  const permissions = [...actions.map((a) => poPermissions[a]), ...other];
+  const role = await Role.create({ name: randomUUID(), permissions });
+  const user = await User.create({
+    name: 'Fictional operator',
+    email: randomUUID() + '@example.test',
+    passwordHash: randomUUID(),
+    roleIds: [role._id],
+  });
+  const id = String(user._id);
+  if (enroll)
+    await orderStorage().authority.insertOne({
+      _id: id,
+      roleId: String(role._id),
+      approvedBy: identity(),
+      permissions,
+      warehouseIds: [draft.warehouseId],
+      active: true,
+      fence: 0,
+    });
+  const bearer =
+    'Bearer ' + jwt.sign({ type: 'access' }, signing, { subject: id, expiresIn: '30m' });
+  return { id, bearer, role: String(role._id) };
+}
+type Person = Awaited<ReturnType<typeof person>>;
+let buyer: Person, reviewer: Person, admin: Person, draft: PODraft;
+const get = (p: Person, path = '') =>
+  request(app)
+    .get(base + path)
+    .set('Authorization', p.bearer);
+const send = (p: Person, path: string, data: object) =>
+  request(app)
+    .post(base + path)
+    .set('Authorization', p.bearer)
+    .send(data);
+const create = (requestId = randomUUID(), terms = draft) =>
+  send(buyer, '', { action: 'create', draft: terms, requestId });
+function step(actor: Person, o: PurchaseOrder, action: string, extra: object = {}) {
+  return send(actor, '/' + o.id + '/actions', {
+    requestId: randomUUID(),
+    action,
+    version: o.version,
+    ...extra,
+  });
+}
+async function order() {
+  const r = await create().expect(201);
+  return r.body.data.order as PurchaseOrder;
+}
+async function stock() {
+  const db = mongoose.connection.db!;
+  return Promise.all(
+    [
+      'stock_movements',
+      'stock_balances',
+      'cost_layers',
+      'posting_requests',
+      'items',
+      'locations',
+      'suppliers',
+      'serial_numbers',
+      'supplier_invoices',
+      'payments',
+      'journal_entries',
+    ].map((n) => db.collection(n).find().toArray()),
+  );
+}
+beforeAll(async () => {
+  const db = mongoose.connection.db!;
+  await Promise.all(
+    [AuditLog, Counter, Role, User, Item, Supplier, Location].map((m) => m.createCollection()),
+  );
+  const s = await Supplier.create({
+    name: 'Fictional Hardware',
+    nameKey: 'fictional',
+    supportedCurrencies: ['KES'],
+  });
+  const w = await Location.create({ name: 'Store', code: 'WH', type: 'WAREHOUSE' });
+  const i = await Item.create({
+    name: 'Handles',
+    sku: 'SAMPLE',
+    baseUnit: 'PCS',
+    type: 'RAW_MATERIAL',
+    unitConversions: [{ unit: 'BOX', baseQuantity: '24' }],
+    preferredPurchaseUnit: 'BOX',
+    allowFractionalPacks: true,
+  });
+  draft = {
+    supplierId: String(s._id),
+    supplierUpdatedAt: s.updatedAt.toISOString(),
+    warehouseId: String(w._id),
+    warehouseUpdatedAt: w.updatedAt.toISOString(),
+    expectedDate: '2027-02-14',
+    currency: 'KES',
+    lines: [
+      {
+        itemId: String(i._id),
+        itemUpdatedAt: i.updatedAt.toISOString(),
+        unit: 'BOX',
+        quantity: '0.5',
+        unitPrice: '150',
+        discount: '5',
+        tax: '10',
+      },
+    ],
+  };
+  admin = await person([], ['*'], false);
+  expect((await get(admin, '/access')).body.data).toEqual([]);
+  expect(await inspectOrders(db)).toBe('absent');
+  await expect(
+    rehearseOrderStorage(db, () => {
+      throw new Error('interrupted');
+    }),
+  ).rejects.toThrow('interrupted');
+  expect(await inspectOrders(db)).toBe('absent');
+  await rehearseOrderStorage(db);
+  await rehearseOrderStorage(db);
+  buyer = await person(['read', 'create', 'edit', 'submit']);
+  reviewer = await person(['read', 'approve', 'reject', 'cancel', 'audit', 'export']);
+}, 30000);
+it('requires scoped enrollment and preserves the existing collections through atomic installation', async () => {
+  expect(await inspectOrders(mongoose.connection.db!)).toBe('ready');
+  await request(app).get(base).expect(401);
+  for (const actor of [
+    admin,
+    await person([], ['purchasing.*'], false),
+    await person(['read'], [], false),
+  ])
+    await get(actor).expect(403);
+  const r = await get(buyer, '/choices?kind=supplier&q=ware').expect(200);
+  expect(r.body.data[0].id).toBe(draft.supplierId);
+  expect(r.body.data[0].email).toBeUndefined();
+  expect((await get(buyer, '/choices?kind=item&q=sample')).body.data[0].preferredPurchaseUnit).toBe(
+    'BOX',
+  );
+  await get(reviewer, '/choices?kind=item').expect(403);
+  await request(app)
+    .patch('/api/v1/users/' + admin.id)
+    .set('Authorization', admin.bearer)
+    .send({ roleIds: [admin.role, reviewer.role] })
+    .expect(403);
+  await request(app)
+    .post('/api/v1/roles')
+    .set('Authorization', admin.bearer)
+    .send({ name: 'Unreviewed', permissions: [poPermissions.approve] })
+    .expect(403);
+});
+it('submits once, rejects stale decisions, tracks revisions and never posts stock', async () => {
+  const before = await stock();
+  const saved = await order();
+  expect(saved).toMatchObject({
+    number: null,
+    status: 'Draft',
+    totalCents: 8000,
+    lines: [{ factor: '24', baseQuantity: '12', sku: 'SAMPLE' }],
+  });
+  const submitted = (await step(buyer, saved, 'submit').expect(200)).body.data.order;
+  expect(submitted.number).toMatch(/^PO-\d{4}-\d{5}$/);
+  await step(buyer, submitted, 'approve').expect(403);
+  await step(reviewer, submitted, 'reject', { reason: ' ' }).expect(400);
+  const rejected = (
+    await step(reviewer, submitted, 'reject', { reason: 'Confirm quantity' }).expect(200)
+  ).body.data.order;
+  const edited = (await step(buyer, rejected, 'edit', { draft }).expect(200)).body.data.order;
+  expect(edited.revision).toBe(2);
+  const resub = (await step(buyer, edited, 'submit').expect(200)).body.data.order;
+  expect(resub.number).toBe(submitted.number);
+  await step(reviewer, submitted, 'approve').expect(409);
+  const approved = (await step(reviewer, resub, 'approve').expect(200)).body.data.order;
+  expect(approved.approved.by).toBe(reviewer.id);
+  await step(buyer, approved, 'edit', { draft }).expect(409);
+  await get(buyer, '/' + saved.id + '/history').expect(403);
+  await send(buyer, '/' + saved.id + '/export', {}).expect(403);
+  expect((await send(reviewer, '/' + saved.id + '/export', {}).expect(200)).body.data).toEqual(
+    approved,
+  );
+  const cancelled = (
+    await step(reviewer, approved, 'cancel', { reason: 'Vendor unable to deliver' }).expect(200)
+  ).body.data.order;
+  expect(cancelled.approved).toEqual(approved.approved);
+  await step(reviewer, cancelled, 'approve').expect(409);
+  const events = (await get(reviewer, '/' + saved.id + '/history').expect(200)).body.data.entries;
+  expect(events).toHaveLength(7);
+  expect(events[1].order).toEqual(approved);
+  expect(events[0].digest).toBeUndefined();
+  expect(await AuditLog.findById(approved.auditId).lean()).toMatchObject({
+    action: 'purchase.approve',
+    entityId: saved.id,
+  });
+  expect((await get(buyer, '?q=' + submitted.number + '&status=Cancelled')).body.data).toHaveLength(
+    1,
+  );
+  expect(await stock()).toEqual(before);
+});
+it('deduplicates racing retries, numbers concurrent submissions and serializes decisions', async () => {
+  const key = randomUUID();
+  const retries = await Promise.all([create(key), create(key)]);
+  expect(retries.map((r) => r.status)).toEqual([201, 201]);
+  expect(retries[0]!.body.data.order.id).toBe(retries[1]!.body.data.order.id);
+  await create(key, { ...draft, expectedDate: '2027-02-28' }).expect(409);
+  const buyers = await Promise.all([person(['read', 'submit']), person(['read', 'submit'])]);
+  const drafts = await Promise.all([order(), order()]);
+  const submitted = await Promise.all(
+    drafts.map((o, i) => step(buyers[i]!, o, 'submit').expect(200)),
+  );
+  expect(new Set(submitted.map((r) => r.body.data.order.number)).size).toBe(2);
+  const o = submitted[0]!.body.data.order;
+  const responses = await Promise.all([
+    step(reviewer, o, 'approve'),
+    step(await person(['read', 'reject']), o, 'reject', { reason: 'Changed' }),
+  ]);
+  expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+  const race = await order();
+  const edits = await Promise.all([
+    step(buyer, race, 'edit', { draft }),
+    step(buyer, race, 'edit', { draft }),
+  ]);
+  expect(edits.map((r) => r.status).sort()).toEqual([200, 409]);
+});
+it('rolls back the counter, revision and status on audit failure', async () => {
+  const d = await order();
+  const before = await Counter.find().lean();
+  const failure = vi
+    .spyOn(AuditLog, 'create')
+    .mockRejectedValueOnce(new Error('simulated audit failure'));
+  try {
+    await step(buyer, d, 'submit').expect(500);
+  } finally {
+    failure.mockRestore();
+  }
+  expect(await Counter.find().lean()).toEqual(before);
+  expect((await get(buyer, '/' + d.id)).body.data.order).toEqual(d);
+  expect(await orderStorage().history.countDocuments({ 'order.id': d.id })).toBe(1);
+});
+it('denies maker decisions, conflicts, expired site scope and withdrawal even with an existing sign-in', async () => {
+  const d = await order();
+  const o = (await step(buyer, d, 'submit')).body.data.order;
+  await step(await person(['read', 'approve', 'edit']), o, 'approve').expect(403);
+  const actor = await person(['read', 'approve']);
+  await orderStorage().authority.updateOne(
+    { _id: actor.id },
+    { $set: { warehouseIds: [identity()] } },
+  );
+  await get(actor, '/' + d.id).expect(404);
+  await step(actor, o, 'approve').expect(404);
+  await Role.updateOne({ _id: actor.role }, { $set: { permissions: [poPermissions.read] } });
+  await step(actor, o, 'approve').expect(403);
+  await User.updateOne({ _id: actor.id }, { $set: { isActive: false } });
+  await step(actor, o, 'approve').expect(401);
+  const former = await person(['read', 'create', 'approve']);
+  const created = (
+    await send(former, '', { action: 'create', requestId: randomUUID(), draft }).expect(201)
+  ).body.data.order;
+  const forwarded = (await step(buyer, created, 'submit')).body.data.order;
+  await Role.updateOne({ _id: former.role }, { $pull: { permissions: poPermissions.create } });
+  await step(former, forwarded, 'approve').expect(403);
+  const checker = await person(['read', 'approve']);
+  await request(app)
+    .patch('/api/v1/users/' + checker.id)
+    .set('Authorization', admin.bearer)
+    .send({ isActive: false })
+    .expect(200);
+  expect((await orderStorage().authority.findOne({ _id: checker.id }))!.active).toBe(false);
+});
+it('rejects unauthorized inputs, unsupported cents and stale sources without rewriting history', async () => {
+  for (const patch of [
+    { quantity: '0' },
+    { unit: 'CARTON' },
+    { unitPrice: '0.01' },
+    { tax: '0.001' },
+    { factor: '2' },
+  ]) {
+    await create(randomUUID(), { ...draft, lines: [{ ...draft.lines[0]!, ...patch }] }).expect(400);
+  }
+  await create(randomUUID(), { ...draft, warehouseId: identity() }).expect(403);
+  const d = await order();
+  const o = (await step(buyer, d, 'submit')).body.data.order;
+  await Item.updateOne({ _id: draft.lines[0]!.itemId }, { $set: { name: 'Different name' } });
+  await step(reviewer, o, 'approve').expect(409);
+  expect((await get(reviewer, '/' + d.id)).body.data.order).toEqual(o);
+  await create().expect(409);
+});
