@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 20 December 2026 — Phase 3.2 authority and financial boundaries
+
+Choose independent warehouse enrollment plus exact grants. The approved role must remain assigned. Wildcards and assignment editors cannot authorize purchasing. A protected transaction checks the latest account and role, updates the enrollment fence and verifies order version and participation. Editing an assignment can disable access immediately. An owner operating alone cannot complete approval. Provisioning remains a separate controlled decision.
+
+Freeze each version as a new snapshot with an audit link. Keep the first issued number through correction and cancellation. Reserve it at submission using Nairobi business time. Support only fully specified KES quotes and exact amounts. The [purchase order review](purchase-order-review.md) lists unsupported pricing decisions, the new collections and rollback controls.
+
 ## 20 December 2026 — 12.4.6, proposed controls awaiting approval
 
 - Review one KES line from extension to discount, delivered cost and invoice. Freeze component cents and allocate by cumulative targets in a fixed order. An invoiced tax component can affect the payable amount separately from the stock amount. Obtain accounting approval before activation.

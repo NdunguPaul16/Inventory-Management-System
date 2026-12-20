@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — Phase 3.2H, prepared for separate authorization
+
+From `b3e8486` to `d9703a2` on the existing review branch. Shared contracts `14ededd`, transaction and authority service `578bee9`, interface and documents `d54473b`, activation guards and tests `d9703a2`. See [verification](stage-11-operational-acceptance.md) and [activation steps](purchase-order-review.md). Offline doctor passed with no live configuration. Type checking, lint, formatting, build, four bundle checks and both audits passed. The minified entry was 500.35 kB with a size advisory. Profile initial loading before choosing further splits. The orders page and Excel writer load separately.
+
+Development evidence is complete for this candidate. Owner approval is still needed for a fresh protected recovery point and separate schema activation, named grants and operational business acceptance. Leave the base, provider configuration and persistent data untouched.
+
 ## 20 December 2026 — Phase 3.2G, permission-aware navigation
 
 The full frontend suite exposed a contradiction in the old navigation test. It treated every implemented page as visible to a wildcard account while explicitly expecting purchase orders to stay hidden. Retained the denial and separately tested enrolled access and a literal reader with no enrollment. All 129 frontend tests passed. The final workspace count is 438. Added a release-output check for accidental inclusion of the test installer or its fixture identity.

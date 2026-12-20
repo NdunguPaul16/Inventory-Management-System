@@ -1,5 +1,9 @@
 # Independent local operation
 
+## 20 December 2026 — Phase 3.2 local boundaries
+
+Keep the existing development checkout. The local launcher accepts the established schema and checks an optional full purchasing layout. It rejects partial layouts and preserves the independent check on the protected collection. The normal development workflow never creates the order collections. Absence of order navigation is expected without approved access. Do not repeat initial setup. Follow the separate gates in the [purchase order review](purchase-order-review.md).
+
 ## 18 December 2026 — Review purchasing controls
 
 Use the current review checkout. Run `npm.cmd run doctor` for offline readiness. When authorized to use the existing private runtime, use `npm.cmd run dev:local` and follow the [no-save walkthrough](stage-12-owner-walkthrough.md). No setup, grant change, backfill or category upgrade is needed for purchasing settings. Keep credentials at hidden prompts.

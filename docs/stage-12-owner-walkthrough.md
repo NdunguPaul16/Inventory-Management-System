@@ -1,5 +1,9 @@
 # Stage 12.5A — Owner walkthrough
 
+## 20 December 2026 — Purchasing settings accepted
+
+The owner passed all five purchasing settings checks. See the [purchase order review](purchase-order-review.md) for the separate Phase 3.2 walkthrough using fictional users. No authorization, live order or stock transaction was inferred from those settings checks.
+
 ## 20 December 2026 — 12.4.6A and E, two different reviews
 
 For the real item controls, use the 12.4.5F no-save exercise immediately below. Report only which checks passed, failed or were skipped. Do not edit any saved item. The [read-only role check](local-development.md) is separate.

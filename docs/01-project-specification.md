@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 20 December 2026 — Phase 3.2 candidate
+
+Purchase orders now have shared contracts, an authenticated API, a responsive order page and scoped history, Excel and print copies. See the [purchase order review](purchase-order-review.md) for state transitions and interfaces. The order module uses the existing Mongoose connection with typed collections outside automatic creation. A purchase order commits terms only. Physical receipt, matching and payment remain separate work and require independent approval.
+
 ## 20 December 2026 — 12.4.6, proposed responsibility boundaries
 
 The [illustrated workflow](stage-12-owner-walkthrough.md) uses example figures only. A buyer proposes terms and an independent reviewer decides. A site receiver counts physical goods. A separate stock poster would eventually commit a receipt through the transactional ledger. Accounts checks invoices separately. Ordered, counted and posted quantities require distinct labels. Planning or approving an order cannot change stock. [Readiness decisions](procurement-readiness.md) remain open. No new application route, API, collection or pricing engine.

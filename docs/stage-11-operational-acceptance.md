@@ -1,5 +1,22 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 20 December 2026 — Phase 3.2G–H, engineering evidence and approval boundary
+
+| Area | Evidence on the development candidate |
+| --- | --- |
+| Workspace | 438 passed with two workers across the same suites, including 81 shared, 228 backend and 129 frontend. The previous baseline had 422. |
+| Authority | Direct API denial, wildcard and extra-role restrictions, maker separation, account deactivation, site scope, self-enrollment, stale versions and withdrawal with an existing session |
+| Order integrity | Duplicate request keys, concurrent submissions, competing edits and decisions, audit-failure rollback, rejected terms, resubmission, cancellation and historical snapshots |
+| Runtime | 17 local launcher, inspection and diagnostic tests passed, including a protected collection, missing indexes, ordinary startup, restricted sessions and Redis loss and recovery |
+| Recovery | One authenticated MongoDB tools round trip passed. A simulated abort on the populated restore preserved the full source snapshot. A repeated installation brought in exactly three empty collections and nine indexes. All five isolated stock index tests passed. |
+| Browser | Edge at 1366 × 768 and 390 × 844 with fictional users, real authenticated test API and disposable replica. Keyboard selection and desktop submission, independent touch approval, history, width checks, download and print callback. No stock movement |
+| Excel | Native recalculation of the downloaded file confirmed 48 pieces and KES 201, 72 and 301, then 12 and 51. Recorded KES 201 stayed constant. Stock export regression tests retained |
+| Quality | Offline doctor, types, strict lint, formatting, production build and four release checks passed. Both dependency audits reported zero vulnerabilities. Main chunk 500.35 kB minified, 152.77 kB gzip. Vite's size advisory remains. Order page and workbook load separately. |
+
+The first full run exceeded the reconciliation job's build deadline under parallel load. Repeated with bounded workers and unchanged deadlines. The audit assertion now separately checks purchase-event isolation and evidence of a denied audit lookup. The unsuccessful detail request legitimately records the supplied lookup key with zero results. The navigation test previously assumed every available page was visible to a wildcard account. Verify both denial without enrollment and visibility with it. The first runtime rehearsal installed storage too early for the unused-account check. The final rehearsal follows the real order of operations and keeps that safeguard.
+
+See the [approval and recovery plan](purchase-order-review.md). No live schema, authority or business change. Final paper layout, assistive technology review, hosted acceptance, recovery from a fresh protected source backup, signed-off provisioning and manual business acceptance remain outstanding. Hosted staging remains blocked. No base merge, release or receiving implementation.
+
 ## 20 December 2026 — Stage 12.4.6 closed for assessment
 
 The owner confirmed all five unsaved purchasing preference checks passed. The private read-only review found all eight system defaults intact, no custom roles, no unresolved assignments or pending roles. The existing active account has wildcard exposure, combined responsibilities and assignment editing authority with no literal approval grant. There is no independently authorized checker. No missing application collections, index discrepancies, ledger differences or invalid audit records were reported.

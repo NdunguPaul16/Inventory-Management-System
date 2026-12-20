@@ -1,5 +1,11 @@
 # Phase 3.1 learning notes
 
+## 20 December 2026 — Why approval and stock are separate
+
+An order for two boxes of 24 means the supplier is being asked for 48 pieces. It cannot prove that a delivery arrived. Reserving a document number and saving its audit together prevents an audit failure from leaving a numbered order behind. An old approval screen cannot approve new terms because every command checks the version it displayed. A retry key answers a different question, whether the same save already succeeded.
+
+Compare the calculated and recorded columns in the [purchase order review](purchase-order-review.md). A what-if change in Excel can show a different cost without changing the supplier agreement or stock.
+
 ## 20 December 2026 — 12.4.6, follow the goods and the money
 
 In [the three-box example](stage-12-owner-walkthrough.md), 72 pieces were agreed. After one delivery, 24 have been counted but none has been posted yet. That distinction prevents someone from selling stock simply because an order was approved. When the receipt is independently verified, the example shows a first cost of 480.00 and a remainder of 960.00. Together they equal 1,440.00. A separate example tax amount explains the different supplier total.

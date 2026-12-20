@@ -1,5 +1,11 @@
 # Phase 1 readiness for purchasing
 
+## 20 December 2026 — Phase 3.2 development candidate
+
+The owner approved KES, automatic Nairobi-year numbering, configurable packs, independent approval, active warehouse scope, partial deliveries through future receiving, exact values and historical copies. Five purchasing settings checks passed. The original wildcard exposure is recorded in [acceptance](stage-11-operational-acceptance.md). No operator has been enrolled by this work.
+
+The [order contracts, transition table and approval plan](purchase-order-review.md) supersede the earlier proposal for the implemented scope. No charge allocation, implicit tax policy, rounding override, single-owner exception, receipt or invoice feature. Staging, storage activation, individual grants and manual acceptance remain separate decisions. The decision sheets below preserve prior analysis.
+
 ## 20 December 2026 — 12.4.6F, owner decision sheet
 
 **Readiness verdict.** The local development candidate is ready for a business review. Purchase orders remain outside the application. This sheet uses the current Stage 12.4.6 plan. The earlier historical topic numbered 12.4.6 dealt with numbering only.

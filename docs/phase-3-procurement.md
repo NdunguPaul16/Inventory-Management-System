@@ -1,5 +1,9 @@
 # Phase 3 procurement — supplier increment
 
+## 20 December 2026 — Purchase order increment
+
+The [implementation and owner guide](purchase-order-review.md) supersedes the earlier supplier-only scope for the development candidate. Protected decisions are implemented. Operational enrollment and real orders remain gated. The supplier, catalogue and FIFO modules keep their existing responsibilities. Further procurement modules remain unstarted.
+
 ## 20 December 2026 — 12.4.6, review before order development
 
 The existing supplier service and item preferences remain the starting point. Disposable runtime evidence already covers the supplier lifecycle, authentication recovery and item settings. Preserve that evidence. Business acceptance, actual assignment review and protected hosted staging are separate. The [workflow example](stage-12-owner-walkthrough.md) is a review aid. No purchase order has been implemented. An approval would authorize specific terms only. Receiving, inventory posting, matching and settlement require separately scoped work. See the [decision sheet](procurement-readiness.md).

@@ -1,5 +1,9 @@
 # Development Phases
 
+## 20 December 2026 — Phase 3.2 delivery status
+
+Stage 12.4.6 assessment closed. Phase 3.2A–F implemented for isolated review. See the [purchase order review](purchase-order-review.md) for verification, recovery and remaining gates. Startup and the administrator wildcard cannot grant purchasing access. Pending gates are a fresh backup and restore comparison, authorized schema installation, approved independent enrollment and operational acceptance. Keep hosted staging, merge and the next phase on hold.
+
 ## 20 December 2026 — 12.4.6, procurement readiness review
 
 | Work | Current state | Next evidence |
@@ -331,7 +335,9 @@ Frontend:
 
 Backend:
 - [ ] Phase 3.1 supplier release — implementation is under review in PR #2. Complete the [hosted staging gates](stage-11-operational-acceptance.md) and verify CI on the corrected candidate before release. KYC documents remain Phase 8.
-- [ ] Purchase orders with approval threshold; multi-currency lines
+- [x] Implement KES order snapshots, exact totals and independent approval in the candidate
+- [ ] Authorize and verify persistent storage, enroll independent operators and accept the workflow
+- [ ] Review multi-currency support and any proposed approval thresholds separately
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
 - [ ] GRN: receive full or partial quantities against a PO, choose location, convert at the GRN exchange rate, post → engine `IN`
 - [ ] Supplier invoices with 3-way match warnings (PO vs GRN vs invoice)
@@ -339,7 +345,8 @@ Backend:
 - [ ] Purchase returns (engine `OUT`)
 
 Frontend:
-- [ ] Supplier list/detail; PO form with approval; shipment tracker
+- [x] Implement supplier list and details, scoped purchase orders, decisions and document copies
+- [ ] Shipment tracker
 - [ ] GRN receiving screen (scan/enter quantities, partial receipt)
 - [ ] Landed cost screen showing an allocation preview before posting
 
