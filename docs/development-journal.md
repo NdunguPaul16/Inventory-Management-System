@@ -1,5 +1,13 @@
 # Development journal
 
+## 20 December 2026 — 3.2E–F, orders and document copies
+
+Built on `578bee9`. Enrolled users get a searchable list, status filters, site-scoped choices, preferred packs, inline validation and KES previews. Decisions follow the allowed steps returned by the server. The browser preserves the same request key on an unchanged retry. Export reads an authorized snapshot and records access. The print action uses the browser's Save as PDF option. The shared single-sheet writer also serves stock balances.
+
+Four order UI and ten stock checks passed after limiting a test to draft submissions. It had included the bodyless authentication refresh. In Edge, a fictional desktop buyer used the keyboard to select terms and submit. A separate reviewer on a touch viewport approved, checked history, printed to the browser callback and downloaded the workbook. No stock movement. In isolated Excel, two packs of 24 at KES 100 with KES 3 discount and KES 4 tax showed 48 pieces and KES 201. Changing quantity in memory to 3 and 0.5 gave 72 and 12 pieces and KES 301 and 51. The recorded total stayed 201 throughout. No file edits were saved.
+
+A workbook is for analysis. Only the signed-in workflow can change an order. Native printing and the final paper layout still need owner review.
+
 ## 20 December 2026 — 3.2B–D, protected purchase decisions
 
 After `14ededd`, the new order API uses the Mongoose connection and explicit typed collections with no startup creation. The first compile exposed optional collection metadata. Require a full description and exact indexes. A transactional test-only installer is restricted to the authenticated disposable runner. No live installer, assignments or setup.

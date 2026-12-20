@@ -103,7 +103,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Purchase orders',
         path: '/purchasing/orders',
         phase: 3,
-        permission: 'purchasing.read',
+        permission: 'purchasing.orders.read',
       },
       {
         label: 'Import shipments',
@@ -271,6 +271,7 @@ const ready = new Set([
   '/inventory/adjustments',
   '/inventory/opening-stock',
   '/purchasing/suppliers',
+  '/purchasing/orders',
   '/audit',
 ]);
 export const AVAILABLE_SECTIONS = NAV_SECTIONS.map((section) => ({
