@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { verifyProfile } from './local-target.mjs';
 import mongoose from 'mongoose';
@@ -111,21 +112,46 @@ test('rejects anonymous, extra, elevated and cross-database grants', () => {
     assert.equal(isolated(hello, { ...auth, ...change }, 'fixture_local', fixture), false);
 });
 test('checks a disposable replica snapshot without creating missing collections or writing data', async () => {
+  const randomValue = () => randomBytes(32).toString('hex');
+  const user = 'fixture_inspection';
+  const pass = randomValue();
+  const database = 'test_inspection';
   const repl = await MongoMemoryReplSet.create({
-    replSet: { count: 1, ip: '127.0.0.1', name: 'test_inspection' },
+    replSet: {
+      count: 1,
+      ip: '127.0.0.1',
+      name: database,
+      auth: {
+        enable: true,
+        customRootPwd: randomValue(),
+        keyfileContent: randomValue(),
+        extraUsers: [
+          { database, createUser: user, pwd: pass, roles: [{ role: 'readWrite', db: database }] },
+        ],
+      },
+    },
     // Match the workspace fixture's cold-start budget on Windows, before any inspection.
     instanceOpts: [{ launchTimeout: 60_000 }],
   });
   try {
     mongoose.set('autoCreate', false);
     mongoose.set('autoIndex', false);
-    await mongoose.connect(repl.getUri('test_inspection'), {
+    const endpoint = new globalThis.URL(repl.getUri(database));
+    assert.equal(endpoint.hostname, '127.0.0.1');
+    assert.ok(Number(endpoint.port) > 0 && !['27017', '27018'].includes(endpoint.port));
+    await mongoose.connect(endpoint.href, {
+      user,
+      pass,
+      authSource: database,
       autoCreate: false,
       autoIndex: false,
       monitorCommands: true,
     });
     const db = mongoose.connection.db;
     assert.equal(db.databaseName, 'test_inspection');
+    assert.deepEqual((await db.command({ connectionStatus: 1 })).authInfo.authenticatedUsers, [
+      { user, db: database },
+    ]);
     assert.equal((await db.command({ hello: 1 })).setName, 'test_inspection');
     await db.collection('audit_logs').insertOne({ action: 'bad' });
     await db.collection('old_fixture').insertOne({ note: 'private marker' });

@@ -46,7 +46,10 @@ describe('AppLayout', () => {
     for (const label of ['Dashboard', 'Inventory', 'Purchasing', 'Settings', 'Audit'])
       expect(within(nav).getByRole('heading', { name: label })).toBeInTheDocument();
     for (const item of NAV_SECTIONS.flatMap((s) => s.items)) {
-      const active = AVAILABLE_SECTIONS.some((s) => s.items.includes(item));
+      // This default wildcard user has no independently approved order enrollment.
+      const active =
+        item.path !== '/purchasing/orders' &&
+        AVAILABLE_SECTIONS.some((s) => s.items.includes(item));
       expect(Boolean(within(nav).queryByRole('link', { name: item.label }))).toBe(active);
     }
     expect(within(nav).getByRole('link', { name: 'Categories' })).toHaveAttribute(

@@ -65,13 +65,13 @@ const order: PurchaseOrder = {
   reason: null,
   auditId: id,
 };
-function fixture(actions: POAction[], rows: PurchaseOrder[] = []) {
+function fixture(actions: POAction[], rows: PurchaseOrder[] = [], enrolled = true) {
   const user = testUser(actions.length ? actions.map((a) => poPermissions[a]) : ['*']);
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/auth/refresh')) return jsonResponse(200, sessionBody(user));
     if (url.endsWith('/auth/me')) return jsonResponse(200, { data: user, meta: {} });
     if (url.endsWith('/health')) return jsonResponse(200, healthBody());
-    if (url.endsWith('/access')) return jsonResponse(200, { data: actions });
+    if (url.endsWith('/access')) return jsonResponse(200, { data: enrolled ? actions : [] });
     if (url.includes('/choices?'))
       return jsonResponse(200, {
         data: [url.includes('kind=item') ? item : url.includes('kind=warehouse') ? site : supplier],
@@ -96,10 +96,22 @@ it('keeps the administrator wildcard out of order navigation and order data', as
   expect(screen.queryByRole('link', { name: 'Purchase orders' })).toBeNull();
   expect(calls.mock.calls.some(([url]) => url.includes('purchase-orders'))).toBe(false);
 });
+it('hides orders and skips the list when literal read lacks enrollment', async () => {
+  const calls = fixture(['read'], [], false);
+  expect(
+    await screen.findByText('Purchasing access unavailable.', {}, lazyRouteWait),
+  ).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Purchase orders' })).toBeNull();
+  expect(calls.mock.calls.some(([url]) => url.includes('/purchase-orders?'))).toBe(false);
+});
 it('uses scoped choices, respects whole packs and preserves a rejected draft for review', async () => {
   const calls = fixture(['read', 'create']);
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: 'New order' }, lazyRouteWait));
+  expect(screen.getByRole('link', { name: 'Purchase orders' })).toHaveAttribute(
+    'href',
+    '/purchasing/orders',
+  );
   for (const [label, name] of [
     ['Supplier', 'Sample Hardware'],
     ['Receiving warehouse', 'WH Main store'],

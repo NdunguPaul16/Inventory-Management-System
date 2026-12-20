@@ -97,8 +97,13 @@ export async function validate(db) {
   guard(!socketProblem, socketProblem);
 }
 
-export async function readPrior(db, expected = undefined) {
+export async function readPrior(db, expected = undefined, purchases = false) {
   const models = new Set(Object.values(mongoose.models).map((m) => m.collection.name));
+  if (purchases) {
+    const { inspectOrders, orderCollections } = await import('../src/modules/purchases/storage.ts');
+    guard((await inspectOrders(db)) === 'ready', 'PURCHASE_SCHEMA - recheck order indexes.');
+    for (const name of orderCollections(db)) models.add(name);
+  }
   const entries = await checkedRead('PRIOR_LIST — verify the catalog can be read again.', () =>
     db.listCollections().toArray(),
   );

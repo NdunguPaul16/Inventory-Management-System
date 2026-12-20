@@ -6,11 +6,8 @@ import { it, expect, vi, beforeAll } from 'vitest';
 import { poPermissions, type POAction, type PODraft, type PurchaseOrder } from '@ims/shared';
 import { createApp } from '../src/app.js';
 import { silentLogger, unlimitedTestLoginLimiter } from './helpers.js';
-import {
-  inspectOrders,
-  orderStorage,
-  rehearseOrderStorage,
-} from '../src/modules/purchases/storage.js';
+import { inspectOrders, orderStorage } from '../src/modules/purchases/storage.js';
+import { rehearseOrderStorage } from './order-storage.js';
 import { Supplier } from '../src/modules/suppliers/model.js';
 import { Item } from '../src/modules/inventory/items/model.js';
 import { Location } from '../src/modules/inventory/locations/model.js';
@@ -179,6 +176,21 @@ it('requires scoped enrollment and preserves the existing collections through at
     .send({ name: 'Unreviewed', permissions: [poPermissions.approve] })
     .expect(403);
 });
+it('rejects self enrollment and extra permissions from a separate role', async () => {
+  const actor = await person(['read']);
+  const extra = await Role.create({ name: randomUUID(), permissions: [poPermissions.approve] });
+  await User.updateOne({ _id: actor.id }, { $push: { roleIds: extra._id } });
+  const authority = orderStorage().authority;
+  await authority.updateOne(
+    { _id: actor.id },
+    { $addToSet: { permissions: poPermissions.approve } },
+  );
+  expect((await get(actor, '/access').expect(200)).body.data).toEqual(['read']);
+  await authority.updateOne({ _id: actor.id }, { $set: { approvedBy: actor.id } });
+  await get(actor).expect(403);
+  await authority.updateOne({ _id: actor.id }, { $set: { approvedBy: identity(), fence: -1 } });
+  await get(actor).expect(403);
+});
 it('submits once, rejects stale decisions, tracks revisions and never posts stock', async () => {
   const before = await stock();
   const saved = await order();
@@ -221,6 +233,21 @@ it('submits once, rejects stale decisions, tracks revisions and never posts stoc
     action: 'purchase.approve',
     entityId: saved.id,
   });
+  const generic = await request(app)
+    .get('/api/v1/audit-logs')
+    .set('Authorization', admin.bearer)
+    .expect(200);
+  expect(JSON.stringify(generic.body)).not.toContain(approved.auditId);
+  // A subsequent unsuccessful lookup creates its own audit record referencing the requested ID.
+  await request(app)
+    .get('/api/v1/audit-logs/' + approved.auditId)
+    .set('Authorization', admin.bearer)
+    .expect(404);
+  const attempt = await AuditLog.findOne({
+    action: 'audit.history.read',
+    entityId: approved.auditId,
+  }).lean();
+  expect(attempt?.metadata).toMatchObject({ resultCount: 0 });
   expect((await get(buyer, '?q=' + submitted.number + '&status=Cancelled')).body.data).toHaveLength(
     1,
   );

@@ -7,7 +7,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const marker =
-  /client-ip-diagnostic|staging-login-identity|reconcile-stock-staging|Brass cabinet handles|PurchaseUnitDesign|PurchasingWalkthrough|Sample Hardware Co|test_number_claims|fixture\.reserved|\/decision\/:action/i;
+  /client-ip-diagnostic|staging-login-identity|reconcile-stock-staging|Brass cabinet handles|PurchaseUnitDesign|PurchasingWalkthrough|Sample Hardware Co|test_number_claims|fixture\.reserved|rehearseOrderStorage|fixture_runner|\/decision\/:action/i;
 
 function check(path, contents) {
   if (
@@ -61,6 +61,8 @@ test('rejects stale diagnostics and test fixtures even when embedded in a bundle
     'Sample Hardware Co',
     'PurchasingWalkthrough',
     'test_number_claims',
+    'rehearseOrderStorage',
+    'fixture_runner',
     '/decision/:action',
   ]) {
     assert.throws(() => check('assets/main.js', text), /Unexpected test/);

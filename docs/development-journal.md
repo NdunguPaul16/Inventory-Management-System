@@ -1,5 +1,23 @@
 # Development journal
 
+## 20 December 2026 — Phase 3.2G, permission-aware navigation
+
+The full frontend suite exposed a contradiction in the old navigation test. It treated every implemented page as visible to a wildcard account while explicitly expecting purchase orders to stay hidden. Retained the denial and separately tested enrolled access and a literal reader with no enrollment. All 129 frontend tests passed. The final workspace count is 438. Added a release-output check for accidental inclusion of the test installer or its fixture identity.
+
+## 20 December 2026 — Phase 3.2G–H, restore and activation plan
+
+A disposable database can still require authentication. The older inspection fixture originally used a temporary loopback replica without login during its own data setup. Corrected that helper and the stock-index fixture to use fresh credentials, local target checks and explicit authentication assertions. Repeated the five inspector tests with authentication. All five stock-index checks passed. Neither helper uses a persistent endpoint.
+
+On a separate authenticated disposable replica the database tools round-tripped fictional supplier, category, item, audit, opening stock and FIFO adjustment evidence. An injected interruption left the restored records and indexes identical. A retry and repeat yielded only the three empty collections and nine expected indexes. All pre-existing documents and indexes matched. The ledger and audit checks remained clean. This verifies the process with fictional data. A fresh encrypted backup and restored comparison remain mandatory before any separately approved live change.
+
+The [owner review](purchase-order-review.md) records the proposed storage, independent grants, activation gates and failure handling. Preserve the single protected namespace. The application does not auto-install or grant access. Historical purchase-module review found no additional implementation to import. Keep mixed branches and archives outside the candidate.
+
+## 20 December 2026 — Phase 3.2G, review the optional order layout
+
+After `d54473b` verified the desktop and mobile workflow, the local launcher's previous fixed count would have rejected a complete approved installation. Recognize only the exact three collections and nine indexes, with the original protected collection check still mandatory. Reject a partial layout, index drift or order storage without an administrator. Move the executable schema rehearsal into the test tree. The first fixture tried installing before first-account setup and correctly stopped. Reordering it to match the established account sequence preserved the first-use safeguards. All 17 launcher and diagnostics tests passed, including loss and recovery of shared rate limiting in two disposable APIs.
+
+Tightened enrollment validation and verified an extra role cannot confer a decision. A denied general audit lookup records the requested identifier as evidence of the attempt. Check list isolation before that read and independently verify the refusal and zero-result audit. A default-parallel reconciliation build timed out at 60 seconds. Running with two workers preserved the original deadlines and passed all 228 backend and 81 shared tests. Further UI, recovery and quality results follow.
+
 ## 20 December 2026 — 3.2E–F, orders and document copies
 
 Built on `578bee9`. Enrolled users get a searchable list, status filters, site-scoped choices, preferred packs, inline validation and KES previews. Decisions follow the allowed steps returned by the server. The browser preserves the same request key on an unchanged retry. Export reads an authorized snapshot and records access. The print action uses the browser's Save as PDF option. The shared single-sheet writer also serves stock balances.

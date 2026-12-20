@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import {
@@ -13,8 +13,32 @@ let server;
 let connection;
 
 before(async () => {
-  server = await MongoMemoryServer.create();
-  connection = await mongoose.createConnection(server.getUri(), { autoIndex: false }).asPromise();
+  const randomValue = () => randomBytes(32).toString('hex');
+  const user = 'fixture_indexes';
+  const pass = randomValue();
+  server = await MongoMemoryServer.create({
+    instance: { ip: '127.0.0.1' },
+    auth: {
+      enable: true,
+      customRootPwd: randomValue(),
+      extraUsers: [
+        {
+          database: 'admin',
+          createUser: user,
+          pwd: pass,
+          roles: [{ role: 'readWriteAnyDatabase', db: 'admin' }],
+        },
+      ],
+    },
+  });
+  const endpoint = new globalThis.URL(server.getUri());
+  assert.equal(endpoint.hostname, '127.0.0.1');
+  assert.ok(Number(endpoint.port) > 0 && !['27017', '27018'].includes(endpoint.port));
+  connection = await mongoose
+    .createConnection(endpoint.href, { autoIndex: false, user, pass, authSource: 'admin' })
+    .asPromise();
+  const { authInfo } = await connection.db.command({ connectionStatus: 1 });
+  assert.deepEqual(authInfo.authenticatedUsers, [{ user, db: 'admin' }]);
 });
 
 after(async () => {

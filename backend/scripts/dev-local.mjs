@@ -31,13 +31,14 @@ export async function inspectRuntimePlan(db) {
   const baseline = r.missingCollections.length === 1 && r.missingCollections[0] === 'categories';
   guard(
     !r.nonstandard.length &&
-      r.namespaceCount === (baseline ? 17 : 18) &&
+      r.purchaseState !== 'drift' &&
+      r.namespaceCount === (baseline ? 17 : r.purchaseState === 'ready' ? 21 : 18) &&
       (baseline || !r.missingCollections.length) &&
       r.counts.audit_log === null &&
       r.unexpected.length === 1,
     'RUNTIME_CATALOG — inspect the initialized catalog. Do not rerun setup.',
   );
-  await readPrior(db);
+  await readPrior(db, undefined, r.purchaseState === 'ready');
   const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');
   const specs = Object.values(mongoose.models)
     .map((m) => [m.collection.name, m.schema.indexes()])
@@ -83,6 +84,10 @@ export async function inspectRuntimePlan(db) {
     'RUNTIME_SEED — check the eight system roles and linked initialization events.',
   );
   const preview = r.counts.users === 0;
+  guard(
+    !preview || !r.purchaseState,
+    'RUNTIME_ADMIN - order storage requires an existing administrator.',
+  );
   if (!preview) {
     const admin = await db.collection('roles').findOne({ name: 'Admin', isSystem: true });
     guard(

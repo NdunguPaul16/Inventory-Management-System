@@ -326,6 +326,19 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
       /ADMIN_EXISTS/,
     );
     await assert.rejects(verifyOwnerSession(db), /ADMIN_SESSION/);
+    // Only the complete additive layout is compatible. Keep the private collection check intact.
+    await checkRuntimeDatabase(db);
+    const { orderStorage, layout } = await import('../src/modules/purchases/storage.ts');
+    const store = orderStorage(db);
+    for (const [name, definitions] of Object.entries(layout)) {
+      const collection = store[name];
+      await db.createCollection(collection.collectionName);
+      await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_CATALOG/);
+      for (const { key, ...options } of definitions) await collection.createIndex(key, options);
+    }
+    await checkRuntimeDatabase(db);
+    assert.equal(await store.authority.countDocuments(), 0);
+    assert.equal(await db.collection('prior_permission_test').countDocuments(), 1);
     commands.clear();
     const apiPort = await freePort();
     session = await launch(db, { webPort, apiPort });

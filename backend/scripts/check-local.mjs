@@ -112,12 +112,19 @@ export async function inspectCatalog(db, { initial = false } = {}) {
     db.listCollections().toArray(),
   );
   const counts = Object.fromEntries([...models.keys(), 'audit_log'].map((n) => [n, null]));
+  const { inspectOrders, orderCollections } = await import('../src/modules/purchases/storage.ts');
+  const purchaseState = initial
+    ? 'absent'
+    : await checkedRead('PURCHASE_SCHEMA - verify purchasing collection and index metadata.', () =>
+        inspectOrders(db),
+      );
+  const purchases = new Set(purchaseState === 'ready' ? orderCollections(db) : []);
   const unmatchedKeys = {};
   const unexpected = [];
   const nonstandard = [];
   let extraIndexes = 0;
   for (const { name, type, options } of entries) {
-    const known = models.has(name) || name === 'audit_log';
+    const known = models.has(name) || purchases.has(name) || name === 'audit_log';
     // Never run a view pipeline or print arbitrary namespace names or definitions.
     if (type !== 'collection' || Object.keys(options ?? {}).length || name.startsWith('system.')) {
       nonstandard.push({ name: known ? name : 'unrecognized', type });
@@ -153,6 +160,7 @@ export async function inspectCatalog(db, { initial = false } = {}) {
   }
   return {
     namespaceCount: entries.length,
+    ...(purchaseState !== 'absent' && { purchaseState }),
     counts,
     unexpected,
     nonstandard,
@@ -164,6 +172,7 @@ export async function inspectCatalog(db, { initial = false } = {}) {
 
 export function needsReview(result) {
   return Boolean(
+    result.purchaseState === 'drift' ||
     result.nonstandard.length ||
     result.unexpected.length ||
     result.extraIndexes ||

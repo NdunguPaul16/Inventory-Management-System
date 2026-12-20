@@ -91,40 +91,10 @@ export async function inspectOrders(db: mongo.Db) {
   return 'ready';
 }
 
-// No persistent entry point. Only the authenticated, injected test replica can run this rehearsal.
-export async function rehearseOrderStorage(db: mongo.Db, interrupt?: () => void) {
-  const options = db.client.options;
-  const endpoint = options.hosts[0];
-  if (
-    db !== mongoose.connection.db ||
-    !/^test_[0-9a-f]{8}$/.test(db.databaseName) ||
-    options.hosts.length !== 1 ||
-    endpoint?.host !== '127.0.0.1' ||
-    !endpoint.port ||
-    [27017, 27018].includes(endpoint.port) ||
-    options.credentials?.username !== 'fixture_runner'
-  )
-    throw new Error('Disposable fixture required');
-  const state = await inspectOrders(db);
-  if (state === 'ready') return;
-  if (state !== 'absent') throw new Error('Unexpected purchasing storage');
-  const store = orderStorage(db);
-  await db.client.withSession((session) =>
-    session.withTransaction(
-      async () => {
-        for (const name of names) {
-          const collection = store[name].collectionName;
-          await db.createCollection(collection, { session });
-          for (const { key, ...options } of layout[name])
-            await db.collection(collection).createIndex(key, { ...options, session });
-          interrupt?.();
-        }
-      },
-      { readConcern: { level: 'local' } },
-    ),
-  );
-  if ((await inspectOrders(db)) !== 'ready') throw new Error('Order schema verification failed');
+export function orderCollections(db: mongo.Db) {
+  return names.map((name) => orderStorage(db)[name].collectionName);
 }
+
 export async function revokeEnrollment(
   filter: { _id: string } | { roleId: string },
   session: ClientSession,

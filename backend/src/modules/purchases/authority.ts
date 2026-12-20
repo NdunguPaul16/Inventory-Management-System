@@ -25,13 +25,19 @@ export async function orderScope(actorId: string, session?: ClientSession): Prom
     )
   )
     return empty;
+  if ((await inspectOrders(mongoose.connection.db!)) !== 'ready') return empty;
   const { authority } = orderStorage();
   const approved = await authority.findOne({ _id: actorId, active: true }, { session });
   if (
     !approved ||
+    approved.active !== true ||
+    !valid(approved.roleId) ||
+    !Number.isSafeInteger(approved.fence) ||
+    approved.fence < 0 ||
     !valid(approved.approvedBy) ||
     approved.approvedBy === actorId ||
     !Array.isArray(approved.permissions) ||
+    !approved.permissions.every((k) => keys.has(k)) ||
     !Array.isArray(approved.warehouseIds) ||
     !approved.warehouseIds.length ||
     !approved.warehouseIds.every(valid)
@@ -48,8 +54,7 @@ export async function orderScope(actorId: string, session?: ClientSession): Prom
       approved.permissions.includes(poPermissions[a]) &&
       !(buyer && ['approve', 'reject', 'cancel'].includes(a)),
   );
-  if (!actions.includes('read') || (await inspectOrders(mongoose.connection.db!)) !== 'ready')
-    return empty;
+  if (!actions.includes('read')) return empty;
   if (session) {
     const locked = await authority.updateOne(
       { _id: actorId, active: true, fence: approved.fence },

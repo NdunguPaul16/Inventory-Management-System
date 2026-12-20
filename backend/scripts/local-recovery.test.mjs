@@ -228,6 +228,38 @@ test('round trips fictional supplier, audit and FIFO data through MongoDB Databa
     assert.equal(report.missingSupplierIndexes, 0);
     assert.equal(report.missingCountIndexes, 0);
     for (const missing of Object.values(report.unmatchedKeys)) assert.equal(missing, 0);
+    // Validate atomic installation on the restored fixture, including populated FIFO data.
+    const { rehearseOrderStorage } = await import('../test/order-storage.ts');
+    const { orderCollections, inspectOrders } = await import('../src/modules/purchases/storage.ts');
+    const copy = mongoose.connection.db;
+    await assert.rejects(
+      rehearseOrderStorage(copy, () => {
+        throw new Error('interrupted');
+      }),
+      /interrupted/,
+    );
+    assert.deepEqual(await snapshot(copy), original);
+    await rehearseOrderStorage(copy);
+    await rehearseOrderStorage(copy);
+    assert.equal(await inspectOrders(copy), 'ready');
+    const after = await snapshot(copy);
+    const added = orderCollections(copy);
+    assert.equal(added.length, 3);
+    assert.equal(
+      added.reduce((n, key) => n + after[key].indexes.length, 0),
+      9,
+    );
+    for (const key of added) {
+      assert.deepEqual(after[key].documents, []);
+      delete after[key];
+    }
+    assert.deepEqual(after, original);
+    const verified = await inspectInventory(copy);
+    assert.equal(verified.purchaseState, 'ready');
+    assert.deepEqual(verified.unexpected, report.unexpected);
+    assert.equal(verified.ledgerDifferences, 0);
+    assert.equal(verified.invalidAuditShape, 0);
+    assert.equal((await assertStockInvariants()).checked, 1);
   } finally {
     await mongoose.disconnect();
     await repl.stop();
