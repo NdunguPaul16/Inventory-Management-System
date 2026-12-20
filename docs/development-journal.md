@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — 3.2A and C, approved contracts
+
+At clean `b3e8486` on work/stage-12-category-review, doctor passed offline and the remote candidate matched the open draft with green CI. Recorded the owner's [Stage 12 assessment](stage-11-operational-acceptance.md). Keep the unidentified namespace. No further live inspection or initialization. Reviewed the historical purchase module paths and the readiness decisions.
+
+Added shared Zod input, document and future handoff contracts. Use exact integer ratios, explicit KES discount and separately quoted additive tax amounts. No computed rate, assumed tax classification, freight or arbitrary rounding. Four focused tests, shared build and types passed. API and interface work follows separately.
+
 ## 20 December 2026 — 12.4.6, verified candidate publication
 
 GitHub and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) confirmed the normal fast-forward from `8c589fb` to `55f982cb9a1b5647df83298e30db1c49de45e96a` on `integration/phase-3.1-release-candidate`. [`55f982c`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/55f982cb9a1b5647df83298e30db1c49de45e96a) passed [push CI 77](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50594070684) and [PR CI 78](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50594074869). Both intended previews succeeded. The clean worktree and remote agreed. The base remained `cd3670b`. The draft carries the separate evidence for the journal-only follow-up.

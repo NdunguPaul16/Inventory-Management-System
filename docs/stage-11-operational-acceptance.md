@@ -1,5 +1,11 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 20 December 2026 — Stage 12.4.6 closed for assessment
+
+The owner confirmed all five unsaved purchasing preference checks passed. The private read-only review found all eight system defaults intact, no custom roles, no unresolved assignments or pending roles. The existing active account has wildcard exposure, combined responsibilities and assignment editing authority with no literal approval grant. There is no independently authorized checker. No missing application collections, index discrepancies, ledger differences or invalid audit records were reported.
+
+The check returned 2 for a single unexpected collection with one document and one index. Its identity remains unconfirmed. Preserve it exactly. This closes the assessment only. Purchasing permission activation and live orders remain blocked.
+
 ## 20 December 2026 — 12.4.6, local engineering evidence
 
 | Check | Observed outcome |
