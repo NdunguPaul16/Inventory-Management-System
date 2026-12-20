@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — 12.4.6A–C, quote review and acceptance preparation
+
+Started in the clean category review checkout at `8c589fb` on work/stage-12-category-review. Doctor passed offline without private runtime configuration. Requested a no-save owner exercise and the existing read-only assignment summary. The earlier walkthrough tested conversions, not the later preferred-unit control. No repeated initialization, backup, historical edit or live policy activation.
+
+The [financial examples](procurement-readiness.md) now separate the agreed invoice amount from stock cost. Ten shared tests and shared type checks passed. The tests include 101 charge sizes over a fixed set of four lines and retain the original 3,180 receipt combinations. An all-zero basis has no proportional split. Hold it for manual agreement. All arithmetic changes are in test files only.
+
 ## 18 December 2026 — 12.4.5 and GC publication
 
 The existing review worktree fast-forwarded the GitHub branch `integration/phase-3.1-release-candidate` from `632b1d3` to `633ea9b5723377fbccbb86ac40e4fd092ffe8367`. [`633ea9b`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/633ea9b5723377fbccbb86ac40e4fd092ffe8367) passed [push CI 73](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50327337071) and [PR CI 74](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50327352047). Both intended previews succeeded. GitHub, the tracking reference and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) matched. The base remained `cd3670b`. The draft records the final journal-only follow-up checks.

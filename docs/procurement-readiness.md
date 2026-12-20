@@ -1,5 +1,25 @@
 # Phase 1 readiness for purchasing
 
+## 20 December 2026 — 12.4.6C, cost decisions for review
+
+**Recommendation for the first increment.** Use only explicit KES quotes, active supplier support for KES, positive exact quantities and agreed two-decimal component amounts. Preserve the unrounded quantity and pack factor. Calculate monetary targets with integer ratios and cent bounds. Hold unsupported currency, unsupported precision, ambiguous charges, over-receipt and unexplained differences for review. These are [test examples](../shared/test/purchase-cost.test.ts). No tax rate, tax entitlement or live posting policy is determined here.
+
+| Fictional three-box quotation | Proposed formula | KES |
+| --- | --- | ---: |
+| Pack extension | ROUND(3 × 500, 2) | 1,500.00 |
+| Discount | ROUND(1,500 × 5%, 2) | 75.00 |
+| Net line | Gross − one agreed discount | 1,425.00 |
+| Delivered stock cost | Net + 15 freight + 0 non-recoverable tax | 1,440.00 |
+| Same supplier invoice | Delivered cost + 120 separately identified recoverable tax | 1,560.00 |
+| First box, 24 pieces | ROUND(1,440 × 24 / 72, 2) | 480.00 |
+| Remaining two boxes | 1,440 − 480 | 960.00 |
+
+These figures assume an exclusive quote, freight billed on the same invoice and reviewed tax classifications. Keep supplier and carrier obligations separate when invoices differ. Require the finance reviewer to confirm inclusive prices, tax classification, rounding order and credit treatment before activation. No calculated tax rate or exchange rate. Preserve editable calculations and distinguish frozen inputs in any later workbook.
+
+**Rounding and charges.** Propose nearest cent with positive half ties upward on extension, then on one percentage discount in hundredths of a percent. Alternatively take one agreed fixed deduction, capped at gross. Never accept both. At a half-cent edge, half of 2.01 becomes 1.01, then a 50% discount is 0.51. Owner review must resolve invoice differences before proceeding. For shared freight use frozen line sequence and cumulative share of discounted net value. Each line takes the current rounded cumulative target less the previous target. Allocating 1.00 across three equally weighted lines gives 0.33, 0.34 and 0.33. Zero-value lines receive zero and an entirely zero basis stops allocation. Do not reallocate on display sorting, cancellation or later catalogue changes.
+
+**Unresolved posting boundary.** The example yields exactly 20.00 per piece. An indivisible 100.00 three-piece lot still needs a separately approved extended-value design. Preserve the authoritative agreed total, receipt lineage and original cost for reversals. Do not alter the current cost engine or activate any new policy.
+
 ## 18 December 2026 — 12.4.5A–C and F, approved item settings
 
 This entry supersedes the earlier design-only status for item preferences. Purchasing documents, approval and financial rules remain proposals.

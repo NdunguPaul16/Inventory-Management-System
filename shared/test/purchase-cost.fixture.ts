@@ -40,6 +40,45 @@ export function extended(packPrice: string, packs: string) {
   return target(price(packPrice) * digits, scale);
 }
 
+// Proposed review examples only. Tax amounts are supplied, never inferred from a rate.
+type Discount = { cents: bigint; basisPoints?: never } | { basisPoints: bigint; cents?: never };
+export function quotedLine(
+  packPrice: string,
+  packs: string,
+  discount: Discount,
+  charges: { freight: bigint; includedTax: bigint; recoverableTax: bigint },
+) {
+  const gross = extended(packPrice, packs);
+  if ((discount.cents === undefined) === (discount.basisPoints === undefined))
+    throw new RangeError('Choose one discount method');
+  if (discount.basisPoints !== undefined && discount.basisPoints > 10000n)
+    throw new RangeError('Check percentage');
+  const deduction =
+    discount.cents !== undefined
+      ? checked(discount.cents)
+      : target(gross * checked(discount.basisPoints), 10000n);
+  const net = checked(gross - deduction);
+  const landed = checked(net + checked(charges.freight) + checked(charges.includedTax));
+  const payable = checked(landed + checked(charges.recoverableTax));
+  return { gross, deduction, net, landed, payable };
+}
+
+// An agreed charge is spread over the frozen line order, never the current table sort.
+export function freightShares(charge: bigint, netLines: readonly bigint[]) {
+  checked(charge);
+  const basis = checked(netLines.reduce((sum, line) => sum + checked(line), 0n));
+  if (!basis) throw new RangeError('Agree a freight basis');
+  let cumulative = 0n;
+  let assigned = 0n;
+  return netLines.map((line) => {
+    cumulative += line;
+    const next = target(charge * cumulative, basis);
+    const delta = next - assigned;
+    assigned = next;
+    return delta;
+  });
+}
+
 export function portions(total: bigint, base: string, receipts: string[]) {
   checked(total);
   const line = decimal(base);
