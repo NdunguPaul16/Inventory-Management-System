@@ -1,5 +1,11 @@
 # Development journal
 
+## 20 December 2026 — 12.4.6, verified candidate publication
+
+GitHub and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) confirmed the normal fast-forward from `8c589fb` to `55f982cb9a1b5647df83298e30db1c49de45e96a` on `integration/phase-3.1-release-candidate`. [`55f982c`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/55f982cb9a1b5647df83298e30db1c49de45e96a) passed [push CI 77](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50594070684) and [PR CI 78](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50594074869). Both intended previews succeeded. The clean worktree and remote agreed. The base remained `cd3670b`. The draft carries the separate evidence for the journal-only follow-up.
+
+Reviewed four linear commits, their metadata and intermediate changes across 17 files. Checked 19 relative documentation links. No private history, business records, credentials, application source, provider settings or automatic deployment changes. Existing provider isolation evidence remained applicable. [Acceptance limits](stage-11-operational-acceptance.md) include the original timeout and successful rerun. Obtain the two private results and review the [business decisions](procurement-readiness.md) before requesting a separate implementation scope.
+
 ## 20 December 2026 — 12.4.6F, readiness verdict and verification
 
 From `8c589fb` through costing `0a2e27f`, authority `aa5cce3` and walkthrough `1c71251`, kept product source, data and releases unchanged. The [decision sheet](procurement-readiness.md) now separates the order review, later receiving and accounts work. Preserved the old numbering proposal. The live owner exercise and private stored assignments are still pending. Do not assume an administrator qualifies as an independent checker.
