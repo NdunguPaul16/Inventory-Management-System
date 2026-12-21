@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — 3.2H.3 — Why a fresh sign-in matters
+
+A role describes what a person could do. Enrollment says where they may do it, who requested it and who checked it. A session proves which sign-in they are using. For example, a Buyer may have a draft permission while the warehouse request is pending. The server still denies the order list. Approval ends old sessions so an earlier login cannot inherit the new authority.
+
+Suppose two reviewers open request version 1. One approves it, creating version 2. The other still has version 1, so the server asks them to refresh. This is optimistic concurrency control. A separate transaction check handles a withdrawal racing an order change. The competing operations must resolve in a consistent order. In a regression test the audit write fails deliberately. The request stays pending. This is why the permission and its evidence belong in the same transaction.
+
+The browser hides unavailable choices. The API tests deliberately skip navigation and call protected endpoints directly. Those tests show why hiding a button alone cannot enforce access. Human independence still needs private verification by the business.
+
 ## 21 December 2026 — Reading the three maintenance results
 
 An exit code only makes sense alongside its command. Here, PLAN and 2 meant that the original catalogue was healthy and the optional storage was absent. PASS and 0 from initialization confirmed a verified change. PASS and 0 from the runtime check confirmed that Inventory could still start and stop safely.

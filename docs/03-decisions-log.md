@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 21 December 2026 — 3.2H.3 — Two independent decisions
+
+An access reviewer decides who may act. An order reviewer decides whether to accept a submitted order. Give those jobs separate identities so preparing an order, approving it and granting access cannot be combined. The trade-off is four distinct holders for this first proposal. If those people are unavailable, keep grants off and review a different design with the owner.
+
+Reuse the existing authority document, keyed by operator. A version identifies the request the reviewer saw. The independent write counter also serializes order work against withdrawal. Recheck the role, applicant, requester and active warehouse at approval. Record the decision, invalidate sessions and update the authority in one MongoDB transaction. Reject an ambiguous review and require a fresh decision. Either controller may stop access immediately. Require independent follow-up and a fresh decision to renew.
+
+Bind purchasing to the signed session ID and verify the session against the server. A mutation updates its version so a concurrent logout or refresh forces a retry with current authorization. A user, role or warehouse withdrawal invalidates affected grants in the same transaction. Revoking a requester's role also invalidates their pending requests. Security audit entries expose a narrow version field in the general viewer. Existing order history remains protected separately.
+
 ## 21 December 2026 — 3.2H.2, close maintenance and keep enrollment separate
 
 Accept the owner-reported postchecks at `841a1dd` for local storage and runtime. Retain the original administrator, roles and protected records. Leave purchasing authority empty. Preserve independent approval by proposing distinct buyer and reviewer duties with explicit warehouse scope. Review cancellation, history and document export individually. See the [minimum grants](purchase-order-review.md) before deciding who should receive access.

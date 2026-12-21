@@ -1,5 +1,9 @@
 # Development Phases
 
+## 21 December 2026 — Phase 3.2H.3 — Purchasing access
+
+**Automatically verified on disposable data.** See [acceptance evidence](stage-11-operational-acceptance.md). H.1 and H.2 remain manually accepted. The next decision covers [four distinct identities and one approved warehouse](purchase-order-review.md). Persistent role and identity provisioning and actual order transactions are separate gates. Hosted acceptance, merge, release and goods receiving remain on hold.
+
 ## 21 December 2026 — 3.2H.1–H.2, controlled local activation
 
 **Manually accepted locally.** The owner verified the fresh backup, isolated restore, three empty collections, nine indexes and protected runtime at `841a1dd`. See the [acceptance record](stage-11-operational-acceptance.md). The [purchasing access proposal](purchase-order-review.md) is next for approval. Identity provisioning, permission changes, business transactions, receiving, production and base integration remain closed.
@@ -341,7 +345,8 @@ Backend:
 - [ ] Phase 3.1 supplier release — implementation is under review in PR #2. Complete the [hosted staging gates](stage-11-operational-acceptance.md) and verify CI on the corrected candidate before release. KYC documents remain Phase 8.
 - [x] Implement KES order snapshots, exact totals and independent approval in the candidate
 - [x] Initialize and verify local purchase order storage and check the guarded runtime
-- [ ] Approve independent operators and warehouse scope, verify enrollment and withdrawal, then seek separate business acceptance
+- [x] Implement enrollment, withdrawal and renewal with independent review on disposable accounts
+- [ ] Approve and provision independent identities and the warehouse, verify real access, then seek separate business acceptance
 - [ ] Review multi-currency support and any proposed approval thresholds separately
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
 - [ ] GRN: receive full or partial quantities against a PO, choose location, convert at the GRN exchange rate, post → engine `IN`

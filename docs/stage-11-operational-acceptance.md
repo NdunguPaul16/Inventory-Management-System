@@ -1,5 +1,20 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 21 December 2026 — 3.2H.3 — Isolated access acceptance
+
+**Automatically verified on fictional accounts.** Retain the H.1 and H.2 manual results below. No live account, permission, warehouse or order changes for this stage. See the [owner proposal and operator steps](purchase-order-review.md).
+
+| Verification | Evidence |
+| --- | --- |
+| API controls | `backend/test/enrollment.test.ts` uses real password hashing and sign-ins on an authenticated temporary replica. It denies administrator, wildcard, conflicting, ordinary assignment and self-enrollment paths. A workshop, inactive warehouse, mismatched duty or injected permission cannot be approved. |
+| Independent decisions | A pending request grants nothing. Approval invalidates old sessions. The Buyer receives read, create, edit and submit. The Independent Reviewer receives read, approve and reject. Existing order regressions still deny a prior maker after a duty change. |
+| Concurrent changes | Competing requests and approvals commit once. A simulated audit failure rolls back the grant. A competing deactivation leaves no active authority. Role withdrawal, user deactivation, warehouse closure and a lost requester permission invalidate affected decisions or pending requests. |
+| Session evidence | Old access tokens fail on purchasing calls after withdrawal, logout, rotation and re-enrollment. A revoked refresh cookie cannot restore access. A new sign-in sees current authority. |
+| Audit | Request, review, grant, withdrawal and renewal events identify the actor and subject. General audit details expose the change version and omit private scope metadata. Order activity remains separate. |
+| Interface | `frontend/test/enrollment.test.tsx` and layout checks cover hidden links, protected choices, same-name accounts, explicit warehouse selection, confirmation and version conflicts. Automated Edge used desktop 1366 × 768 and mobile 390 × 844 with four separate sign-ins. Requests, approvals, operator controls, no horizontal overflow and withdrawal passed. The browser exercise left zero orders and movements. |
+
+Before live activation require a separately approved roster, warehouse, provisioning and recovery process. Verify actual permissions and audit events privately after provisioning. Keep order entry and receiving closed pending separate authority. A successful branch build or protected preview cannot substitute for business acceptance.
+
 ## 21 December 2026 — 3.2H.1–H.2, local storage and runtime accepted
 
 The owner supplied the following private-terminal results at `841a1dd`. The acceptance covers local infrastructure and preservation of the existing records. No purchasing workflow was exercised on the persistent database.

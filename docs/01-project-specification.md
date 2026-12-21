@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 21 December 2026 — 3.2H.3 — Purchasing identity boundary
+
+The [access procedure](purchase-order-review.md) covers four dedicated roles on disposable data. Shared Zod contracts define the two grantable duties and the request, decision and withdrawal payloads. Express checks the authenticated session and current role, independently of React route visibility. `GET` and `POST /api/v1/purchase-orders/enrollment` return the restricted access list and process versioned changes respectively. The server derives the grants. A decision cannot change the person, duty or site described in the pending record.
+
+Use one existing `purchase_authorities` record per operator. The record carries request and reviewer identities, role, exact permissions, a single warehouse, state, version, previous approval and a write counter. No new indexes, collection, data conversion, default-role changes or live identities. The enrollment API cannot provision accounts. Authorization changes write security events without creating an order or touching stock, FIFO or accounting.
+
 ## 20 December 2026 — Phase 3.2 candidate
 
 Purchase orders now have shared contracts, an authenticated API, a responsive order page and scoped history, Excel and print copies. See the [purchase order review](purchase-order-review.md) for state transitions and interfaces. The order module uses the existing Mongoose connection with typed collections outside automatic creation. A purchase order commits terms only. Physical receipt, matching and payment remain separate work and require independent approval.

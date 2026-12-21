@@ -1,5 +1,9 @@
 # Phase 3 procurement — supplier increment
 
+## 21 December 2026 — Phase 3.2H.3 — Controlled operator access
+
+The [four-role proposal and withdrawal procedure](purchase-order-review.md) are implemented for disposable testing. Keep persistent provisioning, warehouse approval and real order acceptance separate. No cancellation, history, export or receiving assignment is included.
+
 ## 20 December 2026 — Purchase order increment
 
 The [implementation and owner guide](purchase-order-review.md) supersedes the earlier supplier-only scope for the development candidate. Protected decisions are implemented. Operational enrollment and real orders remain gated. The supplier, catalogue and FIFO modules keep their existing responsibilities. Further procurement modules remain unstarted.

@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.3 — Release checks and approval boundary
+
+From `e0a6a61` through backend `0ccdfba` and interface `83db914`, all 453 workspace tests passed across shared, backend and frontend with two local workers after the layout expectation was corrected. The authorization changes warranted a fresh isolated sign-in and runtime regression. Ten diagnostics and runtime tests passed, including Redis interruption, protected shutdown, restart and shared counter preservation. Five stock and five supplier index tests passed on fixtures. Four build-output tests passed. Total 477 automated checks plus the isolated Edge walkthrough. Offline doctor, types, lint, formatting, builds and both dependency audits passed with zero reported vulnerabilities. The lazy access page measured 8.29 kB and the main script 492.38 kB before compression.
+
+No maintenance, account provisioning or order activity on persistent data. The [decision and operator checklist](purchase-order-review.md) requires a separate owner decision on four people and one active warehouse. Existing system roles and approval restrictions stay intact. Publication to the existing draft review branch is separate from activation. No deployment configuration, automation or dependency changes.
+
 ## 21 December 2026 — 3.2H.3 — Purchasing navigation and independent decisions
 
 Backend commit `0ccdfba` added the versioned enrollment procedure and session checks. Added a separate Purchasing access screen on the same review branch. Previously, a wildcard description implied unrestricted access. The role and user screens now explain protected permissions and exclude these duties from ordinary assignment. Each decision shows the operator and warehouse, with a short account reference for matching names. Access changes have plain-language security event labels.

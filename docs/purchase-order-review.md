@@ -1,10 +1,41 @@
 # Purchase order review and controlled activation
 
+## 21 December 2026 — Phase 3.2H.3 — Purchasing access and proposed first enrollment
+
+**Disposable verification only.** The owner approved implementation with fictional identities. The storage and runtime checks below remain accepted. Do not repeat setup. No persistent role or account provisioning, role edits, assignment, order or receiving activity is authorized.
+
+### Proposed local roster for a separate decision
+
+Use four different people with unique individual sign-ins. These are proposed role labels. Identify the holders privately. An existing administrator stays outside the roster. No implicit grant from Admin, an assignment editor, a wildcard or an older purchasing permission. Keep the single-owner exception disabled.
+
+| New dedicated account and role | Only literal permissions | Responsibility |
+| --- | --- | --- |
+| Purchasing Access Requester | `purchasing.access.request` | Propose operator and warehouse. Withdraw a pending request or active grant |
+| Purchasing Access Reviewer | `purchasing.access.review` | Independently verify and approve or decline a request. Withdraw active grants |
+| Buyer | `purchasing.orders.read`, `purchasing.drafts.create`, `purchasing.drafts.edit`, `purchasing.orders.submit` | Prepare and submit at the approved warehouse |
+| Independent Reviewer | `purchasing.orders.read`, `purchasing.orders.approve`, `purchasing.orders.reject` | Decide orders prepared by others at that warehouse |
+
+One non-system role per account. Leave `purchasing.orders.cancel`, `purchasing.audit.read` and `purchasing.orders.export` unassigned. The two access controllers can see eligible names, duties, request status and active warehouse choices. Neither handles orders. The operator roles alone grant no access to orders.
+
+**Warehouse proposal.** Use the same single existing active `WAREHOUSE` for both operators. Propose code `MAIN` only if privately confirmed by the owner. No live warehouse was looked up. Never assume the first available location, create a substitute or include workshops, transit, showrooms or all warehouses. The access reviewer must match the exact warehouse against the approved scope. The application checks active warehouse membership and ties an approved grant to that location's identifier. The owner-approved list is verified by the access reviewer. There is no company-wide warehouse allowlist in storage.
+
+### Operator procedure after separate authorization
+
+1. Privately verify four independent people and the selected warehouse. Stop for any overlap, shared credentials, unverified identity or missing location. Sign-in checks distinguish accounts. They cannot establish who holds each credential.
+2. Review a dedicated, audited provisioning process for **new** accounts and roles before any persistent writes. No startup seeding or grant through ordinary role and user forms. Confirm a protected recovery point and inspect the current baseline before a separately authorized change. Keep the existing administrator unchanged.
+3. The requester opens **Purchasing → Purchasing access** and checks the operator and duty. Select the single approved warehouse and choose **Send for review** for each operator. A pending request gives no order access.
+4. The access reviewer signs in separately, matches the requester, operator, role, warehouse and approval record, then chooses **Approve access → Confirm approval** or declines. Never resolve uncertainty by guessing. Use the account suffix if names match. Refresh after a conflict. Any change to scope requires a fresh request.
+5. Check the security events in Audit history. Each operator signs in afresh. Verify purchase order navigation and allowed actions without saving a draft. Verify both access controllers lack order access. Stop before live orders, exports or receipts.
+6. For a mistake or suspected compromise, either control holder selects **Withdraw access → Confirm withdrawal** immediately. Check the resulting status and event independently. If necessary, an authorized user administrator can deactivate the affected identity. Withdrawing access invalidates the operator's sessions. Review any affected pending requests and the prior decisions. Never delete audit records.
+7. Restore access only after independent investigation. The requester selects a warehouse and **Request renewal**. A different reviewer checks and decides the new version. A fresh sign-in is required. Reactivation or recovery of a protected identity requires a separately controlled procedure.
+
+Do not bypass a failed audit, identity check or transaction. Refresh and compare the persisted state and audit history before acting again. Escalate ambiguous outcomes to the owner and keep access withdrawn. A rollback removes authority through withdrawal while preserving the order and security history.
+
 ## 21 December 2026 — Local storage accepted, access awaiting approval
 
 The owner completed 3.2H.1 and 3.2H.2 at `841a1dd`. The [operator results](stage-11-operational-acceptance.md) confirm the three empty collections and a healthy local runtime. No purchasing access was granted.
 
-### Proposed next decision
+### Original proposal before H.3
 
 First review a controlled enrollment and revocation procedure on disposable data. Leave the administrator and existing roles unchanged. Use two different people with separate credentials, each restricted to the same explicitly approved active receiving warehouse for the first review. An assignment editor cannot act as either operator. A person may never approve their own enrollment.
 
