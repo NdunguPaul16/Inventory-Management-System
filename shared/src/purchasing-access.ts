@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { objectIdSchema } from './inventory.js';
 import { poPermissions as p } from './orders.js';
+import { receiptPermissions } from './receiving.js';
 
 export const accessControls = {
   request: 'purchasing.access.request',
@@ -11,7 +12,11 @@ export const purchasingDuties = {
   'Independent Reviewer': [p.read, p.approve, p.reject],
 } as const;
 export const isPurchasingGrant = (key: string) =>
-  [...Object.values<string>(p), ...Object.values<string>(accessControls)].includes(key);
+  [
+    ...Object.values<string>(p),
+    ...Object.values<string>(accessControls),
+    ...Object.values(receiptPermissions),
+  ].includes(key);
 
 const duty = z.enum(['Buyer', 'Independent Reviewer']);
 export function purchasingDuty(permissions: readonly string[]) {

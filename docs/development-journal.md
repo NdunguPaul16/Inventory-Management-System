@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.3A–C · Receive against approved orders and preserve FIFO value
+
+On `work/stage-12-category-review` in the existing review worktree from published `4317c9c`, doctor passed for offline development. No live data work. Shared receiving contracts, the warehouse-scoped API and the stock engine now support accepted-only drafts, correction, separate review/post, receipt-aware reversal and per-order progress. A literal role plus an active verified person and site grant is required. There is no provisioning endpoint. Approval history stays frozen. Full packs and permitted loose pieces use one exact stock basis. Allocation uses cumulative cents, so a three-piece KES 100 receipt can remain one physical lot.
+
+Four targeted shared tests and eight authenticated backend scenarios passed. Search initially fed a full receipt into a strict list projection. The projection now selects summary fields while commands remain strict. A cancellation winning the race initially looked like a missing order. A conflict now explains the lost approval within the authorized warehouse. Verified 24 + 48, competing claims, cancellation, alias denial, serial conflict and audit rollback, legacy FIFO, partial issues, transfer and reversal, exact residuals, interrupted DDL and four-collection copy recovery. These are disposable checks. UI, wider regression, release review and persistent commissioning remain separate gates. See the following entry for the commit and broader evidence.
+
 ## 21 December 2026 — 3.2H.5E, release-candidate publication evidence
 
 Published `ec3198a` and `af9c06e` by normal fast-forward from `208ae5b` to `integration/phase-3.1-release-candidate`. Verified clean synchronized checkout and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) against unchanged `dfstock` at `cd3670b`. The 12 outgoing paths were limited to tests and documentation. Review found no disclosure flags and validated 26 relative links. Hosting, workflows and dependencies were unchanged.

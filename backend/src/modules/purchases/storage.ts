@@ -5,7 +5,12 @@ import { writeAuditLog } from '../audit/service.js';
 import { Session } from '../auth/model.js';
 
 // Explicit collections on the existing Mongoose connection. Never registered for startup DDL.
-export type Header = { _id: string; order: PurchaseOrder; participants: string[] };
+export type Header = {
+  _id: string;
+  order: PurchaseOrder;
+  participants: string[];
+  receiptFence?: number;
+};
 export type Revision = {
   order: PurchaseOrder;
   action: POCommand['action'];

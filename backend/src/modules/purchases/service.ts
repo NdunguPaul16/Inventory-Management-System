@@ -27,6 +27,7 @@ import { nextDocumentNumber } from '../counters/service.js';
 import { writeAuditLog } from '../audit/service.js';
 import { maker, orderScope, requireAction, type OrderScope } from './authority.js';
 import { orderStorage, type Header } from './storage.js';
+import { stores } from '../receiving/storage.js';
 
 const changed = () =>
   AppError.conflict(
@@ -276,6 +277,19 @@ export async function executeOrder(auth: AuthContext, id: string | undefined, cm
       }
       const prior = id ? await current(id, scope, session) : null;
       const old = prior?.order;
+      if (prior && action === 'cancel' && prior.receiptFence) {
+        const progress = await stores().progress.findOne({ _id: prior._id }, { session });
+        if (
+          !progress ||
+          progress.version !== prior.receiptFence ||
+          progress.lines.some((l) => l.quantity !== '0' || l.cents !== 0) ||
+          (await stores().notes.findOne(
+            { 'note.order.orderId': prior._id, 'note.status': 'Posted' },
+            { session },
+          ))
+        )
+          throw AppError.conflict('Reconcile posted deliveries before cancelling this order.');
+      }
       const participants = new Set(prior?.participants);
       if (scope.owners && prior && (action === 'approve' || action === 'reject')) {
         // Check the append-only revisions too. A missing maker on the header
@@ -333,7 +347,12 @@ export async function executeOrder(auth: AuthContext, id: string | undefined, cm
         reason: 'reason' in cmd ? cmd.reason : null,
         auditId: String(auditId),
       });
-      const row = { _id: orderId, order, participants: [...participants] };
+      const row = {
+        _id: orderId,
+        order,
+        participants: [...participants],
+        ...(prior?.receiptFence ? { receiptFence: prior.receiptFence } : {}),
+      };
       if (!old) await orders.insertOne(row, { session });
       else {
         const saved = await orders.replaceOne({ _id: orderId, 'order.version': old.version }, row, {

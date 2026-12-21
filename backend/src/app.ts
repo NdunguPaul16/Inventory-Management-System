@@ -13,6 +13,7 @@ import { userRoutes } from './modules/users/routes.js';
 import { roleRoutes } from './modules/roles/routes.js';
 import { supplierRoutes } from './modules/suppliers/routes.js';
 import { orderRoutes } from './modules/purchases/routes.js';
+import { receivingRoutes } from './modules/receiving/routes.js';
 import { isolatedReview, type Verification } from './modules/purchases/policy.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { authenticate } from './middleware/authenticate.js';
@@ -91,6 +92,7 @@ export function createApp(options: AppOptions): Express {
     });
   }
   api.use('/purchase-orders', orderRoutes);
+  api.use('/goods-received-notes', receivingRoutes);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

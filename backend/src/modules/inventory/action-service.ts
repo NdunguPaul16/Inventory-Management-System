@@ -101,9 +101,12 @@ export async function createStockAction(
   }
   if (actionType === 'REVERSAL') {
     const movementId = id((payload as ReversalRequest).movementId, 'movementId');
-    if (!(await StockMovement.exists({ _id: movementId }))) {
+    const movement = await StockMovement.findById(movementId).select('sourceDoc.type').lean();
+    if (!movement) {
       throw AppError.notFound('Stock movement not found');
     }
+    if (['GOODS_RECEIPT', 'GOODS_RECEIPT_REVERSAL'].includes(movement.sourceDoc.type))
+      throw AppError.conflict('Reverse this movement from Goods received notes.');
   }
   const session = await mongoose.startSession();
   try {

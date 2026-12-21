@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Decimal } from 'decimal.js';
+import { cumulativeCents, type Receipt } from '@ims/shared';
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import { AppError } from '../../../lib/errors.js';
 import { writeAuditLog } from '../../audit/service.js';
@@ -361,6 +362,8 @@ async function createInbound(
     reversalOf?: Types.ObjectId;
     receivedAt?: Date;
     recordedTotalCost?: number;
+    extended?: boolean;
+    batch?: string;
   } = {},
 ): Promise<StockMovementDoc> {
   if (!IN_TYPES.has(input.movementType))
@@ -404,6 +407,8 @@ async function createInbound(
         remainingValue: totalCost,
         unitCost: input.unitCost as number,
         costHistory: [],
+        ...(options.extended ? { valuation: 'extended' } : {}),
+        ...(options.batch ? { batch: options.batch } : {}),
         ...(options.createdFromLayerId ? { createdFromLayerId: options.createdFromLayerId } : {}),
       },
     ],
@@ -421,6 +426,7 @@ async function createInbound(
       unitCost: input.unitCost as number,
       totalCost,
       layerCreated: createdLayer._id,
+      ...(options.batch ? { batch: options.batch } : {}),
       sourceDoc: input.sourceDoc,
       serialNumbers,
       ...(input.reason ? { reason: input.reason } : {}),
@@ -538,9 +544,21 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
     // The recorded remaining value is authoritative. A transferred/reversed slice can
     // have a different rounded cost from quantity * unitCost by one cent.
     const beforeValue = remainingLayerValue(layer);
-    const nextValue = nextRemaining.isZero()
-      ? 0
-      : Math.min(beforeValue, cents(nextRemaining.times(layer.unitCost)));
+    let nextValue: number;
+    if (layer.valuation === 'extended') {
+      const q = asDecimal(layer.originalQty),
+        value = layer.originalValue;
+      if (value === undefined || layer.remainingValue === undefined || layerRemaining.gt(q))
+        throw AppError.conflict('Missing extended cost basis.');
+      const remainingAt = (left: Decimal) =>
+        value - cumulativeCents(value, q.toFixed(), q.minus(left).toFixed());
+      if (remainingAt(layerRemaining) !== beforeValue)
+        throw AppError.conflict('Extended layer value requires reconciliation.');
+      nextValue = remainingAt(nextRemaining);
+    } else
+      nextValue = nextRemaining.isZero()
+        ? 0
+        : Math.min(beforeValue, cents(nextRemaining.times(layer.unitCost)));
     const sliceCost = beforeValue - nextValue;
     const write = await CostLayer.updateOne(
       { _id: layer._id, remainingQty: layer.remainingQty },
@@ -554,6 +572,7 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
       quantity: decimal128(take),
       unitCost: layer.unitCost,
       totalCost: sliceCost,
+      ...(layer.batch ? { batch: layer.batch } : {}),
     });
     totalCost = addCents(totalCost, sliceCost);
     remaining = remaining.minus(take);
@@ -823,6 +842,8 @@ export async function transfer(input: TransferInput): Promise<MovementResult> {
               createdFromLayerId: slice.layerId,
               receivedAt: origin.receivedAt,
               recordedTotalCost: slice.totalCost,
+              extended: origin.valuation === 'extended',
+              ...(origin.batch ? { batch: origin.batch } : {}),
             },
           ),
         );
@@ -893,6 +914,8 @@ async function reverseOne(
             receivedAt: origin.receivedAt,
             reversalOf: original._id,
             recordedTotalCost: slice.totalCost,
+            extended: origin.valuation === 'extended',
+            ...(origin.batch ? { batch: origin.batch } : {}),
           },
         ),
       );
@@ -933,6 +956,7 @@ async function reverseOne(
           quantity: original.quantity,
           unitCost: layer.unitCost,
           totalCost: beforeValue,
+          ...(layer.batch ? { batch: layer.batch } : {}),
         },
       ],
       sourceDoc: reversalSource,
@@ -974,6 +998,116 @@ async function reverseOne(
   return [movement];
 }
 
+// These helpers share the caller's transaction. No intermediate line commits.
+export async function postReceiptLines(note: Receipt, actor: string, session: ClientSession) {
+  if (!session.inTransaction() || note.status !== 'Posted')
+    throw AppError.conflict('Receipt transaction required.');
+  const key = 'grn:' + note.id + ':post';
+  const movements: Types.ObjectId[] = [];
+  for (const line of note.lines) {
+    const quantity = parseQuantity(line.baseQuantity);
+    // Compatibility only. Extended layers always use originalValue and originalQty for valuation.
+    const unitCost = new Quantity(line.allocatedCents).div(quantity).toDecimalPlaces(0).toNumber();
+    if (!Number.isSafeInteger(unitCost))
+      throw AppError.badRequest('Unit cost exceeds the supported display range.');
+    if (
+      line.serials.length &&
+      (await SerialNumber.exists({ serialNo: { $in: line.serials } }).session(session))
+    )
+      throw AppError.conflict('Serial number already registered.');
+    const result = await createInbound(
+      {
+        itemId: line.itemId,
+        locationId: note.order.warehouseId,
+        quantity: line.baseQuantity,
+        unitCost,
+        movementType: 'GRN',
+        postedBy: actor,
+        idempotencyKey: key,
+        serialNumbers: line.serials,
+        sourceDoc: {
+          type: 'GOODS_RECEIPT',
+          number: note.number,
+          id: note.id,
+          lineId: String(line.lineIndex),
+        },
+      },
+      session,
+      {
+        recordedTotalCost: line.allocatedCents,
+        extended: true,
+        ...(line.batch ? { batch: line.batch } : {}),
+      },
+    );
+    movements.push(result._id);
+    line.movementId = String(result._id);
+    line.layerId = String(result.layerCreated!);
+  }
+  await PostingRequest.create(
+    [{ _id: key, requestHash: fingerprint(note), movementIds: movements, completedAt: new Date() }],
+    { session },
+  );
+}
+
+export async function undoReceiptLines(note: Receipt, actor: string, session: ClientSession) {
+  if (!session.inTransaction() || note.status !== 'Reversed')
+    throw AppError.conflict('Reversal transaction required.');
+  const key = 'grn:' + note.id + ':reverse';
+  const movements: Types.ObjectId[] = [];
+  for (const line of note.lines) {
+    const original = await StockMovement.findOne({
+      _id: line.movementId,
+      movementType: 'GRN',
+      direction: 'IN',
+      'sourceDoc.type': 'GOODS_RECEIPT',
+      'sourceDoc.id': note.id,
+      'sourceDoc.lineId': String(line.lineIndex),
+      itemId: line.itemId,
+      locationId: note.order.warehouseId,
+      layerCreated: line.layerId,
+      totalCost: line.allocatedCents,
+    }).session(session);
+    const layer = await CostLayer.findOne({
+      _id: line.layerId,
+      valuation: 'extended',
+      itemId: line.itemId,
+      locationId: note.order.warehouseId,
+      remainingValue: line.allocatedCents,
+      originalValue: line.allocatedCents,
+    }).session(session);
+    if (
+      !original ||
+      !layer ||
+      !asDecimal(layer.originalQty).eq(line.baseQuantity) ||
+      !asDecimal(original.quantity).eq(line.baseQuantity) ||
+      (layer.batch ?? null) !== line.batch ||
+      (await StockMovement.exists({
+        $or: [{ reversalOf: original._id }, { 'layersConsumed.layerId': layer._id }],
+      }).session(session))
+    )
+      throw AppError.conflict('Receipt stock was used, reversed or changed. Reconcile first.');
+    const [out] = await reverseOne(
+      original.toObject(),
+      objectId(actor, 'postedBy'),
+      key,
+      session,
+      {
+        type: 'GOODS_RECEIPT_REVERSAL',
+        number: note.number,
+        id: note.id,
+        lineId: String(line.lineIndex),
+      },
+      note.reason ?? undefined,
+    );
+    movements.push(out!._id);
+    line.reversalId = String(out!._id);
+  }
+  await PostingRequest.create(
+    [{ _id: key, requestHash: fingerprint(note), movementIds: movements, completedAt: new Date() }],
+    { session },
+  );
+}
+
 export async function reverse(
   input: {
     movementId: string | Types.ObjectId;
@@ -999,6 +1133,8 @@ export async function reverse(
     async (session) => {
       const original = await StockMovement.findById(movementId).session(session);
       if (!original) throw AppError.notFound('Stock movement not found');
+      if (['GOODS_RECEIPT', 'GOODS_RECEIPT_REVERSAL'].includes(original.sourceDoc.type))
+        throw AppError.conflict('Use the receipt reversal workflow to preserve order fulfillment.');
       const alreadyReversed = await StockMovement.exists({ reversalOf: original._id }).session(
         session,
       );
@@ -1148,11 +1284,15 @@ export async function getMovementHistory(
   return StockMovement.find(filter).sort({ _id: -1 }).limit(limit).lean();
 }
 
-async function reconcileBalancesInSession(session: ClientSession) {
+export async function reconcileBalancesInSession(
+  session: ClientSession,
+  scope?: { locationId: string; itemId: { $in: string[] } },
+) {
+  const filter = scope ?? {};
   // Count actual cursor rows inside this attempt. A transaction retry starts at zero.
   const scanned = { balances: 0, layers: 0, movements: 0 };
   const balanceMap = new Map<string, { onHand: Types.Decimal128; value: number }>();
-  for await (const balance of StockBalance.find()
+  for await (const balance of StockBalance.find(filter)
     .select('itemId locationId onHand value -_id')
     .session(session)
     .lean()
@@ -1162,7 +1302,7 @@ async function reconcileBalancesInSession(session: ClientSession) {
   }
   const layerMap = new Map<string, { quantity: Decimal; value: number }>();
   const movementMap = new Map<string, { quantity: Decimal; value: number }>();
-  for await (const layer of CostLayer.find()
+  for await (const layer of CostLayer.find(filter)
     .select('itemId locationId remainingQty remainingValue unitCost -_id')
     .session(session)
     .lean()
@@ -1175,7 +1315,7 @@ async function reconcileBalancesInSession(session: ClientSession) {
     aggregate.value = addCents(aggregate.value, remainingLayerValue(layer));
     layerMap.set(key, aggregate);
   }
-  for await (const movement of StockMovement.find()
+  for await (const movement of StockMovement.find(filter)
     .select('itemId locationId quantity direction totalCost -_id')
     .session(session)
     .lean()
