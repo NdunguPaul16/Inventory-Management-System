@@ -1,5 +1,11 @@
 # Development Phases
 
+## 21 December 2026 — 3.2H.5 · Purchase order closeout and next workflow
+
+**Phase 3.2 implemented and automatically verified on disposable data.** See the [requirements matrix and operational gates](purchase-order-review.md) and [test evidence](stage-11-operational-acceptance.md). Ordinary Standard remains the default. Persistent commissioning, live identities and real orders are deferred. Retain Compact as implemented for controlled testing. Neither authorization configuration changes the scope of phases 0–10 below.
+
+**Phase 3.3 planned, awaiting implementation approval.** Start with [a partial delivery against an approved purchase order](phase-3-procurement.md). Make the remaining quantity clear, then add independently authorized, atomic GRN posting, exact residual allocation, reconciliation and document copies in separately testable increments. No receipt creates an invoice or payment. No receiving code, activation or migration in H.5. Keep imports, matching, landed costs, returns and all other planned modules in sequence.
+
 ## 21 December 2026 — Phase 3.2H.4, one product and one delivery plan
 
 Standard Business and Compact Business configure how responsibility is separated. Every module below belongs to **both**. The permission held by each account determines its work. Hiding an unfinished link or denying a particular action never removes a roadmap commitment. The table tracks the [specification](01-project-specification.md) and the detailed phase checklists below. Older progress entries describe their dates.
@@ -373,6 +379,7 @@ Backend:
 - [x] Initialize and verify local purchase order storage and check the guarded runtime
 - [x] Implement enrollment, withdrawal and renewal with independent review on disposable accounts
 - [x] Exercise verified people, policy changes, controller decisions and the shared Standard and Compact purchase workflow in isolation
+- [x] Close the disposable purchase order workflow with historical supplier and conversion evidence and no downstream stock or financial effects
 - [ ] Independently verify real custody, strong second factors and recovery before considering persistent activation
 - [ ] Approve and provision independent identities and the warehouse, verify real access, then seek separate business acceptance
 - [ ] Review multi-currency support and any proposed approval thresholds separately
@@ -385,6 +392,7 @@ Backend:
 Frontend:
 - [x] Implement supplier list and details, scoped purchase orders, decisions and document copies
 - [x] Provide controller-only Purchasing responsibilities and individual enrollment decisions
+- [x] Verify approved print output and recalculating Excel copies with isolated document authority
 - [ ] Shipment tracker
 - [ ] GRN receiving screen (scan/enter quantities, partial receipt)
 - [ ] Landed cost screen showing an allocation preview before posting

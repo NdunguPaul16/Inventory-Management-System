@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 21 December 2026 — 3.2H.5 · Close purchasing separately from deployment
+
+Accept the implemented KES order workflow on isolated evidence. Keep the real commissioning, proof of identity and custody, second factor, recovery, assignment and production gates in [the review record](purchase-order-review.md). Defer persistent Compact without removing its implementation. Additional authorization options are not on the path to the next business workflow.
+
+For Phase 3.3, propose tracking fulfillment alongside frozen approved terms. This avoids rewriting a commercial agreement after each partial delivery. A delivery reference identifies a physical shipment. A request ID identifies an attempted command. Both checks are needed. Make cancellation and receipt posting compete on one common record. A generic stock reversal must not bypass the GRN and outstanding quantities.
+
+Retain cumulative residual-cent allocation as the design direction. The current integer-rate engine cannot represent every approved extended value through partial issues. Review the exact-value layer and lot proposals in [the receiving plan](phase-3-procurement.md) before changing stock valuation or storage. No accounting classifications or posting permissions are implicitly approved.
+
 ## 21 December 2026 — 3.2H.4, verified purchasing responsibilities
 
 **Decision.** One product, one permission catalogue, two purchasing configurations. Reuse the same order workflow, scoped enrollment and sessions. Keep the built-in Standard path unchanged. A server-supplied verifier on an isolated authenticated replica is the only route to new decisions. The browser can propose a verified subset of a mandate and cannot appoint controllers or supply a human identity. No persistent setup, environment switch, new rules engine or paid dependency.

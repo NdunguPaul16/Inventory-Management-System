@@ -1,5 +1,22 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 21 December 2026 — 3.2H.5 · Disposable business acceptance complete
+
+**Scope.** Verified the purchasing requirements on authenticated temporary MongoDB replicas with fictional accounts, suppliers and warehouses. Prior H.1–H.4 evidence remains applicable. No persistent inspection, initialization, activation, migration or live transaction. No claim of owner-operated acceptance or production readiness.
+
+| Exercise | Result |
+| --- | --- |
+| Standard and isolated Compact | Both passed independent submission and approval and denied export and order history to administrator, Buyer and independent order reviewer. The controlled Compact proof remains simulated |
+| Side effects | No new or changed records in the 16 [downstream namespaces](../backend/test/order-effects.ts) checked, including stock balances, movements, FIFO layers, serials, supplier invoices, supplier payments, allocations and accounting events |
+| Historical terms | Half a box of 24 at 150 less 5 plus 10 gave 12 pieces and 80.00. Another line for 1.25 bags of 8 at 20.04 less 1.05 plus 0.20 gave 10 pieces and 24.20. Gross 100.05 less 6.05 plus 10.20 matched KES 104.20. After a change from 8 to 12 and updated supplier terms the saved detail, export and history retained the original revision |
+| Access and copies | A separate Standard fixture used real sign-ins and the ordinary independent enrollment workflow. A dedicated read/export-only fictional account was denied before a test-only scoped grant. The operators remained denied. Two authorized copy requests created two audit events for version 3. The saved order stayed unchanged |
+| Print | Edge invoked the application print view. The test intercepted the browser print call, rendered the captured document with print media and extracted the one-page A4 PDF text. It contained approved terms and KES 104.20 without navigation or later catalogue edits. No physical print. Submitted copies showed the supply warning in UI tests |
+| Excel | The actual browser download opened read-only without repair in a separate desktop Excel process. Eight formulas recalculated. Changing E7 from 0.5 to 1 produced 24 pieces and KES 179.20 overall. Changing I8 from 20.04 to 24.04 then produced KES 184.20. Recorded M9 stayed at KES 104.20. Restoring both inputs restored L9 to KES 104.20. Closed without saving. No user workbook touched |
+
+**Checks.** Local focused results were 19 backend and 10 frontend passes. This adds one backend case and five frontend cases, with stronger comparisons in the existing scenarios. Retain the earlier 513 checks. The revised inventory is 519 distinct checks, including 495 workspace cases and 24 runtime, index and output checks. This is a coverage count across evidence, not 519 new local executions. Doctor passed offline. Type checks, zero-warning lint, formatting, production builds, four release-output tests and full and production dependency audits passed. No runtime dependencies changed. Use GitHub CI for the full workspace repeat. Reuse unaffected Windows runtime and disposable index safety evidence. No maintenance runner was invoked on the owner's installation.
+
+**Outstanding.** [Operational release gates](purchase-order-review.md) remain open, including hosted staging and identity assurance. [Goods receiving](phase-3-procurement.md) is planned only.
+
 ## 21 December 2026 — 3.2H.4, authorization and order acceptance
 
 **Evidence boundary.** Same authoritative worktree as H.3R, starting from `fcf1de4`. Preserve the prior verified 21 collections and 58 indexes and the earlier runtime result as historical operator evidence. No live reinspection, backup, migration or acceptance exercise. Hosted acceptance remains blocked. This is a development check on fictional accounts and sites with a temporary authenticated replica and simulated external proof.

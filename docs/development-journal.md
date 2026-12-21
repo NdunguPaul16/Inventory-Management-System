@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.5D, requirements and receiving decision
+
+From `208ae5b` through `ec3198a`, retain all 513 earlier checks and add six focused cases. [Acceptance evidence](stage-11-operational-acceptance.md) distinguishes the 29 local order checks and four release-output passes from earlier evidence and CI. All workspace quality gates passed. Both npm audits found zero known vulnerabilities. Only tests and documentation changed. Preserve the prior storage and protected runtime results.
+
+Reconciled the [order requirements and operating gates](purchase-order-review.md). Persistent Compact remains deferred. The [receiving plan](phase-3-procurement.md) starts with an approved order and a partial delivery. A physical delivery reference, a request ID and a shared quantity check protect against three different duplicate risks. The stock engine needs an explicit extended-value review for uneven cents and a linked reversal path. Keep receiving, inventory changes and all live enrollment behind their respective gates. Next publish to the existing draft and verify GitHub CI.
+
 ## 21 December 2026 — 3.2H.5A–C, purchase order business closeout
 
 On `work/stage-12-category-review` in the existing `inventory-category-review` worktree, doctor passed for offline verification. The clean checkout and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) matched `208ae5b` with 0/0 divergence. No upstream is configured. Retain H.1–H.4, including the 513 checks and guarded operator acceptance. No live inspection, setup, identity change or backup repeat.

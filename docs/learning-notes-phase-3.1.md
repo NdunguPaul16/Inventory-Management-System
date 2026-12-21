@@ -1,5 +1,15 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — 3.2H.5 · What a buyer agreed and what arrived
+
+An approved order for three boxes of 24 is a commitment for 72 pieces. The shelves stay unchanged. A person counting one box prepares a receipt. Only independent posting adds 24 pieces and leaves 48 outstanding. If the supplier later sells boxes of 30, the original factor still explains this delivery.
+
+A lost network response can cause a user to click twice. A request ID lets the server recognize an identical retry. A second person may type the same delivery note with a new request ID. A separate supplier-reference check catches that duplicate. Two different deliveries can still exceed the remaining order, so they must compete for the same outstanding quantity.
+
+In Excel, changing the purchase quantity recalculates the copy. The recorded amount stays beside it for comparison. The database keeps the independently approved terms. This is why the acceptance exercise checked real recalculation as well as formula text.
+
+For three pieces costing KES 100, cumulative targets of 33.33, 66.67 and 100.00 give increments of 33.33, 33.34 and 33.33. Always compare against the original amount. Saving a rate of 33.33 on its own loses a cent. [The proposed receiving tests](phase-3-procurement.md) must follow that cent through issues, transfers and reversals too.
+
 ## 21 December 2026 — 3.2H.4, a person can have more than one login
 
 The person who prepared an order still prepared it after replacing their login. An independent verifier privately checks who owns each account. The server compares opaque person references across the order history. It cannot determine real-world identity by comparing names or passwords.

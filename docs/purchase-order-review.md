@@ -1,5 +1,26 @@
 # Purchase order review and controlled activation
 
+## 21 December 2026 — 3.2H.5 · Purchase order business closeout
+
+**Automatically verified in isolation.** Phase 3.2 software and disposable business acceptance are complete within the approved KES scope. Live acceptance and release remain open. The [receiving plan](phase-3-procurement.md) can proceed to an implementation decision independently of persistent Compact adoption.
+
+| Approved requirement | Working behavior and evidence | Outstanding boundary |
+| --- | --- | --- |
+| KES purchase terms and preferred packs | [Shared pricing](../shared/src/orders.ts) uses exact ratios and integer cents. Fixed discount and explicit tax reconcile. Whole-pack, serialized quantity and unsupported precision checks remain | No automatic tax inference, freight, FX, price rounding or financial activation |
+| Supplier, items, warehouse and expected date | Active eligible choices, item-specific conversion, unit preference, site and frozen terms captured server-side. A stale selection forces review | The intended receiving site still requires independent receipt authority |
+| Independent authorization | [Both configurations](../backend/test/purchasing-policy.test.ts) run the same order lifecycle. Direct wildcard, wrong-site, maker, expired and revoked access are denied. Historical ownership protects verified replacements | Verified people and second factors in Compact were simulated. Standard remains the operational default |
+| First submission and revision control | Draft has no number. First submission reserves a Nairobi-year PO number. Rejection, correction and resubmission preserve the number. A new version blocks stale decisions. Approval freezes terms. Cancellation keeps the evidence | Cancellation remains reserved. Revisit cancellation races before any receipt |
+| Transactions and history | [API tests](../backend/test/orders.test.ts) cover concurrent decisions, replay, denied self-approval, audit rollback, denied direct reads and authorized history. Later supplier and item edits do not rewrite the approved snapshot | Operational history authority remains unassigned |
+| Stock and finance separation | [Downstream checks](../backend/test/order-effects.ts) compare collection existence and sorted records before and after order work. No incoming stock, FIFO, GRN, invoice, payment or accounting record is created by purchase orders | Physical receipt, matching, valuation and settlement require separate workflows |
+| Purchase documents | [Document tests](../frontend/test/orders.test.tsx) cover print status, unauthorized controls, stale-copy refusal, multi-line relative formulas and unchanged reference amounts. [Acceptance](stage-11-operational-acceptance.md) includes desktop Excel and A4 PDF | Exports require an explicit scoped grant. The fictional copy profile is test evidence only |
+
+### Operating gates carried forward
+
+1. **Real roles and identity.** Before any persistent purchasing enrollment, privately approve the actual people, separate credentials, exact duties and active site. Reconcile all prior identity links and conflicts. Do not use the administrator wildcard. Keep cancellation, history and export unassigned without their own decisions.
+2. **Persistent Compact deferred.** Preserve the [controlled implementation and recovery design](purchasing-authorization-design.md). Require an independent verifier, a separate commissioning signatory, authenticated evidence, fresh sign-in, strong action-bound second factor, reviewer availability, expiry and independently reviewed replacement. Verify old sessions and assignments cannot revive. Single-owner remains disabled. No default activation, new configuration layers or prerequisite to developing receiving.
+3. **Recovery and deployment.** Before separately approved persistent changes, verify the target and baseline, take a fresh private encrypted backup, validate checksums and isolated restoration, rehearse changes and reversal, review session impact and agree stop conditions. Preserve prior H.1–H.2 evidence. Do not rerun initialization. Hosted staging, protected API routing, manual business sign-off and production release remain separate gates.
+4. **Business operation.** Only after approved enrollment, confirm live navigation without saving. Require explicit authorization for real transactions. Testing an approval in a disposable replica grants no live authority.
+
 ## 21 December 2026 — 3.2H.4, purchasing access walkthrough
 
 Start with [the current authorization procedure](purchasing-authorization-design.md). Use fictional data on the isolated review server. Review the controller proposal and approve each operator separately. Create a KES draft, confirm no number before submission, submit and have another person check the submitted version. Verify no receiving, layer or stock change. Withdraw an operator, confirm stale access is refused and test replacement against the original maker record. A successful walkthrough does not authorize real transactions.

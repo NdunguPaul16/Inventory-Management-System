@@ -1,5 +1,9 @@
 # Phase 1 readiness for purchasing
 
+## 21 December 2026 — 3.2H.5 · Ready for a receiving implementation decision
+
+The [approved-order review](purchase-order-review.md) closes isolated purchasing acceptance. Use the [Phase 3.3 plan](phase-3-procurement.md) for new work. Carry forward the exact cumulative allocation examples below. Preserve whole-cent PO validation while reviewing extended-cost layers and lot evidence for receiving. Earlier pricing options remain historical proposals unless expressly approved. Independent operational commissioning stays separate from functional development.
+
 ## 21 December 2026 — Local order storage and runtime accepted
 
 The [local maintenance results](stage-11-operational-acceptance.md) close 3.2H.1 and H.2. The next decision is whether to prepare the [independent enrollment and withdrawal procedure](purchase-order-review.md) on fictional identities. The existing administrator remains outside purchasing. Persistent access, order transactions, hosted acceptance and receiving are still gated.
