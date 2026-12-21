@@ -39,6 +39,32 @@ test('two probe sockets plus six sockets from another process block the prefligh
   );
 });
 
+test('only paired loopback sockets owned by the verified listener can accompany the probe', () => {
+  const self = [pair(41101, 12), pair(41102, 12), pair(41103, 12)].join('\n');
+  const socketSet = single + '\n' + self;
+  assert.equal(connectionProblem(socketSet, 21, '12'), null);
+  for (const pid of [undefined, '0', '34'])
+    assert.match(connectionProblem(socketSet, 21, pid), /^SOCKET_OTHER_CLIENT/);
+  assert.match(
+    connectionProblem(socketSet + '\n' + pair(42000, 55), 21, '12'),
+    /^SOCKET_OTHER_CLIENT/,
+  );
+  assert.match(connectionProblem(listener + '\n' + self, 21, '12'), /^SOCKET_MISSING/);
+  assert.match(
+    connectionProblem(socketSet.replaceAll('127.0.0.1:41102', '192.0.2.1:41102'), 21, '12'),
+    /^SOCKET_OTHER_CLIENT/,
+  );
+  assert.match(
+    connectionProblem(socketSet.replace('41102 ESTABLISHED 12', '41102 ESTABLISHED 45'), 21, '12'),
+    /^SOCKET_PAIR/,
+  );
+  assert.match(connectionProblem(socketSet + '\n' + pair(41102, 12), 21, '12'), /^SOCKET_PAIR/);
+  assert.match(
+    connectionProblem(socketSet.replace('41101 ESTABLISHED', '41101 CLOSE_WAIT'), 21, '12'),
+    /^SOCKET_TRANSITION/,
+  );
+});
+
 test('netstat diagnostics separate missing listener, missing client, transition and unmatched peer', () => {
   assert.match(connectionProblem('', 21), /^SOCKET_LISTENER/);
   assert.match(connectionProblem(single + '\n' + listener, 21), /^SOCKET_LISTENER/);

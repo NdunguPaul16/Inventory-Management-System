@@ -15,7 +15,7 @@ const endpoint = '127.0.0.1:27017';
 // Fingerprints of the privately reviewed permission-test namespace and candidate definitions.
 const planHash = '3fff5d52c3697c3ecdce46a1949ab8d57b4f648abaf1b8ef3d03f0066d0d52ea';
 
-export function connectionProblem(output, pid) {
+export function connectionProblem(output, pid, servicePid) {
   const rows = output
     .split(/\r?\n/)
     .map((row) => row.trim().split(/\s+/))
@@ -28,18 +28,32 @@ export function connectionProblem(output, pid) {
 
   if (listening.length !== 1)
     return 'SOCKET_LISTENER — check the local MongoDB listener and Windows netstat output.';
-  if (clients.some((row) => row[3] === 'ESTABLISHED' && row[4] !== String(pid)))
+  // Only a verified Windows service owning this exact listener may connect to itself.
+  // Every socket still needs a unique reverse peer, including internal sockets.
+  const server = listening[0][4];
+  const probe = String(pid);
+  if (!/^[1-9]\d*$/.test(server) || server === probe || !/^[1-9]\d*$/.test(probe))
+    return 'SOCKET_LISTENER — invalid listener or operator identity.';
+  const allowed = (row) =>
+    row[4] === probe ||
+    (servicePid === server && row[4] === server && /^127\.0\.0\.1:\d+$/.test(row[1]));
+  if (clients.some((row) => row[3] === 'ESTABLISHED' && !allowed(row)))
     return 'SOCKET_OTHER_CLIENT — another process is connected. Check your shells, GUI clients and API. Arrange a quiet window.';
-  if (!clients.length)
-    return 'SOCKET_MISSING — no active local client was visible. Check netstat visibility.';
+  if (!clients.some((row) => row[4] === probe))
+    return 'SOCKET_MISSING — no operator client was visible. Check netstat visibility.';
   if (
-    clients.some((row) => row[3] !== 'ESTABLISHED' || row[4] !== String(pid)) ||
+    clients.some((row) => row[3] !== 'ESTABLISHED' || !allowed(row)) ||
     peers.some((row) => row[3] !== 'ESTABLISHED')
   )
     return 'SOCKET_TRANSITION — wait for connections to finish opening or closing.';
   if (
     clients.length !== peers.length ||
-    !clients.every((row) => peers.some((peer) => peer[2] === row[1] && peer[4] === listening[0][4]))
+    new Set(clients.map((row) => row[1])).size !== clients.length ||
+    !clients.every(
+      (row) =>
+        /^127\.0\.0\.1:\d+$/.test(row[1]) &&
+        peers.some((peer) => peer[2] === row[1] && peer[4] === server),
+    )
   )
     return 'SOCKET_PAIR — cannot match client and server sockets. Review listener ownership and client activity.';
   return null;
@@ -93,7 +107,19 @@ export async function validate(db) {
         maxBuffer: 8 * 1024 * 1024,
       }),
   );
-  const socketProblem = connectionProblem(stdout, process.pid);
+  let socketProblem = connectionProblem(stdout, process.pid);
+  if (socketProblem?.startsWith('SOCKET_OTHER_CLIENT')) {
+    const service = await checkedRead(
+      'SOCKET_SERVICE — cannot verify the local MongoDB service. Keep other clients closed.',
+      () =>
+        promisify(execFile)('C:/Windows/System32/sc.exe', ['queryex', 'MongoDB'], {
+          windowsHide: true,
+          timeout: 5000,
+        }),
+    );
+    const matches = [...service.stdout.matchAll(/^[ \t]*PID[ \t]*:[ \t]*([1-9]\d*)[ \t]*\r?$/gm)];
+    if (matches.length === 1) socketProblem = connectionProblem(stdout, process.pid, matches[0][1]);
+  }
   guard(!socketProblem, socketProblem);
 }
 
