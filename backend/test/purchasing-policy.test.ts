@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { downstreamState } from './order-effects.js';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { beforeAll, beforeEach, it, expect, vi } from 'vitest';
@@ -263,7 +264,9 @@ it.each(['standard', 'compact'] as const)(
     const f = await fixture();
     f.data.mode = mode;
     if (mode === 'standard') f.coordinator.member.person = randomUUID();
+    const before = await downstreamState();
     const o = await f.submit();
+    expect(await downstreamState()).toEqual(before);
     for (const path of ['/inventory/items', '/suppliers', '/users', '/roles']) {
       await f.get(f.admin, '/api/v1' + path).expect(200);
       await f.get(f.buyer, '/api/v1' + path).expect(403);
@@ -274,6 +277,11 @@ it.each(['standard', 'compact'] as const)(
     expect(await orderStorage().history.countDocuments({ 'order.id': o.id })).toBe(4);
     expect(await f.verifier.db.collection('stock_movements').countDocuments()).toBe(0);
     expect(await f.verifier.db.collection('cost_layers').countDocuments()).toBe(0);
+    expect(await downstreamState()).toEqual(before);
+    for (const actor of [f.admin, f.buyer, f.decider]) {
+      await f.post(actor, {}, base + '/' + o.id + '/export').expect(403);
+      await f.get(actor, base + '/' + o.id + '/history').expect(403);
+    }
     const r = await f.get(f.reviewer).expect(200);
     const board = policyBoard.parse(r.body.data);
     expect(board.available && board.state).toBe('active');

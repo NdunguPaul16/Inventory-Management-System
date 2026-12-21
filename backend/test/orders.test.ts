@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { downstreamState } from './order-effects.js';
 import jwt from 'jsonwebtoken';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
@@ -95,21 +96,12 @@ async function order() {
 }
 async function stock() {
   const db = mongoose.connection.db!;
-  return Promise.all(
-    [
-      'stock_movements',
-      'stock_balances',
-      'cost_layers',
-      'posting_requests',
-      'items',
-      'locations',
-      'suppliers',
-      'serial_numbers',
-      'supplier_invoices',
-      'payments',
-      'journal_entries',
-    ].map((n) => db.collection(n).find().toArray()),
-  );
+  return {
+    downstream: await downstreamState(),
+    catalogue: await Promise.all(
+      ['items', 'locations', 'suppliers'].map((n) => db.collection(n).find().toArray()),
+    ),
+  };
 }
 beforeAll(async () => {
   const db = mongoose.connection.db!;
@@ -349,6 +341,88 @@ it('denies maker decisions, conflicts, expired site scope and withdrawal even wi
     .send({ isActive: false })
     .expect(200);
   expect((await orderStorage().authority.findOne({ _id: checker.id }))!.active).toBe(false);
+});
+it('retains exact approved multi-line copies when supplier and pack details subsequently change', async () => {
+  const supplier = await Supplier.create({
+    name: 'Sample fittings',
+    nameKey: 'sample fittings',
+    supportedCurrencies: ['KES'],
+    paymentTermsDays: 14,
+  });
+  const part = await Item.create({
+    name: 'Sample clips',
+    sku: 'CLIP',
+    type: 'RAW_MATERIAL',
+    baseUnit: 'PCS',
+    unitConversions: [{ unit: 'BAG', baseQuantity: '8' }],
+    preferredPurchaseUnit: 'BAG',
+    allowFractionalPacks: true,
+  });
+  const terms = {
+    ...draft,
+    supplierId: String(supplier._id),
+    supplierUpdatedAt: supplier.updatedAt.toISOString(),
+    lines: [
+      draft.lines[0]!,
+      {
+        itemId: String(part._id),
+        itemUpdatedAt: part.updatedAt.toISOString(),
+        quantity: '1.25',
+        unit: 'BAG',
+        unitPrice: '20.04',
+        discount: '1.05',
+        tax: '0.20',
+      },
+    ],
+  };
+  const before = await stock();
+  const created = (await create(randomUUID(), terms).expect(201)).body.data.order;
+  const submitted = (await step(buyer, created, 'submit').expect(200)).body.data.order;
+  const approved: PurchaseOrder = (await step(reviewer, submitted, 'approve').expect(200)).body.data
+    .order;
+  expect(approved).toMatchObject({
+    status: 'Approved',
+    revision: 1,
+    version: 3,
+    currency: 'KES',
+    grossCents: 10005,
+    discountCents: 605,
+    taxCents: 1020,
+    totalCents: 10420,
+    supplier: { name: 'Sample fittings', paymentTermsDays: 14 },
+    lines: [
+      { unit: 'BOX', factor: '24', baseQuantity: '12', totalCents: 8000 },
+      { unit: 'BAG', factor: '8', baseQuantity: '10', totalCents: 2420 },
+    ],
+  });
+  expect(await stock()).toEqual(before);
+  await Item.updateOne(
+    { _id: part._id },
+    { $set: { name: 'New pack', unitConversions: [{ unit: 'BAG', baseQuantity: '12' }] } },
+  );
+  await Supplier.updateOne(
+    { _id: supplier._id },
+    { $set: { name: 'New supplier label', paymentTermsDays: 60 } },
+  );
+  expect((await Item.findById(part._id))?.unitConversions[0]?.baseQuantity).toBe('12');
+  expect((await Supplier.findById(supplier._id))?.paymentTermsDays).toBe(60);
+  const afterEdits = await stock();
+  const path = '/' + approved.id;
+  expect((await get(reviewer, path).expect(200)).body.data.order).toEqual(approved);
+  expect((await send(reviewer, path + '/export', {}).expect(200)).body.data).toEqual(approved);
+  expect(
+    (await get(reviewer, path + '/history').expect(200)).body.data.entries.map(
+      (entry: { order: PurchaseOrder }) => entry.order,
+    ),
+  ).toEqual([approved, submitted, created]);
+  expect(
+    await AuditLog.findOne({
+      action: 'purchase.export',
+      entityId: approved.id,
+      actorId: reviewer.id,
+    }).lean(),
+  ).toMatchObject({ metadata: { version: 3 } });
+  expect(await stock()).toEqual(afterEdits);
 });
 it('rejects unauthorized inputs, unsupported cents and stale sources without rewriting history', async () => {
   for (const patch of [

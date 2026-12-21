@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.5A–C, purchase order business closeout
+
+On `work/stage-12-category-review` in the existing `inventory-category-review` worktree, doctor passed for offline verification. The clean checkout and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) matched `208ae5b` with 0/0 divergence. No upstream is configured. Retain H.1–H.4, including the 513 checks and guarded operator acceptance. No live inspection, setup, identity change or backup repeat.
+
+The earlier order test compared general payment and journal collections but omitted named supplier payments, allocations and financial events. The new downstream comparison checks collection existence and ordered contents across 16 namespaces. Both configurations passed. An independently approved two-line quote remained unchanged after fictional supplier and item edits. The two focused backend files passed 19 checks. The order page passed 10 checks, including stale document refusal, submitted and approved print states, and editable formulas covering two lines.
+
+A separate temporary Standard rehearsal used real sign-ins, independently enrolled operators and a fictional read/export-only fixture. The buyer and order reviewer were denied export. Edge captured the actual print view and downloaded the application workbook. A4 PDF text retained the approved quantities and KES 104.20. Desktop Excel recalculated the downloaded file after changing quantity and then price, while the original stayed fixed. Restored inputs and closed without saving. Two export events identified the same approved version. No real grants, orders or ledger writes. Next record the operating gates and define receiving without implementing it.
+
 ## 21 December 2026 — 3.2H.4I, publication and CI evidence
 
 Published `6bb66d3`, `bf68778` and `2168ac9` as one normal fast-forward from `fcf1de4` to `integration/phase-3.1-release-candidate`. GitHub, the local checkout and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed on the exact head. The base remained `dfstock` at `cd3670b`. All 36 paths and each intermediate commit were reviewed. Disclosure matches were a test-only environment check and generated fictional passwords. No deployment configuration or automation changes.

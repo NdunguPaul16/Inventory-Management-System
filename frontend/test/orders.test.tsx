@@ -65,7 +65,12 @@ const order: PurchaseOrder = {
   reason: null,
   auditId: id,
 };
-function fixture(actions: POAction[], rows: PurchaseOrder[] = [], enrolled = true) {
+function fixture(
+  actions: POAction[],
+  rows: PurchaseOrder[] = [],
+  enrolled = true,
+  copy?: PurchaseOrder,
+) {
   const user = testUser(actions.length ? actions.map((a) => poPermissions[a]) : ['*']);
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/auth/refresh')) return jsonResponse(200, sessionBody(user));
@@ -78,12 +83,19 @@ function fixture(actions: POAction[], rows: PurchaseOrder[] = [], enrolled = tru
       });
     if (url.includes('/purchase-orders?'))
       return jsonResponse(200, { data: rows, meta: { before: null } });
+    if (url.endsWith('/export') && init?.method === 'POST' && copy)
+      return jsonResponse(200, { data: copy });
     if (init?.method === 'POST')
       return jsonResponse(409, {
         error: { code: 'CONFLICT', message: 'Terms changed. Reopen the order.' },
       });
     if (url.endsWith(id))
-      return jsonResponse(200, { data: { order, actions: actions.filter((a) => a !== 'read') } });
+      return jsonResponse(200, {
+        data: {
+          order: rows.find((r) => r.id === id) ?? order,
+          actions: actions.filter((a) => a !== 'read'),
+        },
+      });
     throw new Error('Unexpected request');
   });
   vi.stubGlobal('fetch', fetcher);
@@ -157,6 +169,116 @@ it('requests a reason and sends the exact version only after confirmation', asyn
   expect(
     JSON.parse(String(calls.mock.calls.find(([s]) => s.endsWith('/actions'))![1]?.body)),
   ).toMatchObject({ version: 2, reason: 'Confirm price', action: 'reject' });
+});
+const approved: PurchaseOrder = {
+  ...order,
+  version: 3,
+  status: 'Approved',
+  approved: { at, by: '2'.repeat(24) },
+};
+it.each([order, approved])(
+  'prints the authorized $status snapshot and removes the temporary print view',
+  async (saved) => {
+    const calls = fixture(['read', 'export'], [saved], true, saved);
+    const user = userEvent.setup();
+    let printed = '';
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      printed = document.querySelector('#po-print')?.textContent ?? '';
+    });
+    try {
+      await user.click(await screen.findByRole('button', { name: /PO-2026/ }, lazyRouteWait));
+      await user.click(await screen.findByRole('button', { name: 'Print / Save PDF' }));
+      await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+      for (const expected of [
+        'Inventory inc',
+        'PO-2026-00001',
+        saved.status,
+        'Sample Hardware',
+        'Main store',
+        'Cabinet handle',
+        '2 BOX × 24 = 48 PCS',
+        '201.00',
+      ])
+        expect(printed).toContain(expected);
+      expect(printed.includes('Not valid for supply')).toBe(saved.status !== 'Approved');
+      expect(printed).not.toContain(saved.auditId);
+      expect(
+        calls.mock.calls.filter(
+          ([path, init]) => path.endsWith('/export') && init?.method === 'POST',
+        ),
+      ).toHaveLength(1);
+      await waitFor(() => expect(document.querySelector('#po-print')).toBeNull());
+    } finally {
+      print.mockRestore();
+    }
+  },
+);
+it('blocks both document copies on a changed version', async () => {
+  fixture(['read', 'export'], [order], true, approved);
+  const user = userEvent.setup();
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+  const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  try {
+    await user.click(await screen.findByRole('button', { name: /PO-2026/ }, lazyRouteWait));
+    for (const name of ['Print / Save PDF', 'Export Excel']) {
+      await user.click(await screen.findByRole('button', { name }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Order changed');
+    }
+    expect(print).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+    expect(document.querySelector('#po-print')).toBeNull();
+  } finally {
+    print.mockRestore();
+    download.mockRestore();
+  }
+});
+it('hides printing and Excel for readers without export authority', async () => {
+  const calls = fixture(['read'], [order]);
+  await userEvent.click(await screen.findByRole('button', { name: /PO-2026/ }, lazyRouteWait));
+  await screen.findByRole('button', { name: 'Back to orders' });
+  await screen.findByText('2 BOX × 24 = 48 PCS');
+  for (const name of ['Print / Save PDF', 'Export Excel'])
+    expect(screen.queryByRole('button', { name })).toBeNull();
+  expect(calls.mock.calls.some(([path]) => path.endsWith('/export'))).toBe(false);
+});
+it('keeps both pack and amount formulas relative on later lines and totals the entire saved order', () => {
+  const second = priceOrderLine(
+    {
+      ...item,
+      id: '3'.repeat(24),
+      allowFractionalPacks: true,
+      unitConversions: [{ unit: 'BOX', baseQuantity: '8' }],
+    },
+    {
+      itemId: '3'.repeat(24),
+      itemUpdatedAt: at,
+      quantity: '1.25',
+      unit: 'BOX',
+      unitPrice: '20.04',
+      discount: '1.05',
+      tax: '0.20',
+    },
+  );
+  const lines = [line, second];
+  const totals = sumOrder(lines);
+  expect(totals.totalCents).toBe(22520);
+  const sheet = unzipSync(orderWorkbook({ ...approved, lines, ...totals }));
+  const xml = new DOMParser().parseFromString(
+    strFromU8(sheet['xl/worksheets/sheet1.xml']!),
+    'application/xml',
+  );
+  const read = (cell: string, tag: string) =>
+    xml.querySelector('c[r="' + cell + '"] ' + tag)?.textContent;
+  for (const row of [7, 8]) {
+    expect(read('G' + row, 'f')).toBe('E' + row + '*F' + row);
+    expect(read('L' + row, 'f')).toBe('E' + row + '*I' + row + '-J' + row + '+K' + row);
+    expect(read('M' + row, 'f')).toBeUndefined();
+  }
+  expect(read('M7', 'v')).toBe('201.00');
+  expect(read('M8', 'v')).toBe('24.20');
+  for (const column of ['J', 'K', 'L', 'M'])
+    expect(read(column + '9', 'f')).toBe('SUM(' + column + '7:' + column + '8)');
+  expect(xml.querySelector('sheetProtection')).toBeNull();
 });
 it('keeps catalogue text inert and separates historical values from editable formulas', () => {
   const file = unzipSync(
