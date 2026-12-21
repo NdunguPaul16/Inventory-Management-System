@@ -94,3 +94,31 @@ describe('order terms', () => {
       expect(poCommand.safeParse({ ...approve, ...extra }).success).toBe(false);
   });
 });
+
+it.each([
+  ['0', 0, '0.00'],
+  ['104', 10400, '104.00'],
+  ['104.20', 10420, '104.20'],
+  ['0.01', 1, '0.01'],
+  ['90071992547409.90', 9007199254740990, '90071992547409.90'],
+] as const)('[C] round-trips %s KES without rescaling stored cents', (text, cents, canonical) => {
+  expect(kesCents(text)).toBe(cents);
+  expect(kesText(cents)).toBe(canonical);
+  expect(kesCents(kesText(cents))).toBe(cents);
+});
+it('[C] repeats a fractional quote without cumulative rounding or mutation', () => {
+  const quote = { ...input, quantity: '0.5', unitPrice: '210.40', discount: '2', tax: '1' };
+  const first = priceOrderLine(item, quote);
+  expect(first).toMatchObject({
+    baseQuantity: '12',
+    grossCents: 10520,
+    discountCents: 200,
+    taxCents: 100,
+    totalCents: 10420,
+  });
+  const lines = Array.from({ length: 100 }, () => priceOrderLine(item, quote));
+  expect(lines.every((l) => l.totalCents === first.totalCents)).toBe(true);
+  expect(sumOrder(lines).totalCents).toBe(1042000);
+  expect(() => kesCents('104.201')).toThrow();
+  expect(() => kesCents('90071992547409.92')).toThrow();
+});

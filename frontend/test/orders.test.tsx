@@ -294,3 +294,44 @@ it('keeps catalogue text inert and separates historical values from editable for
     orderWorkbook({ ...order, lines: [{ ...line, quantity: '1234567890123456' }] }),
   ).toThrow();
 });
+
+it('[C] carries KES 104.20 from a half-pack quote to print and the editable order workbook', async () => {
+  const priced = priceOrderLine(
+    { ...item, allowFractionalPacks: true },
+    {
+      itemId: id,
+      itemUpdatedAt: at,
+      quantity: '0.5',
+      unit: 'BOX',
+      unitPrice: '210.40',
+      discount: '2',
+      tax: '1',
+    },
+  );
+  const saved = { ...approved, lines: [priced], ...sumOrder([priced]) };
+  expect(saved.totalCents).toBe(10420);
+  fixture(['read', 'export'], [saved], true, saved);
+  const user = userEvent.setup();
+  let printed = '';
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {
+    printed = document.querySelector('#po-print')?.textContent ?? '';
+  });
+  try {
+    await user.click(await screen.findByRole('button', { name: /PO-2026/ }, lazyRouteWait));
+    await user.click(await screen.findByRole('button', { name: 'Print / Save PDF' }));
+    await waitFor(() => expect(printed).toContain('104.20'));
+    expect(printed).toContain('12 PCS');
+  } finally {
+    print.mockRestore();
+  }
+  const xml = new DOMParser().parseFromString(
+    strFromU8(unzipSync(orderWorkbook(saved))['xl/worksheets/sheet1.xml']!),
+    'application/xml',
+  );
+  const value = (cell: string, tag = 'v') =>
+    xml.querySelector('c[r="' + cell + '"] ' + tag)?.textContent;
+  expect(value('M7')).toBe('104.20');
+  expect(value('L7', 'f')).toBe('E7*I7-J7+K7');
+  expect(value('L8', 'f')).toBe('SUM(L7:L7)');
+  expect(saved.totalCents).toBe(10420);
+});

@@ -1,5 +1,14 @@
 # Development journal
 
+## 21 December 2026 — Stage 1A–B · Regression protection
+
+Started on the clean category-review checkout at `1fbbd6a`, matching the open draft PR head. Doctor passed offline. All 11 worktrees and 36 prior local-only commits were retained. No owner data or hosted services were involved.
+
+- **1A** · Verified 85 shared, 271 backend and 158 frontend passes before edits. The 514 cases match the earlier record. Five separate stock-index and four release checks passed. Build, types, lint and formatting passed. Both npm audits reported zero vulnerabilities.
+- **1B** · Added ten regression cases across the supplier, receiving, engine and order suites. Verified 10 shared, 44 backend and 11 frontend focused passes, plus workspace types and changed-file lint. Test setup checks the injected authenticated loopback target and verifies teardown. The approved amount stays at 10,420 cents even when a taxed delivery is refused. Historical print and desktop spreadsheet acceptance remain separate from print-view and workbook XML assertions.
+
+Next, exercise direct authorization and session boundaries. Tests marked A describe observations, B enforce requirements and C protect accepted behaviour. Do not treat an unsafe observation as approval.
+
 ## 21 December 2026 — 3.3 · Publication and GitHub acceptance evidence
 
 Published `7176b50`, `7aff5f5`, `ce116f1` and `5e8e2f6` by normal fast-forward from `4317c9c` to the [release candidate](https://github.com/NdunguPaul16/Inventory-Management-System/tree/integration/phase-3.1-release-candidate). The authoritative worktree synchronized with the exact head on [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). The base remained `dfstock` at `cd3670b`. Reviewed 39 paths and 15 relative documentation links. The two disclosure matches were a generated fictional credential expression and a synthetic request ID. No private values, archived history, hosting, workflow or dependency changes shipped.

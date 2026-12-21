@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { downstreamState } from './order-effects.js';
 import * as authority from '../src/modules/purchases/authority.js';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -370,3 +371,25 @@ it('restores a separate authenticated copy with identical indexes, documents and
   expect(await inspectReceiving(restore)).toBe('drift');
   await expect(rehearseReceipts(restore)).rejects.toThrow('Unexpected receiving storage');
 }, 30000);
+
+it('[C] keeps KES 104.20 and the independently approved half-pack unchanged across a rejected taxed receipt', async () => {
+  const prior = await downstreamState();
+  const o = await f.approve([
+    { qty: '0.5', factor: '24', price: '210.40', discount: '2', tax: '1' },
+  ]);
+  expect(o).toMatchObject({
+    status: 'Approved',
+    totalCents: 10420,
+    lines: [{ baseQuantity: '12', factor: '24', totalCents: 10420 }],
+  });
+  expect(o.number).toMatch(/^PO-\d{4}-\d{5}$/);
+  expect(o.approved?.by).not.toBe(o.submitted?.by);
+  expect(await downstreamState()).toEqual(prior);
+  const stored = await orderStorage().orders.findOne({ _id: o.id });
+  expect(stored?.order).toEqual(o);
+  const response = await create(draft(o, '0.5'));
+  expect(response.status).toBe(400);
+  expect(response.body.error.message).toMatch(/tax/i);
+  expect(await orderStorage().orders.findOne({ _id: o.id })).toEqual(stored);
+  expect(await downstreamState()).toEqual(prior);
+});

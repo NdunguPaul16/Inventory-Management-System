@@ -281,3 +281,44 @@ describe('supplier lifecycle API', () => {
     create.mockRestore();
   });
 });
+
+it('[C] reserves an inactive supplier PIN through denied edits and restores the same identity', async () => {
+  const path = '/api/v1/suppliers';
+  const details = {
+    name: 'Fictional Kiln Parts',
+    kraPin: 'P648209137Q',
+    supportedCurrencies: ['KES'],
+  };
+  const create = () => request(app).post(path).set('Authorization', writer).send(details);
+  const id = (await create().expect(201)).body.data.id as string;
+  const update = (token: string, isActive: boolean) =>
+    request(app)
+      .patch(path + '/' + id)
+      .set('Authorization', token)
+      .send({ isActive });
+  await update(writer, false).expect(200);
+  await update(reader, true).expect(403);
+  await create().expect(409);
+  const search = async (status: string) =>
+    (
+      await request(app)
+        .get(path)
+        .query({ q: details.name, status })
+        .set('Authorization', reader)
+        .expect(200)
+    ).body.data;
+  expect(await search('active')).toEqual([]);
+  expect(await search('inactive')).toMatchObject([{ id, isActive: false }]);
+  await update(writer, true).expect(200);
+  expect(await search('active')).toMatchObject([{ id, isActive: true }]);
+  const events = await request(app)
+    .get(path + '/' + id + '/activity')
+    .set('Authorization', writer)
+    .expect(200);
+  expect(events.body.data).toMatchObject([
+    { action: 'supplier.update', after: { isActive: true } },
+    { action: 'supplier.update', after: { isActive: false } },
+    { action: 'supplier.create' },
+  ]);
+  expect(JSON.stringify(events.body.data)).not.toContain(details.kraPin);
+});

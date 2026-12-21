@@ -866,3 +866,38 @@ describe('FIFO stock engine', () => {
     expect(amount(balance!.onHand)).toBe(String(available));
   });
 });
+
+it('[C] keeps both posted prices through a mixed-cost issue, replay and reversal', async () => {
+  for (const [day, unitCost] of [
+    [2, 10420],
+    [1, 99],
+  ] as const) {
+    await postIn(
+      input({
+        quantity: '2',
+        movementType: 'OPENING',
+        unitCost,
+        receivedAt: new Date(Date.UTC(2026, 0, day)),
+      }),
+    );
+  }
+  const original = await CostLayer.find({ itemId }).sort({ receivedAt: 1 }).lean();
+  const issue = input({ quantity: '3', movementType: 'SALE' });
+  const sale = await postOut(issue);
+  expect(sale.movements[0]?.totalCost).toBe(10618);
+  expect((await postOut(issue)).movementIds).toEqual(sale.movementIds);
+  expect((await StockBalance.findOne({ itemId }))?.value).toBe(10420);
+  await reverse({
+    movementId: sale.movementIds[0]!,
+    postedBy: actorId,
+    idempotencyKey: key('undo'),
+  });
+  expect((await StockBalance.findOne({ itemId }))?.value).toBe(21038);
+  const restored = await CostLayer.find({ itemId, createdFromLayerId: { $exists: true } })
+    .sort({ receivedAt: 1 })
+    .lean();
+  expect(
+    restored.map((l) => [String(l.createdFromLayerId), l.receivedAt, l.remainingValue]),
+  ).toEqual(original.map((l, index) => [String(l._id), l.receivedAt, index === 0 ? 198 : 10420]));
+  await assertStockInvariants();
+});
