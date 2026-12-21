@@ -1,5 +1,60 @@
 # Phase 3 procurement
 
+## 21 December 2026 — Phase 3.3 · Receiving implementation and proposed storage
+
+**Approved for development and disposable verification only.** This entry supersedes the proposal below for software scope. Persistent migration, role assignment, identity verification, live receiving and rollout remain separate decisions. Keep the [purchase order gates](purchase-order-review.md). Use the same receiving rules for Standard and Compact.
+
+### Operator workflow
+
+1. In Purchasing → Goods received choose **Record delivery**. Search the authorized active warehouse's approved orders by number or supplier. Select the order. Verify supplier, site, revision and pack terms. Posting uses the original snapshot even when the item catalogue changes. An inactive item, service, changed base unit or changed tracking stops the receipt.
+2. Enter the supplier's reference and actual delivery date, at most today in Nairobi. Leave undelivered lines blank. Count accepted stock only. Exclude damaged, disputed or rejected goods. Do not record a split batch or combined batch and serial line with missing evidence. Escalate unsupported deliveries. There is one batch field per order line, or one serial per whole serial-tracked piece. Each line index may occur once. Separate orders may contain the same item.
+3. Check ordered packs and base quantity, previously posted, remaining before, proposed receipt and remaining after. Partial boxes may be counted as loose base units only where the order permits fractional packs. A sealed pack must arrive whole. Save a draft and submit. No movement, layer, invoice or payment is created. Search and status filters locate previous notes.
+4. A different authorized person reviews the exact submitted version. **Return for correction** records a reason. Edit the returned draft and resubmit. **Approve and post stock** requires both review and post permissions and confirmation of the displayed eligible net amount. There is one independent decision. If the order or quantities changed, refresh, edit and resubmit. A failed response can be retried unchanged. A changed request needs a new request ID.
+5. Reconcile stock and open version history with the corresponding permissions. A posted version is immutable. Only an independent controller can reverse a whole unused latest delivery with a recorded reason. Reverse from the GRN. A transfer or consumption, dependent later posting, mismatch, previous reversal or generic reversal request blocks the operation. A reversal records compensating movements, restores prior fulfillment and preserves the supplier reference. There is no automatic unwind.
+6. Print or save the authorized copy as PDF. Excel estimates use D for quantity and E for the effective factor, including 1 when counting base units. F calculates accepted base, G calculates outstanding and J calculates the cumulative difference in cents. K, M, T and U retain original cents, KES, accepted base and outstanding. The approved factor remains in S. Never post stock from an edited copy. Use print for unsupported Excel precision.
+
+### Contracts, permissions and history
+
+See the [strict commands and quantity functions](../shared/src/receiving.ts), [routes](../backend/src/modules/receiving/routes.ts), [transaction](../backend/src/modules/receiving/service.ts) and [reconciliation](../backend/src/modules/receiving/reconcile.ts). The API root is `/api/v1/goods-received-notes`. GET access, orders, orders by ID, list, detail and scoped history. POST the creation command to the root and subsequent commands to the note's actions endpoint. Export and reconcile are separately audited POST requests. The list and order picker page 20 records at a time. History pages ten versions. The generic audit reader excludes this entity. History returns actor and audit references without person bindings or session credentials.
+
+All keys below are literal suffixes of `purchasing.receipts.`. Proposed assignments require separate commissioning. No default role, wildcard, implicit administrator, Compact or single-owner exception.
+
+| Separate duty | Required | Optional, separately justified |
+| --- | --- | --- |
+| Receiver | read, prepare, submit | None by default |
+| Independent stock reviewer | read, review, post | reconcile |
+| Independent controller | read, reverse, reconcile | audit |
+| Records or controls | read | export, audit, reconcile as required |
+
+Require one non-system role matching a verified grant, one active warehouse, an active user, live session from the current grant window and distinct verified person IDs across historical accounts. Reject conflicting maker and decision duties. Lock session, grant, account, role and location in the transaction. Item checks and identity locks protect base and tracking fields. Concurrent writes force a fresh authorization check. No general role editor or new provisioning endpoint supplies these permissions. Keep verified identity linkage across renewals, revocations and recovery. Fresh sign-in, second factors, recovery, independent enrollment and withdrawal evidence are prerequisites to any live commissioning.
+
+### Storage comparison and compatibility
+
+The [authoritative definitions](../backend/src/modules/receiving/storage.ts) are explicit raw collections on the existing connection. Runtime checks refuse incomplete or changed layouts. Only the [authenticated test fixture](../backend/test/receiving-fixture.ts) installs them. Each collection has the automatic unique ascending `_id` index. The seven additional indexes below use ascending keys except where marked descending. These are proposals for persistent review.
+
+| Before | Proposed additions | Keys and constraints |
+| --- | --- | --- |
+| No GRN header | `goods_received_notes` with string `_id`, embedded note and normalized noteKey | unique grn_number on note.number, unique grn_delivery on note.supplierId + noteKey, grn_site on note.order.warehouseId + `_id` descending, grn_order on note.order.orderId + note.status + note.sequence descending |
+| No GRN history | `goods_receipt_revisions` with generated `_id`, actor, person, grantVersion, action, digest, requestId, auditId and complete note | unique grn_revision on note.id + note.version descending and unique grn_retry on actor + requestId |
+| No receipt tally | `purchase_fulfillment` keyed by string PO ID, version and ordered array of quantity text and assigned cents | `_id` only |
+| No receiving grants | `receiving_authorities` keyed by string account ID, person, roleId, warehouseId, verified, active, version, fence, permissions, validFrom and until | grn_person on person, non-unique to support historical accounts |
+| PO header with approved order and participants | Optional numeric receiptFence mirrors fulfillment version after a post or reversal. The commercial order and approval revisions stay unchanged | No new index |
+| FIFO and movements | Optional extended valuation marker on new cost layers. Use existing original and remaining quantity and cent fields. Optional batch on layer, inbound movement and consumed slices. Serial and posting records use existing collections | No backfill or new index |
+
+If the accepted baseline is still 21 collections and 58 indexes, adding four collections and eleven indexes gives **25 collections and 69 indexes**. Recount at the time of a future proposal. Never infer live counts from test fixtures. No new grant documents, counter values or role edits during installation. The first authorized draft uses the existing GRN number sequence. Normal authorized operations later write counters, audit data and concurrency versions.
+
+MongoDB JSON schema requires the listed fields and top-level BSON types. Note is an object, lines and permissions are arrays, active and verified are booleans, time bounds are dates, version, grantVersion and fence are numeric and other required fields are strings. Strict application contracts enforce nested data, UUIDs, integer cents, versions and safe decimals. Preserve the original reference for display after trimming. The duplicate key uses Unicode compatibility normalization, collapsed whitespace and uppercase while preserving punctuation and leading zeros. Scope is one supplier across orders and sites. New receipts store the original PO identity, revision, version and line index, supplier and warehouse, delivery details, frozen units, prior quantities, net amounts, assigned cents, serial or lot evidence, movement, layer and reversal references. Retain the approved PO snapshot for future invoice matching, import shipment links, returns and landed costs.
+
+### Installation, failure recovery and rollback proposal
+
+1. Obtain separate approval for the exact candidate and target. Hold business writes and close other clients. Verify an isolated writable primary, scoped identity, existing schemas, roles, audit and ledger, including legacy layers and protected records. Confirm no existing or partial receiving storage.
+2. Make a fresh private encrypted Inventory-only backup. Verify checksums, restore to an isolated authenticated replica, compare every collection, document and index, and rerun all checks. Rehearse the same additive DDL in one transaction with local read concern. Inject interruption, prove zero residue, then validate successful creation and unchanged original data. Include an extended-layer recovery check. Update the local inspection, launcher and backup allowlists and review a separate guarded live runner before authorizing any persistent change.
+3. Recheck exclusive access and the source fingerprint immediately before a separately confirmed write. Create only the four empty collections with validators and their indexes atomically. Compare before and after, including index order and options, zero new documents, unchanged prior records and clean reconciliation. Leave all grants inactive or absent. Preserve evidence and review commissioning independently.
+4. If interrupted, keep writes paused. Inspect committed state with fresh reads. Absent means the original baseline still needs verification. A complete matching result requires full comparison before reopening. Partial storage, conflicting references or drift require investigation. Never repair by blind replay, dropping collections or editing history.
+5. Before first use, retain empty storage and keep receiving inaccessible. After extended stock exists, old FIFO writers could misprice it. Stop incompatible writers and recover forward on a compatible build. Restore the validated archive to a separate isolated target for comparison. Reconcile all subsequent activity before separately approved cutover. Never overwrite the source or erase later business events.
+
+The following proposal and older milestone notes are preserved as design history.
+
 ## 21 December 2026 — Phase 3.3 Goods Receiving · proposed implementation, awaiting approval
 
 **Business outcome.** A storekeeper records what arrived against a specific approved order. A different authorized person checks the delivery and posts stock exactly once. Everyone can explain the remaining order quantity, the stock increase and its KES value. The supplier invoice comes later. This is a plan only. No receiving contract, permission, route, index or posting change is enabled by this document.

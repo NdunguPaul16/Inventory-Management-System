@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 21 December 2026 — 3.3 · Accepted deliveries and inventory value
+
+One independent receiving workflow serves both business configurations. Start from an approved KES order at the granted active warehouse. Each GRN records accepted quantities, supplier reference, delivery date, original line and pack terms, evidence and its version. Partial deliveries can leave an order open. Preparation, submission and correction do not add stock. One independent reviewer with posting authority confirms the eligible net stock amount and posts the whole delivery. The stock engine, fulfillment totals, movement references and audited revision commit together. An order remains a purchasing agreement. Receiving creates inventory value. Supplier billing and payment remain separate.
+
+See the [workflow, contracts, grants, schema proposal and recovery plan](phase-3-procurement.md). The receiving module is available only with verified storage and grants. Scope excludes tax inference, FX, freight, supplier returns, invoice matching and live activation. Every downstream phase remains on the [roadmap](02-development-phases.md).
+
 ## 21 December 2026 — 3.2H.4, permission boundaries across one product
 
 All functional scope in §§1–18 is shared. Standard and Compact determine the separation of purchasing responsibilities. They never select an edition, module, price tier, calculation or reduced set of pages. Module access follows permissions, with the same protected purchase steps, active warehouse, live session and independent approval requirements. Standard remains the operational default. Compact is restricted to verified disposable development. Single-owner purchasing remains unavailable.

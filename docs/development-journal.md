@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — 3.3D · Reconcile deliveries, print and compare recorded costs
+
+From `4317c9c` on `work/stage-12-category-review`, `7176b50` implements the shared contracts, transaction, authorization and reconciliation. `7aff5f5` increases working precision before Decimal128 validation so a tiny issue cannot disappear, and tests a grant withdrawal during a transaction and a changed batch. `ce116f1` adds the responsive register, delivery editor, independent decisions, scoped history, A4 copy and Excel workbook. A union of order and receipt list results needed explicit typing. The delivery date limit now uses the Nairobi day when opening the form.
+
+Local results were 85 shared, 271 backend and 158 frontend passes across 61 test files, plus 10 Windows runtime and security checks and 4 release-output checks. This is **528 checks run locally**. Retaining the 10 unchanged stock and supplier index checks gives **538 distinct checks** across evidence, up from 519. Focused reruns are included once. Doctor passed offline. Workspace type checks, lint with zero warnings, formatting, production builds and both dependency audits passed. No reported vulnerabilities or new dependencies. No persistent database work.
+
+The [acceptance record](stage-11-operational-acceptance.md) includes desktop and mobile exercises, actual Excel recalculation and full fictional database recovery. Verified the same 72 pieces through both receiving screens. Independent review confirms the discounted zero-tax cost before any posting. Literal permissions and a second identity keep a draft separate from a stock decision. The [storage proposal](phase-3-procurement.md) is for review. Production, real users, initial storage, live grants, business transactions, invoice matching and other future modules remain outside this development increment. Next review and publish only the verified changes to the existing release candidate.
+
 ## 21 December 2026 — 3.3A–C · Receive against approved orders and preserve FIFO value
 
 On `work/stage-12-category-review` in the existing review worktree from published `4317c9c`, doctor passed for offline development. No live data work. Shared receiving contracts, the warehouse-scoped API and the stock engine now support accepted-only drafts, correction, separate review/post, receipt-aware reversal and per-order progress. A literal role plus an active verified person and site grant is required. There is no provisioning endpoint. Approval history stays frozen. Full packs and permitted loose pieces use one exact stock basis. Allocation uses cumulative cents, so a three-piece KES 100 receipt can remain one physical lot.

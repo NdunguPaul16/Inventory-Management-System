@@ -1,5 +1,28 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 21 December 2026 — 3.3 · Engineering verification
+
+Local results were 85 shared, 271 backend and 158 frontend passes across 61 test files, plus 10 Windows runtime and security checks and 4 release-output checks. This is **528 checks run locally**. Retaining the 10 unchanged stock and supplier index checks gives **538 distinct checks** across evidence, up from 519. Focused reruns are included once. Doctor passed offline. Workspace type checks, lint with zero warnings, formatting, production builds and both dependency audits passed. No reported vulnerabilities or new dependencies. No persistent database work.
+
+## 21 December 2026 — 3.3 · Goods receiving with authenticated fictional accounts
+
+**Disposable engineering evidence.** This supplements the 3.2 records below. All writes used isolated test replicas. Existing owner acceptance, purchase order initialization and backup evidence remain intact. Persistent receiving, owner walkthrough, operational recovery and production acceptance remain outstanding.
+
+| Exercise | Observed result |
+| --- | --- |
+| 1–3. Approved order and split deliveries | Three boxes of 24 gave 72 PCS. Submitted drafts made no stock. Posted 24, then 48. Outstanding fell from 72 to 48 to 0. The approved order was unchanged |
+| 4–6. Quantity, duplicates and contention | Excess and stale versions rejected. Supplier reference normalization caught case and whitespace changes. Identical retries replayed the same result. Changed retries failed. Two competing receipts had one winner. Cancellation and posting could not both commit |
+| 7. Independent authorization | Authenticated API denied wildcard and order-only users, wrong site, same person on a second account, inactive grant, pre-renewal session and independent reversal by the poster. A withdrawal committed during authorization forced the pending post to fail without a movement |
+| 8. All-or-nothing stock | A second-line serial conflict and injected audit failure left no partial posting. Returned delivery required a reason and new edit before resubmission. Version history retained the original |
+| 9–10. Snapshot and tracking | Changing the current factor to 12 preserved the order's 24. A changed stock identity stopped posting. Separate lot and serial lines posted and reversed. Altered batch evidence failed reconciliation and blocked reversal |
+| 11–13. Valuation, consumption and correction | Three loose receipts of one each allocated 3,333 + 3,334 + 3,333 cents. One intact three-piece lot held 10,000 cents. Issuing a 99-cent historical piece plus one new piece cost 3,432. Transferring another moved 3,334 and left 3,333. Reversing the transfer and issuing both pieces exhausted 6,667. A tiny inexact issue was rejected. Only the last unused receipt could be reversed independently. Duplicate, dependent, consumed and generic reversals failed |
+| 14. Print and native spreadsheet | Headless Edge generated a one-page A4 PDF with the original supplier, order and second delivery, 48 accepted and zero outstanding. No app navigation or history controls. Two authorized copy requests were audited. An isolated read-only desktop Excel session opened without repair. Five formulas recalculated. Editing D7 from 2 to 1 gave 24 pieces, 24 outstanding and KES 100. Recorded figures remained 48, 0 and KES 200. Restoring D7 gave KES 200. Closed without saving |
+| 15. Reconciliation and recovery | Order, audit, posting, movement, balance, original and remaining layer values, serials and lots agreed. An interrupted transaction left no partial layout. Verified repeated install, required field validation and rejection of drift on a separate copy. A second Database Tools rehearsal restored the whole populated fictional database to an empty isolated target. All 23 fixture collections and 66 indexes matched. Both approved lines reconciled after reconnect. Invoice, payment and accounting namespaces were unchanged |
+
+**Usability and access.** Edge exercised 1366 × 768 desktop maker and 390 × 844 touch reviewer layouts against a temporary API. Verified keyboard navigation, checkbox operation, over-delivery help, viewport fit, restricted controls, both posting decisions, history and reconciliation. Frontend tests also cover conflict retention and request reuse. Screen-reader testing, physical printers, full device coverage and an owner-operated walkthrough remain open. The initial cold browser start timed out before login. Waiting for the document to load on a fresh isolated run resolved it.
+
+**Release hold.** The disposable fixture includes a different set of modules and index definitions from the previously accepted local database. Its counts cannot authorize installation. Follow the [proposed database comparison and recovery steps](phase-3-procurement.md) only after separate approval. Verify identities, second factors, recovery, revocation, split responsibilities, warehouse scope, financial eligibility, restore readiness, deployment isolation and operator acceptance independently.
+
 ## 21 December 2026 — 3.2H.5 · Disposable business acceptance complete
 
 **Scope.** Verified the purchasing requirements on authenticated temporary MongoDB replicas with fictional accounts, suppliers and warehouses. Prior H.1–H.4 evidence remains applicable. No persistent inspection, initialization, activation, migration or live transaction. No claim of owner-operated acceptance or production readiness.

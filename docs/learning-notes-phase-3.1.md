@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — 3.3 · Why one box can cost exactly KES 100
+
+A supplier sends three pieces for KES 100. Counting each at KES 33.33 loses a cent. First calculate how much value belongs to everything received so far. The cumulative targets are 3,333, 6,667 and 10,000 cents. Subtract the previous target to get 3,333, 3,334 and 3,333 cents. One delivery of all three keeps one physical lot worth 10,000 cents. When stock leaves, the same idea allocates costs from the lot. Older layers still use the prior method.
+
+In Excel, try `=D7*E7`, `=B7-C7-F7` and `=ROUND(H7*(C7+F7)/B7,0)-I7` in F, G and J. Compare with the recorded columns. A workbook models a change. The authorized server owns the actual posting.
+
+Two windows can show 48 pieces still due. A unique delivery note stops the same slip twice. A version check stops two different slips from both taking those 48 pieces. A transaction makes a late serial conflict roll back the earlier line. A verified person identifier catches a maker signing in with a different account. Reconciliation compares the order, movements, layers and balances even after the goods have been issued. Each control solves a different problem.
+
 ## 21 December 2026 — 3.2H.5 · What a buyer agreed and what arrived
 
 An approved order for three boxes of 24 is a commitment for 72 pieces. The shelves stay unchanged. A person counting one box prepares a receipt. Only independent posting adds 24 pieces and leaves 48 outstanding. If the supplier later sells boxes of 30, the original factor still explains this delivery.

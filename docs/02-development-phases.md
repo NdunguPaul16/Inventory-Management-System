@@ -1,5 +1,11 @@
 # Development Phases
 
+## 21 December 2026 — 3.3 · Goods receiving and FIFO integration
+
+**Implemented for disposable verification.** Phase 3.3 software approval supersedes the proposal below. A covers approved orders, drafts and partial deliveries. B covers independent posting, duplicate prevention and atomic fulfillment. C covers exact cent allocation and extended FIFO layers. D covers reconciliation, unused receipt reversal, scoped history, print and Excel. See [evidence](stage-11-operational-acceptance.md) and [storage and commissioning gates](phase-3-procurement.md). No persistent receiving installation or business acceptance yet.
+
+Next decision is controlled receiving acceptance with eligible costs, roles, warehouse scope, recovery and prior purchasing gates resolved. Keep the later invoice matching, returns, imports, landed costs and other phases below in sequence. Preserve all modules for both authorization configurations. No additional product tier or setup framework is required.
+
 ## 21 December 2026 — 3.2H.5 · Purchase order closeout and next workflow
 
 **Phase 3.2 implemented and automatically verified on disposable data.** See the [requirements matrix and operational gates](purchase-order-review.md) and [test evidence](stage-11-operational-acceptance.md). Ordinary Standard remains the default. Persistent commissioning, live identities and real orders are deferred. Retain Compact as implemented for controlled testing. Neither authorization configuration changes the scope of phases 0–10 below.
