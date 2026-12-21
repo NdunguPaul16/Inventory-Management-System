@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.3 · Publication and GitHub acceptance evidence
+
+Published `7176b50`, `7aff5f5`, `ce116f1` and `5e8e2f6` by normal fast-forward from `4317c9c` to the [release candidate](https://github.com/NdunguPaul16/Inventory-Management-System/tree/integration/phase-3.1-release-candidate). The authoritative worktree synchronized with the exact head on [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). The base remained `dfstock` at `cd3670b`. Reviewed 39 paths and 15 relative documentation links. The two disclosure matches were a generated fictional credential expression and a synthetic request ID. No private values, archived history, hosting, workflow or dependency changes shipped.
+
+[`5e8e2f6`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/5e8e2f65c3851bb7cc382a262e41cfe763205282) passed [push CI 107](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50818163580) and [PR CI 108](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50818177215). Both expected preview checks passed. The push job independently verified 85 shared, 271 backend and 158 frontend tests, five disposable stock-index checks and the build. With 10 Windows runtime checks, four release-output checks and five retained unaffected supplier-index checks, the coverage inventory is 538 distinct checks. Real site commissioning, approved live cost treatment, encrypted target recovery, persistent storage and owner acceptance remain open. This evidence update changes only the journal. See the PR for its own checks.
+
 ## 21 December 2026 — 3.3D · Reconcile deliveries, print and compare recorded costs
 
 From `4317c9c` on `work/stage-12-category-review`, `7176b50` implements the shared contracts, transaction, authorization and reconciliation. `7aff5f5` increases working precision before Decimal128 validation so a tiny issue cannot disappear, and tests a grant withdrawal during a transaction and a changed batch. `ce116f1` adds the responsive register, delivery editor, independent decisions, scoped history, A4 copy and Excel workbook. A union of order and receipt list results needed explicit typing. The delivery date limit now uses the Nairobi day when opening the form.
