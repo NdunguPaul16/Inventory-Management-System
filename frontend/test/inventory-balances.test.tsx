@@ -262,3 +262,15 @@ describe('stock balances page', () => {
     expect(fetchMock.mock.calls.some(([url]) => url.includes('&before='))).toBe(false);
   });
 });
+
+it('[A] S03 a balance-only reader sees and can copy the same page cost in KES', async () => {
+  const rows = [{ ...records[0]!, value: 10420 }];
+  mockBalancesApi(['inventory.balances.read'], 200, [rows]);
+  renderRoute('/inventory/balances');
+  expect((await screen.findAllByText(/Ksh\s*104\.20/)).length).toBeGreaterThan(0);
+  expect(screen.getByRole('button', { name: /Export this page to Excel/ })).toBeEnabled();
+  const sheet = unzipSync(balanceWorkbook(rows, 1))['xl/worksheets/sheet1.xml']!;
+  const xml = new DOMParser().parseFromString(strFromU8(sheet), 'application/xml');
+  expect(xml.querySelector('c[r="I7"] v')?.textContent).toBe('10420');
+  expect(xml.querySelector('c[r="J7"] f')?.textContent).toBe('I7/100');
+});

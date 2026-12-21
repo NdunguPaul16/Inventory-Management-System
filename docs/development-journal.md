@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — Stage 1C · Direct security checks
+
+Following `9f5d8e6`, tested fresh fictional logins against the API. The authority suite ran 17 tests. Nine passed and **eight required security assertions failed**. Four delegated writes exceeded authority and four lifecycle cases retained or revived access. The balance and auth frontend suites passed 21 tests. Focused backend types and changed-file lint passed.
+
+Ordinary account and role writes check the route operation but lack a grant ceiling. An active identity alone does not prove that a particular session remains authorized. Historical valuation was denied to the Storekeeper, yet balance, count, request and layer amounts were readable. This observation needs a policy decision. No change to the actual rights, session handling or production code. The red cases are retained for separate remediation. Next, compare audit content rather than identifiers and test physical traceability.
+
 ## 21 December 2026 — Stage 1A–B · Regression protection
 
 Started on the clean category-review checkout at `1fbbd6a`, matching the open draft PR head. Doctor passed offline. All 11 worktrees and 36 prior local-only commits were retained. No owner data or hosted services were involved.

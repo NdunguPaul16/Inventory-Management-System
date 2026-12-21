@@ -1,0 +1,340 @@
+import { Types } from 'mongoose';
+import { Item } from '../src/modules/inventory/items/model.js';
+import { Location } from '../src/modules/inventory/locations/model.js';
+import { postOpeningStock } from '../src/modules/inventory/engine/service.js';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { createTestApp } from './helpers.js';
+import { Role } from '../src/modules/roles/model.js';
+import { seedDefaultRoles } from '../src/modules/roles/service.js';
+import { User } from '../src/modules/users/model.js';
+import { hashPassword } from '../src/modules/users/service.js';
+import { Session } from '../src/modules/auth/model.js';
+import { AuditLog } from '../src/modules/audit/model.js';
+
+const app = createTestApp();
+const api = '/api/v1';
+const auth = api + '/auth';
+async function login(account: { email: string; password: string }) {
+  const res = await request(app)
+    .post(auth + '/login')
+    .send(account)
+    .expect(200);
+  const cookie = (res.headers['set-cookie']?.[0] as string | undefined)?.split(';')[0];
+  if (!cookie || !res.body.data.accessToken) throw Error('Missing session evidence');
+  return { cookie, bearer: 'Bearer ' + res.body.data.accessToken };
+}
+const refresh = (cookie: string) =>
+  request(app)
+    .post(auth + '/refresh')
+    .set('Cookie', cookie);
+const me = (bearer: string) =>
+  request(app)
+    .get(auth + '/me')
+    .set('Authorization', bearer);
+async function person(grant: string | string[]) {
+  const role =
+    typeof grant === 'string'
+      ? await Role.findOne({ name: grant, isSystem: true }).orFail()
+      : await Role.create({ name: randomUUID(), permissions: grant });
+  const account = { email: randomUUID() + '@example.test', password: randomUUID() };
+  const user = await User.create({
+    name: 'Fictional operator',
+    email: account.email,
+    passwordHash: await hashPassword(account.password),
+    roleIds: [role._id],
+  });
+  return { id: String(user._id), role: String(role._id), account, ...(await login(account)) };
+}
+type Identity = Awaited<ReturnType<typeof person>>;
+const patch = (actor: Identity, target: Identity, changes: object) =>
+  request(app)
+    .patch(api + '/users/' + target.id)
+    .set('Authorization', actor.bearer)
+    .send(changes);
+let admin: Identity;
+beforeAll(async () => {
+  await Promise.all([Role.init(), User.init(), Session.init(), AuditLog.init()]);
+  await seedDefaultRoles({ initialOnly: true });
+  admin = await person('Admin');
+});
+
+describe('S01 directory authorization', () => {
+  it('[C] S01.1/6/8 administrator assigns an ordinary role, edits the user and records both changes', async () => {
+    const role = await Role.findOne({ name: 'Storekeeper' }).orFail();
+    const user = await request(app)
+      .post(api + '/users')
+      .set('Authorization', admin.bearer)
+      .send({
+        name: 'Fixture operator',
+        email: randomUUID() + '@example.test',
+        password: randomUUID(),
+        roleIds: [String(role._id)],
+      })
+      .expect(201);
+    const id = user.body.data.id;
+    await request(app)
+      .patch(api + '/users/' + id)
+      .set('Authorization', admin.bearer)
+      .send({ isActive: false })
+      .expect(200);
+    expect((await User.findById(id).orFail()).isActive).toBe(false);
+    const events = await AuditLog.find({ entityId: id, actorId: admin.id }).sort({ _id: 1 }).lean();
+    expect(events.map((e) => e.action)).toEqual(['user.create', 'user.update']);
+    expect(JSON.stringify(events)).not.toMatch(/"(?:password|passwordHash|tokenHash)"\s*:/i);
+  });
+  it('[B] S01.2/5 a delegated creator cannot provision a system administrator', async () => {
+    const operator = await person(['users.create']);
+    const email = randomUUID() + '@example.test';
+    const result = await request(app)
+      .post(api + '/users')
+      .set('Authorization', operator.bearer)
+      .send({ name: 'Fictional delegate', email, password: randomUUID(), roleIds: [admin.role] });
+    expect({
+      status: result.status,
+      accounts: await User.countDocuments({ email }),
+      writes: await AuditLog.countDocuments({ actorId: operator.id, action: 'user.create' }),
+    }).toEqual({ status: 403, accounts: 0, writes: 0 });
+  });
+  it.each(['self', 'peer'])(
+    '[B] S01.3/4 restricts delegated assignment above own authority to %s',
+    async (who) => {
+      const operator = await person(['users.update']);
+      const target = who === 'self' ? operator : await person('Storekeeper');
+      const higher = await Role.findOne({ name: 'Owner / Manager' }).orFail();
+      const result = await patch(operator, target, { roleIds: [String(higher._id)] });
+      const saved = await User.findById(target.id).orFail();
+      expect({
+        status: result.status,
+        unchanged: saved.roleIds.map(String).join() === target.role,
+        writes: await AuditLog.countDocuments({ actorId: operator.id, action: 'user.update' }),
+      }).toEqual({ status: 403, unchanged: true, writes: 0 });
+    },
+  );
+  it('[B] S01.2 restricts wildcard delegation through an existing custom role', async () => {
+    const operator = await person(['roles.update']);
+    const target = await person(['inventory.balances.read']);
+    const res = await request(app)
+      .patch(api + '/roles/' + target.role)
+      .set('Authorization', operator.bearer)
+      .send({ permissions: ['*'] });
+    const role = await Role.findById(target.role).orFail();
+    expect({
+      status: res.status,
+      permissions: role.permissions,
+      writes: await AuditLog.countDocuments({ actorId: operator.id, action: 'role.update' }),
+    }).toEqual({ status: 403, permissions: ['inventory.balances.read'], writes: 0 });
+  });
+  it('[B] S01.7/8 ordinary readers and generic purchasing grants are denied without success events', async () => {
+    const reader = await person('Viewer / Auditor');
+    await patch(reader, admin, { isActive: false }).expect(403);
+    const role = await person(['roles.create']);
+    await request(app)
+      .post(api + '/roles')
+      .set('Authorization', role.bearer)
+      .send({ name: randomUUID(), permissions: ['purchasing.orders.approve'] })
+      .expect(403);
+    expect(
+      await AuditLog.countDocuments({
+        actorId: { $in: [reader.id, role.id] },
+        action: { $in: ['user.update', 'role.create'] },
+      }),
+    ).toBe(0);
+    expect((await User.findById(admin.id).orFail()).isActive).toBe(true);
+  });
+});
+
+describe('S02 session boundaries', () => {
+  it('[C] logout revokes one refresh session while a second device stays usable', async () => {
+    const actor = await person('Storekeeper');
+    const other = await login(actor.account);
+    expect((await me(actor.bearer).expect(200)).body.data.id).toBe(actor.id);
+    await request(app)
+      .post(auth + '/logout')
+      .set('Cookie', actor.cookie)
+      .expect(204);
+    await refresh(actor.cookie).expect(401);
+    await refresh(actor.cookie).expect(401);
+    await refresh('ims_refresh=' + randomUUID()).expect(401);
+    await me(other.bearer).expect(200);
+    await refresh(other.cookie).expect(200);
+    expect(await AuditLog.countDocuments({ actorId: actor.id, action: 'auth.logout' })).toBe(1);
+  });
+  it('[B] a logged-out bearer cannot continue ordinary authenticated reads', async () => {
+    const actor = await person('Storekeeper');
+    await request(app)
+      .post(auth + '/logout')
+      .set('Cookie', actor.cookie)
+      .expect(204);
+    expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(0);
+    expect((await me(actor.bearer)).status).toBe(401);
+  });
+  it('[B] rotation invalidates the old bearer as well as the old refresh cookie', async () => {
+    const actor = await person('Storekeeper');
+    const next = await refresh(actor.cookie).expect(200);
+    await refresh(actor.cookie).expect(401);
+    await me('Bearer ' + next.body.data.accessToken).expect(200);
+    expect((await me(actor.bearer)).status).toBe(401);
+  });
+  it('[C] access expires independently while a still-live session can refresh', async () => {
+    const actor = await person('Storekeeper');
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 16 * 60 * 1000);
+    try {
+      await me(actor.bearer).expect(401);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(1);
+    await refresh(actor.cookie).expect(200);
+  });
+  it.each(['reset', 'disable and re-enable'])(
+    '[B] prior sessions cannot resume after administrative %s',
+    async (event) => {
+      const actor = await person('Storekeeper');
+      const other = await login(actor.account);
+      if (event === 'reset') {
+        const password = randomUUID();
+        await patch(admin, actor, { password }).expect(200);
+        await request(app)
+          .post(auth + '/login')
+          .send(actor.account)
+          .expect(401);
+        await me((await login({ ...actor.account, password })).bearer).expect(200);
+      } else {
+        await patch(admin, actor, { isActive: false }).expect(200);
+        await me(actor.bearer).expect(401);
+        await patch(admin, actor, { isActive: true }).expect(200);
+      }
+      const responses = [];
+      for (const previous of [actor, other])
+        responses.push([
+          (await me(previous.bearer)).status,
+          (await refresh(previous.cookie)).status,
+        ]);
+      expect(responses).toEqual([
+        [401, 401],
+        [401, 401],
+      ]);
+    },
+  );
+});
+it('[A] S02 documents session survival after an authorized own-password edit', async () => {
+  const operator = await person(['users.update']);
+  await patch(operator, operator, { password: randomUUID() }).expect(200);
+  const event = await AuditLog.findOne({ action: 'user.update', entityId: operator.id }).lean();
+  expect(event?.metadata).toMatchObject({ passwordChanged: true });
+  // Current exposure only. Replace with the approved session policy during remediation.
+  expect([(await me(operator.bearer)).status, (await refresh(operator.cookie)).status]).toEqual([
+    200, 200,
+  ]);
+});
+
+describe('S03 financial visibility', () => {
+  const inv = api + '/inventory';
+  const get = (actor: Identity, path: string) =>
+    request(app)
+      .get(inv + path)
+      .set('Authorization', actor.bearer);
+  let store: Identity, supervisor: Identity, manager: Identity, finance: Identity;
+  let itemId: string, locationId: string;
+  const valuation = () => '/valuation?asAt=' + encodeURIComponent(new Date().toISOString());
+  beforeAll(async () => {
+    store = await person('Storekeeper');
+    supervisor = await person('Workshop Supervisor');
+    manager = await person('Owner / Manager');
+    finance = await person('Accountant');
+    const item = await Item.create({
+      name: 'Fictional display stock',
+      sku: randomUUID(),
+      type: 'TRADING_GOOD',
+      baseUnit: 'PCS',
+    });
+    const site = await Location.create({
+      code: randomUUID(),
+      name: 'Test store',
+      type: 'WAREHOUSE',
+    });
+    itemId = String(item._id);
+    locationId = String(site._id);
+    await postOpeningStock({
+      postedBy: admin.id,
+      itemId,
+      locationId,
+      quantity: '2',
+      unitCost: 5210,
+      sourceDoc: { type: 'TEST', id: randomUUID(), number: randomUUID() },
+      idempotencyKey: randomUUID(),
+    });
+  });
+  it('[A] role checks separate historical valuation from ordinary FIFO values', async () => {
+    for (const actor of [store, supervisor, manager]) {
+      const rows = (await get(actor, '/balances').expect(200)).body.data;
+      expect(rows).toMatchObject([{ value: 10420, onHand: { $numberDecimal: '2' } }]);
+      await get(actor, valuation()).expect(403);
+    }
+    const layers = '/items/' + itemId + '/layers?locationId=' + locationId;
+    await get(supervisor, layers).expect(403);
+    for (const actor of [store, manager]) {
+      expect((await get(actor, layers).expect(200)).body.data).toMatchObject([
+        { unitCost: 5210, remainingValue: 10420 },
+      ]);
+      expect(
+        (await get(actor, '/items/' + itemId + '/movements').expect(200)).body.data,
+      ).toMatchObject([{ totalCost: 10420 }]);
+    }
+  });
+  it('[C] explicit valuation and system administration give matching posted cents', async () => {
+    for (const actor of [finance, admin]) {
+      expect((await get(actor, valuation()).expect(200)).body.data).toMatchObject([
+        { itemId, locationId, value: 10420, quantity: '2' },
+      ]);
+    }
+  });
+  it('[A] counts and requests expose amounts through their independent read grants', async () => {
+    const body = { itemId, locationId };
+    const created = await request(app)
+      .post(inv + '/adjustments')
+      .set('Authorization', admin.bearer)
+      .send({
+        ...body,
+        direction: 'IN',
+        reason: 'Fixture correction',
+        quantity: '1',
+        unitCost: 12345,
+        sourceDoc: { type: 'TEST', id: randomUUID(), number: randomUUID() },
+      })
+      .expect(201);
+    const frozen = await request(app)
+      .post(inv + '/counts')
+      .set('Authorization', admin.bearer)
+      .send(body)
+      .expect(201);
+    const count = '/counts/' + frozen.body.data.id;
+    await request(app)
+      .patch(inv + count + '/entry')
+      .set('Authorization', admin.bearer)
+      .send({ countedQuantity: '3', inboundUnitCost: 12345, reason: 'Found a fictional piece' })
+      .expect(200);
+    const action = '/requests/' + created.body.data.id;
+    expect((await get(store, action).expect(200)).body.data.payload.unitCost).toBe(12345);
+    expect((await get(store, count).expect(200)).body.data).toMatchObject({
+      bookValue: 10420,
+      inboundUnitCost: 12345,
+    });
+    for (const path of [action, count]) await get(supervisor, path).expect(403);
+  });
+  it('[B] stock and administrative roles alone cannot read or export purchase documents', async () => {
+    for (const group of ['/purchase-orders', '/goods-received-notes']) {
+      const url = api + group + '/' + new Types.ObjectId();
+      for (const actor of [store, supervisor, admin]) {
+        await request(app).get(url).set('Authorization', actor.bearer).expect(403);
+        await request(app)
+          .post(url + '/export')
+          .set('Authorization', actor.bearer)
+          .send({})
+          .expect(403);
+      }
+    }
+  });
+});
