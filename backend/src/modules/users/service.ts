@@ -8,6 +8,7 @@ import {
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import { isPurchasingGrant } from '@ims/shared';
 import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
+import { protectDirectory } from '../purchases/commissioning.js';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from '../roles/model.js';
@@ -139,6 +140,14 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
       const current = await getUserWithRoles(id, session);
       if (!current) throw AppError.notFound('User not found');
       const before = publicUser(current.user, current.roles);
+      await protectDirectory(
+        {
+          account: String(current.user._id),
+          deactivate: input.isActive === false && Object.keys(input).length === 1,
+        },
+        actorId,
+        session,
+      );
       const roles = input.roleIds ? await requireRoles(input.roleIds, session) : current.roles;
       const protectedAccount = current.roles.some((r) => r.permissions.some(isPurchasingGrant));
       if (

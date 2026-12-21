@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.4A–D and F, verify people across purchasing decisions
+
+Started from clean `fcf1de4` on `work/stage-12-category-review` in `inventory-category-review`, equal to the published draft. Doctor passed for offline work. Retain H.1–H.2 and H.3R evidence. No persistent setup was run.
+
+The H.3R prototype separated sign-ins but a former maker could return under a different account. The shared purchasing checks now bind each verified sign-in to one enduring person, compare makers with revision history, and serialize approval and withdrawal on the same policy version. Both configurations use one product, one permission system and the same order workflow. The test server accepts independent commissioning evidence only on a disposable replica. A policy with a missing or inconsistent audit witness stops access. No live activation mechanism or paid service was added.
+
+The first order and all ten focused scenarios passed on fictional records, including recovery, expiry, rollback and contention. External identity evidence and second factors are simulated. Next verify the controller interface, release build and complete regression suite. Keep the live approval gate closed.
+
 ## 21 December 2026 — 3.2H.3R H, design and disposable proof published
 
 The existing category review checkout advanced from `0155b57` through `001ea1f` and `7ca6816` by normal fast-forward to the [release candidate](https://github.com/NdunguPaul16/Inventory-Management-System/tree/integration/phase-3.1-release-candidate). GitHub confirmed the new head on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2), with `dfstock` unchanged at `cd3670b`. [`7ca6816`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/7ca68164136850b9c5eee353561935dfe08083b3) passed [push CI 93](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50779038814) and [PR CI 94](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50779044171). Both protected preview checks reported success.

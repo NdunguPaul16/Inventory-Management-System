@@ -22,13 +22,19 @@ export function purchasingDuty(permissions: readonly string[]) {
 }
 
 const id = objectIdSchema.transform((x) => x.toLowerCase());
-const target = { userId: id, version: z.number().int().nonnegative() };
+const target = {
+  userId: id,
+  version: z.number().int().nonnegative(),
+  policyVersion: z.number().int().positive().optional(),
+};
 export const accessChange = z.discriminatedUnion('action', [
   z.strictObject({ ...target, action: z.literal('request'), duty, warehouseId: id }),
   z.strictObject({ ...target, action: z.enum(['approve', 'decline', 'withdraw']) }),
 ]);
 export type AccessChange = z.infer<typeof accessChange>;
 export const accessBoard = z.object({
+  policyVersion: z.number().int().positive().optional(),
+  paused: z.boolean().optional(),
   control: z.enum(['request', 'review']),
   warehouses: z.array(z.object({ id, code: z.string(), name: z.string() })),
   people: z.array(

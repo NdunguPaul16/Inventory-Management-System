@@ -25,7 +25,7 @@ import { Location, type LocationDoc } from '../inventory/locations/model.js';
 import { Item, type ItemDoc } from '../inventory/items/model.js';
 import { nextDocumentNumber } from '../counters/service.js';
 import { writeAuditLog } from '../audit/service.js';
-import { orderScope, requireAction, type OrderScope } from './authority.js';
+import { maker, orderScope, requireAction, type OrderScope } from './authority.js';
 import { orderStorage, type Header } from './storage.js';
 
 const changed = () =>
@@ -194,7 +194,7 @@ function detail(row: Header, scope: OrderScope) {
   return {
     order: row.order,
     actions: [
-      ...permittedSteps(row.order.status, scope.actions, row.participants.includes(scope.actorId)),
+      ...permittedSteps(row.order.status, scope.actions, maker(scope, row.participants)),
       ...scope.actions.filter((a) => a === 'audit' || a === 'export'),
     ],
   };
@@ -277,12 +277,37 @@ export async function executeOrder(auth: AuthContext, id: string | undefined, cm
       const prior = id ? await current(id, scope, session) : null;
       const old = prior?.order;
       const participants = new Set(prior?.participants);
+      if (scope.owners && prior && (action === 'approve' || action === 'reject')) {
+        // Check the append-only revisions too. A missing maker on the header
+        // must never let a replacement account review that person's work.
+        const revisions = await history
+          .find(
+            { 'order.id': prior._id },
+            { session, projection: { action: 1, actorId: 1, 'order.version': 1 } },
+          )
+          .sort({ 'order.version': 1 })
+          .toArray();
+        if (
+          revisions.length !== prior.order.version ||
+          revisions.some((r, i) => r.order.version !== i + 1)
+        )
+          throw AppError.forbidden();
+        for (const revision of revisions)
+          if (['create', 'edit', 'submit'].includes(revision.action))
+            participants.add(revision.actorId);
+        if (!prior.participants.length || maker(scope, [...participants]))
+          throw AppError.forbidden();
+      }
       if (cmd.action !== 'create') {
         if (!old || cmd.version !== old.version)
           throw AppError.conflict('This revision changed. Reopen the order.');
         if (!permittedSteps(old.status, scope.actions, false).includes(action))
           throw AppError.conflict('This step is unavailable for the current order status.');
-        if (!permittedSteps(old.status, scope.actions, participants.has(actorId)).includes(action))
+        if (
+          !permittedSteps(old.status, scope.actions, maker(scope, [...participants])).includes(
+            action,
+          )
+        )
           throw AppError.forbidden('An independent reviewer is required.');
       }
       const terms = 'draft' in cmd ? await resolveTerms(cmd.draft, scope, session) : old!;

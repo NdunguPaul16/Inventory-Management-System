@@ -12,3 +12,4 @@ export * from './purchase-units.js';
 export * from './purchase-preview.js';
 export * from './orders.js';
 export * from './purchasing-access.js';
+export * from './purchasing-policy.js';

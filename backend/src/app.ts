@@ -13,11 +13,13 @@ import { userRoutes } from './modules/users/routes.js';
 import { roleRoutes } from './modules/roles/routes.js';
 import { supplierRoutes } from './modules/suppliers/routes.js';
 import { orderRoutes } from './modules/purchases/routes.js';
+import { isolatedReview, type Verification } from './modules/purchases/policy.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
+  purchasingReview?: Verification;
   logger: Logger;
   environment: 'development' | 'test' | 'production';
   corsOrigins: string[];
@@ -79,6 +81,15 @@ export function createApp(options: AppOptions): Express {
   api.use('/audit-logs', auditRoutes);
   api.use('/inventory', inventoryRoutes);
   api.use('/suppliers', supplierRoutes);
+  const review = options.purchasingReview;
+  if (review) {
+    if (options.environment !== 'test') throw new Error('Purchasing review is unavailable.');
+    isolatedReview(review);
+    api.use('/purchase-orders', (_req, res, next) => {
+      if (res.locals.auth) res.locals.auth.review = review;
+      next();
+    });
+  }
   api.use('/purchase-orders', orderRoutes);
   app.use('/api/v1', api);
 

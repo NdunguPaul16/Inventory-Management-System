@@ -15,6 +15,8 @@ import { Role } from '../roles/model.js';
 import { User } from '../users/model.js';
 import { getUserWithRoles } from '../users/service.js';
 import { purchasingActor } from './authority.js';
+import { governed, holder, requireActive, expired, checkGrant, stepUp, ensure } from './policy.js';
+import { currentVersion } from './commissioning.js';
 import {
   inspectOrders,
   orderStorage,
@@ -33,7 +35,7 @@ async function dedicatedRole(id: string, session?: ClientSession) {
     throw AppError.forbidden();
   return role;
 }
-async function controller(auth: AuthContext, session?: ClientSession) {
+export async function controller(auth: AuthContext, session?: ClientSession) {
   const id = await purchasingActor(auth, session);
   const role = await dedicatedRole(id, session);
   const control = (['request', 'review'] as const).find(
@@ -42,16 +44,25 @@ async function controller(auth: AuthContext, session?: ClientSession) {
   if (!control) throw AppError.forbidden();
   if ((await inspectOrders(mongoose.connection.db!)) !== 'ready')
     throw AppError.conflict('Purchasing storage is unavailable.');
-  return { id, control, roleId: String(role._id) };
+  const policy = await governed(auth, session);
+  if (policy) {
+    const assigned = holder(policy, control === 'request' ? 'coordinator' : 'accessReviewer');
+    ensure(assigned.account === id && assigned.role === String(role._id));
+  }
+  return { id, control, roleId: String(role._id), policy };
 }
 
 // Only return operators with an exact, dedicated profile. No email, credentials,
 // general user directory, order contents or editable permission list.
 export async function listAccess(auth: AuthContext): Promise<AccessBoard> {
-  const { control } = await controller(auth);
+  const { control, policy } = await controller(auth);
+  const paused = !!policy && (policy.state !== 'active' || expired(policy));
+  if (policy && !paused) await requireActive(policy);
+  const selected = policy?.selection;
   const roles = await Role.find({ isSystem: false, permissions: poPermissions.read }).lean();
   const eligible = new Map(roles.map((r) => [String(r._id), purchasingDuty(r.permissions)]));
   const users = await User.find({
+    ...(policy ? { _id: { $in: selected ? [selected.buyer, selected.orderReviewer] : [] } } : {}),
     isActive: true,
     roleIds: { $size: 1, $in: roles.map((r) => r._id) },
   })
@@ -66,8 +77,14 @@ export async function listAccess(auth: AuthContext): Promise<AccessBoard> {
     .select('name')
     .lean();
   const names = new Map(requesters.map((u) => [String(u._id), u.name]));
-  const sites = await Location.find(warehouse).sort({ code: 1 }).lean();
+  const sites = await Location.find({
+    ...warehouse,
+    ...(policy ? { _id: { $in: selected ? [selected.warehouse] : [] } } : {}),
+  })
+    .sort({ code: 1 })
+    .lean();
   return accessBoard.parse({
+    ...(policy ? { policyVersion: policy.version, paused } : {}),
     control,
     warehouses: sites.map((s) => ({ id: String(s._id), code: s.code, name: s.name })),
     people: users.flatMap((u) => {
@@ -112,6 +129,24 @@ export async function changeAccess(auth: AuthContext, cmd: AccessChange) {
         throw AppError.forbidden();
       const { authority } = orderStorage();
       const old = await authority.findOne({ _id: userId }, { session });
+      const p = actor.policy;
+      if (p) {
+        currentVersion(p.version, cmd.policyVersion ?? 0);
+        if (action !== 'withdraw') {
+          const selected = await requireActive(p, session);
+          ensure([selected.buyer, selected.orderReviewer].includes(userId));
+          if (cmd.action === 'request')
+            ensure(
+              cmd.warehouseId === selected.warehouse &&
+                (cmd.duty === 'Buyer' ? selected.buyer : selected.orderReviewer) === userId,
+            );
+          else {
+            ensure(old);
+            checkGrant(p, old, false);
+          }
+          await stepUp(auth, p, cmd, session);
+        } else ensure(old && old.policyVersion === p.version);
+      } else ensure(cmd.policyVersion === undefined && old?.policyVersion === undefined);
       if ((old?.version ?? 0) !== version) throw changed();
       let next: Enrollment;
       let event: 'requested' | 'enrolled' | 'renewed' | 'declined' | 'withdrawn';
@@ -121,6 +156,7 @@ export async function changeAccess(auth: AuthContext, cmd: AccessChange) {
         if (target.duty !== cmd.duty) throw changed();
         next = {
           _id: userId,
+          ...(p ? { policyVersion: p.version } : {}),
           roleId: target.roleId,
           permissions: [...purchasingDuties[target.duty]],
           warehouseIds: [cmd.warehouseId],

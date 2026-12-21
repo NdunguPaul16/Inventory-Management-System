@@ -6,6 +6,7 @@ import { Session } from '../auth/model.js';
 import { Location } from '../inventory/locations/model.js';
 import { getUserWithRoles } from '../users/service.js';
 import { orderStorage, inspectOrders } from './storage.js';
+import { governed, checkGrant, requireActive } from './policy.js';
 
 const keys = new Set<string>(Object.values(poPermissions));
 export function refuseNewOrderGrants(proposed: string[], prior: string[] = []) {
@@ -17,7 +18,22 @@ export function refuseNewOrderGrants(proposed: string[], prior: string[] = []) {
   )
     throw AppError.forbidden('Purchasing grants require independent enrollment.');
 }
-export type OrderScope = { actorId: string; actions: POAction[]; sites: string[] };
+export type OrderScope = {
+  actorId: string;
+  actions: POAction[];
+  sites: string[];
+  owners?: Map<string, string>;
+};
+export function maker(scope: OrderScope, participants: string[]) {
+  const { owners, actorId } = scope;
+  if (!owners) return participants.includes(actorId);
+  const person = owners.get(actorId);
+  return (
+    !person ||
+    !participants.length ||
+    participants.some((id) => !owners.has(id) || owners.get(id) === person)
+  );
+}
 const valid = (x: unknown): x is string => typeof x === 'string' && /^[a-f0-9]{24}$/.test(x);
 // Bind purchasing to the signed-in session. For mutations a real write serializes
 // the check with logout, token rotation and administrative revocation.
@@ -75,6 +91,11 @@ export async function orderScope(auth: AuthContext, session?: ClientSession): Pr
     return empty;
   const role = current.roles.find((r) => String(r._id) === approved.roleId);
   if (!role) return empty;
+  const policy = await governed(auth, session);
+  if (policy) {
+    await requireActive(policy, session);
+    checkGrant(policy, approved);
+  } else if (approved.policyVersion !== undefined) return empty;
   const actions = poAction.options.filter((a) => all.includes(poPermissions[a]));
   if (
     actions.some((a) => ['create', 'edit', 'submit'].includes(a)) &&
@@ -98,7 +119,12 @@ export async function orderScope(auth: AuthContext, session?: ClientSession): Pr
     );
     if (locked.modifiedCount !== 1) throw AppError.forbidden();
   }
-  return { actorId, actions, sites: approved.warehouseIds };
+  return {
+    actorId,
+    actions,
+    sites: approved.warehouseIds,
+    owners: policy ? new Map(policy.bindings.map((m) => [m.account, m.person])) : undefined,
+  };
 }
 export function requireAction(scope: OrderScope, action: POAction) {
   if (!scope.actions.includes(action)) throw AppError.forbidden();

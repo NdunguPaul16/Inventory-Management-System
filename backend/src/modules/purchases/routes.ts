@@ -2,12 +2,19 @@ import { Router } from 'express';
 import { poCommand, poQuery, poId, poLookup, z } from '@ims/shared';
 import { requireAuthenticated } from '../../middleware/require-permission.js';
 import { orderScope, requireAction } from './authority.js';
-import { accessChange } from '@ims/shared';
+import { accessChange, policyCommand } from '@ims/shared';
+import { decidePolicy, responsibilities } from './responsibilities.js';
 import { listAccess, changeAccess } from './enrollment.js';
 import { listOrders, orderDetails, executeOrder, evidence, lookup } from './service.js';
 
 export const orderRoutes = Router();
 orderRoutes.use(requireAuthenticated);
+orderRoutes.get('/responsibilities', async (_req, res) => {
+  res.json({ data: await responsibilities(res.locals.auth!) });
+});
+orderRoutes.post('/responsibilities', async (req, res) => {
+  res.json({ data: await decidePolicy(res.locals.auth!, policyCommand.parse(req.body)) });
+});
 orderRoutes.get('/enrollment', async (_req, res) => {
   res.json({ data: await listAccess(res.locals.auth!) });
 });

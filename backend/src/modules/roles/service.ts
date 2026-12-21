@@ -4,6 +4,7 @@ import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from './model.js';
 import { refuseNewOrderGrants } from '../purchases/authority.js';
+import { protectDirectory } from '../purchases/commissioning.js';
 import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
 import { isPurchasingGrant } from '@ims/shared';
 import { User } from '../users/model.js';
@@ -223,6 +224,7 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
         throw AppError.badRequest('System role names and permissions cannot be changed');
       }
       const before = publicRole(role);
+      await protectDirectory({ role: String(role._id) }, actorId, session);
       if (input.name !== undefined) role.name = input.name;
       if (input.description !== undefined) role.description = input.description ?? undefined;
       if (input.permissions !== undefined) {

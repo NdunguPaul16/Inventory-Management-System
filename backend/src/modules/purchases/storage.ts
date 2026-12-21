@@ -14,6 +14,7 @@ export type Revision = {
   digest: string;
 };
 export type Enrollment = {
+  policyVersion?: number;
   _id: string;
   roleId: string;
   requestedBy: string;
@@ -122,6 +123,7 @@ export function recordAccess(
     entityType: 'purchase_authority',
     entityId: row._id,
     metadata: {
+      ...(row.policyVersion ? { policyVersion: row.policyVersion } : {}),
       version: row.version,
       roleId: row.roleId,
       warehouseIds: row.warehouseIds,
