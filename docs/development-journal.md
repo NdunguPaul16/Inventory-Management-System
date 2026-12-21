@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.3 — Verified candidate publication
+
+Published `0ccdfba`, `83db914` and `87da4b8` by normal fast-forward from `e0a6a61` to [the existing review branch](https://github.com/NdunguPaul16/Inventory-Management-System/tree/integration/phase-3.1-release-candidate). GitHub confirmed the exact tip on [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) against unchanged `dfstock` at `cd3670b`. [`87da4b8`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/87da4b8103dfd2f9f09c32844508d9cb846ac25f) passed [push CI 89](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50738977660) and [PR CI 90](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50738984960). Both protected preview checks reported success.
+
+The reviewed 37 files contain only application changes, disposable tests and documentation. Both password field matches generate random values at test time. No stored credentials, backup artifacts, private history, dependency, hosting or automation changes. The same review checkout remains authoritative. Retain the [operator approval gate](purchase-order-review.md). This follow-up changes only the journal. The draft PR records its own publication and checks.
+
 ## 21 December 2026 — 3.2H.3 — Release checks and approval boundary
 
 From `e0a6a61` through backend `0ccdfba` and interface `83db914`, all 453 workspace tests passed across shared, backend and frontend with two local workers after the layout expectation was corrected. The authorization changes warranted a fresh isolated sign-in and runtime regression. Ten diagnostics and runtime tests passed, including Redis interruption, protected shutdown, restart and shared counter preservation. Five stock and five supplier index tests passed on fixtures. Four build-output tests passed. Total 477 automated checks plus the isolated Edge walkthrough. Offline doctor, types, lint, formatting, builds and both dependency audits passed with zero reported vulnerabilities. The lazy access page measured 8.29 kB and the main script 492.38 kB before compression.
