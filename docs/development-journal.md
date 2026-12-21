@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.4G–H, verification and activation gate
+
+From `fcf1de4` through `6bb66d3` (service and contracts) and `bf68778` (interface and permission parity). The same order lifecycle and module permissions passed in verified Standard and Compact. [Acceptance](stage-11-operational-acceptance.md) records 513 distinct passes, including 492 previous checks, and explains the test-only expansion after the full suite. The build, type, lint, format, desktop, mobile and audit checks passed. Keep Windows Vite startup separate from competing heavy tasks. The earlier timeout could not be reproduced serially.
+
+Preserved all phases in the [delivery plan](02-development-phases.md) and made the single product scope a permanent guideline. Review the [exact persistent proposal](purchasing-authorization-design.md) before any operational decision. The expected 21/58 remains prior evidence. No database action, provisioning, live activation, receiving or production change. Next publish only the reviewed candidate, verify both GitHub events and retain the draft.
+
 ## 21 December 2026 — 3.2H.4E, the purchasing walkthrough
 
 From local `6bb66d3`, added the controller screen under Settings with one entry to the existing access workflow. No product modules were removed. The first 46 focused UI checks passed. Lint identified a clock read in render. The clock now updates through a timer and the server independently checks expiry. A browser selector for a nested select needed its accessible combobox name.

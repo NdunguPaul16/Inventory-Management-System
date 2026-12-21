@@ -1,5 +1,15 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — 3.2H.4, a person can have more than one login
+
+The person who prepared an order still prepared it after replacing their login. An independent verifier privately checks who owns each account. The server compares opaque person references across the order history. It cannot determine real-world identity by comparing names or passwords.
+
+A **version** identifies the decision someone reviewed. A separate counter forces simultaneous database writers to resolve the order of their changes. If withdrawal commits first, approval must recheck current authority. If approval committed first, withdrawal still blocks all later decisions. Neither outcome removes order history.
+
+An access request can change while the policy version stays the same. Refresh both lists. A page reload can also rotate a login session. That is useful for browsing, but only a fresh sign-in followed by independent verification authorizes a sensitive change. The tests exercise the boundary using simulated external proof.
+
+Standard and Compact organize people. The same buyer prepares an order on the same page under either configuration. Keeping authorization at the server lets the business workflow stay simple.
+
 ## 21 December 2026 — 3.2H.3R — Count people as well as accounts
 
 Imagine Sam edits an order, changes job and gets a new login. The new account number differs, but Sam still edited the order. A safe reviewer check follows the earlier account back to the person. If ownership is unknown, the decision must wait. The [disposable proof](../backend/test/compact-access.test.ts) exercises both cases.

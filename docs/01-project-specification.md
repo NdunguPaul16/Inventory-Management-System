@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 21 December 2026 — 3.2H.4, permission boundaries across one product
+
+All functional scope in §§1–18 is shared. Standard and Compact determine the separation of purchasing responsibilities. They never select an edition, module, price tier, calculation or reduced set of pages. Module access follows permissions, with the same protected purchase steps, active warehouse, live session and independent approval requirements. Standard remains the operational default. Compact is restricted to verified disposable development. Single-owner purchasing remains unavailable.
+
+The [authorization guide](purchasing-authorization-design.md) specifies setup, recovery and identity history. The [roadmap](02-development-phases.md) connects every planned module to this specification. Reuse the existing buyer and reviewer workflow. Keep first-submission numbering, KES, exact decimal totals, historical unit snapshots and editable Excel formulas. A purchase order cannot post stock. Preserve partial delivery and cumulative residual allocation for later approved receiving and FIFO work.
+
 ## 21 December 2026 — 3.2H.3R — Proposed small-business authorization
 
 [Design, threat model and staffing options](purchasing-authorization-design.md). Standard stays unchanged. Compact would allow only the administrator and request coordinator to be one person, with separate accounts and independently authorized duties. Preserve distinct access and order reviewers, verified historical person ownership, one approved active warehouse, transactional decisions and fail-closed recovery. A single owner cannot approve their own work. No operational policy or schema change in this increment.
@@ -703,7 +709,7 @@ actions, green/orange/red status badges, and responsive design down to tablet an
 | Sales | Customers, quotations, sales orders, cash sale/POS screen, delivery notes, invoices (PDF), credit notes, price lists |
 | Finance | Receipts, supplier payments, statements, ageing |
 | Reports | Valuation, movements, sales, margins, production cost, VAT, exports |
-| Settings | Company profile, users and roles, approval thresholds, numbering, taxes, currencies, eTIMS config |
+| Settings | Company profile, users and roles, purchasing responsibilities, approval thresholds, numbering, taxes, currencies, eTIMS config |
 | Audit | Searchable audit log |
 
 ---

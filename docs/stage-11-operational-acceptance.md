@@ -1,5 +1,23 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 21 December 2026 — 3.2H.4, authorization and order acceptance
+
+**Evidence boundary.** Same authoritative worktree as H.3R, starting from `fcf1de4`. Preserve the prior verified 21 collections and 58 indexes and the earlier runtime result as historical operator evidence. No live reinspection, backup, migration or acceptance exercise. Hosted acceptance remains blocked. This is a development check on fictional accounts and sites with a temporary authenticated replica and simulated external proof.
+
+| Area | Observed result |
+| --- | --- |
+| Standard and Compact | The same buyer draft, edit, submit and independent approval succeeded in both. The administrator retained item, supplier, user and role access and could not approve the order. The buyer could not use those unrelated endpoints. No movements or FIFO layers |
+| Mandate and identities | Invalid ownership evidence, old proof, duplicated or case-aliased references, conflicting duties, changed controllers, revoked sign-ins, unverified people, wildcard and unauthorized sites denied. Controlled replacement preserves old maker references. A different person may independently decide |
+| Versions and expiry | Competing policy decisions yielded one winner. Withdrawal and order approval left a consistent serial result. Expiry stopped requests. Renewal required independent review, new enrollments and fresh sessions. Failed audit write left the previous policy intact |
+| Control surface | No public commissioning or mode switch. Single-owner unavailable. Unauthorized direct calls, a rotated session, failed simulated second factor, stale decisions and a missing or inconsistent policy were denied. Admin recovery blocked. Deactivation suspended purchasing |
+| Browser | Headless Edge, 1366 × 768 desktop and 390 × 844 touch viewport, keyboard proposal, mobile configuration approval, individual enrollments, order entry, submission, approval, withdrawal and suspension passed without horizontal overflow. This was browser automation, with no live employee sign-off |
+
+**Timing investigation.** The earlier failing role assertions waited for a lazy page. Item tests repeated full user interactions while competing with another worker and a browser. The first serial sample passed all 46 cases across five files. The slowest item interaction was 2.24 s, the custom role case 1.73 s. The complete serial frontend suite also passed. The local entry probe verifies HTML and transformed JavaScript under an existing five-second limit. Schedule the resource-heavy probes independently of builds and browser tests. Resource contention is a plausible contributor. These results cannot prove the sole cause of the prior failures. No test assertion, timeout, security check or runtime retry behavior changed.
+
+**Before live use.** Follow the [activation and recovery review](purchasing-authorization-design.md). Real independent proof, recovery, verified fresh second factors, reviewed provisioning, authorization to touch the named database and new backup evidence are all outstanding. No paid service, configuration activation, assignments, receiving or owner sign-off is inferred.
+
+**Verification totals.** 513 distinct passing checks, retaining the previous 492. The workspace pass recorded 81 shared, 259 backend and 148 frontend. The final test-only comparison expanded the 10 policy tests to 11. All 11 passed, for 260 distinct backend checks including the earlier 249. Separately passed 10 Windows runtime and security checks, five stock-count index checks, five supplier index checks and four release-output checks. The runtime exercise included the HTML and Vite probe, sign-in and owned Redis outage with preserved counters after reconnect. Browser checks are additional. Doctor, workspace type checks, zero-warning lint, formatting and production builds passed. The full and production npm audits each reported zero known vulnerabilities. The controller page loads separately at 4.09 kB gzip in this build. No existing time limit or security assertion was relaxed.
+
 ## 21 December 2026 — 3.2H.3R — Small-business authorization experiment
 
 **Automatically verified on disposable data only.** Retain the prior 477-check baseline and the local database acceptance below. No persistent setup or live walkthrough was needed. The [decision paper](purchasing-authorization-design.md) defines the roster assumptions and unverified gates.

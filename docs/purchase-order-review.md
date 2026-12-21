@@ -1,5 +1,11 @@
 # Purchase order review and controlled activation
 
+## 21 December 2026 — 3.2H.4, purchasing access walkthrough
+
+Start with [the current authorization procedure](purchasing-authorization-design.md). Use fictional data on the isolated review server. Review the controller proposal and approve each operator separately. Create a KES draft, confirm no number before submission, submit and have another person check the submitted version. Verify no receiving, layer or stock change. Withdraw an operator, confirm stale access is refused and test replacement against the original maker record. A successful walkthrough does not authorize real transactions.
+
+Keep one module set in both configurations. Finish supported business tasks before adding settings. No live sign-ins, identity records or second-factor data belong in this document.
+
 ## 21 December 2026 — 3.2H.3R — Review the operating model before provisioning
 
 The [small-business decision paper](purchasing-authorization-design.md) compares Standard, Compact and the unavailable single-owner option. The [offline preview](purchasing-responsibilities.html) contains fictional examples only. The four purchasing accounts plus a separate administrator described below remain the Standard proposal. No real assignment, delegation or activation is approved. Do not combine roles, grant wildcards or use an ordinary admin session to simulate Compact.

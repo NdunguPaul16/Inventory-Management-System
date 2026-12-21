@@ -4,6 +4,9 @@ Inventory inc is a modular, affordable and secure business system for small and 
 
 ## Product principles
 
+- Standard Business and Compact Business configure authorization within one Inventory product. Keep the same implemented and planned modules in both. Access follows each account's permissions and applicable business safeguards. Never gate a module by configuration or treat a hidden navigation link as a scope decision.
+- Maintain [traceability from the specification through every roadmap phase](02-development-phases.md). Prioritize completing a functional business workflow and its acceptance. Reuse the existing access checks before introducing more configuration.
+
 - Keep common work simple, use plain business language, sensible defaults, progressive disclosure and responsive accessible screens.
 - Preserve data integrity, backend authorization, auditability, transactions and the FIFO inventory ledger.
 - Prefer the existing TypeScript monorepo, shared Zod contracts and independently understandable business modules. Avoid premature optimization, microservices and unnecessary dependencies.

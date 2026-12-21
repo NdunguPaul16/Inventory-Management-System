@@ -1,6 +1,27 @@
 # Development Phases
 
-## 21 December 2026 — 3.2H.3R — Design approval pending
+## 21 December 2026 — Phase 3.2H.4, one product and one delivery plan
+
+Standard Business and Compact Business configure how responsibility is separated. Every module below belongs to **both**. The permission held by each account determines its work. Hiding an unfinished link or denying a particular action never removes a roadmap commitment. The table tracks the [specification](01-project-specification.md) and the detailed phase checklists below. Older progress entries describe their dates.
+
+| Phase and specification | Business work retained in both configurations | Current position |
+| --- | --- | --- |
+| 0, §§2, 18 | Monorepo, shared contracts, environments, continuous integration | In use on candidate |
+| 1, §§4, 12, 17 | Authentication, users, permissions, audit, items, locations, categories, units, conversions, replenishment, company, numbering, approval thresholds, currencies, rates, tax, payment methods and customer groups | Core available. Finish settings and remaining item fields |
+| 2, §5 | Opening stock, balances, layers, movement history, serials, adjustments, transfers, counts, reconciliation, valuation and export | Engine and operator screens implemented. Preserve release and acceptance gates |
+| 3, §6 | Suppliers, purchase orders, partial receipts, shipments, GRNs, supplier invoices, matching, exchange rates, landed costs and purchase returns | Supplier and order workflows in candidate. Verify purchasing duties before live use. Receiving and downstream documents pending |
+| 4, §7 | Workshop, bills of materials, cost previews, production orders, issue, completion and serial capture | Planned |
+| 5, §8 | Customers, prices, quotations, sales orders, cash sales, delivery notes, invoices and credit notes | Planned |
+| 6, §9 | KRA eTIMS setup, invoices, credit notes, retries and reconciliation | Planned |
+| 7, §11 | Finance, receipts, supplier payments, allocations, FX, statements, ageing and financial events | Planned |
+| 7 and 9, §§15–16 | Reports for valuation, stock movements, sales, margins, production cost, VAT and exports with editable Excel formulas where applicable | Individual stock views exist. Consolidated reporting pending |
+| 8, §10 | Customer and supplier KYC, confidential documents, import attachments, verification and expiry | Planned |
+| 9, §16 | Operational and financial dashboard, charts, indicators and alerts | Overview and shortcuts available. Analytics pending |
+| 10, §§17–18 | Security, performance, backups, recovery, staging, training, migration and controlled rollout | Partial engineering evidence. Release gates open |
+
+**Delivery priority.** Finish the independent purchase-order workflow and its acceptance before adding more settings. Standard remains the operational default. The Compact test path reuses the same order API, calculations, pages and enrollment controls. No pricing tiers, per-module configuration switches or generic rules engine. Prefer narrowly reusable permission, site, identity, version and audit checks. After separate approval, continue with partial receipt and inventory reconciliation. Keep cumulative residual allocation as a future design pending financial verification.
+
+## 21 December 2026 — 3.2H.3R — Historical design request, superseded by H.4
 
 Standard is the existing application path. [Compact](purchasing-authorization-design.md) is a test-only experiment and [offline interface preview](purchasing-responsibilities.html). The staffing proposal requires four ongoing people, five logins and independent commissioning. Single-owner remains disabled. Request a decision on the design before development. Separate gates cover integrated testing, persistent storage and recovery, identity provisioning, activation, business acceptance and release. Earlier storage and runtime acceptance remains valid.
 
@@ -193,7 +214,8 @@ Backend:
 - [x] Users, roles and permissions with seeded default roles (§12; existing local API)
 - [x] Login / refresh / logout / me; argon2 hashing; lockout; JWT + httpOnly refresh cookie (existing local API; staging security hardening is on a separate branch)
 - [x] RBAC middleware with permission-gated routes (existing local API)
-- [ ] Audit log service exists and sensitive writes use it; general audit middleware and the staging Audit History work have not been integrated into this branch (§17)
+- [x] Searchable audit history, redaction, authentication events and transactional evidence for protected writes in the candidate (§17)
+- [ ] Review remaining audit coverage as additional workflows arrive
 - [ ] Settings: company profile, logo, numbering formats, approval thresholds, base currency
 - [ ] Master data CRUD: locations, flat categories and item-level conversions are implemented. A managed unit catalogue, currencies and exchange rates, tax categories, payment methods and customer groups remain pending
 - [ ] Items CRUD with all fields in §4.2: item identity, type, serial/batch tracking, description, unit conversions, optional categories and replenishment are implemented. Sales-price, tax, KRA and variant fields remain pending
@@ -350,6 +372,8 @@ Backend:
 - [x] Implement KES order snapshots, exact totals and independent approval in the candidate
 - [x] Initialize and verify local purchase order storage and check the guarded runtime
 - [x] Implement enrollment, withdrawal and renewal with independent review on disposable accounts
+- [x] Exercise verified people, policy changes, controller decisions and the shared Standard and Compact purchase workflow in isolation
+- [ ] Independently verify real custody, strong second factors and recovery before considering persistent activation
 - [ ] Approve and provision independent identities and the warehouse, verify real access, then seek separate business acceptance
 - [ ] Review multi-currency support and any proposed approval thresholds separately
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
@@ -360,6 +384,7 @@ Backend:
 
 Frontend:
 - [x] Implement supplier list and details, scoped purchase orders, decisions and document copies
+- [x] Provide controller-only Purchasing responsibilities and individual enrollment decisions
 - [ ] Shipment tracker
 - [ ] GRN receiving screen (scan/enter quantities, partial receipt)
 - [ ] Landed cost screen showing an allocation preview before posting

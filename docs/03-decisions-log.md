@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 21 December 2026 — 3.2H.4, verified purchasing responsibilities
+
+**Decision.** One product, one permission catalogue, two purchasing configurations. Reuse the same order workflow, scoped enrollment and sessions. Keep the built-in Standard path unchanged. A server-supplied verifier on an isolated authenticated replica is the only route to new decisions. The browser can propose a verified subset of a mandate and cannot appoint controllers or supply a human identity. No persistent setup, environment switch, new rules engine or paid dependency.
+
+**Trade-off.** A reserved record in the existing authority collection provides a common point for conflicting transactions. It serializes purchasing mutations for a managed installation. Every decision rechecks current evidence and writes a matching audit snapshot. A mismatch fails closed. Evaluate throughput, data retention, growth of the bounded identity history and privileged restore risks before operational use. Do not introduce a registry or expand configuration until the corresponding business need is verified.
+
+**Next decision.** Confirm the activation proposal and independent verification arrangements in the [guide](purchasing-authorization-design.md). Keep operational authority disabled while those gates are open.
+
 ## 21 December 2026 — 3.2H.3R — Combine coordination only, pending owner decision
 
 Keep all existing role checks. The proposed saving is one ongoing person through a dedicated coordinator login for the administrator. A separate access reviewer authorizes this limited delegation under an independently verified charter. No operator or administrator selects their own reviewer. Treat a former editor with a replacement login as the same person. Four participants do not eliminate the need for neutral commissioning or independent recovery. External review may reduce staffing costs but adds access-expiry, confidentiality and availability requirements.
