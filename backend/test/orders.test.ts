@@ -15,6 +15,7 @@ import { User } from '../src/modules/users/model.js';
 import { Role } from '../src/modules/roles/model.js';
 import { AuditLog } from '../src/modules/audit/model.js';
 import { Counter } from '../src/modules/counters/model.js';
+import { Session } from '../src/modules/auth/model.js';
 
 const signing = randomUUID();
 const app = createApp({
@@ -44,13 +45,27 @@ async function person(actions: POAction[], other: string[] = [], enroll = true) 
       _id: id,
       roleId: String(role._id),
       approvedBy: identity(),
+      requestedBy: identity(),
+      requesterRoleId: identity(),
+      state: 'active',
+      version: 2,
+      previouslyApproved: true,
       permissions,
       warehouseIds: [draft.warehouseId],
       active: true,
       fence: 0,
     });
+  const session = await Session.create({
+    userId: id,
+    tokenHash: randomUUID(),
+    expiresAt: new Date(Date.now() + 1800000),
+  });
   const bearer =
-    'Bearer ' + jwt.sign({ type: 'access' }, signing, { subject: id, expiresIn: '30m' });
+    'Bearer ' +
+    jwt.sign({ type: 'access', sid: String(session._id) }, signing, {
+      subject: id,
+      expiresIn: '30m',
+    });
   return { id, bearer, role: String(role._id) };
 }
 type Person = Awaited<ReturnType<typeof person>>;
@@ -185,6 +200,9 @@ it('rejects self enrollment and extra permissions from a separate role', async (
     { _id: actor.id },
     { $addToSet: { permissions: poPermissions.approve } },
   );
+  expect((await get(actor, '/access').expect(200)).body.data).toEqual([]);
+  await User.updateOne({ _id: actor.id }, { $pull: { roleIds: extra._id } });
+  await authority.updateOne({ _id: actor.id }, { $set: { permissions: [poPermissions.read] } });
   expect((await get(actor, '/access').expect(200)).body.data).toEqual(['read']);
   await authority.updateOne({ _id: actor.id }, { $set: { approvedBy: actor.id } });
   await get(actor).expect(403);
@@ -298,9 +316,10 @@ it('denies maker decisions, conflicts, expired site scope and withdrawal even wi
   const o = (await step(buyer, d, 'submit')).body.data.order;
   await step(await person(['read', 'approve', 'edit']), o, 'approve').expect(403);
   const actor = await person(['read', 'approve']);
+  const other = await Location.create({ name: 'Other', code: 'SECOND', type: 'WAREHOUSE' });
   await orderStorage().authority.updateOne(
     { _id: actor.id },
-    { $set: { warehouseIds: [identity()] } },
+    { $set: { warehouseIds: [String(other._id)] } },
   );
   await get(actor, '/' + d.id).expect(404);
   await step(actor, o, 'approve').expect(404);
@@ -308,12 +327,20 @@ it('denies maker decisions, conflicts, expired site scope and withdrawal even wi
   await step(actor, o, 'approve').expect(403);
   await User.updateOne({ _id: actor.id }, { $set: { isActive: false } });
   await step(actor, o, 'approve').expect(401);
-  const former = await person(['read', 'create', 'approve']);
+  const former = await person(['read', 'create']);
   const created = (
     await send(former, '', { action: 'create', requestId: randomUUID(), draft }).expect(201)
   ).body.data.order;
   const forwarded = (await step(buyer, created, 'submit')).body.data.order;
-  await Role.updateOne({ _id: former.role }, { $pull: { permissions: poPermissions.create } });
+  await Role.updateOne(
+    { _id: former.role },
+    { $set: { permissions: [poPermissions.read, poPermissions.approve] } },
+  );
+  await orderStorage().authority.updateOne(
+    { _id: former.id },
+    { $set: { permissions: [poPermissions.read, poPermissions.approve] } },
+  );
+  expect((await get(former, '/access')).body.data).toContain('approve');
   await step(former, forwarded, 'approve').expect(403);
   const checker = await person(['read', 'approve']);
   await request(app)

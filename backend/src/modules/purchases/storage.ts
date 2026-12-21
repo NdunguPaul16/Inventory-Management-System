@@ -1,6 +1,8 @@
 import mongoose, { type mongo, type ClientSession } from 'mongoose';
 import { isDeepStrictEqual } from 'node:util';
 import type { PurchaseOrder, POCommand } from '@ims/shared';
+import { writeAuditLog } from '../audit/service.js';
+import { Session } from '../auth/model.js';
 
 // Explicit collections on the existing Mongoose connection. Never registered for startup DDL.
 export type Header = { _id: string; order: PurchaseOrder; participants: string[] };
@@ -14,7 +16,12 @@ export type Revision = {
 export type Enrollment = {
   _id: string;
   roleId: string;
-  approvedBy: string;
+  requestedBy: string;
+  requesterRoleId: string;
+  approvedBy: string | null;
+  state: 'pending' | 'active' | 'withdrawn' | 'declined';
+  version: number;
+  previouslyApproved: boolean;
   permissions: string[];
   warehouseIds: string[];
   active: boolean;
@@ -95,16 +102,62 @@ export function orderCollections(db: mongo.Db) {
   return names.map((name) => orderStorage(db)[name].collectionName);
 }
 
+export async function endPurchasingSessions(userId: string, session: ClientSession) {
+  await Session.updateMany(
+    { userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+    { session },
+  );
+}
+
+export function recordAccess(
+  row: Enrollment,
+  actorId: string,
+  event: 'requested' | 'declined' | 'enrolled' | 'renewed' | 'withdrawn' | 'reviewed',
+  session: ClientSession,
+) {
+  return writeAuditLog({
+    actorId,
+    action: 'purchase.access.' + event,
+    entityType: 'purchase_authority',
+    entityId: row._id,
+    metadata: {
+      version: row.version,
+      roleId: row.roleId,
+      warehouseIds: row.warehouseIds,
+      permissions: row.permissions,
+      requestedBy: row.requestedBy,
+      approvedBy: row.approvedBy,
+    },
+    session,
+  });
+}
+
+// Changes to an operator or a site also invalidate pending reviews. A former
+// requester's outstanding requests cannot be approved after they lose access.
 export async function revokeEnrollment(
-  filter: { _id: string } | { roleId: string },
+  filter: { _id: string } | { roleId: string } | { warehouseIds: string },
+  actorId: string,
   session: ClientSession,
 ) {
   const { authority } = orderStorage();
-  if (await authority.findOne({ ...filter, active: true }, { session, projection: { _id: 1 } })) {
-    await authority.updateMany(
-      { ...filter, active: true },
-      { $set: { active: false }, $inc: { fence: 1 } },
+  const selector: mongo.Filter<Enrollment> = {
+    $or: [
+      { ...filter, state: { $in: ['pending', 'active'] } },
+      ...('_id' in filter
+        ? [{ requestedBy: filter._id, state: 'pending' as const }]
+        : 'roleId' in filter
+          ? [{ requesterRoleId: filter.roleId, state: 'pending' as const }]
+          : []),
+    ],
+  };
+  for (const row of await authority.find(selector, { session }).toArray()) {
+    await authority.updateOne(
+      { _id: row._id },
+      { $set: { active: false, state: 'withdrawn' }, $inc: { version: 1, fence: 1 } },
       { session },
     );
+    await endPurchasingSessions(row._id, session);
+    await recordAccess({ ...row, version: row.version + 1 }, actorId, 'withdrawn', session);
   }
 }

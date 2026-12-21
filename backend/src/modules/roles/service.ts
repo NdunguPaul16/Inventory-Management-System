@@ -4,7 +4,9 @@ import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from './model.js';
 import { refuseNewOrderGrants } from '../purchases/authority.js';
-import { revokeEnrollment } from '../purchases/storage.js';
+import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
+import { isPurchasingGrant } from '@ims/shared';
+import { User } from '../users/model.js';
 
 export const DEFAULT_ROLES: Array<
   Pick<RoleDoc, 'name' | 'description' | 'permissions' | 'isSystem'>
@@ -225,7 +227,11 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
       if (input.description !== undefined) role.description = input.description ?? undefined;
       if (input.permissions !== undefined) {
         refuseNewOrderGrants(input.permissions, role.permissions);
-        await revokeEnrollment({ roleId: id.toLowerCase() }, session);
+        await revokeEnrollment({ roleId: id.toLowerCase() }, actorId, session);
+        if (role.permissions.some(isPurchasingGrant)) {
+          const members = await User.find({ roleIds: role._id }).select('_id').session(session);
+          for (const member of members) await endPurchasingSessions(String(member._id), session);
+        }
       }
       if (input.permissions !== undefined)
         role.permissions = [...new Set(input.permissions)].sort();

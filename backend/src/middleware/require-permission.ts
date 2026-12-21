@@ -4,6 +4,7 @@ import type { Types } from 'mongoose';
 import { AppError } from '../lib/errors.js';
 
 export interface AuthContext {
+  sessionId?: string | undefined;
   userId: string | Types.ObjectId;
   permissions: readonly string[];
 }

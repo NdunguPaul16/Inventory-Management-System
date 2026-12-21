@@ -19,6 +19,7 @@ import {
   type z,
 } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
+import type { AuthContext } from '../../middleware/require-permission.js';
 import { Supplier, type SupplierDoc } from '../suppliers/model.js';
 import { Location, type LocationDoc } from '../inventory/locations/model.js';
 import { Item, type ItemDoc } from '../inventory/items/model.js';
@@ -203,12 +204,13 @@ export async function orderDetails(id: string, scope: OrderScope) {
 }
 export async function evidence(
   id: string,
-  actorId: string,
+  auth: AuthContext,
   kind: 'audit' | 'export',
   before?: number,
 ) {
   return mongoose.connection.transaction(async (session) => {
-    const scope = await orderScope(actorId, session);
+    const scope = await orderScope(auth, session);
+    const { actorId } = scope;
     requireAction(scope, kind);
     const { order } = await current(id, scope, session);
     await writeAuditLog({
@@ -244,7 +246,8 @@ const target = {
   reject: 'Rejected',
   cancel: 'Cancelled',
 } as const;
-export async function executeOrder(actorId: string, id: string | undefined, cmd: POCommand) {
+export async function executeOrder(auth: AuthContext, id: string | undefined, cmd: POCommand) {
+  const actorId = String(auth.userId);
   const { orders, history } = orderStorage();
   const action = cmd.action;
   if ((action === 'create') !== (id === undefined))
@@ -257,7 +260,7 @@ export async function executeOrder(actorId: string, id: string | undefined, cmd:
   const auditId = new Types.ObjectId();
   const attempt = () =>
     mongoose.connection.transaction(async (session) => {
-      const scope = await orderScope(actorId, session);
+      const scope = await orderScope(auth, session);
       requireAction(scope, action);
       const retry = await history.findOne({ actorId, requestId: cmd.requestId }, { session });
       if (retry) {

@@ -5,6 +5,12 @@ import type { AuditLogDoc } from './model.js';
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const SAFE_ACTIONS = new Set([
+  'purchase.access.requested',
+  'purchase.access.reviewed',
+  'purchase.access.declined',
+  'purchase.access.enrolled',
+  'purchase.access.withdrawn',
+  'purchase.access.renewed',
   'audit.history.read',
   'auth.login',
   'auth.login.failed',
@@ -41,6 +47,7 @@ const SAFE_ACTIONS = new Set([
   'stock.action.post',
 ]);
 const SAFE_ENTITIES = new Set([
+  'purchase_authority',
   'audit_history',
   'authentication_attempt',
   'user',
@@ -180,6 +187,18 @@ function categorySnapshot(value: unknown) {
 }
 
 export function serializeAuditDetail(record: AuditLogDoc): AuditEventDetail {
+  if (record.entityType === 'purchase_authority') {
+    const version = record.metadata?.version;
+    return {
+      ...serializeAuditEvent(record),
+      before: {},
+      after: {},
+      metadata:
+        typeof version === 'number' && Number.isSafeInteger(version) && version > 0
+          ? { version }
+          : {},
+    };
+  }
   if (record.entityType === 'category') {
     const { nameChanged, descriptionChanged } = record.metadata ?? {};
     return {

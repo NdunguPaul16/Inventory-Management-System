@@ -6,8 +6,8 @@ import {
   type UpdateUserInput,
 } from '@ims/shared';
 import mongoose, { Types, type ClientSession } from 'mongoose';
-import { poPermissions } from '@ims/shared';
-import { revokeEnrollment } from '../purchases/storage.js';
+import { isPurchasingGrant } from '@ims/shared';
+import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from '../roles/model.js';
@@ -98,11 +98,7 @@ export async function createUser(input: CreateUserInput, actorId: string) {
   try {
     const result = await session.withTransaction(async () => {
       const roles = await requireRoles(input.roleIds, session);
-      if (
-        roles.some((r) =>
-          r.permissions.some((p) => Object.values<string>(poPermissions).includes(p)),
-        )
-      )
+      if (roles.some((r) => r.permissions.some(isPurchasingGrant)))
         throw AppError.forbidden('Purchasing assignments require independent review.');
       const [user] = await User.create(
         [
@@ -144,20 +140,21 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
       if (!current) throw AppError.notFound('User not found');
       const before = publicUser(current.user, current.roles);
       const roles = input.roleIds ? await requireRoles(input.roleIds, session) : current.roles;
+      const protectedAccount = current.roles.some((r) => r.permissions.some(isPurchasingGrant));
       if (
-        roles.some(
-          (r) =>
-            !current.user.roleIds.some((old) => old.equals(r._id)) &&
-            r.permissions.some((p) => Object.values<string>(poPermissions).includes(p)),
-        )
+        (input.roleIds && roles.some((r) => r.permissions.some(isPurchasingGrant))) ||
+        (protectedAccount &&
+          (input.password !== undefined || input.name !== undefined || input.isActive === true))
       )
         throw AppError.forbidden('Purchasing assignments require independent review.');
       if (
         input.roleIds !== undefined ||
         input.isActive !== undefined ||
         input.password !== undefined
-      )
-        await revokeEnrollment({ _id: String(current.user._id) }, session);
+      ) {
+        await revokeEnrollment({ _id: String(current.user._id) }, actorId, session);
+        if (protectedAccount) await endPurchasingSessions(String(current.user._id), session);
+      }
       const admin = current.roles.find((role) => role.isSystem && role.name === 'Admin');
       if (
         current.user.isActive &&

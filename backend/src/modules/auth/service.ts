@@ -73,6 +73,7 @@ export interface AuthConfig {
 
 interface AccessPayload extends jwt.JwtPayload {
   type: 'access';
+  sid?: string;
 }
 
 interface RefreshPayload extends jwt.JwtPayload {
@@ -90,8 +91,8 @@ function equalHashes(left: string, right: string): boolean {
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-function accessToken(userId: string, config: AuthConfig): string {
-  return jwt.sign({ type: 'access' }, config.accessTokenSecret, {
+function accessToken(userId: string, config: AuthConfig, sid: string): string {
+  return jwt.sign({ type: 'access', sid }, config.accessTokenSecret, {
     subject: userId,
     expiresIn: ACCESS_TOKEN_TTL_SECONDS,
   });
@@ -177,7 +178,7 @@ export async function authenticateCredentials(input: LoginInput, config: AuthCon
       });
       return {
         user: publicUser(current, roles),
-        accessToken: accessToken(String(current._id), config),
+        accessToken: accessToken(String(current._id), config, String(refresh.sessionId)),
         refreshToken: refresh.token,
       };
     });
@@ -230,7 +231,7 @@ export async function refreshSession(refreshToken: string, config: AuthConfig) {
       });
       return {
         user: publicUser(user, roles),
-        accessToken: accessToken(String(user._id), config),
+        accessToken: accessToken(String(user._id), config, String(refresh.sessionId)),
         refreshToken: refresh.token,
       };
     });
@@ -289,6 +290,7 @@ export async function authContextForAccessToken(token: string, config: AuthConfi
   const roles: RoleDoc[] = await Role.find({ _id: { $in: user.roleIds } });
   return {
     userId: user._id,
+    sessionId: payload.sid,
     permissions: permissionsForRoles(roles),
     user: publicUser(user, roles),
   };

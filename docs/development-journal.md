@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — Phase 3.2H.3 — Independent access controls
+
+Started in the existing category review worktree on `work/stage-12-category-review`. Offline doctor passed and the clean checkout matched draft PR #2 at `e0a6a61`. Retained H.1 and H.2 evidence. No persistent maintenance or account changes.
+
+An independent enrollment decision was previously represented only by a stored approver. Purchasing also accepted a signed token after its session ended. Added strict request and review contracts, separate access controllers, one active warehouse per operator, versioned decisions, transactional withdrawal and security events. Purchasing now checks the current session and locks it during writes. Approval and renewal require a new sign-in. Ordinary account and role editors cannot create these grants or reset protected credentials.
+
+Thirteen focused backend tests passed on a temporary authenticated replica, including conflicting approvals and audit failure. Backend types passed after preserving the literal warehouse type in the query. Continue with protected navigation and the full verification suite. The existing order tests still exercise optional actions with isolated test fixtures. The enrollment workflow never grants those actions.
+
 ## 21 December 2026 — Phase 3.2H.1 and H.2, local acceptance complete
 
 The clean category review checkout advanced from `7b88ec1` through the service socket correction `36651b8` to the verified runner. [`841a1dd`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/841a1ddf57a183b9cbf9a99348d3614eb814030c) passed [push CI 85](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50731706180) and [PR CI 86](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50731710255). Both preview checks passed on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). The published runner changed only local maintenance tools, tests, explicit npm commands and documentation.

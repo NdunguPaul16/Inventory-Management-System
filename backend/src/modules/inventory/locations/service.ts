@@ -4,6 +4,7 @@ import { AppError } from '../../../lib/errors.js';
 import { writeAuditLog } from '../../audit/service.js';
 import { StockMovement } from '../engine/models.js';
 import { Location, type LocationDoc } from './model.js';
+import { revokeEnrollment } from '../../purchases/storage.js';
 
 function publicLocation(location: LocationDoc & { _id: Types.ObjectId }) {
   return {
@@ -84,6 +85,8 @@ export async function updateLocation(
       ) {
         throw AppError.conflict('Stocked location identity and status cannot be changed');
       }
+      if (identityChanged || input.isActive === false)
+        await revokeEnrollment({ warehouseIds: String(location._id) }, actorId, session);
       Object.assign(location, input);
       await location.save({ session });
       const after = publicLocation(location);
