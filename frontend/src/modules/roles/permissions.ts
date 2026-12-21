@@ -128,6 +128,15 @@ const descriptions = new Map([
   ['purchasing.access.request', 'Request or withdraw purchasing access'],
   ['purchasing.access.review', 'Review or withdraw purchasing access'],
   ['purchasing.orders.read', 'View orders at the approved warehouse'],
+  ['purchasing.receipts.read', 'View deliveries at the approved warehouse'],
+  ['purchasing.receipts.prepare', 'Record and correct deliveries'],
+  ['purchasing.receipts.submit', 'Submit deliveries for review'],
+  ['purchasing.receipts.review', 'Check deliveries and return for correction'],
+  ['purchasing.receipts.post', 'Post independently reviewed deliveries to stock'],
+  ['purchasing.receipts.reverse', 'Reverse independent unused deliveries'],
+  ['purchasing.receipts.export', 'Print and export goods received notes'],
+  ['purchasing.receipts.audit', 'Review goods received note history'],
+  ['purchasing.receipts.reconcile', 'Check received quantities and values against stock'],
   ['purchasing.drafts.create', 'Create purchase order drafts'],
   ['purchasing.drafts.edit', 'Edit purchase order drafts'],
   ['purchasing.orders.submit', 'Submit purchase orders'],
@@ -136,9 +145,10 @@ const descriptions = new Map([
 ]);
 export function permissionLabel(code: string) {
   if (descriptions.has(code)) return descriptions.get(code)!;
-  if (code === '*') return 'General access except purchase orders and purchasing access management';
+  if (code === '*')
+    return 'General access except purchase orders and purchasing access management. Excludes goods received.';
   if (code.startsWith('purchasing.') && code.endsWith('.*'))
-    return 'Excludes purchase orders and purchasing access management';
+    return 'Excludes purchase orders and purchasing access management. Excludes goods received.';
   const parts = code.split('.');
   const action = parts.pop()!;
   const scope = parts.join('.');

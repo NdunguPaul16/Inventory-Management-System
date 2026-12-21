@@ -22,6 +22,7 @@ import {
   CategoriesPage,
   SuppliersPage,
   OrdersPage,
+  ReceivingPage,
   AccessPage,
   ResponsibilitiesPage,
   AuditHistoryPage,
@@ -51,6 +52,14 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate anyOf={['purchasing.access.request', 'purchasing.access.review']}>
                 <AccessPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/purchasing/grns',
+            element: (
+              <PermissionGate permission="purchasing.receipts.read">
+                <ReceivingPage />
               </PermissionGate>
             ),
           },

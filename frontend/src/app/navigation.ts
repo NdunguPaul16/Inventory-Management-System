@@ -121,7 +121,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Goods received',
         path: '/purchasing/grns',
         phase: 3,
-        permission: 'purchasing.read',
+        permission: 'purchasing.receipts.read',
       },
       {
         label: 'Supplier invoices',
@@ -285,6 +285,7 @@ const ready = new Set([
   '/inventory/opening-stock',
   '/purchasing/suppliers',
   '/purchasing/orders',
+  '/purchasing/grns',
   '/purchasing/access',
   '/audit',
 ]);

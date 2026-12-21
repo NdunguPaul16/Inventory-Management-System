@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+export const ReceivingPage = lazy(() => import('../modules/receiving/ReceivingPage'));
 
 export const UsersPage = lazy(() =>
   import('../modules/users/pages/UsersPage').then((module) => ({ default: module.UsersPage })),

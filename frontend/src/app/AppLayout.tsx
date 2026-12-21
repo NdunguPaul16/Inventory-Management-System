@@ -7,6 +7,7 @@ import { useAuth } from '../modules/auth/auth-context';
 import { ProfileMenu } from '../modules/auth/components/ProfileMenu';
 import { visibleNavigation } from '../modules/auth/permissions';
 import { useOrderAccess } from '../modules/purchases/access';
+import { useReceiptAccess } from '../modules/receiving/access';
 import { AVAILABLE_SECTIONS, SYSTEM_STATUS_PATH, type NavSection } from './navigation';
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
@@ -103,14 +104,17 @@ export function AppLayout() {
   const location = useLocation();
   const { user } = useAuth();
   const access = useOrderAccess();
+  const receipts = useReceiptAccess();
   const sections = user
     ? visibleNavigation(AVAILABLE_SECTIONS, user)
         .map((section) => ({
           ...section,
           items: section.items.filter(
             (item) =>
-              item.path !== '/purchasing/orders' ||
-              (access.isSuccess && access.data.includes('read')),
+              (item.path !== '/purchasing/orders' ||
+                (access.isSuccess && access.data.includes('read'))) &&
+              (item.path !== '/purchasing/grns' ||
+                (receipts.isSuccess && receipts.data.includes('read'))),
           ),
         }))
         .filter((section) => section.items.length)

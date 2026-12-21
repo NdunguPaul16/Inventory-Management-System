@@ -49,6 +49,7 @@ describe('AppLayout', () => {
       // A wildcard grants neither an operator enrollment nor access control duties.
       const active =
         item.path !== '/purchasing/orders' &&
+        item.path !== '/purchasing/grns' &&
         item.path !== '/purchasing/access' &&
         item.path !== '/settings/purchasing-responsibilities' &&
         AVAILABLE_SECTIONS.some((s) => s.items.includes(item));
@@ -59,6 +60,7 @@ describe('AppLayout', () => {
       '/inventory/categories',
     );
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Goods received' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchasing access' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchasing responsibilities' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
