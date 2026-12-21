@@ -1,4 +1,5 @@
 import type { RoleRecord } from './api/roles';
+import { isPurchasingGrant } from '@ims/shared';
 
 /** Known permissions from current routes and seeded roles; backend remains authoritative. */
 const KNOWN_PERMISSIONS = [
@@ -123,8 +124,21 @@ const subjects: Record<string, string> = {
   purchasing: 'purchases',
 };
 
+const descriptions = new Map([
+  ['purchasing.access.request', 'Request or withdraw purchasing access'],
+  ['purchasing.access.review', 'Review or withdraw purchasing access'],
+  ['purchasing.orders.read', 'View orders at the approved warehouse'],
+  ['purchasing.drafts.create', 'Create purchase order drafts'],
+  ['purchasing.drafts.edit', 'Edit purchase order drafts'],
+  ['purchasing.orders.submit', 'Submit purchase orders'],
+  ['purchasing.orders.approve', 'Approve independent purchase orders'],
+  ['purchasing.orders.reject', 'Reject independent purchase orders'],
+]);
 export function permissionLabel(code: string) {
-  if (code === '*') return 'Full access to all modules';
+  if (descriptions.has(code)) return descriptions.get(code)!;
+  if (code === '*') return 'General access except purchase orders and purchasing access management';
+  if (code.startsWith('purchasing.') && code.endsWith('.*'))
+    return 'Excludes purchase orders and purchasing access management';
   const parts = code.split('.');
   const action = parts.pop()!;
   const scope = parts.join('.');
@@ -149,9 +163,9 @@ export function permissionChoices(
   roles: readonly RoleRecord[],
   additional: readonly string[] = [],
 ): PermissionGroup[] {
-  return groupPermissions([
-    ...KNOWN_PERMISSIONS,
-    ...roles.flatMap((role) => role.permissions),
-    ...additional,
-  ]);
+  return groupPermissions(
+    [...KNOWN_PERMISSIONS, ...roles.flatMap((role) => role.permissions), ...additional].filter(
+      (k) => !isPurchasingGrant(k),
+    ),
+  );
 }

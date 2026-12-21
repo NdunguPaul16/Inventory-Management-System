@@ -46,9 +46,10 @@ describe('AppLayout', () => {
     for (const label of ['Dashboard', 'Inventory', 'Purchasing', 'Settings', 'Audit'])
       expect(within(nav).getByRole('heading', { name: label })).toBeInTheDocument();
     for (const item of NAV_SECTIONS.flatMap((s) => s.items)) {
-      // This default wildcard user has no independently approved order enrollment.
+      // A wildcard grants neither an operator enrollment nor access control duties.
       const active =
         item.path !== '/purchasing/orders' &&
+        item.path !== '/purchasing/access' &&
         AVAILABLE_SECTIONS.some((s) => s.items.includes(item));
       expect(Boolean(within(nav).queryByRole('link', { name: item.label }))).toBe(active);
     }
@@ -57,6 +58,7 @@ describe('AppLayout', () => {
       '/inventory/categories',
     );
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Purchasing access' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
     const group = within(nav).getByRole('button', { name: 'Inventory' });
     group.focus();

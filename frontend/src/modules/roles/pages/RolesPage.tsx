@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isPurchasingGrant } from '@ims/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { CreateRoleInput, UpdateRoleInput } from '@ims/shared';
@@ -143,19 +144,25 @@ export function RolesPage() {
                 </span>
               }
               actions={
-                canUpdate && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing(role);
-                      setCreating(false);
-                      setSuccess(null);
-                    }}
-                    className="text-sm font-medium text-blue-700 hover:underline"
-                    aria-label={`Edit ${role.name}`}
-                  >
-                    Edit
-                  </button>
+                role.permissions.some(isPurchasingGrant) ? (
+                  <span className="text-xs text-slate-600">
+                    Managed through independent enrollment
+                  </span>
+                ) : (
+                  canUpdate && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(role);
+                        setCreating(false);
+                        setSuccess(null);
+                      }}
+                      className="text-sm font-medium text-blue-700 hover:underline"
+                      aria-label={`Edit ${role.name}`}
+                    >
+                      Edit
+                    </button>
+                  )
                 )
               }
             >

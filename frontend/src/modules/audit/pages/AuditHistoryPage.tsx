@@ -8,6 +8,12 @@ import { getAuditEvent, getAuditHistory } from '../api/audit';
 const FILTERS = ['action', 'entity', 'entityId', 'user', 'from', 'to'] as const;
 
 const actions = new Map<string, string>([
+  ['purchase.access.requested', 'Purchasing access requested'],
+  ['purchase.access.reviewed', 'Purchasing access reviewed'],
+  ['purchase.access.enrolled', 'Purchasing access granted'],
+  ['purchase.access.withdrawn', 'Purchasing access withdrawn'],
+  ['purchase.access.declined', 'Purchasing access declined'],
+  ['purchase.access.renewed', 'Purchasing access renewed'],
   ['auth.login', 'Signed in'],
   ['auth.login.failed', 'Sign-in failed'],
   ['auth.refresh', 'Session refreshed'],
@@ -45,6 +51,7 @@ const actions = new Map<string, string>([
 ]);
 
 const entities = new Map<string, string>([
+  ['purchase_authority', 'Purchasing access'],
   ['category', 'Category'],
   ['item', 'Item'],
   ['location', 'Location'],

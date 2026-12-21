@@ -12,6 +12,13 @@ export function hasPermission(permissions: readonly string[], permission: string
 }
 
 export function canAccess(user: AuthUser, permission?: string): boolean {
+  if (permission?.startsWith('purchasing.access.'))
+    return (
+      user.roles.length === 1 &&
+      !user.roles[0]?.isSystem &&
+      user.permissions.length === 1 &&
+      user.permissions[0] === permission
+    );
   if (permission === 'purchasing.orders.read') return user.permissions.includes(permission);
   return !permission || hasPermission(user.permissions, permission);
 }

@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.3 — Purchasing navigation and independent decisions
+
+Backend commit `0ccdfba` added the versioned enrollment procedure and session checks. Added a separate Purchasing access screen on the same review branch. Previously, a wildcard description implied unrestricted access. The role and user screens now explain protected permissions and exclude these duties from ordinary assignment. Each decision shows the operator and warehouse, with a short account reference for matching names. Access changes have plain-language security event labels.
+
+Nineteen initial focused interface checks passed. A full run caught an old layout test that expected the wildcard user to see every ready page except purchase orders. The test now explicitly checks denial of both protected links. All 138 frontend tests passed on rerun, including duplicate names. Shared 81 and backend 234 passed. An automated Edge run used real sign-ins for four fictional users against a temporary replica. Desktop requests, mobile approvals, operator controls and withdrawal passed, including after confirmation copy changed. Zero orders or stock movements in the browser exercise. No live business acceptance. Continue with release checks and publication review.
+
 ## 21 December 2026 — Phase 3.2H.3 — Independent access controls
 
 Started in the existing category review worktree on `work/stage-12-category-review`. Offline doctor passed and the clean checkout matched draft PR #2 at `e0a6a61`. Retained H.1 and H.2 evidence. No persistent maintenance or account changes.

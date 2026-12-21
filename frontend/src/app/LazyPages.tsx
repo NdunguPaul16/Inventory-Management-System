@@ -51,6 +51,9 @@ export const SuppliersPage = lazy(() =>
     default: module.SuppliersPage,
   })),
 );
+export const AccessPage = lazy(() =>
+  import('../modules/purchases/AccessPage').then((m) => ({ default: m.AccessPage })),
+);
 export const OrdersPage = lazy(() =>
   import('../modules/purchases/OrdersPage').then((m) => ({ default: m.OrdersPage })),
 );
