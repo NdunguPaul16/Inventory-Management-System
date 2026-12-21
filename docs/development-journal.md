@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — Phase 3.2H.1 and H.2, local acceptance complete
+
+The clean category review checkout advanced from `7b88ec1` through the service socket correction `36651b8` to the verified runner. [`841a1dd`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/841a1ddf57a183b9cbf9a99348d3614eb814030c) passed [push CI 85](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50731706180) and [PR CI 86](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50731710255). Both preview checks passed on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). The published runner changed only local maintenance tools, tests, explicit npm commands and documentation.
+
+The owner reported PLAN and exit 2 from the read-only assessment. The original layout was intact and had no order storage. The fresh Inventory-only backup passed encryption and checksum checks. Its isolated restore matched the original data and indexes and passed an exact rehearsal. After private confirmation, the runner checked the source again, committed only the approved storage and compared the original records and indexes. Initialization returned PASS and exit 0. The increase from 18 to 21 collections and 49 to 58 indexes includes the three automatic primary indexes. All three collections were empty.
+
+The owner's guarded runtime check returned PASS and exit 0, then closed Inventory while the shared database service kept running. See the [acceptance record](stage-11-operational-acceptance.md) and [access proposal](purchase-order-review.md). This documentation update uses that evidence without repeating maintenance. No purchasing identity, enrollment, order, receipt or stock entry was created. A separate decision is required before enrollment work.
+
 ## 21 December 2026 — Phase 3.2H.1, local initialization safeguards
 
 Local isolation correction `36651b8` followed a verified false positive. After the launcher closed, the database service still owned both sides of three connections. The old classifier treated these as external clients. Match the Windows service identity to the exact listener and require unique paired loopback sockets plus the initiating operator process. Unrelated clients, unpaired connections, invalid identities and transitions still block maintenance. Eight diagnostics passed. A temporary loopback probe reproduced both classifications without transmitting application data.

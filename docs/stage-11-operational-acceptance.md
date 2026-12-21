@@ -1,15 +1,18 @@
 # Stage 11 operational acceptance — 14 December 2026
 
-## 21 December 2026 — 3.2H.1–H.2, operator gates
+## 21 December 2026 — 3.2H.1–H.2, local storage and runtime accepted
 
-| Gate | Evidence at runner review |
+The owner supplied the following private-terminal results at `841a1dd`. The acceptance covers local infrastructure and preservation of the existing records. No purchasing workflow was exercised on the persistent database.
+
+| Gate | Evidence and outcome |
 | --- | --- |
 | 3.2H.1 scope | Owner authorized three empty collections and nine indexes only, conditional on private confirmation and successful checks |
-| Private operator assessment | Awaiting read-only result against the protected local target |
+| Private operator assessment | `orders:check` returned PLAN and exit 2. The 18 original collections and 49 indexes passed the administrator, roles, historical item, audit and stock checks. Order storage was absent. No writes |
 | Client isolation | Eight diagnostics passed, including matched service-owned socket pairs and refusal of unrelated clients. A transport probe confirmed the distinction without database access |
 | Authenticated Windows rehearsal | Passed on disposable source and restored replicas with actual encrypted backup, original records, six named and three primary indexes, rollback and replay checks |
-| Persistent backup and storage | Awaiting the private operator session. No live result inferred from the fixture |
-| 3.2H.2 | Awaiting successful persistent postchecks before the guarded runtime check |
+| Fresh recovery point | Encrypted Inventory-only backup, both checksums, isolated restore, raw records and index comparison, and exact rehearsal passed before private confirmation |
+| 3.2H.1 persistent storage | `orders:initialize` returned PASS and exit 0. Three collections were empty. Six named and three primary indexes brought the totals to 21 collections and 58 indexes. Original records and indexes matched, including the protected collection. Reconciliation passed |
+| 3.2H.2 runtime | `dev:check` returned PASS and exit 0. Account, replica, indexes, roles, audit, reconciliation, authenticated Redis, frontend entry and health proxy passed. Inventory closed cleanly and the shared database service remained running |
 | Purchasing identities and permissions | No authorization. Do not provision users or enable business writes |
 
 Keep the separate [review procedure](purchase-order-review.md) and [operator instructions](local-development.md) with the record. Report sanitized outcomes and exit codes only.

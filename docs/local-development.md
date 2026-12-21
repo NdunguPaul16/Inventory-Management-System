@@ -1,6 +1,10 @@
 # Independent local operation
 
-## 21 December 2026 — 3.2H local maintenance window
+## 21 December 2026 — Local order storage verified
+
+The owner completed the [local checks](stage-11-operational-acceptance.md) at `841a1dd`. Do not repeat the backup, initialization or administrator setup for routine startup. Use `npm.cmd run dev:local` from the same worktree when you need the existing application. The order menu remains hidden until an approved operator is enrolled. Keep the encrypted recovery point private and retain access to its original Windows profile.
+
+### Completed maintenance procedure for reference
 
 Only the owner-authorized checkout and private Windows terminal can run this operation. Save outstanding work, close the Inventory launcher and other database clients, and leave the shared MongoDB service running. Keep the launcher closed through verification. Never send a credential, database record, screenshot, archive location or checksum to chat or Git.
 

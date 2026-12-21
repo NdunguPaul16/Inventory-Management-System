@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 21 December 2026 — 3.2H.2, close maintenance and keep enrollment separate
+
+Accept the owner-reported postchecks at `841a1dd` for local storage and runtime. Retain the original administrator, roles and protected records. Leave purchasing authority empty. Preserve independent approval by proposing distinct buyer and reviewer duties with explicit warehouse scope. Review cancellation, history and document export individually. See the [minimum grants](purchase-order-review.md) before deciding who should receive access.
+
 ## 21 December 2026 — 3.2H.1, bind the confirmation to a fresh restored backup
 
 Use one private maintenance session. Avoid archive selection and stale proofs by keeping the manifest and original fingerprints in memory until postchecks. Check the pinned target, exclusive client, reviewed definitions, clean revision and source stability again after confirmation. The live checkout must descend from `7b88ec1`. Verify the exact reviewed head independently before entry. A quiet maintenance window is essential. Socket checks only observe the current connections. They cannot lock out a future writer.

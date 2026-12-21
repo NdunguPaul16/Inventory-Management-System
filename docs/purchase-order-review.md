@@ -1,6 +1,23 @@
 # Purchase order review and controlled activation
 
-## 21 December 2026 — 3.2H.1 controlled runner
+## 21 December 2026 — Local storage accepted, access awaiting approval
+
+The owner completed 3.2H.1 and 3.2H.2 at `841a1dd`. The [operator results](stage-11-operational-acceptance.md) confirm the three empty collections and a healthy local runtime. No purchasing access was granted.
+
+### Proposed next decision
+
+First review a controlled enrollment and revocation procedure on disposable data. Leave the administrator and existing roles unchanged. Use two different people with separate credentials, each restricted to the same explicitly approved active receiving warehouse for the first review. An assignment editor cannot act as either operator. A person may never approve their own enrollment.
+
+| Proposed duty | Minimum literal grants | Limits |
+| --- | --- | --- |
+| Buyer | `purchasing.orders.read`, `purchasing.drafts.create`, `purchasing.drafts.edit`, `purchasing.orders.submit` | Prepare and submit. No decisions |
+| Independent reviewer | `purchasing.orders.read`, `purchasing.orders.approve`, `purchasing.orders.reject` | Review the exact submitted version. No preparation or submission |
+
+Leave cancellation, activity history and exports unassigned unless the owner separately approves each duty. Verify conflicting roles, stale sessions, deactivation, withdrawal, self-approval and access outside the chosen warehouse using fictional accounts. Require an auditable independent approval for each grant and a tested way to revoke it. If two independent people or a suitable warehouse are unavailable, leave enrollment disabled.
+
+Before any persistent provisioning, privately confirm the two operators, warehouse scope, enrollment reviewer and exact permissions. Obtain separate approval for persistent changes and later for business transactions. Never collect credentials, identifiers or account details in Git.
+
+### 3.2H.1 controlled runner
 
 The owner authorized local storage only, subject to a fresh verified restore, exact preflight and private operator confirmation. The [maintenance commands](local-development.md) are separate from the application, CI and deployment scripts. The December 20 proposal below is the historical baseline. The reviewed runner implements its first four gates. Neither publication nor a rehearsal demonstrates live completion.
 
@@ -8,7 +25,7 @@ The source must still have the approved administrator and role profile, protecte
 
 The same transaction code creates three collections and six named indexes on the restore and, after confirmation, the approved source. MongoDB supplies the three primary indexes. A complete empty installation is a read-only no-op. Partial, changed or populated installations stop. Failure after a commit begins needs explicit reconciliation. No automatic repair, drop, live restore or authority provisioning.
 
-20 December 2026 · Phase 3.2 · Candidate for review
+## 20 December 2026 — Phase 3.2 candidate for review
 
 Buyers can prepare a KES order and an independent reviewer can make a decision. A document represents an agreement. Stock only changes in a separately authorized receiving process. The order workflow offers no posting, receipt, payment or invoice command.
 

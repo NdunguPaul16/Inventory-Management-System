@@ -1,5 +1,9 @@
 # Phase 1 readiness for purchasing
 
+## 21 December 2026 — Local order storage and runtime accepted
+
+The [local maintenance results](stage-11-operational-acceptance.md) close 3.2H.1 and H.2. The next decision is whether to prepare the [independent enrollment and withdrawal procedure](purchase-order-review.md) on fictional identities. The existing administrator remains outside purchasing. Persistent access, order transactions, hosted acceptance and receiving are still gated.
+
 ## 20 December 2026 — Phase 3.2 development candidate
 
 The owner approved KES, automatic Nairobi-year numbering, configurable packs, independent approval, active warehouse scope, partial deliveries through future receiving, exact values and historical copies. Five purchasing settings checks passed. The original wildcard exposure is recorded in [acceptance](stage-11-operational-acceptance.md). No operator has been enrolled by this work.

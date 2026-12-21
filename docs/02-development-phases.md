@@ -2,7 +2,7 @@
 
 ## 21 December 2026 — 3.2H.1–H.2, controlled local activation
 
-Owner approval covers empty purchase order storage after private verification. The guarded [maintenance procedure](local-development.md) and [schema comparison](purchase-order-review.md) are available for review. Keep actual initialization, runtime verification and purchasing enrollment distinct in the [acceptance record](stage-11-operational-acceptance.md). Identity provisioning, permission changes, business transactions, receiving, production and base integration remain closed.
+**Manually accepted locally.** The owner verified the fresh backup, isolated restore, three empty collections, nine indexes and protected runtime at `841a1dd`. See the [acceptance record](stage-11-operational-acceptance.md). The [purchasing access proposal](purchase-order-review.md) is next for approval. Identity provisioning, permission changes, business transactions, receiving, production and base integration remain closed.
 
 ## 20 December 2026 — Phase 3.2 delivery status
 
@@ -340,7 +340,8 @@ Frontend:
 Backend:
 - [ ] Phase 3.1 supplier release — implementation is under review in PR #2. Complete the [hosted staging gates](stage-11-operational-acceptance.md) and verify CI on the corrected candidate before release. KYC documents remain Phase 8.
 - [x] Implement KES order snapshots, exact totals and independent approval in the candidate
-- [ ] Authorize and verify persistent storage, enroll independent operators and accept the workflow
+- [x] Initialize and verify local purchase order storage and check the guarded runtime
+- [ ] Approve independent operators and warehouse scope, verify enrollment and withdrawal, then seek separate business acceptance
 - [ ] Review multi-currency support and any proposed approval thresholds separately
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
 - [ ] GRN: receive full or partial quantities against a PO, choose location, convert at the GRN exchange rate, post → engine `IN`

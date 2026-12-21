@@ -1,5 +1,11 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — Reading the three maintenance results
+
+An exit code only makes sense alongside its command. Here, PLAN and 2 meant that the original catalogue was healthy and the optional storage was absent. PASS and 0 from initialization confirmed a verified change. PASS and 0 from the runtime check confirmed that Inventory could still start and stop safely.
+
+The new collections are empty. The order menu still checks the signed-in person's current permission, approved enrollment and warehouse scope. A successful database upgrade therefore gives no one permission to approve a purchase.
+
 ## 21 December 2026 — Why a restored copy matters
 
 A checksum tells us whether the bytes we read match the bytes we saved. Opening the encrypted file and restoring it on a separate database also tests whether we can use those bytes. Comparing each record and index catches an incomplete dump. Rehearsing the same operation there lets us discover a faulty definition before it reaches the source.
