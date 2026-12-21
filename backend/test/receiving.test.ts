@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import * as authority from '../src/modules/purchases/authority.js';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { beforeAll, it, expect, vi } from 'vitest';
@@ -252,6 +253,8 @@ it('keeps real lots intact across legacy stock, split issues, transfer, reversal
   const issue = (quantity: string) =>
     postOut({ ...common(), locationId, quantity, movementType: 'SALE' });
   expect((await issue('2')).movements[0]!.totalCost).toBe(3432);
+  await expect(issue('0.' + '0'.repeat(65) + '1')).rejects.toThrow(/supported decimal range/);
+  expect((await layer())?.remainingQty.toString()).toBe('2');
   expect((await layer())?.remainingValue).toBe(6667);
   await undo(note).expect(409);
   const target = String((await warehouse('Annex'))._id);
@@ -302,6 +305,47 @@ it('rejects changed stock identity, tax assumptions, tampered commands and audit
   expect(await stores().progress.findOne({ _id: o.id })).toBeNull();
   expect(await stores().history.countDocuments({ 'note.id': n.id })).toBe(2);
   expect((await saved(post(n))).status).toBe('Posted');
+}, 30000);
+it('denies a concurrent withdrawal after the posting snapshot opens, before its grant lock', async () => {
+  const o = await f.approve(),
+    n = await submit(draft(o));
+  const checker = await f.actor('Temporary reviewer', ['review', 'post']);
+  const authenticate = authority.purchasingActor;
+  const spy = vi
+    .spyOn(authority, 'purchasingActor')
+    .mockImplementationOnce(async (auth, session) => {
+      const actor = await authenticate(auth, session);
+      expect(session?.inTransaction()).toBe(true);
+      const changed = await stores().grants.updateOne(
+        { _id: checker.id },
+        { $set: { active: false }, $inc: { version: 1 } },
+      );
+      expect(changed.modifiedCount).toBe(1);
+      return actor;
+    });
+  try {
+    await act(checker, n, 'post', { confirmEligibleNet: true }).expect(403);
+  } finally {
+    spy.mockRestore();
+  }
+  expect(await StockMovement.countDocuments({ 'sourceDoc.id': n.id })).toBe(0);
+  expect(await stores().progress.findOne({ _id: o.id })).toBeNull();
+  expect(await stores().history.countDocuments({ 'note.id': n.id })).toBe(2);
+}, 30000);
+
+it('detects a changed lot and blocks unsafe reversal until the original evidence agrees', async () => {
+  const o = await f.approve([{ batch: true }]),
+    d = draft(o);
+  d.lines[0]!.batch = 'ORIGINAL';
+  const n = await settle(d);
+  const filter = { _id: n.lines[0]!.layerId };
+  await CostLayer.updateOne(filter, { $set: { batch: 'DIFFERENT' } });
+  const check = (await proof(f.controller, n).expect(200)).body.data;
+  expect(check.ok).toBe(false);
+  expect(check.issues).toContain('Batch differs');
+  await undo(n).expect(409);
+  await CostLayer.updateOne(filter, { $set: { batch: 'ORIGINAL' } });
+  expect((await proof(f.controller, n).expect(200)).body.data.ok).toBe(true);
 }, 30000);
 it('restores a separate authenticated copy with identical indexes, documents and a repeat-safe rehearsal', async () => {
   const db = mongoose.connection.db!;

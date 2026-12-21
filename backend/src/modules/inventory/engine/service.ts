@@ -27,7 +27,9 @@ import type {
   TransferInput,
 } from './types.js';
 
-const Quantity = Decimal.clone({ precision: 60, rounding: Decimal.ROUND_HALF_UP });
+// Retain every place across the two 80-character quantity inputs before
+// Decimal128 rejects an inexact sum. A tiny delivery must never disappear.
+const Quantity = Decimal.clone({ precision: 180, rounding: Decimal.ROUND_HALF_UP });
 const IN_TYPES = new Set<StockMovementType>([
   'OPENING',
   'GRN',
