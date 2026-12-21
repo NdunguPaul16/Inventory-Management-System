@@ -1,5 +1,13 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — 3.2H.3R — Count people as well as accounts
+
+Imagine Sam edits an order, changes job and gets a new login. The new account number differs, but Sam still edited the order. A safe reviewer check follows the earlier account back to the person. If ownership is unknown, the decision must wait. The [disposable proof](../backend/test/compact-access.test.ts) exercises both cases.
+
+Compact saves one ongoing person only because requesting access is a proposal. The requester's usual administrator login cannot grant it. An independent reviewer must check the request. Giving two people permission to appoint each other would make a circle. The same risk exists across a longer chain. Pre-verified, fixed responsibilities prevent those invitations.
+
+A transaction gives competing changes a consistent order. A completed approval remains evidence if withdrawal follows. If withdrawal wins, a later approval fails. A test that accepts either outcome must still check that the audit, order state and future denials agree. The [decision paper](purchasing-authorization-design.md) explains which real-world questions a test cannot resolve.
+
 ## 21 December 2026 — 3.2H.3 — Why a fresh sign-in matters
 
 A role describes what a person could do. Enrollment says where they may do it, who requested it and who checked it. A session proves which sign-in they are using. For example, a Buyer may have a draft permission while the warehouse request is pending. The server still denies the order list. Approval ends old sessions so an earlier login cannot inherit the new authority.

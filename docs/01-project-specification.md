@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 21 December 2026 — 3.2H.3R — Proposed small-business authorization
+
+[Design, threat model and staffing options](purchasing-authorization-design.md). Standard stays unchanged. Compact would allow only the administrator and request coordinator to be one person, with separate accounts and independently authorized duties. Preserve distinct access and order reviewers, verified historical person ownership, one approved active warehouse, transactional decisions and fail-closed recovery. A single owner cannot approve their own work. No operational policy or schema change in this increment.
+
 ## 21 December 2026 — 3.2H.3 — Purchasing identity boundary
 
 The [access procedure](purchase-order-review.md) covers four dedicated roles on disposable data. Shared Zod contracts define the two grantable duties and the request, decision and withdrawal payloads. Express checks the authenticated session and current role, independently of React route visibility. `GET` and `POST /api/v1/purchase-orders/enrollment` return the restricted access list and process versioned changes respectively. The server derives the grants. A decision cannot change the person, duty or site described in the pending record.

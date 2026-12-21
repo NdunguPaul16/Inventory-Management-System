@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 21 December 2026 — 3.2H.3R — Combine coordination only, pending owner decision
+
+Keep all existing role checks. The proposed saving is one ongoing person through a dedicated coordinator login for the administrator. A separate access reviewer authorizes this limited delegation under an independently verified charter. No operator or administrator selects their own reviewer. Treat a former editor with a replacement login as the same person. Four participants do not eliminate the need for neutral commissioning or independent recovery. External review may reduce staffing costs but adds access-expiry, confidentiality and availability requirements.
+
+[Design and test limitations](purchasing-authorization-design.md). A fixed test roster and a transaction wrapper let us test extra restrictions while keeping every existing Standard check. This technique is confined to the disposable suite. A future implementation needs protected policy versions, immutable ownership evidence, coverage of reads and writes, and a safe rollback boundary. No runtime flag, new default role or infrastructure purchase.
+
 ## 21 December 2026 — 3.2H.3 — Two independent decisions
 
 An access reviewer decides who may act. An order reviewer decides whether to accept a submitted order. Give those jobs separate identities so preparing an order, approving it and granting access cannot be combined. The trade-off is four distinct holders for this first proposal. If those people are unavailable, keep grants off and review a different design with the owner.

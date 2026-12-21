@@ -1,5 +1,9 @@
 # Purchase order review and controlled activation
 
+## 21 December 2026 — 3.2H.3R — Review the operating model before provisioning
+
+The [small-business decision paper](purchasing-authorization-design.md) compares Standard, Compact and the unavailable single-owner option. The [offline preview](purchasing-responsibilities.html) contains fictional examples only. The four purchasing accounts plus a separate administrator described below remain the Standard proposal. No real assignment, delegation or activation is approved. Do not combine roles, grant wildcards or use an ordinary admin session to simulate Compact.
+
 ## 21 December 2026 — Phase 3.2H.3 — Purchasing access and proposed first enrollment
 
 **Disposable verification only.** The owner approved implementation with fictional identities. The storage and runtime checks below remain accepted. Do not repeat setup. No persistent role or account provisioning, role edits, assignment, order or receiving activity is authorized.

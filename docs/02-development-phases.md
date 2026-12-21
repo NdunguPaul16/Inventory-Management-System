@@ -1,5 +1,9 @@
 # Development Phases
 
+## 21 December 2026 — 3.2H.3R — Design approval pending
+
+Standard is the existing application path. [Compact](purchasing-authorization-design.md) is a test-only experiment and [offline interface preview](purchasing-responsibilities.html). The staffing proposal requires four ongoing people, five logins and independent commissioning. Single-owner remains disabled. Request a decision on the design before development. Separate gates cover integrated testing, persistent storage and recovery, identity provisioning, activation, business acceptance and release. Earlier storage and runtime acceptance remains valid.
+
 ## 21 December 2026 — Phase 3.2H.3 — Purchasing access
 
 **Automatically verified on disposable data.** See [acceptance evidence](stage-11-operational-acceptance.md). H.1 and H.2 remain manually accepted. The next decision covers [four distinct identities and one approved warehouse](purchase-order-review.md). Persistent role and identity provisioning and actual order transactions are separate gates. Hosted acceptance, merge, release and goods receiving remain on hold.

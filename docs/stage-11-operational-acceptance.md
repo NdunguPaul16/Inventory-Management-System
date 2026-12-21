@@ -1,5 +1,29 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 21 December 2026 — 3.2H.3R — Small-business authorization experiment
+
+**Automatically verified on disposable data only.** Retain the prior 477-check baseline and the local database acceptance below. No persistent setup or live walkthrough was needed. The [decision paper](purchasing-authorization-design.md) defines the roster assumptions and unverified gates.
+
+| Check | Previous | Candidate |
+| --- | ---: | ---: |
+| Shared | 81 | 81 |
+| Backend | 234 | 249 |
+| Frontend | 138 | 138 |
+| Local security and runtime | 10 | 10 |
+| Stock and supplier index fixtures | 10 | 10 |
+| Build output | 4 | 4 |
+| Total | 477 | 492 |
+
+The fifteen additional cases exercise a fixed verified-person assumption, constrained delegation, independent enrollment and approval, invalid roles, self and circular grants, active scope, version changes, fresh sign-in on renewal, membership loss and approval races. The prior Standard suites and the unwrapped Standard case passed. No operational Compact implementation was tested.
+
+The first two-worker frontend run passed 133 of 138. Two administration and three master-data cases failed, including an unavailable Roles heading and two five-second timeouts. All 138 passed in a one-worker rerun without changing tests, assertions or time limits. This suggests timing sensitivity. A specific cause was not established. Monitor these files under CI and investigate repeat failures separately.
+
+Nine security and runtime cases passed initially. The Windows runtime case timed out at the five-second Vite entry probe before the duplicate-account check. That case passed alone with the same limit, including user protection, sign-in, Redis interruption and recovery. The stock and supplier index fixture suites then passed. No operator maintenance occurred.
+
+The [offline preview](purchasing-responsibilities.html) passed headless Edge checks at 1366 × 768, 390 × 844 and 320 × 640. Tab, arrow keys, keyboard activation, visible summary focus, touch selection, disabled single-owner option and horizontal fit passed. No network requests or form actions. This is not a full accessibility audit or an acceptance of a deployed Compact workflow.
+
+Confirm the design first. Persistent identity ownership, reviewer appointment, configuration storage, migration, recovery and business activation remain separate approvals.
+
 ## 21 December 2026 — 3.2H.3 — Isolated access acceptance
 
 **Automatically verified on fictional accounts.** Retain the H.1 and H.2 manual results below. No live account, permission, warehouse or order changes for this stage. See the [owner proposal and operator steps](purchase-order-review.md).

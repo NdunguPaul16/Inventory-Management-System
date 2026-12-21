@@ -1,5 +1,29 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.3R G, verification and disclosure preparation
+
+Prototype `001ea1f` is confined to a new backend test. The [acceptance comparison](stage-11-operational-acceptance.md) records 492 passing checks after targeted reruns, up from 477. Two-worker frontend execution had five failures. All 138 passed with one worker. The first isolated Windows runtime check hit its Vite entry timeout. The affected case passed alone. No existing test, timeout, role, authentication or application code changed. Investigate scheduling and startup timings if this recurs.
+
+Offline doctor, type checks, lint, format, production builds, full and production dependency audits passed. Both audits reported zero vulnerabilities. All four release-output tests passed. A supplemental PowerShell scan initially interpreted an array of false values as true. Counting matches instead found four positive source controls and zero matches across 227 built files. The static preview and fictional test policy are excluded from release artifacts.
+
+Publish the design and disposable evidence to the existing draft branch only. Stop at the [owner decision](purchasing-authorization-design.md). No operational implementation, configuration switch or persistent changes.
+
+## 21 December 2026 — 3.2H.3R D–F, design preview and experiment
+
+The [design](purchasing-authorization-design.md) and [offline comparison](purchasing-responsibilities.html) describe assignment, pending access, conflicts, renewal and withdrawal. Edge verified keyboard selection, focus, expandable help and narrow layouts at 1366, 390 and 320 pixels. Mobile touch selection passed. No network requests, scripts or submissions. This is an illustrative screen without operational controls.
+
+The new test file runs only on an authenticated disposable replica. Real login, enrollment, order, revision and audit services run with additional checks inside their existing transactions. Thirteen initial cases passed. Added controller-suspension and withdrawal-first cases, plus test-only version writes to detect concurrent changes to different roster holders. All 15 passed within 249 backend tests. Preserve this as experiment evidence. Fictional identity proof does not settle independent commissioning, real recovery, rollout or policy storage.
+
+The current code cannot infer the person behind an account. An ordinary permission combination could give an identity editor financial influence. Retain the separation rules. Require an independent trust anchor and verified person history before operational implementation. No live account, permission, warehouse or order change.
+
+## 21 December 2026 — 3.2H.3R A–C, staffing and authority assessment
+
+Offline doctor passed in the existing category review checkout on `work/stage-12-category-review`. A fresh fetch confirmed a clean `0155b57` identical to the release candidate and open draft PR #2. Retain the 477 reported checks and earlier storage and runtime acceptance. No operator database or secret is needed.
+
+The current controller checks one literal non-system role. The order service remembers account IDs for every creator, editor and submitter. Separate credentials alone cannot prove separate humans. Keep Standard untouched. Explore an administrator holding a separate request-only account under an independent, expiring mandate. Four people still need five logins. An external reviewer can fill one role. Independent commissioning is an additional trust requirement. No three-person or single-owner exception.
+
+The proposed checks must bind decisions to people, warehouse, role, session and current policy. A requester can propose an operator but cannot nominate their own reviewer. Verify these boundaries on a temporary replica before drawing conclusions.
+
 ## 21 December 2026 — 3.2H.3 — Verified candidate publication
 
 Published `0ccdfba`, `83db914` and `87da4b8` by normal fast-forward from `e0a6a61` to [the existing review branch](https://github.com/NdunguPaul16/Inventory-Management-System/tree/integration/phase-3.1-release-candidate). GitHub confirmed the exact tip on [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) against unchanged `dfstock` at `cd3670b`. [`87da4b8`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/87da4b8103dfd2f9f09c32844508d9cb846ac25f) passed [push CI 89](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50738977660) and [PR CI 90](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50738984960). Both protected preview checks reported success.
