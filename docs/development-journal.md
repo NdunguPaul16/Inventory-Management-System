@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.3R H, design and disposable proof published
+
+The existing category review checkout advanced from `0155b57` through `001ea1f` and `7ca6816` by normal fast-forward to the [release candidate](https://github.com/NdunguPaul16/Inventory-Management-System/tree/integration/phase-3.1-release-candidate). GitHub confirmed the new head on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2), with `dfstock` unchanged at `cd3670b`. [`7ca6816`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/7ca68164136850b9c5eee353561935dfe08083b3) passed [push CI 93](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50779038814) and [PR CI 94](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50779044171). Both protected preview checks reported success.
+
+Reviewed each commit, the ten changed files and 24 relative links. The one credential field generates temporary test data. No persistent data, application source, manifests, hosting configuration or automation changed. The [owner decision](purchasing-authorization-design.md) is about design only. This follow-up adds publication evidence to the journal. Its own checks are recorded on the PR.
+
 ## 21 December 2026 — 3.2H.3R G, verification and disclosure preparation
 
 Prototype `001ea1f` is confined to a new backend test. The [acceptance comparison](stage-11-operational-acceptance.md) records 492 passing checks after targeted reruns, up from 477. Two-worker frontend execution had five failures. All 138 passed with one worker. The first isolated Windows runtime check hit its Vite entry timeout. The affected case passed alone. No existing test, timeout, role, authentication or application code changed. Investigate scheduling and startup timings if this recurs.
