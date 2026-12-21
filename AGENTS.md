@@ -72,3 +72,22 @@ The owner authorizes focused local commits and normal fast-forward publication o
 4. Verify the remote SHA and PR state after publication. Monitor both CI events, investigate failures, update the existing PR description and journal, and report the evidence. Distinguish local work, published SHAs and blocked work. Include links, tests, business value, security, technical lessons, remaining risks and next steps.
 
 This authorization covers ordinary development publication only. Merging, production deployment, persistent migrations, destructive data operations, paid infrastructure, hosting changes and deleting branches or archives require separate owner authorization. Keep sensitive operational information private. Significant redesign and changes to business rules still require review.
+
+
+## Permanent product design and usability standard
+
+The owner-approved product direction is **balanced: simple but professional**, serving **both small businesses and growing enterprises**. Apply the complete standard in `docs/product-design-principles.md` to every feature, screen, workflow, acceptance review and roadmap proposal.
+
+In practice:
+- Keep the product powerful underneath and simple at the point of use.
+- Use progressive disclosure: essential information first, advanced options available but not dominant.
+- Design around user tasks with plain business language, safe visible defaults, minimal necessary fields and clear next steps.
+- Keep primary navigation compact and role-relevant; do not expose backend internals as everyday user concepts.
+- Provide clear empty, loading, success and actionable error states; retain input after recoverable errors.
+- Make dashboards action-oriented, permissions-aware, accessible and responsive.
+- Design one coherent product for small businesses and growing teams; adapt detail through permissions and context, not duplicated products.
+- Never weaken backend RBAC, approval, audit, FIFO, financial or data-integrity controls to simplify the interface.
+- Treat usability as an acceptance requirement, not a cosmetic final pass. Test material workflows with representative users and fictional data where practical; report evidence honestly.
+- Record material exceptions and usability decisions in the decisions log. Add improvements to the roadmap without silently expanding the currently approved phase.
+
+The design preference does not authorize changes to business rules, permissions, data models, deployment or production systems. Follow the existing phase and approval boundaries.
