@@ -1,5 +1,13 @@
 # Purchase order review and controlled activation
 
+## 21 December 2026 — 3.2H.1 controlled runner
+
+The owner authorized local storage only, subject to a fresh verified restore, exact preflight and private operator confirmation. The [maintenance commands](local-development.md) are separate from the application, CI and deployment scripts. The December 20 proposal below is the historical baseline. The reviewed runner implements its first four gates. Neither publication nor a rehearsal demonstrates live completion.
+
+The source must still have the approved administrator and role profile, protected namespace, item history, valid categories and reconciled ledger. The runner verifies the entire set of 18 namespaces and 49 indexes. It compares ordered raw BSON, collection names and complete index definitions across hosts. Collection identities must remain unchanged on their own host. It verifies the previously reviewed layout fingerprint before creating anything. Only a fresh, user-protected archive from that process is eligible. Keep the recovery archive and Windows profile available. The local protection is tied to the Windows user and is not an offsite disaster recovery plan.
+
+The same transaction code creates three collections and six named indexes on the restore and, after confirmation, the approved source. MongoDB supplies the three primary indexes. A complete empty installation is a read-only no-op. Partial, changed or populated installations stop. Failure after a commit begins needs explicit reconciliation. No automatic repair, drop, live restore or authority provisioning.
+
 20 December 2026 · Phase 3.2 · Candidate for review
 
 Buyers can prepare a KES order and an independent reviewer can make a decision. A document represents an agreement. Stock only changes in a separately authorized receiving process. The order workflow offers no posting, receipt, payment or invoice command.

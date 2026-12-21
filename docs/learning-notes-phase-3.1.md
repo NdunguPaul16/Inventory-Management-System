@@ -1,5 +1,11 @@
 # Phase 3.1 learning notes
 
+## 21 December 2026 — Why a restored copy matters
+
+A checksum tells us whether the bytes we read match the bytes we saved. Opening the encrypted file and restoring it on a separate database also tests whether we can use those bytes. Comparing each record and index catches an incomplete dump. Rehearsing the same operation there lets us discover a faulty definition before it reaches the source.
+
+MongoDB creates a primary index with each new collection. Three new collections and six explicit indexes therefore increase the total by nine. A transaction commits the group together. If a connection fails during commit, the application may lose the reply even when the server committed successfully. Check the database privately before deciding what to do next.
+
 ## 20 December 2026 — Why approval and stock are separate
 
 An order for two boxes of 24 means the supplier is being asked for 48 pieces. It cannot prove that a delivery arrived. Reserving a document number and saving its audit together prevents an audit failure from leaving a numbered order behind. An old approval screen cannot approve new terms because every command checks the version it displayed. A retry key answers a different question, whether the same save already succeeded.

@@ -18,12 +18,17 @@ import { inspectCategories } from '../src/modules/inventory/categories/readiness
 // Never serialize document contents or per-collection hashes to the console or manifest.
 // Collection UUIDs may change on restore, but must stay stable on each server.
 export async function baseline(db, extended = false) {
+  return originalRecords(db, ['categories'], extended, 17, 47);
+}
+
+export async function originalRecords(db, additions, extended, collections, indexesExpected) {
   const entries = await db.listCollections().toArray();
   const rows = entries
-    .filter((c) => c.name !== 'categories')
+    .filter((c) => !additions.includes(c.name))
     .sort((a, b) => a.name.localeCompare(b.name));
   guard(
-    rows.length === 17 && entries.length === (extended ? 18 : 17),
+    rows.length === collections &&
+      entries.length === collections + (extended ? additions.length : 0),
     'BACKUP_LAYOUT - review the original and restored collection sets.',
   );
   const content = [],
@@ -55,11 +60,11 @@ export async function baseline(db, extended = false) {
     ]);
     identities.push(entry.info.uuid.toString('hex'));
   }
-  guard(indexCount === 47, 'BACKUP_INDEXES - verify all baseline index definitions.');
+  guard(indexCount === indexesExpected, 'BACKUP_INDEXES - verify all baseline index definitions.');
   return { content, identities };
 }
 
-export async function verifyOriginalCopy(copy, original) {
+export async function assertPrivateRestore(copy) {
   const hello = await copy.command({ hello: 1 });
   const { authInfo } = await copy.command({ connectionStatus: 1 });
   const name = 'test_ims_preinit';
@@ -76,6 +81,10 @@ export async function verifyOriginalCopy(copy, original) {
       isDeepStrictEqual(authInfo.authenticatedUserRoles, [{ role: 'readWrite', db: name }]),
     'BACKUP_TARGET - no rehearsal outside the isolated authenticated restore.',
   );
+}
+
+export async function verifyOriginalCopy(copy, original) {
+  await assertPrivateRestore(copy);
   const restored = await baseline(copy);
   guard(
     isDeepStrictEqual(original.content, restored.content) &&

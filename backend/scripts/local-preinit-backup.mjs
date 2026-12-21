@@ -67,7 +67,7 @@ async function transform(bytes, operation) {
 
 async function privateFolder(populated, proofId) {
   const id = proofId ?? (populated ? 'Inventory-categories-' : 'Inventory-preinit-') + randomUUID();
-  requireCheck(/^Inventory-(?:preinit|categories|category-proof)-[a-f0-9-]{36}$/.test(id));
+  requireCheck(/^Inventory-(?:preinit|categories|category-proof|orders)-[a-f0-9-]{36}$/.test(id));
   const parent = await realpath(process.env.LOCALAPPDATA);
   requireCheck(!parent.toLowerCase().startsWith(resolve('.').toLowerCase()));
   const folder = join(parent, id);
@@ -206,7 +206,21 @@ export async function backupPopulated(db, password, progress, compare) {
   return sealAndRecover(db, password, progress, true, compare);
 }
 
-async function sealAndRecover(db, password, progress, populated, compare) {
+// This workflow uses only the fresh archive created in this process. No folder input or fallback.
+export async function backupOrders(db, password, progress, compare) {
+  return sealAndRecover(db, password, progress, true, compare, 'Inventory-orders-' + randomUUID());
+}
+
+export async function verifyOrderBackup(db, result) {
+  const id = result.folder.split(/[\\/]/).at(-1);
+  requireCheck(/^Inventory-orders-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id));
+  const folder = await privateFiles(id, archiveFiles);
+  requireCheck(folder === result.folder && result.manifest.database === db.databaseName);
+  const bytes = await verifyArchive(folder, result.manifest);
+  bytes.fill(0);
+}
+
+async function sealAndRecover(db, password, progress, populated, compare, folderId) {
   const source = db.databaseName;
   const port = String(mongoose.connection.port);
   const live = port === '27017' && source === localTarget().database;
@@ -219,7 +233,7 @@ async function sealAndRecover(db, password, progress, populated, compare) {
   progress('backup tools and private storage');
   const dump = await tool('mongodump');
   const restore = await tool('mongorestore');
-  const folder = await privateFolder(populated);
+  const folder = await privateFolder(populated, folderId);
   progress('Inventory-only dump');
   const archive = await run(
     dump,
@@ -289,7 +303,7 @@ async function checkFolderContents(folder) {
 
 // Recheck the folder and each file. No caller-supplied shell fragments or arbitrary paths.
 async function privateFiles(id, files) {
-  requireCheck(/^Inventory-(?:categories|category-proof)-[a-f0-9-]{36}$/.test(id));
+  requireCheck(/^Inventory-(?:categories|category-proof|orders)-[a-f0-9-]{36}$/.test(id));
   const folder = join(await realpath(process.env.LOCALAPPDATA), id);
   requireCheck((await realpath(folder)) === folder && (await lstat(folder)).isDirectory());
   requireCheck(isDeepStrictEqual((await readdir(folder)).sort(), files));

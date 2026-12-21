@@ -19,6 +19,8 @@
     "categories:backup": "node --import tsx backend/scripts/category-backup.mjs",
     "categories:review": "node --import tsx backend/scripts/category-upgrade.mjs",
     "categories:apply": "node --import tsx backend/scripts/category-upgrade.mjs",
+    "orders:check": "node --import tsx backend/scripts/order-local.mjs",
+    "orders:initialize": "node --import tsx backend/scripts/order-upgrade.mjs",
     "dev:check": "node --import tsx backend/scripts/dev-local.mjs",
     "admin:local": "node --import tsx backend/scripts/admin-local.mjs",
     "admin:verify": "node --import tsx backend/scripts/admin-local.mjs",

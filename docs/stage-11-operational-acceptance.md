@@ -1,5 +1,19 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 21 December 2026 — 3.2H.1–H.2, operator gates
+
+| Gate | Evidence at runner review |
+| --- | --- |
+| 3.2H.1 scope | Owner authorized three empty collections and nine indexes only, conditional on private confirmation and successful checks |
+| Private operator assessment | Awaiting read-only result against the protected local target |
+| Client isolation | Eight diagnostics passed, including matched service-owned socket pairs and refusal of unrelated clients. A transport probe confirmed the distinction without database access |
+| Authenticated Windows rehearsal | Passed on disposable source and restored replicas with actual encrypted backup, original records, six named and three primary indexes, rollback and replay checks |
+| Persistent backup and storage | Awaiting the private operator session. No live result inferred from the fixture |
+| 3.2H.2 | Awaiting successful persistent postchecks before the guarded runtime check |
+| Purchasing identities and permissions | No authorization. Do not provision users or enable business writes |
+
+Keep the separate [review procedure](purchase-order-review.md) and [operator instructions](local-development.md) with the record. Report sanitized outcomes and exit codes only.
+
 ## 20 December 2026 — Phase 3.2G–H, engineering evidence and approval boundary
 
 | Area | Evidence on the development candidate |

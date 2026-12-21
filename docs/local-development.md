@@ -1,5 +1,17 @@
 # Independent local operation
 
+## 21 December 2026 — 3.2H local maintenance window
+
+Only the owner-authorized checkout and private Windows terminal can run this operation. Save outstanding work, close the Inventory launcher and other database clients, and leave the shared MongoDB service running. Keep the launcher closed through verification. Never send a credential, database record, screenshot, archive location or checksum to chat or Git.
+
+1. Run `npm.cmd run orders:check` and immediately read `$LASTEXITCODE`. Enter only the existing database application password at the hidden prompt. PLAN and 2 indicate the verified original layout. PASS and 0 indicate the empty extension is already present. In that case skip creation and review the original outcome first. Any STOP requires investigation.
+2. Only for PLAN and 2 with explicit approval of the exact clean revision, run `npm.cmd run orders:initialize`. This session checks the original again, makes a fresh encrypted backup, restores it to an isolated primary, compares the full baseline and rehearses the exact statements. Keep the private archive location securely. At the final prompt verify the revision and scope before typing the displayed phrase exactly. Cancel if either differs or another client has connected. Read `$LASTEXITCODE` immediately after completion.
+3. Only after confirmed success and 0, use `npm.cmd run dev:check` and read `$LASTEXITCODE`. This checks the protected runtime and closes the session. No business testing, login, grant or enrollment belongs to this maintenance window.
+
+If interrupted, keep the app closed. Preserve the archive. An uncertain commit requires a read-only `orders:check` and comparison with the original evidence before deciding how to proceed. Never retry blindly. See the [recovery procedure](purchase-order-review.md).
+
+The isolation check can recognize connections from the verified database service to its own listener. It requires the operator's own connection and checks both ends of each socket. If another client is reported, review your database tools and launcher. Leave the shared service running.
+
 ## 20 December 2026 — Phase 3.2 local boundaries
 
 Keep the existing development checkout. The local launcher accepts the established schema and checks an optional full purchasing layout. It rejects partial layouts and preserves the independent check on the protected collection. The normal development workflow never creates the order collections. Absence of order navigation is expected without approved access. Do not repeat initial setup. Follow the separate gates in the [purchase order review](purchase-order-review.md).

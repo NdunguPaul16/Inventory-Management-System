@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 21 December 2026 — 3.2H.1, bind the confirmation to a fresh restored backup
+
+Use one private maintenance session. Avoid archive selection and stale proofs by keeping the manifest and original fingerprints in memory until postchecks. Check the pinned target, exclusive client, reviewed definitions, clean revision and source stability again after confirmation. The live checkout must descend from `7b88ec1`. Verify the exact reviewed head independently before entry. A quiet maintenance window is essential. Socket checks only observe the current connections. They cannot lock out a future writer.
+
+Reuse the existing encryption and isolated restore helpers. Retain the original category baseline comparison and add a separate order archive prefix. The current comparison includes categories and every other original collection. Keep the earlier disposable-only helper restricted. No new grants, runtime dependencies, provider changes or automatic setup.
+
 ## 20 December 2026 — Phase 3.2 authority and financial boundaries
 
 Choose independent warehouse enrollment plus exact grants. The approved role must remain assigned. Wildcards and assignment editors cannot authorize purchasing. A protected transaction checks the latest account and role, updates the enrollment fence and verifies order version and participation. Editing an assignment can disable access immediately. An owner operating alone cannot complete approval. Provisioning remains a separate controlled decision.

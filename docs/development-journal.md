@@ -1,5 +1,17 @@
 # Development journal
 
+## 21 December 2026 — Phase 3.2H.1, local initialization safeguards
+
+Local isolation correction `36651b8` followed a verified false positive. After the launcher closed, the database service still owned both sides of three connections. The old classifier treated these as external clients. Match the Windows service identity to the exact listener and require unique paired loopback sockets plus the initiating operator process. Unrelated clients, unpaired connections, invalid identities and transitions still block maintenance. Eight diagnostics passed. A temporary loopback probe reproduced both classifications without transmitting application data.
+
+Offline doctor, types, lint, formatting, build and four output checks passed. The main bundle size advisory remained at 500.35 kB. Only explicit maintenance scripts were added to the package manifest. No build lifecycle commands changed. Retain the 438 prior application tests and repeat the complete workspace suite through both candidate CI events. Keep live status separate from automated results.
+
+Started with offline doctor in the existing category review worktree. Fetched GitHub references and confirmed a clean `7b88ec1` matching draft PR #2, base `cd3670b`. The local service was running with clients. Requested a quiet window and private operator check. No account data, raw fingerprints or archive identifiers belong in this record.
+
+The old comparison intentionally excluded categories. The new order baseline includes them and every original collection. Reused protected backup storage with a distinct archive prefix. Added `orders:check` for read-only assessment and `orders:initialize` for a single supervised session. A private restore must match all original records and indexes and pass the same installation before a person can confirm. Recheck the archive, source and revision after the prompt. A transport failure during commit requires inspection before any recovery decision.
+
+Two new Windows tests passed using fictional data, isolated authenticated replicas and encrypted database-tools archives. They cover the definition fingerprint, foreign target, missing administrator, wrong confirmation, archive damage, changed source, interrupted creation, exact installation, read-only repeat, populated storage and index drift. The five trial archives were disposable fixtures. Four existing backup-selection checks passed. Both dependency audits reported zero vulnerabilities. No application runtime, financial, role, stock or deployment code changed. See [maintenance steps](local-development.md) and [acceptance](stage-11-operational-acceptance.md).
+
 ## 20 December 2026 — Phase 3.2I, published development candidate
 
 [`6ee3456`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/6ee3456490f68a8c1e9eb34cb2f601b339a16511) passed [push CI 81](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50610682342) and [PR CI 82](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50610686726). Confirmed the exact remote head on [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). Five direct commits from `b3e8486` to `6ee3456` reached the existing release-candidate branch by normal fast-forward. The original base stayed at `cd3670b`. The 48-file review covered every intermediate commit. Its matches were a fictional request key and generated fixture credential variables. No private history, configuration, backups or mixed branches were sent.

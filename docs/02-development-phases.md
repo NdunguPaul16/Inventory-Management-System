@@ -1,5 +1,9 @@
 # Development Phases
 
+## 21 December 2026 — 3.2H.1–H.2, controlled local activation
+
+Owner approval covers empty purchase order storage after private verification. The guarded [maintenance procedure](local-development.md) and [schema comparison](purchase-order-review.md) are available for review. Keep actual initialization, runtime verification and purchasing enrollment distinct in the [acceptance record](stage-11-operational-acceptance.md). Identity provisioning, permission changes, business transactions, receiving, production and base integration remain closed.
+
 ## 20 December 2026 — Phase 3.2 delivery status
 
 Stage 12.4.6 assessment closed. Phase 3.2A–F implemented for isolated review. See the [purchase order review](purchase-order-review.md) for verification, recovery and remaining gates. Startup and the administrator wildcard cannot grant purchasing access. Pending gates are a fresh backup and restore comparison, authorized schema installation, approved independent enrollment and operational acceptance. Keep hosted staging, merge and the next phase on hold.
