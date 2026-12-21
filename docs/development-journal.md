@@ -1,5 +1,11 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.4I, publication and CI evidence
+
+Published `6bb66d3`, `bf68778` and `2168ac9` as one normal fast-forward from `fcf1de4` to `integration/phase-3.1-release-candidate`. GitHub, the local checkout and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed on the exact head. The base remained `dfstock` at `cd3670b`. All 36 paths and each intermediate commit were reviewed. Disclosure matches were a test-only environment check and generated fictional passwords. No deployment configuration or automation changes.
+
+[`2168ac9`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/2168ac98ee614a70369951ce23567205c27ec913) passed [push CI 97](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50788343446) and [PR CI 98](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50788350324). Both expected Vercel preview checks succeeded. Preview checks do not verify authenticated staging. The implementation, shared roadmap and [activation proposal](purchasing-authorization-design.md) are published for review. This follow-up records that evidence only. Check its own runs on the draft PR. Operational Compact remains unavailable. No persistent or production action. The next decision concerns staffing, independent proof, warehouse scope and the private recovery plan before any activation work.
+
 ## 21 December 2026 — 3.2H.4G–H, verification and activation gate
 
 From `fcf1de4` through `6bb66d3` (service and contracts) and `bf68778` (interface and permission parity). The same order lifecycle and module permissions passed in verified Standard and Compact. [Acceptance](stage-11-operational-acceptance.md) records 513 distinct passes, including 492 previous checks, and explains the test-only expansion after the full suite. The build, type, lint, format, desktop, mobile and audit checks passed. Keep Windows Vite startup separate from competing heavy tasks. The earlier timeout could not be reproduced serially.
