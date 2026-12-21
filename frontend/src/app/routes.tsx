@@ -23,6 +23,7 @@ import {
   SuppliersPage,
   OrdersPage,
   AccessPage,
+  ResponsibilitiesPage,
   AuditHistoryPage,
 } from './LazyPages';
 
@@ -37,6 +38,14 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <OverviewPage /> },
           { path: SYSTEM_STATUS_PATH, element: <SystemStatusPage /> },
+          {
+            path: '/settings/purchasing-responsibilities',
+            element: (
+              <PermissionGate anyOf={['purchasing.access.request', 'purchasing.access.review']}>
+                <ResponsibilitiesPage />
+              </PermissionGate>
+            ),
+          },
           {
             path: '/purchasing/access',
             element: (

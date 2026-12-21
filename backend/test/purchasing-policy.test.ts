@@ -62,11 +62,20 @@ async function identity(duty: Member['duty'], person: string = randomUUID()) {
     roleIds: [role._id],
   });
   const member = { account: String(user._id), person, role: String(role._id), duty };
+  let cookie = '';
   const login = async () => {
     const r = await request(ordinary).post('/api/v1/auth/login').send(credentials).expect(200);
+    cookie = r.headers['set-cookie']![0]!.split(';')[0]!;
     return 'Bearer ' + r.body.data.accessToken;
   };
-  return { member, login, id: member.account, bearer: await login() };
+  const rotate = async () => {
+    const r = await request(ordinary)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookie)
+      .expect(200);
+    return 'Bearer ' + r.body.data.accessToken;
+  };
+  return { member, login, rotate, id: member.account, bearer: await login() };
 }
 type Actor = Awaited<ReturnType<typeof identity>>;
 beforeAll(async () => {
@@ -248,14 +257,28 @@ async function fixture() {
   };
 }
 
-it('requires two decisions before independent submission and approval', async () => {
-  const f = await fixture();
-  const o = await f.submit();
-  await o.approve(f.decider).expect(200);
-  const r = await f.get(f.reviewer).expect(200);
-  const board = policyBoard.parse(r.body.data);
-  expect(board.available && board.state).toBe('active');
-});
+it.each(['standard', 'compact'] as const)(
+  'keeps the same order workflow and module permissions under %s',
+  async (mode) => {
+    const f = await fixture();
+    f.data.mode = mode;
+    if (mode === 'standard') f.coordinator.member.person = randomUUID();
+    const o = await f.submit();
+    for (const path of ['/inventory/items', '/suppliers', '/users', '/roles']) {
+      await f.get(f.admin, '/api/v1' + path).expect(200);
+      await f.get(f.buyer, '/api/v1' + path).expect(403);
+    }
+    await o.approve(f.admin).expect(403);
+    await o.approve(f.buyer).expect(403);
+    await o.approve(f.decider).expect(200);
+    expect(await orderStorage().history.countDocuments({ 'order.id': o.id })).toBe(4);
+    expect(await f.verifier.db.collection('stock_movements').countDocuments()).toBe(0);
+    expect(await f.verifier.db.collection('cost_layers').countDocuments()).toBe(0);
+    const r = await f.get(f.reviewer).expect(200);
+    const board = policyBoard.parse(r.body.data);
+    expect(board.available && board.state).toBe('active');
+  },
+);
 
 it('keeps ordinary Standard independent of the review adapter and rejects operational injection', async () => {
   const f = await fixture();
@@ -386,6 +409,10 @@ it('requires fresh session proof and an independent second factor and rolls back
   const f = await fixture();
   await f.prepare();
   f.factor.mockResolvedValueOnce(false);
+  const refreshed = { ...f.coordinator, bearer: await f.coordinator.rotate() };
+  await f.post(refreshed, f.proposal()).expect(403);
+  expect(f.factor).not.toHaveBeenCalled();
+  await f.refresh(f.coordinator);
   await f.post(f.coordinator, f.proposal()).expect(403);
   expect(f.factor).toHaveBeenCalledWith(
     expect.objectContaining({

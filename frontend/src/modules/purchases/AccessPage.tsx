@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { accessBoard, z, type AccessBoard, type AccessChange } from '@ims/shared';
 import { useAuth } from '../auth/auth-context';
@@ -36,7 +37,8 @@ function Assignment({
   const { userId, duty, name, state, requestedBy, version, renewal } = person;
   const [warehouseId, select] = useState('');
   const [decision, confirm] = useState<'approve' | 'decline' | 'withdraw' | null>(null);
-  const canRequest = board.control === 'request' && state !== 'active' && state !== 'pending';
+  const canRequest =
+    !board.paused && board.control === 'request' && state !== 'active' && state !== 'pending';
   const pending = state === 'pending';
   const description =
     decision === 'withdraw' && pending ? 'Withdraw request' : decision && labels[decision];
@@ -134,7 +136,7 @@ function Assignment({
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {pending && board.control === 'review' ? (
+                  {pending && !board.paused && board.control === 'review' ? (
                     <>
                       <button
                         className={primary}
@@ -227,7 +229,11 @@ export function AccessPage() {
             <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">
               {save.error instanceof ApiRequestError && save.error.status === 409
                 ? 'Access changed. Review the refreshed request.'
-                : 'Could not confirm the change. Check the latest status before trying again.'}
+                : save.error instanceof ApiRequestError &&
+                    save.error.status === 403 &&
+                    board.data.policyVersion
+                  ? 'Check the current mandate. Sign out and sign back in, then use the menu without reloading to verify the change.'
+                  : 'Could not confirm the change. Check the latest status before trying again.'}
             </p>
           ) : (
             <p role="status" className="text-sm font-medium">
@@ -238,18 +244,35 @@ export function AccessPage() {
                   : ''}
             </p>
           )}
-          {!board.data.people.length ? (
+          {board.data.policyVersion && (
+            <p className="text-sm">
+              {board.data.paused
+                ? 'New access is paused. '
+                : 'Only the approved people and warehouse are shown. '}
+              <Link to="/settings/purchasing-responsibilities" className="text-blue-700 underline">
+                Check purchasing responsibilities
+              </Link>
+            </p>
+          )}
+          {!board.data.people.length && board.data.paused ? null : !board.data.people.length ? (
             <Card>
               No eligible operators. A dedicated Buyer or Independent Reviewer account is required.
             </Card>
           ) : (
             board.data.people.map((person) => (
               <Assignment
-                key={person.userId + ':' + person.version}
+                key={[
+                  person.userId,
+                  person.version,
+                  board.data.policyVersion,
+                  board.data.paused,
+                ].join(':')}
                 person={person}
                 board={board.data}
                 busy={busy}
-                save={save.mutate}
+                save={(change) =>
+                  save.mutate({ ...change, policyVersion: board.data.policyVersion })
+                }
               />
             ))
           )}

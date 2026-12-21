@@ -50,6 +50,7 @@ describe('AppLayout', () => {
       const active =
         item.path !== '/purchasing/orders' &&
         item.path !== '/purchasing/access' &&
+        item.path !== '/settings/purchasing-responsibilities' &&
         AVAILABLE_SECTIONS.some((s) => s.items.includes(item));
       expect(Boolean(within(nav).queryByRole('link', { name: item.label }))).toBe(active);
     }
@@ -59,6 +60,7 @@ describe('AppLayout', () => {
     );
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchasing access' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Purchasing responsibilities' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
     const group = within(nav).getByRole('button', { name: 'Inventory' });
     group.focus();

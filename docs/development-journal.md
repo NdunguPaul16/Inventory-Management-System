@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.4E, the purchasing walkthrough
+
+From local `6bb66d3`, added the controller screen under Settings with one entry to the existing access workflow. No product modules were removed. The first 46 focused UI checks passed. Lint identified a clock read in render. The clock now updates through a timer and the server independently checks expiry. A browser selector for a nested select needed its accessible combobox name.
+
+The first full-page navigation rotated the session. Reading still worked, but the new session lacked fresh login evidence. Keep that denial. Added a refresh regression and explained how to sign in and use the menu. Browser testing then exposed a real stale pending count. Policy history changed without a new policy version, while the separate enrollment query stayed cached. Refresh now checks both sources. Added a same-version regression.
+
+Edge passed on a temporary authenticated replica with simulated verification. Desktop keyboard proposal, mobile independent approval, two separate enrollments, a KES draft with pack conversion, first submission, mobile order approval, withdrawal and suspension all worked. Width checks passed at 1366 and 390 pixels. The two-box example had a total of KES 201.00 and no stock movement or layer. Fresh browser contexts began signed out. No private user, persistent business record or service was used. Next complete cross-configuration permission checks, full engineering gates and publication.
+
 ## 21 December 2026 — 3.2H.4A–D and F, verify people across purchasing decisions
 
 Started from clean `fcf1de4` on `work/stage-12-category-review` in `inventory-category-review`, equal to the published draft. Doctor passed for offline work. Retain H.1–H.2 and H.3R evidence. No persistent setup was run.

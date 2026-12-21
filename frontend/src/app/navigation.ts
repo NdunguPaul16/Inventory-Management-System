@@ -242,6 +242,12 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Users', path: '/settings/users', phase: 1, permission: 'users.read' },
       { label: 'Roles', path: '/settings/roles', phase: 1, permission: 'roles.read' },
       {
+        label: 'Purchasing responsibilities',
+        path: '/settings/purchasing-responsibilities',
+        phase: 3,
+        anyOf: ['purchasing.access.request', 'purchasing.access.review'],
+      },
+      {
         label: 'Approval thresholds',
         path: '/settings/approvals',
         phase: 1,
@@ -267,6 +273,7 @@ const ready = new Set([
   '/',
   '/settings/users',
   '/settings/roles',
+  '/settings/purchasing-responsibilities',
   '/inventory/balances',
   '/inventory/items',
   '/inventory/categories',
