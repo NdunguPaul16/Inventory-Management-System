@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — 3.2H.5E, release-candidate publication evidence
+
+Published `ec3198a` and `af9c06e` by normal fast-forward from `208ae5b` to `integration/phase-3.1-release-candidate`. Verified clean synchronized checkout and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) against unchanged `dfstock` at `cd3670b`. The 12 outgoing paths were limited to tests and documentation. Review found no disclosure flags and validated 26 relative links. Hosting, workflows and dependencies were unchanged.
+
+[`af9c06e`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/af9c06e700acd31a860ca19eb6f5894fce74b8d9) passed [push CI 101](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50801807070) and [PR CI 102](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/50801814908). Both expected preview checks passed. The push log confirms all 81 shared, 261 backend and 153 frontend cases and five stock-index fixture checks. Together with four local release checks and the unchanged ten runtime and five supplier-index checks from H.4, that is 519 distinct verified checks. The 29 targeted order checks are included in those totals. CI evidence is separate from hosted or owner-operated acceptance.
+
+This journal-only follow-up records the published results. Its own runs are linked from the PR. Stop at the [Phase 3.3 implementation decision](phase-3-procurement.md). No persistent operation, receiving code, merge or production rollout.
+
 ## 21 December 2026 — 3.2H.5D, requirements and receiving decision
 
 From `208ae5b` through `ec3198a`, retain all 513 earlier checks and add six focused cases. [Acceptance evidence](stage-11-operational-acceptance.md) distinguishes the 29 local order checks and four release-output passes from earlier evidence and CI. All workspace quality gates passed. Both npm audits found zero known vulnerabilities. Only tests and documentation changed. Preserve the prior storage and protected runtime results.
