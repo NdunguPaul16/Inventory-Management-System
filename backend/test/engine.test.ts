@@ -1,4 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import {
+  freezeStockCount,
+  enterStockCount,
+  approveStockCount,
+  postStockCount,
+} from '../src/modules/inventory/count-service.js';
 import { previewPurchaseEvidence } from '@ims/shared';
 import { exactRate, extended, portions, price } from '../../shared/test/purchase-cost.fixture.js';
 import { Types } from 'mongoose';
@@ -900,4 +906,95 @@ it('[C] keeps both posted prices through a mixed-cost issue, replay and reversal
     restored.map((l) => [String(l.createdFromLayerId), l.receivedAt, l.remainingValue]),
   ).toEqual(original.map((l, index) => [String(l._id), l.receivedAt, index === 0 ? 198 : 10420]));
   await assertStockInvariants();
+});
+
+it('[A] I01 ordinary positive postings lack lot evidence even when the catalogue tracks batches', async () => {
+  await Item.updateOne({ _id: itemId }, { $set: { trackBatch: true } });
+  const common = () => ({
+    itemId,
+    locationId: sourceLocationId,
+    quantity: '1',
+    unitCost: 75,
+    sourceDoc: source(),
+    postedBy: actorId,
+    idempotencyKey: key('tracked'),
+  });
+  await postOpeningStock(common());
+  await postAdjustment({ ...common(), direction: 'IN', reason: 'Fictional inspection' });
+  const approver = String(new Types.ObjectId());
+  const frozen = await freezeStockCount(
+    { itemId: String(itemId), locationId: String(sourceLocationId) },
+    String(actorId),
+  );
+  await enterStockCount(
+    frozen.id,
+    { countedQuantity: '3', inboundUnitCost: 75, reason: 'Additional piece' },
+    String(actorId),
+  );
+  await approveStockCount(frozen.id, approver);
+  await postStockCount(frozen.id, approver);
+  // This pins a traceability gap. Agreement of the ledger alone cannot prove physical custody.
+  expect(await CostLayer.countDocuments({ itemId, batch: { $exists: false } })).toBe(3);
+  expect(await StockMovement.countDocuments({ itemId, batch: { $exists: false } })).toBe(3);
+  expect((await StockBalance.findOne({ itemId }))?.value).toBe(225);
+  await assertStockInvariants();
+});
+
+it('[A] I03 a later physical serial travels with the oldest available FIFO cost', async () => {
+  await Item.updateOne({ _id: itemId }, { $set: { trackSerial: true } });
+  for (const [day, serial, unitCost] of [
+    [1, 'EARLY', 300],
+    [2, 'LATE', 700],
+  ] as const) {
+    await postIn(
+      input({
+        movementType: 'OPENING',
+        quantity: '1',
+        unitCost,
+        receivedAt: new Date(Date.UTC(2026, 0, day)),
+        serialNumbers: [serial],
+      }),
+    );
+  }
+  const result = await transfer({
+    itemId,
+    fromLocationId: sourceLocationId,
+    toLocationId: destinationLocationId,
+    quantity: '1',
+    sourceDoc: source('TRANSFER'),
+    postedBy: actorId,
+    idempotencyKey: key('later'),
+    serialNumbers: ['LATE'],
+  });
+  expect(result.movements.map((m) => m.totalCost)).toEqual([300, 300]);
+  expect(await SerialNumber.findOne({ itemId, serialNo: 'LATE' }).lean()).toMatchObject({
+    locationId: destinationLocationId,
+    status: 'IN_STOCK',
+  });
+  expect(await SerialNumber.findOne({ itemId, serialNo: 'EARLY' }).lean()).toMatchObject({
+    locationId: sourceLocationId,
+  });
+  await reverse({
+    movementId: result.movementIds[0]!,
+    postedBy: actorId,
+    idempotencyKey: key('undo-later'),
+  });
+  expect(
+    await SerialNumber.countDocuments({ itemId, locationId: sourceLocationId, status: 'IN_STOCK' }),
+  ).toBe(2);
+  expect(await StockMovement.countDocuments({ itemId, serialNumbers: 'LATE' })).toBe(5);
+  await assertStockInvariants();
+});
+
+it('[B] I01 missing or normalized duplicate serials cannot leave partial opening records', async () => {
+  await Item.updateOne({ _id: itemId }, { $set: { trackSerial: true } });
+  for (const serialNumbers of [[], ['SER-A', ' ser-a ']]) {
+    await expect(
+      postIn(input({ quantity: '2', movementType: 'OPENING', serialNumbers })),
+    ).rejects.toThrow(/serial/i);
+  }
+  expect(await SerialNumber.countDocuments({ itemId })).toBe(0);
+  expect(await StockMovement.countDocuments({ itemId })).toBe(0);
+  expect(await CostLayer.countDocuments({ itemId })).toBe(0);
+  expect(await StockBalance.countDocuments({ itemId })).toBe(0);
 });

@@ -393,3 +393,53 @@ it('[C] keeps KES 104.20 and the independently approved half-pack unchanged acro
   expect(await orderStorage().orders.findOne({ _id: o.id })).toEqual(stored);
   expect(await downstreamState()).toEqual(prior);
 });
+
+it('[C] I01 a received lot can be traced through transfer, supplier return and reversal', async () => {
+  const o = await f.approve([{ factor: '2', qty: '1', price: '104.20', batch: true }]);
+  const d = draft(o);
+  const denied = await create(d).expect(400);
+  expect(denied.body.error.message).toMatch(/batch/i);
+  const batch = 'B-' + randomUUID();
+  d.lines[0]!.batch = batch;
+  const note = await settle(d);
+  const itemId = o.lines[0]!.itemId;
+  const target = String((await warehouse('Transit test'))._id);
+  const common = () => ({
+    itemId,
+    quantity: '1',
+    postedBy: f.poster.id,
+    sourceDoc: { type: 'TEST', number: 'TEST', id: randomUUID() },
+    idempotencyKey: randomUUID(),
+  });
+  const moved = await transfer({
+    ...common(),
+    fromLocationId: f.warehouseId,
+    toLocationId: target,
+  });
+  const returned = await postOut({
+    ...common(),
+    locationId: target,
+    movementType: 'PURCHASE_RETURN',
+  });
+  for (const id of [moved.movementIds[0], returned.movementIds[0]]) {
+    expect(await StockMovement.findById(id).lean()).toMatchObject({
+      layersConsumed: [{ batch, totalCost: 5210 }],
+    });
+  }
+  const undoReturn = await reverse({
+    movementId: returned.movementIds[0]!,
+    postedBy: f.controller.id,
+    idempotencyKey: randomUUID(),
+  });
+  expect(await StockMovement.findById(undoReturn.movementIds[0]).lean()).toMatchObject({
+    batch,
+    totalCost: 5210,
+  });
+  expect(await CostLayer.countDocuments({ itemId, batch, remainingValue: 5210 })).toBe(2);
+  expect(await StockMovement.findById(note.lines[0]!.movementId).lean()).toMatchObject({
+    batch,
+    totalCost: 10420,
+  });
+  expect((await proof(f.poster, note).expect(200)).body.data.ok).toBe(true);
+  await assertStockInvariants();
+});

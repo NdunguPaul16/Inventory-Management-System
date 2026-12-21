@@ -1,5 +1,13 @@
 # Development journal
 
+## 21 December 2026 — Stage 1D · Audit collisions and traceability
+
+Following `22e7eb6`, the focused engine, receiving and audit suites produced 45 passes and six required failures in 51 cases. The first run had an additional invalid request key in a new test. Replaced its space with a permitted hyphen. All assertions remained unchanged.
+
+The destination retained its earlier record, but a different fictional legacy event with the same ID disappeared without a conflict on each of six comparisons. Retrying did not recover it. An interrupted delete rolled back the destination write. Stage 2 must separate readiness from repair and preserve both records on disagreement.
+
+Physical lot evidence survived a GRN, transfer, purchase-return movement and reversal. Ordinary opening, inbound adjustment and positive count postings lacked lots. A later serial moved with the oldest financial cost. These observations require warehouse policy review. No costing rule or migration was changed. Next, test the guarded runtime against exact layouts on an isolated replica.
+
 ## 21 December 2026 — Stage 1C · Direct security checks
 
 Following `9f5d8e6`, tested fresh fictional logins against the API. The authority suite ran 17 tests. Nine passed and **eight required security assertions failed**. Four delegated writes exceeded authority and four lifecycle cases retained or revived access. The balance and auth frontend suites passed 21 tests. Focused backend types and changed-file lint passed.
