@@ -4,8 +4,8 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { postOpeningStock } from '../src/modules/inventory/engine/service.js';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { createTestApp } from './helpers.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, expiredTestBearer } from './helpers.js';
 import { Role } from '../src/modules/roles/model.js';
 import { seedDefaultRoles } from '../src/modules/roles/service.js';
 import { User } from '../src/modules/users/model.js';
@@ -179,12 +179,8 @@ describe('S02 session boundaries', () => {
   });
   it('[C] access expires independently while a still-live session can refresh', async () => {
     const actor = await person('Storekeeper');
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 16 * 60 * 1000);
-    try {
-      await me(actor.bearer).expect(401);
-    } finally {
-      clock.mockRestore();
-    }
+    await me(actor.bearer).expect(200);
+    await me(expiredTestBearer(actor.bearer)).expect(401);
     expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(1);
     await refresh(actor.cookie).expect(200);
   });

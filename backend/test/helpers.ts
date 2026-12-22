@@ -1,10 +1,24 @@
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
 import { pino } from 'pino';
 import type { RequestHandler } from 'express';
 import { createApp } from '../src/app.js';
 
 export const silentLogger = pino({ level: 'silent' });
 export const unlimitedTestLoginLimiter: RequestHandler = (_req, _res, next) => next();
+
+const testAccessKey = 'test-access-token-secret-that-is-at-least-32-characters';
+
+// Backdate the signed fixture only. Changing the process clock also ages the database heartbeat.
+export function expiredTestBearer(bearer: string) {
+  const claims = jwt.verify(bearer.slice('Bearer '.length), testAccessKey);
+  if (typeof claims === 'string' || claims.type !== 'access' || !claims.exp || !claims.iat)
+    throw new Error('Expected an expiring fixture access token');
+  const age = claims.exp - claims.iat + 1;
+  return (
+    'Bearer ' + jwt.sign({ ...claims, iat: claims.iat - age, exp: claims.exp - age }, testAccessKey)
+  );
+}
 
 export function createTestApp(
   databaseReady: () => boolean = () => mongoose.connection.readyState === 1,
@@ -18,7 +32,7 @@ export function createTestApp(
     loginLimiter: unlimitedTestLoginLimiter,
     rateLimitReady: () => true,
     auth: {
-      accessTokenSecret: 'test-access-token-secret-that-is-at-least-32-characters',
+      accessTokenSecret: testAccessKey,
       refreshTokenSecret: 'test-refresh-token-secret-that-is-at-least-32-characters',
       secureCookies: false,
     },
