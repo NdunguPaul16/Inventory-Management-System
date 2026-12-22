@@ -22,6 +22,7 @@ import { changeAccess } from '../src/modules/purchases/enrollment.js';
 import { executeOrder } from '../src/modules/purchases/service.js';
 import { endPurchasingSessions, orderStorage } from '../src/modules/purchases/storage.js';
 import { Role } from '../src/modules/roles/model.js';
+import { fixtureAdminRole } from './system-admin-fixture.js';
 import { User } from '../src/modules/users/model.js';
 import { getUserWithRoles, hashPassword, updateUser } from '../src/modules/users/service.js';
 import { rehearseOrderStorage } from './order-storage.js';
@@ -79,11 +80,14 @@ afterAll(() => {
 });
 
 async function account(seat: Seat) {
-  const role = await Role.create({
-    name: randomUUID(),
-    permissions: [...grants[seat]],
-    isSystem: seat === 'admin',
-  });
+  const role =
+    seat === 'admin'
+      ? await fixtureAdminRole()
+      : await Role.create({
+          name: randomUUID(),
+          permissions: [...grants[seat]],
+          isSystem: false,
+        });
   const credentials = { email: randomUUID() + '@example.test', password: randomUUID() };
   const user = await User.create({
     name: 'Example ' + seat,

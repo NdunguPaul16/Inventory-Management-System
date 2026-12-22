@@ -27,6 +27,8 @@ const SAFE_ACTIONS = new Set([
   'user.bootstrap',
   'user.create',
   'user.update',
+  'user.delegation.grant',
+  'user.delegation.revoke',
   'role.seed',
   'role.seed.sync',
   'role.create',

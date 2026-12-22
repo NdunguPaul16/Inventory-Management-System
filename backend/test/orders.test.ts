@@ -14,6 +14,7 @@ import { Item } from '../src/modules/inventory/items/model.js';
 import { Location } from '../src/modules/inventory/locations/model.js';
 import { User } from '../src/modules/users/model.js';
 import { Role } from '../src/modules/roles/model.js';
+import { fixtureAdminRole } from './system-admin-fixture.js';
 import { AuditLog } from '../src/modules/audit/model.js';
 import { Counter } from '../src/modules/counters/model.js';
 import { Session } from '../src/modules/auth/model.js';
@@ -31,9 +32,15 @@ const app = createApp({
 });
 const base = '/api/v1/purchase-orders';
 const identity = () => String(new Types.ObjectId());
-async function person(actions: POAction[], other: string[] = [], enroll = true) {
-  const permissions = [...actions.map((a) => poPermissions[a]), ...other];
-  const role = await Role.create({ name: randomUUID(), permissions });
+async function person(actions: POAction[], other: string[] | 'systemAdmin' = [], enroll = true) {
+  const permissions = [
+    ...actions.map((a) => poPermissions[a]),
+    ...(other === 'systemAdmin' ? ['*'] : other),
+  ];
+  const role =
+    other === 'systemAdmin'
+      ? await fixtureAdminRole()
+      : await Role.create({ name: randomUUID(), permissions });
   const user = await User.create({
     name: 'Fictional operator',
     email: randomUUID() + '@example.test',
@@ -142,7 +149,7 @@ beforeAll(async () => {
       },
     ],
   };
-  admin = await person([], ['*'], false);
+  admin = await person([], 'systemAdmin', false);
   expect((await get(admin, '/access')).body.data).toEqual([]);
   expect(await inspectOrders(db)).toBe('absent');
   await expect(

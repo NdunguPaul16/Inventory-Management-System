@@ -17,6 +17,7 @@ import { serializeAuditDetail } from '../src/modules/audit/serialize.js';
 import { Location } from '../src/modules/inventory/locations/model.js';
 import { User } from '../src/modules/users/model.js';
 import { Role } from '../src/modules/roles/model.js';
+import { fixtureAdminRole } from './system-admin-fixture.js';
 import { hashPassword } from '../src/modules/users/service.js';
 
 const app = createApp({
@@ -32,8 +33,11 @@ const app = createApp({
 const api = '/api/v1';
 const orders = api + '/purchase-orders';
 const board = orders + '/enrollment';
-async function person(grants: readonly string[]) {
-  const role = await Role.create({ name: randomUUID(), permissions: [...grants] });
+async function person(grants: readonly string[] | 'systemAdmin') {
+  const role =
+    grants === 'systemAdmin'
+      ? await fixtureAdminRole()
+      : await Role.create({ name: randomUUID(), permissions: [...grants] });
   const credentials = { email: randomUUID() + '@example.test', password: randomUUID() };
   const user = await User.create({
     name: 'Fixture ' + randomUUID().slice(0, 8),
@@ -80,7 +84,7 @@ beforeAll(async () => {
   main = await site();
   proposer = await person([controls.request]);
   checker = await person([controls.review]);
-  admin = await person(['*']);
+  admin = await person('systemAdmin');
 });
 it('limits the directory, rejects control conflicts, self-enrollment and privilege injection', async () => {
   const buyer = await person(duties.Buyer);

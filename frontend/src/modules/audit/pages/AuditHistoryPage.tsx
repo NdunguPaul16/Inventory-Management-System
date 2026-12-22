@@ -17,6 +17,8 @@ const actions = new Map<string, string>([
   ['user.bootstrap', 'First administrator created'],
   ['user.create', 'User created'],
   ['user.update', 'User updated'],
+  ['user.delegation.grant', 'Delegation allowance set'],
+  ['user.delegation.revoke', 'Delegation allowance withdrawn'],
   ['role.seed', 'System role added'],
   ['role.seed.sync', 'System role synchronized'],
   ['role.create', 'Role created'],

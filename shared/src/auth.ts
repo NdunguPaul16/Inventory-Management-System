@@ -5,6 +5,16 @@ export const permissionSchema = z
   .string()
   .regex(/^(?:\*|[a-z]+(?:\.(?:[a-z][a-zA-Z]*|\*))+)$/, 'invalid permission');
 
+export { KNOWN_PERMISSIONS } from './permission-catalogue.js';
+
+export const delegationSchema = z.strictObject({
+  // An empty list explicitly withdraws delegation. No implicit wildcard expansion.
+  permissions: z
+    .array(permissionSchema)
+    .max(250)
+    .refine((xs) => new Set(xs).size === xs.length),
+});
+
 export const roleSchema = z.object({
   id: z.string(),
   name: z.string(),

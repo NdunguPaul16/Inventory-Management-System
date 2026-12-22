@@ -712,6 +712,8 @@ describe('authentication and roles', () => {
   it('rolls back an identity change when its audit write fails', async () => {
     const user = await createUser('Storekeeper', 'storekeeper@example.com');
     const originalHash = user.passwordHash;
+    // Use a real authorized fixture actor so this reaches the transactional audit write.
+    const editor = await createUser('Admin', 'editor@example.test');
     const auditCount = await AuditLog.countDocuments();
     const auditFailure = vi
       .spyOn(AuditLog, 'create')
@@ -721,7 +723,7 @@ describe('authentication and roles', () => {
         updateUser(
           String(user._id),
           { name: 'Updated Storekeeper', password: 'A different secure password 2026' },
-          String(new Types.ObjectId()),
+          String(editor._id),
         ),
       ).rejects.toThrow('simulated audit write failure');
     } finally {

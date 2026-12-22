@@ -8,6 +8,7 @@ import { protectDirectory } from '../purchases/commissioning.js';
 import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
 import { isPurchasingGrant } from '@ims/shared';
 import { User } from '../users/model.js';
+import { checkRoleCreation, checkRoleEdit, directoryActor } from '../users/delegation.js';
 
 export const DEFAULT_ROLES: Array<
   Pick<RoleDoc, 'name' | 'description' | 'permissions' | 'isSystem'>
@@ -182,10 +183,13 @@ export async function createRole(input: CreateRoleInput, actorId: string) {
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      const actor = await directoryActor(actorId, 'roles.create', session);
+      checkRoleCreation(actor, input.permissions);
       const [role] = await Role.create(
         [
           {
-            ...input,
+            name: input.name,
+            description: input.description,
             permissions: [...new Set(input.permissions)].sort(),
           },
         ],
@@ -215,6 +219,7 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      const actor = await directoryActor(actorId, 'roles.update', session);
       const role = await Role.findById(id).session(session);
       if (!role) throw AppError.notFound('Role not found');
       if (
@@ -223,6 +228,7 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
       ) {
         throw AppError.badRequest('System role names and permissions cannot be changed');
       }
+      await checkRoleEdit(actor, role, input.permissions, session);
       const before = publicRole(role);
       await protectDirectory({ role: String(role._id) }, actorId, session);
       if (input.name !== undefined) role.name = input.name;
