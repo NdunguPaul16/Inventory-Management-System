@@ -1,5 +1,14 @@
 # Decisions Log
 
+## 22 December 2026 — Stage 1 · Separate observations from security requirements
+
+Protect accepted behaviour with **C** tests. Mark uncertain or unsafe current observations **A** and review them against explicit owner policy. Keep unmet security requirements **B** as failing assertions in the ordinary suite. A release gate must stay closed while those assertions fail. When a rule changes, replace the observation with an approved positive or negative requirement and keep the control cases that already work.
+
+- Exercise the API independently of the browser. A role's ability to edit a record and the authority that edit would grant are separate questions. Limit decisions, event policy and handling of active sessions require review.
+- Compare complete mapped event content on both sides of a transfer and again after retry. Matching identifiers alone do not establish that two events are interchangeable. No repair on a real database is approved.
+- Validate current and proposed receiving definitions through the actual guards on a throwaway replica. Keep an independent comparison of records and indexes. Passing a rejection test leaves the operational blocker open.
+- Preserve earlier acceptance evidence with its original scope. [Stage 1 results](stage-11-operational-acceptance.md) apply to local fictional tests only.
+
 ## 21 December 2026 — 3.3 · Serialize receiving at the order and carry extended layer value
 
 - Store order progress by original line index separately. Each post and reversal increments an optional header fence on the same document cancellation replaces. MongoDB retries conflicting transactions against the winning state. A changed fulfillment version requires a fresh draft review. One scalar per order deliberately serializes separate lines too. The approved commercial snapshot and approval history stay unchanged.

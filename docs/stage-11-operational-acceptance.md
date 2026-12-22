@@ -1,5 +1,94 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 22 December 2026 — Stage 1 · Regression and security register
+
+**Implementation evidence only. Required controls are failing.** The working branch starts at `1fbbd6a`. Prior operator acceptance remains scoped to its original date and environment. No assertion in this record implies production readiness. The test titles use three labels.
+
+- **A** records what can be observed. A passing A case can identify a problem. Replace observations with approved rules when those controls change.
+- **B** requires a security or integrity outcome. Failures remain ordinary failing assertions. No expected-failure annotation, skip, lowered threshold or alternate green script.
+- **C** protects a previously accepted outcome. Retain the original examples alongside new checks.
+
+### Regression protection
+
+| Area | What must remain true | Evidence |
+| --- | --- | --- |
+| Supplier lifecycle | A deactivated supplier retains its unique normalized PIN. A refused edit makes no change. Search and activity follow the same identity through reactivation. | [Supplier API](../backend/test/suppliers.test.ts) |
+| Standard and Compact purchasing | Independent decisions, warehouse scope, renewal, numbering and immutable copies. Quotes do not post stock. The simulated Compact path remains isolated. | [Order decisions](../backend/test/orders.test.ts), [Compact](../backend/test/compact-access.test.ts), [downstream records](../backend/test/order-effects.ts) |
+| Money and document copies | Half of a 24-piece box at KES 210.40 less 2 plus 1 gives 12 pieces and 10,420 cents. A taxed receipt is refused without altering the approval or downstream records. The printable document and editable workbook keep KES 104.20. | [Exact arithmetic](../shared/test/orders.test.ts), [print and workbook](../frontend/test/orders.test.tsx), [receiving](../backend/test/receiving.test.ts) |
+| FIFO and posting | Issuing three pieces across prices of 99 and 10,420 cents consumes 10,618 cents. Replay keeps the movement identity. Reversal restores 21,038 cents with original dates, values and layer ancestry. | [Engine](../backend/test/engine.test.ts), [counts](../backend/test/counts.test.ts), [stock approvals](../backend/test/opening-actions.test.ts) |
+| Physical trace | Enforce required lot on eligible receipts, reject missing or duplicate serials, retain the lot on a transfer, purchase-return movement and reversal. Financial layers are checked separately from physical serial location. | [GRN cases](../backend/test/receiving.test.ts), [stock engine](../backend/test/engine.test.ts) |
+| Admin and auth | Authorized changes audit successfully. Ordinary readers cannot administer users. Generic purchasing grants remain protected. Verify refresh revocation, other-device behavior, invalid cookies and access expiry independently. | [Authority boundaries](../backend/test/authority-boundaries.test.ts), [browser state](../frontend/test/auth.test.tsx), [original API suite](../backend/test/auth.test.ts) |
+| Audit transfer | Compare canonical actor, action, timestamp, target, document reference and metadata. Check both collections after two attempts. Inject a failure after the destination write and verify original content and a safe retry. | [Preservation](../backend/test/audit-preservation.test.ts), [original migration cases](../backend/test/audit-migration.test.ts) |
+
+### Required failures retained for independent review
+
+| ID and severity | Expected | Actual in the disposable exercise | Review gate |
+| --- | --- | --- | --- |
+| S01 · Critical · four failures | Reject above-authority account creation, self or peer elevation and indirect wildcard changes with 403, no target mutation and no success audit. | Creation returned 201. Both user changes and the role change returned 200. Changes persisted in the fixture and generated success events. | Decide target and resulting-grant ceilings. Protect administrators and affected role members. Preserve independent purchasing review and ordinary authorized writes. |
+| S02 · High · four failures | After logout or rotation reject the old bearer. After administrative reset or disable and re-enable, reject both old access and refresh across both devices. | Old access returned 200 after logout and rotation. Both previous devices received 200 for access and refresh after reset and after reactivation. A separate A case recorded the same survival after an authorized own-password edit. | Agree revocation timing, own-password behavior, refresh races and whether sensitive in-flight writes must stop. |
+| O02 · Critical · six failures | Same identifier with any distinct protected content must signal conflict and preserve both events. | Changing actor, action, timestamp, target, metadata or business reference individually produced no conflict. The prior destination remained. The distinct source vanished and a retry did not restore it. | Separate startup readiness from repair. Require content equality, preserve conflicts and review role drift. No live collision or loss is inferred. |
+
+### Open observations and decisions
+
+- **S03 and S05** · An ordinary Storekeeper cannot obtain historical valuation but sees balance value, layer cost, movement totals, count book value, inbound count cost and request cost. Workshop Supervisor sees balance value but cannot read layers. Owner / Manager reads layers. Accountant and Admin agree on as-of valuation. The [balance page and workbook](../frontend/test/inventory-balances.test.tsx) reveal the same amount with balance read alone. The workbook stores 10420 and divides by 100 for KES. The file is generated locally. There is no balance export endpoint to check. Direct PO and GRN detail and export requests were denied to uncommissioned stock, supervisor and administrator identities before document lookup. Decide quantity, value, cost entry, site and copy rights and which denials must be recorded. Denied mutations were checked for absence of false success events, not for a new denial-event policy.
+- **I01 and I03** · All three ordinary positive posting paths tested produced unlabelled layers and movements for a batch-tracked item. An explicitly selected later serial moved with the earlier cost of 300 cents while the other physical piece stayed put. Decide lot capture, unsupported paths, serial provenance and reservation policy. Keep financial FIFO intact. Purchase-return coverage is at movement level. No supplier credit matching workflow is implied.
+- **F01 and F02** · Whole cents and decimal KES remain distinct. Zero, fractions, repeated calculations, price precision and the supported limit have assertions. Preserve the explicit tax guard. The opening, inbound adjustment, count and import paths ask for cents, while purchasing takes decimal KES. Keep the [import contract](../frontend/test/opening-import-parser.test.ts) explicit. Consistent cost entry and tax, FX, landed cost and credit policy await decisions. Formula XML and browser print markup were tested here. The earlier desktop Excel and PDF results below remain separate evidence.
+- **I02, S04 and O03** · Keep the opening exception, purchasing commissioning, provider isolation, recovery and alert evidence gates under separate review. Do not provision identities or change hosted routing.
+- **G01, M01–M02, T01–T02, U01–U04, R01, P01 and D01** · Preserve the source history, catalogue locks and roadmap. Supplier concurrency, scale, usability and management reporting remain outstanding. Dedicated financial and margin reports and Simple/Advanced views are unavailable. Their permissions and warning parity cannot yet be tested. No interface redesign was attempted.
+
+### O01 · High · Receiving compatibility
+
+The [standalone test](../backend/scripts/receiving-compatibility.test.mjs) calls the actual read-only guards on a separate authenticated test replica. From the `backend` directory run `node --import tsx --test scripts/receiving-compatibility.test.mjs` so the package's configured MongoDB test version and cache apply. This check is separate from Vitest. The target comes from the new replica itself. The test validates the private fixture identity, database and loopback port before writing any fictional business records. No operator configuration, shared database or startup command is needed.
+
+| Fixture collections / indexes | Service inspection | Launcher result |
+| --- | --- | --- |
+| 18 / 49 | Category baseline | Accepted with fixture administrator |
+| 21 / 58 | Orders ready, receiving absent | Accepted with fixture administrator |
+| 22 / 59 | Only the first receiving collection, incomplete indexes | Drift rejected |
+| 25 / 69 | Orders and receiving ready | Rejected with `RUNTIME_CATALOG`. Separate prior-record guard rejects with `PRIOR_COUNT`. |
+| 25 / 70 | Extra index on fulfillment | Drift rejected |
+
+The full extension adds `goods_received_notes` (five indexes), `goods_receipt_revisions` (three), `purchase_fulfillment` (one) and `receiving_authorities` (two), including their default identity indexes. All four have validators. No expected model collection was missing. [Receiving storage](../backend/src/modules/receiving/storage.ts) verifies these definitions. [General inspection](../backend/scripts/check-local.mjs) treats all four validators as nonstandard. The [launcher](../backend/scripts/dev-local.mjs) also expects exactly 21 namespaces with orders. The [prior-record check](../backend/scripts/diagnose-local.mjs) recognizes model and order collections and requires just one remaining protected collection. It cannot currently distinguish the four receiving collections from foreign ones.
+
+No monitored write commands were issued by the checks. A before/after digest of raw records, namespace identities, options and indexes matched in every case. Fixture construction and the intentional drift were outside the measured reads. The private replica stopped. This verifies rejection before initialization. No persistent initialization or end-to-end upgrade was attempted.
+
+**Smallest Stage 4 proposal** · Share the existing exact receiving inspection across all three guards. Only when orders and receiving are both ready, recognize those four specific collections and their exact validators and indexes, then check 25 namespaces and one protected prior collection. Continue to support the earlier valid states and reject partial, unexpected or modified definitions. Add a changed-validator negative case, retain the extra-index rejection and change only the complete-layout observation to require success when corrected. A separate owner decision, recovery evidence and rehearsal are required before any persistent upgrade.
+
+### Coverage map and review notes
+
+| Stage | Scope inspected | New coverage and result | Local evidence |
+| --- | --- | --- | --- |
+| 1A · Baseline | Workspace scripts, test setup, [replica lifecycle](../backend/test/setup/global-setup.ts), Vitest suites and Git boundaries | Reproduced all 514 historical passes in 61 files, no skipped workspace test. Doctor passed offline. No upstream, operator environment or live API check. | Clean base `1fbbd6a` matched the draft PR at preflight. All 11 worktrees and 36 previous local commits retained. |
+| 1B · Accepted workflows | Supplier service, order and receipt pricing, stock engine, print and spreadsheet output | Ten new C cases. Focused runs passed 10 shared, 44 backend and 11 frontend tests, including pre-existing tests. Added [target and cleanup checks](../backend/test/setup/db.ts). | `9f5d8e6` |
+| 1C · Access | [User writes](../backend/src/modules/users/service.ts), [roles](../backend/src/modules/roles/service.ts), [session checks](../backend/src/modules/auth/service.ts), [stock routes](../backend/src/modules/inventory/routes.ts), browser session and export controls | 17 new direct API cases, nine passing and eight failing. One new balance case. 21 focused browser-component checks passed. | `22e7eb6` |
+| 1D · Preservation | [Legacy transfer](../backend/src/modules/audit/migrate.ts), GRNs, posting, reversal, serial location, counts and reconciliation | 13 new cases. Focused run passed 45 of 51 after correcting an invalid fictional request key. Six required collision assertions failed. | `a75d132` |
+| 1E · Compatibility and combined verification | Receiving storage, launcher and prior-record checks, [expiry fixture](../backend/test/helpers.ts) and all workspace tests | One standalone receiving observation with five layouts. Individual results below. | `5abc8e2` |
+
+The source of S01 is the gap between route-level operation permission and the effective authority resulting from an edit. Membership combines role grants. A custom role edit can affect other users without editing their accounts. Check current target, new effective rights, wildcard and protected memberships in one transaction. The S02 access path checks signature, time and active account but does not require a live matching session for ordinary reads. Logging out, rotating, changing credentials and expiring a token are distinct cases. [Startup](../backend/src/index.ts) invokes the legacy transfer after category checks. O02 uses insert-only fields on a matching identifier followed by deletion of the source. A transaction can commit both steps without comparing content.
+
+**Scope of evidence.** All business exercises use fictional identities and products. Vitest uses separate random test databases with a checked authenticated loopback endpoint and verifies cleanup. The audit tests run the existing transfer only inside that boundary. No persistent data, runtime settings, authorization rules or financial logic were changed. No production or staging operation, manual acceptance session or additional live account was required.
+
+### Independent verification on 22 December 2026
+
+| Suite | Reported and independently passed at baseline | Final pass | Final fail | Final total |
+| --- | ---: | ---: | ---: | ---: |
+| Shared | 85 | 91 | 0 | 91 |
+| Backend | 271 | 290 | 14 | 304 |
+| Frontend | 158 | 160 | 0 | 160 |
+| **Workspace** | **514** | **541** | **14** | **555** |
+
+All 514 existing cases passed. No workspace skips. All 14 failures belong to two new backend files. The 41 added workspace cases comprise six A observations, 17 B requirements (three pass, 14 fail) and 18 C regressions. One more A observation runs outside the workspace for receiving. Focused runs are subsets and must not be added to these totals. `npm test` exited 1 after backend, so `npm run test -w frontend` was run separately and exited 0.
+
+**Investigated runs.** A first combined run returned 540 passes and 15 failures. The extra failure returned HTTP 503 before the expected 401. A process-wide clock advance also aged the database heartbeat. The corrected test verifies a fresh token, then backdates only a signed copy of its claims, preserving its lifetime. It verifies rejection, one live session and successful refresh. No signing configuration or application behavior changed. Two standalone starts from the repository root hit a download failure and a timeout. Running from the backend with runtime downloads disabled used its cached, configured 8.2.11 test binary. The standalone O01 check passed with zero skips or cancellations in the final run.
+
+**Other gates.** Doctor (offline), lint, formatting, type checks, production build, five isolated stock-index tests and four release-output tests passed. The production-only npm audit reported zero vulnerabilities. The final full audit exited 1 with one high-severity advisory, compared with zero in the earlier run. The lockfile is unchanged. `npm ls parse5 --all` shows frontend → jsdom 29.1.1 → parse5 8.0.1, marked development-only in the lockfile. [GitHub advisory GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84) lists 8.1.1 as patched. Review a narrowly scoped compatible dependency update separately, check the lockfile diff, repeat frontend tests and run both audits. No package update or exploit test was performed.
+
+### Stage 2 recommendation
+
+**Yes for targeted remediation under separate approval. Release and publication remain blocked.** Start with S01. Require the four denied writes to return 403, leave user and role membership intact and emit no false success events. Preserve legitimate administration, purchasing separation and audit success cases. Confirm concurrent edits cannot change the authorization decision between check and commit. Isolate O02 in a separate review before any startup repair or migration. Require a distinct conflict, both contents retained and retry safety for all six variants. For S02, agree immediate withdrawal and device scope, then verify old access and refresh rejection independently of expiry, including refresh races.
+
+Keep the fourteen failing requirements in the normal suite. A passing characterization of exposure is not acceptance. Recheck the full baseline, open dependency risk and publication safeguards before considering any push. Separate owner decisions remain for cost visibility, physical trace, monetary inputs and persistent operations. No Stage 2 change, branch integration, deployment or redesign was performed.
+
 ## 21 December 2026 — 3.3 · Engineering verification
 
 Local results were 85 shared, 271 backend and 158 frontend passes across 61 test files, plus 10 Windows runtime and security checks and 4 release-output checks. This is **528 checks run locally**. Retaining the 10 unchanged stock and supplier index checks gives **538 distinct checks** across evidence, up from 519. Focused reruns are included once. Doctor passed offline. Workspace type checks, lint with zero warnings, formatting, production builds and both dependency audits passed. No reported vulnerabilities or new dependencies. No persistent database work.

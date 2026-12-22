@@ -1,5 +1,15 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — Stage 1 · How to read a security test
+
+A useful test asks one precise question. For example, after logout, can the old refresh cookie start another session? Can the access token still open a protected page? A cookie can fail the first check while the access token succeeds on the second. A separate expiry test uses an older copy of a fictional token with the same lifetime. Advancing time for the whole test process can make a healthy database connection look stale.
+
+- **Authority.** An operator who can edit a user's name could also submit a role change if the server checks only the edit permission. Test the response, the saved role and the audit event.
+- **Audit.** Two delivery records can share a reference and disagree on the amount. A transaction can save the wrong result perfectly. Compare the content before removing either copy and inspect both after retry.
+- **Stock.** A balanced ledger answers how much stock and value remain. A batch label answers which delivery supplied it. A serial number identifies one physical piece. Verify all three independently.
+- **Money.** Half a box priced at KES 210.40 costs KES 105.20. Subtract KES 2 and add KES 1 to reach KES 104.20. Internally that is 10,420 cents. An import asking for cents expects 10420. A KES price box takes 104.20. Mixing those conventions creates a hundredfold error.
+- **Readiness.** The receiving service and the guarded launcher each have a checklist. One can recognize a schema while the other safely refuses to open it. Keep both checks strict and teach them to recognize exactly the same approved layout.
+
 ## A Git branch is a line of work, not an approval
 
 A branch name points to a commit. A commit is a saved snapshot with a parent. Seeing a feature on a local branch does not mean it has been pushed, accepted or released. A pull request can pass automated CI and still lack real staging acceptance. PR #2 is published and remains draft; MDB and audit/security work remains separate.

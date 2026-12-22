@@ -1,5 +1,15 @@
 # Development Phases
 
+## 22 December 2026 — Post-audit Stage 1 · Regression and security evidence
+
+**Implemented locally. Required security controls failing.** Accepted supplier, purchasing and stock examples remain protected. The [regression and risk register](stage-11-operational-acceptance.md) distinguishes security requirements from observations. No release or persistent commissioning follows from a passing observation.
+
+1. **Stage 2, approval required.** First protect the authority granted by every delegated user and role write (S01). In a separate review preserve conflicting audit histories and separate startup checks from repair (O02). Cover session withdrawal and reactivation (S02) under an explicit session policy. Retain ordinary authorized operations and independent purchasing decisions.
+2. **Subsequent controls.** Agree who can read and copy costs, what evidence follows physical stock and how operators enter money. Preserve exact cents, older documents and FIFO results. Require enforcement on the server and tests of each approved rule.
+3. **Stage 4 compatibility gate.** Require the exact receiving schema, preserve old layouts and refuse drift. Keep live setup on hold until review, recovery and separate approval. Preserve the full product roadmap and both authorization configurations.
+
+No remediation, new preferences, interface redesign, hosting change or persistent data work is part of this evidence package.
+
 ## 21 December 2026 — 3.3 · Goods receiving and FIFO integration
 
 **Implemented for disposable verification.** Phase 3.3 software approval supersedes the proposal below. A covers approved orders, drafts and partial deliveries. B covers independent posting, duplicate prevention and atomic fulfillment. C covers exact cent allocation and extended FIFO layers. D covers reconciliation, unused receipt reversal, scoped history, print and Excel. See [evidence](stage-11-operational-acceptance.md) and [storage and commissioning gates](phase-3-procurement.md). No persistent receiving installation or business acceptance yet.

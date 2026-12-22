@@ -1,5 +1,14 @@
 # Development journal
 
+## 22 December 2026 — Stage 1E · Receiving compatibility and final regression evidence
+
+On `work/stage-12-category-review`, the clean audit baseline `1fbbd6a` is followed by `9f5d8e6` (accepted workflows), `22e7eb6` (authority and sessions), `a75d132` (audit and traceability) and `5abc8e2` (receiving and expiry fixture). This entry records the [regression protection and risk register](stage-11-operational-acceptance.md). No runtime code, dependency, live record or provider setting changed.
+
+- **Compatibility.** After download and timeout errors from the root, the backend's cached test binary ran the isolated guard test successfully. The complete receiving layout passed service inspection and failed guarded startup. Older supported layouts passed. Both drift controls were rejected. No write was observed during any guard check and the comparison digests matched. Keep initialization on hold.
+- **Reproducibility.** A first combined run had 15 failures including one test clock problem. Backdating only a fictional token restored the independent expiry check. Final results were 91 shared passes, 290 backend passes with 14 required failures and 160 frontend passes run separately. All 514 baseline checks passed again. No tests were disabled. S01, S02 and O02 remain unresolved.
+- **Other checks.** Doctor passed offline. Types, lint, format, build, five stock-index tests and four release checks passed. Full npm audit changed from zero to one high development advisory through jsdom and parse5. Production-only audit remained at zero. The lockfile did not change.
+- **Next decision.** Keep this work local and PR #2 in draft. Request separate Stage 2 authority for delegated administration, audit preservation and session revocation. Review the test dependency advisory separately. There is no release or live migration authorization.
+
 ## 21 December 2026 — Stage 1D · Audit collisions and traceability
 
 Following `22e7eb6`, the focused engine, receiving and audit suites produced 45 passes and six required failures in 51 cases. The first run had an additional invalid request key in a new test. Replaced its space with a permitted hyphen. All assertions remained unchanged.
