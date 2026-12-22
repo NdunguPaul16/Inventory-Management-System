@@ -20,6 +20,9 @@ beforeAll(async () => {
   }
   await connectDb(uri, { dbName });
   checkedDatabase();
+  // Connecting releases the models' automatic collection and index creation.
+  // Wait for that work before a short suite can reach dropDatabase().
+  await Promise.all(Object.values(mongoose.connection.models).map((model) => model.init()));
 });
 
 function checkedDatabase() {

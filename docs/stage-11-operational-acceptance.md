@@ -4,6 +4,8 @@
 
 **22 December 2026 · Phase 3.3G.** Supersedes the four failed withdrawal checks and the dependency advisory in older records. Their original results remain below. No live targets, roles, migration, commissioning or business transactions. All database checks in this increment used authenticated disposable targets with fictional records.
 
+**Final test preparation.** [CI follow-up](development-journal.md#ci-follow-up-for-test-database-readiness) records the failed post-suite assertion and correction. One new model-readiness test increases the verified total to 625 across 93 shared, 368 backend and 164 web tests. The earlier counts below are retained for comparison.
+
 | Check | Observed result |
 | --- | --- |
 | Baseline and correction | The boundary suite first passed 13 of 17, with four expected 401 responses returning 200. At `6ad1a44` all 22 cases passed. With three same-login cases 25/25 passed. Logout preserves another device, rotation retires the old pair, reset and disable/reactivate invalidate all prior sessions. Fresh sign-ins work |

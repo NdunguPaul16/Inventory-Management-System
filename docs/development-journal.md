@@ -14,6 +14,16 @@
 
 **Recheck.** Two of three new tests initially failed. The deterministic tests demonstrated the missed revocation and absent audit attempt. The simultaneous case alone could pass when logout won. After correction both focused files passed 57/57. The complete backend suite passed 367/367, giving 624 workspace passes with the unchanged shared and web results. Both browser widths, all five runtime cases including shared Redis recovery, type checks, lint, format, builds and four content checks passed again. Retain the unchanged index, restore and audit evidence. The [draft PR receipt](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) carries the final publication SHA, both workflow links and preview results after verification. No release decision follows.
 
+### CI follow-up for test database readiness
+
+The two-commit fast-forward reached [9da03a6](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9da03a6761e33627bcd70759fc99b2ef49e41262) on GitHub and the open draft PR. Both Vercel checks and [PR #114](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51076285107) passed. [Push #113](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51076264480) reported 367 backend assertions passing but failed the post-suite database emptiness check in the short Redis test file. A passing PR event cannot cancel out a failed push.
+
+Doctor passed again at the synchronized checkout. The Redis fixture imports the application through the shared test helper. Connecting starts asynchronous collection and index creation even when a test itself issues no MongoDB commands. A new [first-read regression](../backend/test/fixture-readiness.test.ts) reproduced the missing session namespace before the first request. This demonstrates the readiness race. The CI failure recorded no collection name, so the exact late writer in that run is unknown.
+
+The [test bootstrap](../backend/test/setup/db.ts) now awaits the registered models' existing initialization promises after checking the authenticated random target. Both focused files passed together. The final drop, empty-database assertion, disconnect, isolation checks and timeouts are unchanged. No application or provider change. Retain the [final CI receipt](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) with the exact commit under review.
+
+After synchronization the full backend passed 368/368 in 33 files. The unchanged shared and frontend suites bring the total to 625. Type checks, lint and formatting passed. No release source or dependency changed after the prior build, artifact checks, audits, runtime and restoration verification.
+
 ## 22 December 2026 — Controlled Stock and Purchasing acceptance
 
 **Authorization and position.** Class B evidence-only exercise on authenticated disposable replicas. Ran doctor first in `inventory-category-review`, branch `work/stage-12-category-review`. Offline readiness passed. There was no configured live target or tracking upstream. Clean `c02f45e` was 12 commits ahead of the published candidate with zero missing. Eleven worktrees and 48 unique local-only branch commits at entry. No unrelated checkout, archive or paused remediation changed.
