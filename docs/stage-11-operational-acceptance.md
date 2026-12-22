@@ -1,5 +1,59 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## Stock and Purchasing exercise
+
+**22 December 2026 · Internal acceptance.** Owner approved the [exercise below](#controlled-stock-and-purchasing-acceptance-proposal). The core journey passed in isolation. **Sign-off remains blocked.** A balance-only user received stock value. Session withdrawal and other release gates remain open. No commissioning, activation, persistent transactions or changes to production services.
+
+**Traceability.** Offline doctor passed on clean `c02f45e`. Test commit `c3e00f0` adds a [connected scenario](../backend/test/stock-purchasing-scenario.ts) and [three tests](../backend/test/stock-purchasing.test.ts) using the existing receiving fixture. Run `npm run test -w backend -- test/stock-purchasing.test.ts --no-file-parallelism` with the shared workspace built and the test binary available. The test setup validates the authenticated temporary loopback replica, randomized test namespace and teardown. Standard responsibilities, no live logins. Setup provisions fictional people, separate exact roles and scoped grants. The test app uses its existing test-only login limiter. Operational account enrollment, credential recovery and rate-limit infrastructure are outside this evidence.
+
+### Connected results
+
+| Area | Disposition | Evidence |
+| --- | --- | --- |
+| A · Authentication and catalogue | Pass in isolation | Independent login and role checks for catalogue, buyer, PO reviewer, preparer, posting reviewer and reversal controller. Separate stock duties, balance-only observer and branch receiver. Create category, item, warehouse and supplier. Duplicate SKU and normalized supplier PIN refused. Preferred BOX, partial packs and PCS verified |
+| B · Purchasing | Pass | Replay returned one draft. Submission numbered it. Self-approval refused. Reviewer rejected an incorrect price. Buyer corrected and resubmitted. Stale approval refused. The same PO number, revision 2 and six historical actions were verified. Order-only writes produced no downstream business changes |
+| C · Delivery | Pass | Draft, review return, correction and submission left stock unchanged. Unauthorized site and purchasing-only reads denied. Duplicate reference, zero, excess and self-post rejected. Posting replay returned the original GRN. Two competing claims for the last six produced one success and one conflict. Older reversal refused. Reversing the latest reopened six and a new reference completed them once. All-orders and outstanding search agreed with each stage |
+| D · Stock | Pass for tested rules | Independently approved inbound adjustment, multi-layer FIFO transfer and replay, count freeze and entry, separate approval and replay-safe posting. Ten movement records in the main journey. Balances, signed movements, remaining layers, location valuation, posted GRN evidence and reconciliation agreed. Separate opening, excess transfer refusal, batch/serial rollback and exact-cent cases passed |
+| E · Documents | Pass for checked copies | Unauthorized PO and GRN export denied. Scoped history, referenced receipt audit events, counted stock actions and authorized exports checked. Browser copies preserved the PO agreement and first posted GRN. No new billing or payment function was tested |
+| S03 · Quantity-only visibility | **Fail, existing P0** | An account with only `inventory.balances.read` received one row including `value` from the balances API while the valuation request returned 403. Stopped that role's financial exercise. The other document checks used independent authorized users. This is a failed business criterion, separate from the four S02 test failures |
+| Real operations | Blocked or untested | No live grants, migration, persistent launcher, hosted isolation, real backups, performance envelope or owner acceptance. Existing O01 and O03 remain. No approval for customer development or deployment |
+
+### Independent reconciliation
+
+One approved box contained ten pieces. The original draft was KES 120 less 10. The corrected agreement was KES 110 less 10, or 10,000 cents net. A catalogue edit without the current version was refused. A versioned edit missing confirmation of the preferred pack was also refused. With both supplied the catalogue moved to twelve pieces per box. The PO, its copies and receiving kept ten.
+
+| Checkpoint | Source PCS / cents | Branch PCS / cents | Delivery outstanding |
+| --- | --- | --- | --- |
+| Approved or unposted | No new stock | No new stock | 10 PCS |
+| First posted 0.4 BOX | 4 / 4,000 | No new stock | 6 PCS |
+| Remainder posted | 10 / 10,000 | No new stock | 0 PCS |
+| Latest delivery reversed | 4 / 4,000 | No new stock | 6 PCS |
+| Replacement posted | 10 / 10,000 | No new stock | 0 PCS |
+| Three more PCS at 1,200 cents each | 13 / 13,600 | No new stock | 0 PCS |
+| Eleven PCS transferred | 2 / 2,400 | 11 / 11,200 | 0 PCS |
+| One PCS shortage posted | 2 / 2,400 | 10 / 10,200 | 0 PCS |
+
+The eleven-piece shipment consumed 4,000 + 6,000 + 1,200 cents. All three destination layers referenced their origins. The shortage used the oldest 1,000 cents. The two sites retained 12 PCS and 12,600 cents, with no reconciliation differences. Separate stock began at 3 × 101 cents and gained 4 × 200. Moving four consumed 303 + 200 and left 600. A request for eight was refused without downstream changes.
+
+For the tracked order each of two lines allocated 3,333 + 3,334 + 3,333 = 10,000 cents for three pieces. One line kept three layers of the same batch. The other had three serials. A reused serial on the second line rolled back both lines. This proof covers eligible GRNs only. I01 and I03 remain open for broader physical custody.
+
+### Browser and document evidence
+
+One additional ad hoc headless Edge exercise passed against the built frontend, routing API calls to real Express test sessions on a separate disposable replica. Login cookies stayed in isolated test agents. Browser requests exercised refresh, current identity, grants, data, export and the actual UI. No production network, provider or persistent session tests. The harness and generated files were temporary. No screenshots, credentials or PDFs were added to Git.
+
+- **Usability checklist 2–7 and 11.** Desktop keyboard at 1366 × 768 and simulated touch at 390 × 844 and 320 × 640. Receiver filtered and opened the partially received order. One box exceeded the remaining amount. 0.6 BOX previewed six pieces and zero outstanding. Required confirmation still blocked saving. Cancel returned to the register. PO and GRN lists, detail, picker and editor had zero measured horizontal overflow across 18 checks. The checked pages raised no browser errors. These checks cover selected screens only.
+- **Copies.** Triggered Print / Save PDF for the approved PO and posted first GRN at all three widths. Captured each temporary print layout at the print call and used Edge's PDF renderer. Six one-page PDF outputs, correct references, product and KES 100.00 or 40.00 in the print layout. The product uses browser printing for PDF output. Physical printers and native dialogs untested.
+- **Excel.** Downloaded six actual XLSX copies. Inspected unprotected worksheet XML. PO formulas included `=E7*F7` and `=E7*I7-J7+K7`, with 100 KES retained. Receipt formulas included `=D7*E7`, `=B7-C7-F7` and `=ROUND(H7*(C7+F7)/B7,0)-I7`. Recorded values included 4 PCS, 6 due and 4,000 cents. Native Excel editing and recalculation remain untested. Export audit totals were seven PO and six GRN including one scenario setup PO copy. Downstream records compared equal before and after the browser exercise.
+- **Checklist 1, 8–10.** New-operator comprehension, screen readers, physical devices and preference switching are untested. The common path retained warnings, order terms, permitted history, costs and copies. No local preference switch or Compact activation. Approvals and tested stock controls passed. Restricted value disclosure failed. Overall security sign-off withheld.
+
+### Regression and release decision
+
+- Baseline retained at `c02f45e` was 609 passes and four S02 failures. This run used 10 shared files (93 passed), 18 relevant backend files (218 passed, four failed) and 24 frontend files (164 passed). **475 passed, four failed, zero skipped in the selected 479.** The three new tests are included. The separate ad hoc browser exercise and four build-content checks are outside this count. The backend selection limits this result to the suites run. Unrelated remediation, migration, setup and Compact work were not repeated.
+- Backend selection with two workers covered `stock-purchasing`, `auth`, `authority-boundaries`, `categories`, `counts`, `counters`, `engine`, `master-data`, `opening-actions`, `orders`, `purchase-authority`, `purchase-numbering`, `receiving`, `reconcile-job`, `reconciliation-watchdog`, `suppliers`, `transaction`, `valuation`. Four failures reproduced only in S02 on logout, token rotation, administrative reset and disable/re-enable. No new automated failures. No changes to prior assertions.
+- Type checks, lint, formatting, production builds and all four release-content checks passed. Production dependency audit reported zero. Full audit retained one high development advisory in `parse5` (GHSA-wp8c-jm64-5g84).
+- **P0.** Keep S01–S04, O01–O03, I01, I02, F01, F02, G01 and DEP-1 gates as recorded. The [register](product-and-learning-guidelines.md#improvement-register) retains the complete priorities and decisions. No waived risk or remediation restart. **P1.** Retain controlled issue, copy and reporting evidence and decide [TRD-1](02-development-phases.md#customer-management-proposal). **P2.** Existing narrow tables and broader assistive testing remain. **P3.** The shared experience switch remains deferred. No new independent defect category emerged.
+- No publication or new CI. Keep the draft PR, historical branches, private work and paused corrections intact. Customer implementation, commissioning, live permissions, deployment and merger all require their own decisions.
+
 ## Delivery visibility verification
 
 **22 December 2026 · 3.3F · REC-1.** Category C approved. Baseline `1abb435`. Local implementation `45e9822`. The existing Stock and Purchasing milestone gains a receiving handoff. Awaiting owner acceptance. No persistent, hosted or commercial acceptance.
@@ -20,7 +74,7 @@
 
 ## Controlled Stock and Purchasing acceptance proposal
 
-**Decision requested after 3.3F.** Approve one internal, evidence-only walkthrough on the exact locally verified candidate. This is a proposal. No walkthrough or next development phase has started. It covers the [internal criteria](02-development-phases.md#internal-acceptance-criteria) only.
+**Historical proposal, approved and exercised on 22 December 2026.** See [actual results and open gates](#stock-and-purchasing-exercise). This record preserves the original boundaries for the [internal criteria](02-development-phases.md#internal-acceptance-criteria) only.
 
 **Entry conditions.** Record doctor, exact clean commit, suite and open risks. Use an authenticated disposable replica on loopback with a unique test database, existing test guards, fictional records and an isolated application session. Verify target identity before setup. Stop if the target is ambiguous, persistent, hosted, shared or points at an existing business catalogue. No production connections, persistent installation, real staff grants, provider changes, Compact activation or additional code approvals. Preserve all earlier evidence.
 

@@ -1,5 +1,17 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — What a balanced stock journey proves
+
+A fictional supplier first quotes KES 120 less KES 10. The reviewer rejects the price. The buyer corrects it to KES 110 less KES 10. Approval freezes one box of ten pieces at KES 100. A later catalogue change makes new boxes twelve pieces. The old agreement still delivers ten.
+
+**How a transfer preserves the evidence.** Receive four pieces worth KES 40 and six worth KES 60. Reverse the six before use and record the corrected six once. Then approve three found pieces at KES 12 each. There are thirteen pieces worth KES 136. Moving eleven consumes the oldest four, then six, then one of the newer three. One outbound movement carries KES 112. The receiving warehouse gets three linked entries worth KES 40, KES 60 and KES 12. Counting the movement rows as separate deliveries would double-count the transfer.
+
+The receiving warehouse counts ten pieces. The one-piece shortage consumes KES 10 from the oldest layer. The source has two pieces worth KES 24. The destination has ten worth KES 102. Total stock is twelve pieces worth KES 126. The independent check is KES 100 + KES 36 − KES 10 = KES 126. A transfer itself creates no company-wide value.
+
+**Why cents matter.** In a separate case, one hundred shillings divided among three pieces leaves a fraction of a cent. Checking the cumulative amounts gives 3,333 cents after one piece, 6,667 after two and 10,000 after three. The deliveries therefore receive 3,333, 3,334 and 3,333 cents. The final total agrees exactly with the order.
+
+**Why a green test is only part of acceptance.** A quantity-only observer could not open valuation, yet the balances response included value. Check the actual data returned on every permitted path. A Simple view can hide optional detail, but a hidden field may still be present in the response. See [the internal evidence](stage-11-operational-acceptance.md#stock-and-purchasing-exercise).
+
 ## 22 December 2026 — Reading the remaining delivery
 
 **3.3F.** The old list told you the supplier had an approved order. You had to open each order to know what was still due. The same picker now answers both questions separately.

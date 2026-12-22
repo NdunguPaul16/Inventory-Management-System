@@ -6,6 +6,8 @@
 
 **Current software boundary.** The published candidate reaches Phase 3.3. Supplier and purchasing software and eligible receipts exist. The authoritative worktree also holds Stage 1, 2A, 2B and local [3.3F delivery visibility](#delivery-progress-in-the-order-picker). See the [exact restart and regression record](stage-11-operational-acceptance.md#remediation-pause-and-restart) and [single improvement register](product-and-learning-guidelines.md#improvement-register). Stage 2C and the shared presentation toggle are paused. Do not restart either from the historical steps below.
 
+**Internal acceptance update.** The [controlled Stock and Purchasing exercise](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) ran on authenticated disposable data at `c3e00f0`. The purchasing journey, corrected receipts, FIFO, stock operations and checked copies worked together. Financial visibility failed the quantity-only criterion. S02 and other gates remain open. The milestone awaits owner review. No release or commissioning is approved.
+
 ### Trading MVP
 
 **Owner-approved planning boundary.** Trading MVP is the first commercial release target. Stock and Purchasing is an internal development and acceptance milestone. Completing that milestone cannot authorize commercial rollout. No implementation, live change, publication, merge or deployment follows from this decision.
@@ -24,7 +26,7 @@
 | Balances and movements | Quantity, per-location movement detail, FIFO layers, balance workbook and valuation API exist | Separate quantity and cost access. Reconcile item, location and historical cutoff. Check page versus overall totals |
 | Transfers and physical counts | Direct FIFO transfers, freeze, count, variance decisions, posting and reconciliation implemented | Recheck both sites, serial and lot custody, independent decisions, replay, reversal limits and performance |
 | Essential operational reports | Item movement tabs, stock views, reconciliation and selected document reports exist. Dedicated reporting is partial | Authorized on-hand by item/site, movements, outstanding deliveries and differences. Scope, units, time and totals clear. Restrict valuation and exports independently |
-| Customers | Planned routes and scaffolding. No customer directory workflow | Select an eligible customer, prevent duplicates, protect sensitive details and retain issued document identity after edits. Confirm walk-in rules |
+| Customers | Navigation and permission names only. No directory, API, model or page | [TRD-1 proposal](#customer-management-proposal) for an independently approved increment. Confirm walk-in, duplicate, privacy and retention rules |
 | Simple sales | No complete sale workflow, pricing controls or usable sales page | Review customer, site, quantity, unit price, adjustments, tax and total. Enforce pricing decisions and prevent draft stock effects |
 | Stock issues | Engine supports outbound movements. No sale-linked delivery flow | Issue once against an authorized sale, apply FIFO and record historical costs, site, lot or serial evidence. Block insufficient stock and duplicate submissions |
 | Returns | Engine recognizes sale and purchase return movements. GRN reversal corrects an unused receipt. End-to-end returns are incomplete | Link returns to originating documents, remaining returnable quantities and actual stock disposition. Confirm customer and supplier scenarios, credit handling and approval boundaries before implementation |
@@ -34,7 +36,7 @@
 
 | Increment | Dependency and useful outcome | Impact and decision |
 | --- | --- | --- |
-| 1 · Internal stock and purchasing acceptance | Delivery progress implemented locally. Seek approval for the [controlled exercise](stage-11-operational-acceptance.md#controlled-stock-and-purchasing-acceptance-proposal) before rehearsing the stock journey below. Resolve O01 independently before persistent acceptance | REC-1 class C delivered locally. O01 compatibility and D commissioning need separate scopes |
+| 1 · Internal stock and purchasing acceptance | [Exercise completed](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) on disposable data only. Resolve S03 disclosure and verify remaining gates before sign-off | REC-1 verified locally. S02, S03, O01 compatibility and D commissioning need separate scopes |
 | 2 · Trading prerequisites and customer directory | Start with the customer and item facts a sale and an applicable invoice require. Reuse catalogue, supplier search, status, permission and audit patterns. Decide prices, optional identifiers, currency, tax, numbering and document obligations first | P1. Isolated UI/contract work A. Decide C changes to item workflows and D grants, financial rules and persistent storage separately |
 | 3 · Simple sale and stock issue | Use authorized available stock, existing unit rules, approved price sources and the existing FIFO engine. Preserve the order, delivery, invoicing and receipt boundaries even when presented as one task | P1. A draft flow, C shared integrations and D issue, pricing and approval decisions |
 | 4 · Invoicing and returns | Link documents, physical returns and credits to the original quantities, price and costs. Decide how failed submissions, partial returns, damaged goods, cancellations and duplicate replies recover | P1 functionality. D approval and P0 applicable regulatory, financial and traceability proof |
@@ -77,7 +79,16 @@ Carry forward every internal criterion. Repeat at the approved level of integrat
 | Risks | Each new search or page reads current data. A concurrent posting may change which orders qualify. Refresh from page one after changes. Inconsistent evidence produces an unavailable warning and blocks a misleading filtered result. Drafts and reversals retain their existing effects |
 | Rollback | Restore the previous picker and response in a reviewed follow-up, with the UI first if versions overlap. No data repair. Retain stock, audit, session, financial and commissioning gates |
 
-**Next decision.** Review the [internal acceptance proposal](stage-11-operational-acceptance.md#controlled-stock-and-purchasing-acceptance-proposal). No next phase, persistent exercise or broader approval is implied.
+**Next decision.** Review the [exercise results](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) and the following proposal. No next phase, persistent exercise or broader approval is implied.
+
+### Customer Management proposal
+
+**TRD-1 · P1 · Proposed only.** A clerk should be able to find the right customer, avoid creating a duplicate and confirm the customer is eligible for future sales. The navigation entry and `customers.read` and `customers.create` permission names already exist. The customer modules have placeholder READMEs. No working directory, transaction or permission assignment follows from this proposal.
+
+1. **Agree the smallest useful record.** Decide named versus walk-in customers, business versus individual identification, required contact details, customer groups, permitted identifiers, duplicate handling, privacy and retention. Keep legal and trading names, addresses, billing, credit terms, pricing groups and KYC traceable to [specification section 10](01-project-specification.md#10-customers-suppliers--kyc). Confirm applicable invoice data before designing a sale. Avoid collecting optional sensitive information by default.
+2. **Proposed first increment.** With separate implementation approval, use shared validation, authenticated disposable storage and the supplier search, pagination and form conventions. Start with search, creation, authorized detail and active-customer selection. Require direct server checks, minimum returned fields, duplicate warnings without leaking other profiles, race-safe prevention for confirmed unique identifiers, retry protection and redacted transactional audit history. Keep financial data out of this increment.
+3. **Protect the future handoff.** Agree edit and status permissions before enabling corrections or soft deactivation. Include version checks for concurrent edits. Retain existing references, reject inactive selections and plan immutable sale and invoice snapshots. No destructive deletion. Keep optional detail separable for the shared Simple and Advanced presentation. Both configurations retain one customer service.
+4. **Exit evidence.** Demonstrate search and duplicate review by keyboard and touch, authorized creation and read, direct denial, conflicting submissions, safe retry and no stock or financial effects. No sales, posting, credit decisions or KYC uploads yet. Classify isolated test and design work separately from class C changes to approved navigation and class D permissions, schema, live records and invoicing rules. Seek applicable approval first.
 
 ### Workstreams and retained scope
 

@@ -1,5 +1,14 @@
 # Decisions Log
 
+## Stock and Purchasing acceptance boundary
+
+**22 December 2026 · Approved internal exercise.** Class B verification and documentation. Retain `c02f45e` as product baseline. [The scenario](../backend/test/stock-purchasing-scenario.ts) uses existing guarded disposable setup and independent, authenticated fictional people. Standard duties only. The reviewer has explicit copy and history permissions for this exercise only. The linked [acceptance tests](../backend/test/stock-purchasing.test.ts) call the actual services through Express and compare independent totals with movement, layer, balance, valuation and audit evidence. No product logic, database migration, real identity, role or configuration change.
+
+- **Fulfillment and value.** Preserve the agreed ten-piece pack when the catalogue moves to twelve. Follow an eligible partial receipt, contention for the remainder, controlled reversal, fresh reference and repost. A transfer has one outbound movement and an inbound movement for each consumed layer. Verify origin links and exact costs before checking the consolidated value.
+- **Evidence boundary.** Authentication used application logins and disposable role fixtures. This verifies the enforcement path without proving real-world identity, onboarding, session withdrawal or disaster recovery. Browser evidence used the production build with isolated request routing. Browser PDF creation and worksheet XML checks do not establish printer, native Excel or hosted compatibility.
+- **Gate decision.** The balance-only account received a value field even though the separate valuation request was denied. S03 failed its release criterion. Preserve the evidence and stop that role’s financial review. A proposed class D decision must define operation, site, role, sensitive fields and copy rights. Require consistent server projection on list, detail, movement, layer, count, adjustment and export paths and direct denial tests before clearing this gate. A presentation preference can never expand rights.
+- **Handoff.** [Results](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) support further isolated development once separately approved. They confer no authority to restart remediation, grant access, publish, commission or release. Retain every later module. No data rollback is needed for these test-only changes.
+
 ## Delivery visibility
 
 **22 December 2026 · 3.3F · REC-1, P1, Category C approved.** Keep one purchase approval state and derive a separate current delivery label in the [receiving list service](../backend/src/modules/receiving/service.ts). This answers “what is still due?” without creating another mutable status or changing purchasing, financial, FIFO or reversal rules. It says nothing about eligibility to post.
