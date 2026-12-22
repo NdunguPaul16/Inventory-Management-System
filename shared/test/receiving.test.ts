@@ -1,6 +1,9 @@
 import { it, expect } from 'vitest';
 import {
   combineQuantity,
+  summarizeDelivery,
+  receiptOrderQuery,
+  receiptQuery,
   cumulativeCents,
   receiveLine,
   receiptCommand,
@@ -28,6 +31,34 @@ const line: POLine = {
   itemUpdatedAt: '2026-01-01T00:00:00.000Z',
 };
 const prior = { quantity: '0', cents: 0 };
+it('uses exact outstanding base quantities by line, including fractional and zero positions', () => {
+  const lines = [line, { baseUnit: 'KG', baseQuantity: '0.300000000000000001' }];
+  const progress = (...amounts: string[]) =>
+    summarizeDelivery(
+      lines,
+      amounts.map((quantity) => ({ quantity })),
+    );
+  expect(progress('0.0', '0').status).toBe('Awaiting delivery');
+  expect(progress('3', '0.3')).toEqual({
+    status: 'Part received',
+    lines: [
+      { lineIndex: 0, baseUnit: 'PCS', outstanding: '0' },
+      { lineIndex: 1, baseUnit: 'KG', outstanding: '0.000000000000000001' },
+    ],
+  });
+  expect(progress('3.00', lines[1]!.baseQuantity).status).toBe('Fully received');
+  expect(progress('0', lines[1]!.baseQuantity).status).toBe('Part received');
+});
+it('rejects incomplete or impossible progress and limits the filter to order selection', () => {
+  expect(() => summarizeDelivery([], [])).toThrow();
+  expect(() => summarizeDelivery([line], [])).toThrow();
+  for (const quantity of ['4', '-1', '1e2', '0.' + '7'.repeat(35)]) {
+    expect(() => summarizeDelivery([line], [{ quantity }])).toThrow();
+  }
+  expect(receiptOrderQuery.parse({ outstanding: 'true' })).toEqual({ q: '', outstanding: 'true' });
+  expect(receiptOrderQuery.safeParse({ outstanding: 'false' }).success).toBe(false);
+  expect(receiptQuery.safeParse({ outstanding: 'true' }).success).toBe(false);
+});
 const small = { lineIndex: 0, quantity: '1', inBase: true, batch: null, serials: [] };
 it('allocates exact integer targets at ties, tiny scales and the safe integer limit', () => {
   expect(cumulativeCents(1, '2', '1')).toBe(1);

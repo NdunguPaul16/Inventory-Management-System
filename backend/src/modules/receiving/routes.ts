@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { receiptQuery, receiptCommand, poId, z } from '@ims/shared';
+import { receiptQuery, receiptOrderQuery, receiptCommand, poId, z } from '@ims/shared';
 import { requireAuthenticated } from '../../middleware/require-permission.js';
 import { scope } from './storage.js';
 import { execute, source, listNotes, listOrders, details, evidence } from './service.js';
@@ -10,7 +10,7 @@ r.get('/access', async (_req, res) => {
   res.json({ data: (await scope(res.locals.auth!)).actions });
 });
 r.get('/orders', async (req, res) => {
-  res.json(await listOrders(await scope(res.locals.auth!), receiptQuery.parse(req.query)));
+  res.json(await listOrders(await scope(res.locals.auth!), receiptOrderQuery.parse(req.query)));
 });
 r.get('/orders/:id', async (req, res) => {
   res.json({ data: await source(await scope(res.locals.auth!), poId.parse(req.params).id) });

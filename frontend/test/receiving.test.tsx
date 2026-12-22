@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { it, expect, vi } from 'vitest';
 import { unzipSync, strFromU8 } from 'fflate';
 import {
@@ -89,7 +90,11 @@ const note: Receipt = {
   reason: null,
   sequence: null,
 };
-function fixture(actions: ReceiptAction[], enrolled = true) {
+function fixture(
+  actions: ReceiptAction[],
+  enrolled = true,
+  list?: (params: URLSearchParams) => Response | Promise<Response>,
+) {
   const user = testUser(actions.length ? actions.map((a) => receiptPermissions[a]) : ['*']);
   if (actions.length) user.roles[0]!.isSystem = false;
   const call = vi.fn(async (url: string, init?: RequestInit) => {
@@ -97,6 +102,8 @@ function fixture(actions: ReceiptAction[], enrolled = true) {
     if (url.endsWith('/auth/me')) return jsonResponse(200, { data: user, meta: {} });
     if (url.endsWith('/health')) return jsonResponse(200, healthBody());
     if (url.endsWith('/access')) return jsonResponse(200, { data: enrolled ? actions : [] });
+    if (url.includes('/orders?') && list)
+      return list(new URL(url, 'https://example.test').searchParams);
     if (url.includes('/orders?'))
       return jsonResponse(200, {
         data: [{ id, number: order.number, supplier: supplier.name, warehouse: site.name }],
@@ -175,4 +182,121 @@ it('exports editable calculations beside recorded values and isolates text', () 
   expect(() =>
     receiptWorkbook({ ...note, lines: [{ ...note.lines[0]!, factor: '1.0000000000000001' }] }),
   ).toThrow(RangeError);
+});
+
+const approved = { id, number: order.number, supplier: supplier.name, warehouse: site.name };
+function page(delivery: unknown, before: string | null = null) {
+  return jsonResponse(200, { data: [{ ...approved, delivery }], meta: { before } });
+}
+const partial = {
+  status: 'Part received',
+  lines: [
+    { lineIndex: 0, outstanding: '0', baseUnit: 'PCS' },
+    { lineIndex: 1, outstanding: '0.75', baseUnit: 'KG' },
+    { lineIndex: 2, outstanding: '12', baseUnit: 'PCS' },
+    { lineIndex: 3, outstanding: '5', baseUnit: 'L' },
+  ],
+};
+it('shows separate approval and delivery labels, filters across pages and restores completed orders by keyboard', async () => {
+  const user = userEvent.setup();
+  const queries: URLSearchParams[] = [];
+  fixture(['read', 'prepare'], true, (params) => {
+    queries.push(params);
+    if (!params.has('outstanding'))
+      return page({ status: 'Fully received', lines: [partial.lines[0]] });
+    if (params.has('before'))
+      return page({
+        status: 'Awaiting delivery',
+        lines: [{ lineIndex: 0, outstanding: '72', baseUnit: 'PCS' }],
+      });
+    return page(partial, id);
+  });
+  await user.click(await screen.findByRole('button', { name: 'Record delivery' }, lazyRouteWait));
+  await screen.findByText('Fully received');
+  expect(screen.getByText('Main store · Approved')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Select PO/ })).toBeEnabled();
+  await user.type(screen.getByRole('searchbox'), 'Sample');
+  await user.tab();
+  const only = screen.getByRole('checkbox', { name: 'Outstanding only' });
+  expect(only).toHaveFocus();
+  await user.keyboard('[Space]');
+  await screen.findByText('Part received');
+  expect(only).toHaveFocus();
+  expect(screen.getByText('0.75 KG')).toBeVisible();
+  expect(screen.getByText('12 PCS')).toBeVisible();
+  const detail = screen.getByText(/More outstanding lines/);
+  expect(screen.getByText('5 L')).not.toBeVisible();
+  await user.click(detail);
+  expect(screen.getByText('5 L')).toBeVisible();
+  expect(screen.getByText('0 PCS')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await screen.findByText('Awaiting delivery');
+  expect(screen.getByRole('group', { name: 'Approved orders' })).toHaveFocus();
+  expect(Object.fromEntries(queries.at(-1)!)).toEqual({
+    q: 'Sample',
+    outstanding: 'true',
+    before: id,
+  });
+  await user.click(screen.getByRole('button', { name: 'Previous' }));
+  await screen.findByText('Part received');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await screen.findByText('Awaiting delivery');
+  await user.click(only);
+  await screen.findByText('Fully received');
+  expect(Object.fromEntries(queries.at(-1)!)).toEqual({ q: 'Sample' });
+  expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
+});
+it('refreshes the same search after another receiver completes an order and rejects stale filter data', async () => {
+  let completed = false;
+  fixture(['read', 'prepare'], true, () =>
+    page(completed ? { status: 'Fully received', lines: [partial.lines[0]] } : partial),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Record delivery' }, lazyRouteWait));
+  await screen.findByText('Part received');
+  completed = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  await screen.findByText('Fully received');
+  expect(screen.queryByText('0.75 KG')).toBeNull();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Outstanding only' }));
+  await screen.findByRole('button', { name: /List unavailable. Retry/ });
+  expect(screen.queryByText('Fully received')).toBeNull();
+});
+it('removes previous quantities and explains a denied repeat read after access changes', async () => {
+  let allowed = true;
+  fixture(['read', 'prepare'], true, () =>
+    allowed
+      ? page(partial)
+      : jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Access denied' } }),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Record delivery' }, lazyRouteWait));
+  await screen.findByText('0.75 KG');
+  allowed = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  await screen.findByText(/no longer have access/);
+  expect(screen.queryByText('0.75 KG')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Select PO/ })).toBeNull();
+});
+it('announces pending, unavailable, inconsistent and empty results and retries without losing the filter', async () => {
+  let resolve!: (response: Response) => void;
+  const pending = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  let retry = false;
+  fixture(['read', 'prepare'], true, (params) => {
+    if (!params.has('outstanding')) return pending;
+    if (retry) return jsonResponse(200, { data: [], meta: { before: null } });
+    retry = true;
+    return jsonResponse(409, { error: { code: 'CONFLICT', message: 'Check progress' } });
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Record delivery' }, lazyRouteWait));
+  await screen.findByText('Loading…');
+  resolve(page(null));
+  await screen.findByText(/Delivery progress unavailable/);
+  expect(screen.queryByText('Fully received')).toBeNull();
+  const only = screen.getByRole('checkbox', { name: 'Outstanding only' });
+  fireEvent.click(only);
+  await screen.findByText(/could not be verified/);
+  fireEvent.click(screen.getByRole('button', { name: /List unavailable. Retry/ }));
+  await screen.findByText(/No outstanding deliveries match/);
+  expect(only).toBeChecked();
 });

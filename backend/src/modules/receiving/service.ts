@@ -13,6 +13,9 @@ import {
   type ReceiptDraft,
   type ReceiptCommand,
   type ReceiptSource,
+  summarizeDelivery,
+  type receiptOrderRow,
+  type receiptOrderQuery,
   type receiptQuery,
   type z,
   type ReceiptAction,
@@ -23,7 +26,7 @@ import { writeAuditLog } from '../audit/service.js';
 import { nextDocumentNumber } from '../counters/service.js';
 import { Item } from '../inventory/items/model.js';
 import { postReceiptLines, undoReceiptLines } from '../inventory/engine/service.js';
-import { orderStorage } from '../purchases/storage.js';
+import { orderStorage, type Header as OrderHeader } from '../purchases/storage.js';
 import { stores, scope, requireReceipt, type Scope, type Progress } from './storage.js';
 import { reconcileReceipt } from './reconcile.js';
 
@@ -36,27 +39,112 @@ function check(
 const literal = (q: string) => new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 type Query = z.infer<typeof receiptQuery>;
 const page = (before?: string) => (before ? { _id: { $lt: before } } : {});
-export async function listOrders(actor: Scope, { q, before }: Query) {
+type DeliveryRow = OrderHeader & {
+  approval: Pick<OrderHeader, 'order'>[];
+  fulfillment: Progress[];
+};
+
+function deliveryFor({ order, receiptFence, approval, fulfillment }: DeliveryRow) {
+  const posted = fulfillment[0];
+  if (
+    !order.approved ||
+    !isDeepStrictEqual(approval[0]?.order, order) ||
+    (receiptFence ?? 0) !== (posted?.version ?? 0) ||
+    (posted &&
+      (!Number.isSafeInteger(posted.version) || posted.version < 1 || !Array.isArray(posted.lines)))
+  )
+    return null;
+  try {
+    return summarizeDelivery(
+      order.lines,
+      posted ? posted.lines : order.lines.map(() => ({ quantity: '0' })),
+    );
+  } catch {
+    // Never interpret missing, malformed or excessive quantities as zero or complete.
+    return null;
+  }
+}
+
+export async function listOrders(
+  actor: Scope,
+  { q, before, outstanding }: z.infer<typeof receiptOrderQuery>,
+) {
   const search = literal(q);
-  const rows = await orderStorage()
-    .orders.find({
-      'order.status': 'Approved',
-      'order.warehouse.id': actor.warehouseId,
-      ...page(before),
-      $or: [{ 'order.supplier.name': search }, { 'order.number': search }],
-    })
-    .sort({ _id: -1 })
-    .limit(21)
-    .toArray();
-  return {
-    data: rows.slice(0, 20).map(({ order: o }) => ({
-      id: o.id,
-      number: o.number,
-      supplier: o.supplier.name,
-      warehouse: o.warehouse.name,
-    })),
-    meta: { before: rows.length > 20 ? rows[19]!._id : null },
-  };
+  const { orders, history } = orderStorage();
+  const site = { 'order.warehouse.id': actor.warehouseId };
+  const pageSize = 20;
+  // A post or reversal commits the header and fulfillment together. Read both at one instant.
+  const cursor = orders.aggregate<DeliveryRow>(
+    [
+      {
+        $match: {
+          ...site,
+          'order.status': 'Approved',
+          ...page(before),
+          $or: [{ 'order.supplier.name': search }, { 'order.number': search }],
+        },
+      },
+      { $sort: { _id: -1 } },
+      ...(outstanding ? [] : [{ $limit: pageSize + 1 }]),
+      {
+        $lookup: {
+          from: history.collectionName,
+          localField: '_id',
+          foreignField: 'order.id',
+          let: { version: '$order.version' },
+          pipeline: [
+            {
+              $match: {
+                ...site,
+                action: 'approve',
+                $expr: { $eq: ['$order.version', '$$version'] },
+              },
+            },
+            { $project: { order: 1, _id: 0 } },
+          ],
+          as: 'approval',
+        },
+      },
+      {
+        $lookup: {
+          from: stores().progress.collectionName,
+          localField: '_id',
+          foreignField: '_id',
+          as: 'fulfillment',
+        },
+      },
+    ],
+    { readConcern: { level: 'snapshot' }, batchSize: pageSize + 1, maxTimeMS: 10000 },
+  );
+
+  const data: z.infer<typeof receiptOrderRow>[] = [];
+  // Stream past completed orders before counting the page and its one-row lookahead.
+  for await (const row of cursor) {
+    const { order } = row;
+    check(
+      order.id === row._id &&
+        order.warehouse.id === actor.warehouseId &&
+        order.status === 'Approved' &&
+        order.number,
+    );
+    const delivery = deliveryFor(row);
+    if (outstanding) {
+      check(
+        delivery,
+        'Cannot verify delivery progress. Show all approved orders and review unavailable progress.',
+      );
+      if (delivery.status === 'Fully received') continue;
+    }
+    if (data.length === pageSize) return { data, meta: { before: data[pageSize - 1]!.id } };
+    data.push({
+      id: order.id,
+      number: order.number,
+      supplier: order.supplier.name,
+      warehouse: order.warehouse.name,
+      delivery,
+    });
+  }
+  return { data, meta: { before: null } };
 }
 export async function listNotes(actor: Scope, { q, status, before }: Query) {
   const search = literal(q);

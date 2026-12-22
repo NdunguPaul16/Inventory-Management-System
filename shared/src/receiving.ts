@@ -126,6 +126,28 @@ export const receiptQuery = z.strictObject({
   status: receiptStatus.optional(),
   before: id.optional(),
 });
+export const receiptOrderQuery = receiptQuery.extend({ outstanding: z.literal('true').optional() });
+export const deliveryProgress = z.strictObject({
+  status: z.enum(['Awaiting delivery', 'Part received', 'Fully received']),
+  lines: z
+    .array(
+      z.strictObject({
+        lineIndex: index,
+        baseUnit: z.string().min(1),
+        outstanding: qty,
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+export type DeliveryProgress = z.infer<typeof deliveryProgress>;
+export const receiptOrderRow = z.strictObject({
+  id,
+  number: z.string(),
+  supplier: z.string(),
+  warehouse: z.string(),
+  delivery: deliveryProgress.nullable(),
+});
 export const receiptDetail = z.object({ note: receipt, actions: z.array(receiptActions) });
 
 // Decimal strings stay exact through multiplication, comparison and allocation.
@@ -153,6 +175,26 @@ export function combineQuantity(a: string, b: string, subtract = false) {
     l.n * 10n ** BigInt(p - l.places) + (subtract ? -1n : 1n) * r.n * 10n ** BigInt(p - r.places),
     p,
   );
+}
+// Fulfillment is net of reversals. Each position refers to the same frozen order line.
+export function summarizeDelivery(
+  approved: readonly Pick<POLine, 'baseQuantity' | 'baseUnit'>[],
+  posted: readonly Pick<LineProgress, 'quantity'>[],
+): DeliveryProgress {
+  if (approved.length !== posted.length) throw new Error('Incomplete fulfillment.');
+  let started = false;
+  const lines = approved.map(({ baseQuantity, baseUnit }, lineIndex) => {
+    const ordered = qty.parse(baseQuantity);
+    const received = qty.parse(posted[lineIndex]?.quantity);
+    if (decimal(ordered).n === 0n) throw new Error('Invalid approved quantity.');
+    if (decimal(received).n > 0n) started = true;
+    return { lineIndex, baseUnit, outstanding: combineQuantity(ordered, received, true) };
+  });
+  const complete = lines.every((line) => line.outstanding === '0');
+  return deliveryProgress.parse({
+    status: complete ? 'Fully received' : started ? 'Part received' : 'Awaiting delivery',
+    lines,
+  });
 }
 // Non-negative nearest-cent targets. At an exact half-cent, choose the higher cent.
 export function cumulativeCents(total: number, ordered: string, accepted: string) {

@@ -4,7 +4,13 @@ import * as authority from '../src/modules/purchases/authority.js';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { beforeAll, it, expect, vi } from 'vitest';
-import { receipt, type Receipt, type ReceiptDraft } from '@ims/shared';
+import {
+  receipt,
+  receiptOrderRow,
+  type Receipt,
+  type ReceiptDraft,
+  type PurchaseOrder,
+} from '@ims/shared';
 import {
   receivingFixture,
   warehouse,
@@ -61,6 +67,11 @@ async function submit(d: ReceiptDraft) {
   return saved(act(f.maker, n, 'submit'));
 }
 const settle = async (d: ReceiptDraft) => saved(post(await submit(d)));
+async function picker(o: PurchaseOrder) {
+  const r = await get(f.maker, '/orders?q=' + o.number).expect(200);
+  expect(r.body.data).toHaveLength(1);
+  return receiptOrderRow.parse(r.body.data[0]);
+}
 beforeAll(async () => {
   const db = mongoose.connection.db!;
   await expect(
@@ -134,12 +145,24 @@ it('requires independent people across aliases, sites, actions, renewal and revo
   await get(f.buyer).expect(403);
   await get(away, '/' + n.id).expect(404);
   await get(away, '/orders/' + o.id).expect(404);
+  await request(f.app)
+    .get(path + '/orders')
+    .expect(401);
+  for (const who of [admin, f.buyer]) await get(who, '/orders?outstanding=true').expect(403);
+  for (const suffix of ['', '&outstanding=true']) {
+    expect((await get(away, '/orders?q=' + o.number + suffix).expect(200)).body).toEqual({
+      data: [],
+      meta: { before: null },
+    });
+  }
+  await get(away, '/orders?warehouseId=' + f.warehouseId).expect(400);
   await get(f.maker, '/' + n.id + '/history').expect(403);
   await proof(f.maker, n, 'export').expect(403);
   for (const who of [f.maker, alias])
     await act(who, n, 'post', { confirmEligibleNet: true }).expect(403);
   const returned = await saved(act(f.poster, n, 'return', { reason: 'Check count' }));
   expect(returned.reason).toBe('Check count');
+  expect((await picker(o)).delivery?.status).toBe('Awaiting delivery');
   await act(f.maker, returned, 'submit').expect(409);
   const edit = await saved(act(f.maker, returned, 'edit', { draft: draft(o, '2') }));
   const next = await saved(act(f.maker, edit, 'submit'));
@@ -162,13 +185,22 @@ it('requires independent people across aliases, sites, actions, renewal and revo
   await get(alias).expect(403);
   await stores().grants.updateOne({ _id: away.id }, { $set: { active: false } });
   await get(away).expect(403);
+  await get(away, '/orders').expect(403);
 }, 30000);
 
 it('serializes competing claims and a cancellation against the same order', async () => {
   const o = await f.approve();
   const first = await submit(draft(o, '3')),
     second = await submit(draft(o, '3'));
-  const results = await Promise.all([post(first), post(second)]);
+  const [results, concurrent] = await Promise.all([
+    Promise.all([post(first), post(second)]),
+    picker(o),
+  ]);
+  expect([
+    { status: 'Awaiting delivery', lines: [{ lineIndex: 0, baseUnit: 'PCS', outstanding: '72' }] },
+    { status: 'Fully received', lines: [{ lineIndex: 0, baseUnit: 'PCS', outstanding: '0' }] },
+  ]).toContainEqual(concurrent.delivery);
+  expect((await picker(o)).delivery?.status).toBe('Fully received');
   expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
   await f.cancel(o).expect(409);
   expect(await StockMovement.countDocuments({ itemId: o.lines[0]!.itemId })).toBe(1);
@@ -442,4 +474,144 @@ it('[C] I01 a received lot can be traced through transfer, supplier return and r
   });
   expect((await proof(f.poster, note).expect(200)).body.data.ok).toBe(true);
   await assertStockInvariants();
+});
+
+it('shows net posted progress per approved line, reopens reversed deliveries and leaves records untouched', async () => {
+  const o = await f.approve([{ qty: '1' }, { qty: '2', baseUnit: 'KG', factor: '0.5' }]);
+  const filter = '/orders?outstanding=true&q=' + o.number;
+  const verify = async (status: string, pcs: string, kg: string) => {
+    const row = await picker(o);
+    expect(row).toEqual({
+      id: o.id,
+      number: o.number,
+      warehouse: o.warehouse.name,
+      supplier: o.supplier.name,
+      delivery: {
+        status,
+        lines: [
+          { lineIndex: 0, baseUnit: 'PCS', outstanding: pcs },
+          { lineIndex: 1, baseUnit: 'KG', outstanding: kg },
+        ],
+      },
+    });
+    expect((await get(f.poster, filter).expect(200)).body.data).toEqual(
+      status === 'Fully received' ? [] : [row],
+    );
+  };
+  await verify('Awaiting delivery', '24', '1');
+  const firstDraft = draft(o);
+  firstDraft.lines[1]!.quantity = '0.5';
+  const initial = await saved(create(firstDraft), 201);
+  await verify('Awaiting delivery', '24', '1');
+  const submitted = await saved(act(f.maker, initial, 'submit'));
+  await verify('Awaiting delivery', '24', '1');
+  const first = await saved(post(submitted));
+  await verify('Part received', '0', '0.75');
+  const rest = draft(o, '1.5', 1);
+  rest.lines = rest.lines.slice(1);
+  const second = await settle(rest);
+  async function state() {
+    return Promise.all([
+      downstreamState(),
+      AuditLog.find().sort({ _id: 1 }).lean(),
+      ...[orderStorage().orders, orderStorage().history, stores().progress, stores().history].map(
+        (c) => c.find().sort({ _id: 1 }).toArray(),
+      ),
+    ]);
+  }
+  const before = await state();
+  await verify('Fully received', '0', '0');
+  expect(await state()).toEqual(before);
+  await saved(undo(second));
+  await verify('Part received', '0', '0.75');
+  await saved(undo(first));
+  await verify('Awaiting delivery', '24', '1');
+  expect((await orderStorage().orders.findOne({ _id: o.id }))?.order).toEqual(o);
+  await assertStockInvariants();
+}, 30000);
+
+it('applies search and delivery filtering before cursor pagination, including long runs of completed orders', async () => {
+  // Synthetic approved headers and snapshots exercise paging independently of posting.
+  const o = await f.approve();
+  const { orders, history } = orderStorage();
+  const approval = await history.findOne({ 'order.id': o.id, action: 'approve' });
+  const rows = Array.from({ length: 45 }, (_, i) => {
+    const id = String(new mongoose.Types.ObjectId());
+    return {
+      _id: id,
+      participants: [],
+      receiptFence: i < 21 ? 0 : 1,
+      order: {
+        ...o,
+        id,
+        number: 'PO-2099-' + (10000 + i),
+        supplier: { ...o.supplier, name: 'Page [A]' },
+      },
+    };
+  });
+  await orders.insertMany(rows);
+  await history.insertMany(
+    rows.map(({ order }) => ({
+      order,
+      action: 'approve' as const,
+      actorId: approval!.actorId,
+      requestId: randomUUID(),
+      digest: approval!.digest,
+    })),
+  );
+  await stores().progress.insertMany(
+    rows.slice(21).map(({ _id }) => ({
+      _id,
+      version: 1,
+      lines: [{ quantity: '72', cents: 30000 }],
+    })),
+  );
+  const search = '/orders?q=' + encodeURIComponent('Page [A]');
+  const filtered = search + '&outstanding=true';
+  const ids = (url: string) =>
+    get(f.maker, url)
+      .expect(200)
+      .then(({ body }) => ({
+        ids: receiptOrderRow
+          .array()
+          .parse(body.data)
+          .map((row) => row.id),
+        before: body.meta.before,
+      }));
+  const expected = rows.map((r) => r._id).reverse();
+  expect(await ids(search)).toEqual({ ids: expected.slice(0, 20), before: expected[19] });
+  const first = await ids(filtered);
+  expect(first).toEqual({ ids: expected.slice(24, 44), before: expected[43] });
+  expect(await ids(filtered + '&before=' + first.before)).toEqual({
+    ids: expected.slice(44),
+    before: null,
+  });
+  await get(f.maker, filtered + '&before=invalid').expect(400);
+  await get(f.maker, '/orders?outstanding=false').expect(400);
+  await get(f.maker, '?outstanding=true').expect(400);
+  await f.cancel(o).expect(200);
+  expect((await get(f.maker, '/orders?q=' + o.number).expect(200)).body.data).toEqual([]);
+}, 30000);
+
+it('keeps inconsistent progress out of delivery claims and refuses a misleading filtered list', async () => {
+  const o = await f.approve();
+  await orderStorage().orders.updateOne({ _id: o.id }, { $set: { receiptFence: 1 } });
+  expect((await picker(o)).delivery).toBeNull();
+  await get(f.maker, '/orders?outstanding=true&q=' + o.number).expect(409);
+  await stores().progress.insertOne({ _id: o.id, version: 1, lines: [] });
+  expect((await picker(o)).delivery).toBeNull();
+  await stores().progress.updateOne(
+    { _id: o.id },
+    { $set: { lines: [{ quantity: '73', cents: 30000 }] } },
+  );
+  expect((await picker(o)).delivery).toBeNull();
+  await stores().progress.updateOne(
+    { _id: o.id },
+    { $set: { lines: [{ quantity: '72', cents: 30000 }] } },
+  );
+  await orderStorage().orders.updateOne(
+    { _id: o.id },
+    { $set: { 'order.lines.0.baseQuantity': '73' } },
+  );
+  expect((await picker(o)).delivery).toBeNull();
 });

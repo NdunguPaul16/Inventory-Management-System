@@ -74,6 +74,7 @@ export async function warehouse(name = 'Store') {
   return Location.create({ name, code: randomUUID(), type: 'WAREHOUSE' });
 }
 type Line = {
+  baseUnit?: string;
   factor?: string;
   qty?: string;
   price?: string;
@@ -191,6 +192,7 @@ export async function receivingFixture(origin?: string) {
   async function approve(items: Line[] = [{}]) {
     const lines = [];
     for (const {
+      baseUnit = 'PCS',
       factor = '24',
       qty = '3',
       price = '100',
@@ -202,7 +204,7 @@ export async function receivingFixture(origin?: string) {
       const item = await Item.create({
         sku: randomUUID(),
         name: 'Handles',
-        baseUnit: 'PCS',
+        baseUnit,
         type: 'RAW_MATERIAL',
         unitConversions: [{ unit: 'BOX', baseQuantity: factor }],
         preferredPurchaseUnit: 'BOX',
