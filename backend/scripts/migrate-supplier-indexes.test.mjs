@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import {
@@ -131,12 +132,35 @@ test('an incompatible named index blocks changes and is preserved', async () => 
 });
 
 test('disposable MongoDB enforces the prepared partial unique index', async () => {
-  const server = await MongoMemoryServer.create();
-  const connection = await mongoose
-    .createConnection(server.getUri(), { autoIndex: false })
-    .asPromise();
+  const database = `test_supplier_index_${Date.now()}`;
+  const user = 'supplier_fixture';
+  const pass = randomBytes(32).toString('hex');
+  const server = await MongoMemoryServer.create({
+    instance: { ip: '127.0.0.1' },
+    auth: {
+      enable: true,
+      customRootPwd: randomBytes(32).toString('hex'),
+      extraUsers: [
+        { database, createUser: user, pwd: pass, roles: [{ role: 'readWrite', db: database }] },
+      ],
+    },
+  });
+  let connection;
   try {
-    const db = connection.client.db(`test_supplier_index_${Date.now()}`);
+    const endpoint = new globalThis.URL(server.getUri());
+    assert.equal(endpoint.hostname, '127.0.0.1');
+    assert.ok(Number(endpoint.port) > 0 && !['27017', '27018'].includes(endpoint.port));
+    connection = mongoose.createConnection(endpoint.href, {
+      autoIndex: false,
+      user,
+      pass,
+      authSource: database,
+      dbName: database,
+    });
+    await connection.asPromise();
+    const db = connection.db;
+    const { authInfo } = await db.command({ connectionStatus: 1 });
+    assert.deepEqual(authInfo.authenticatedUsers, [{ user, db: database }]);
     const collection = db.collection('suppliers');
     await collection.insertMany([
       { nameKey: 'one', kraPinNormalized: 'A12345678' },
@@ -157,7 +181,7 @@ test('disposable MongoDB enforces the prepared partial unique index', async () =
     await collection.insertOne({ nameKey: 'four' });
     assert.equal(await collection.countDocuments(), 4);
   } finally {
-    await connection.close();
+    await connection?.close();
     await server.stop();
   }
 });
