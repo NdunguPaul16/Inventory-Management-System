@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { migrateLegacyAuditLog } from '../src/modules/audit/migrate.js';
 import { AuditLog } from '../src/modules/audit/model.js';
 import { disposable } from './receiving-fixture.js';
+import { capturePair, checkConflict } from './audit-evidence.js';
 
 function source() {
   const db = mongoose.connection.db!;
@@ -35,7 +36,12 @@ async function put() {
   return event;
 }
 afterEach(async () => {
-  if (owned) await source().deleteOne({ _id: owned });
+  if (owned) {
+    await source().deleteOne({ _id: owned });
+    await mongoose.connection
+      .db!.collection('audit_migration_evidence')
+      .deleteMany({ eventId: owned });
+  }
   owned = undefined;
 });
 
@@ -83,12 +89,17 @@ it.each(['actor', 'action', 'timestamp', 'target', 'metadata', 'business referen
     expect(existing).not.toEqual(mapped(event));
     expect(await destination(event)).toEqual(existing);
     expect(await source().findOne({ _id: event._id })).toEqual(event);
+    const before = await capturePair(event._id);
+    let initial;
     const observations = [];
     for (let attempt = 0; attempt < 2; attempt++) {
       const stopped = await migrateLegacyAuditLog().then(
         () => false,
         () => true,
       );
+      const pending = await checkConflict(event._id, before);
+      initial ??= pending;
+      expect(pending).toStrictEqual(initial);
       observations.push({
         stopped,
         legacyIntact: isDeepStrictEqual(await source().findOne({ _id: event._id }), event),

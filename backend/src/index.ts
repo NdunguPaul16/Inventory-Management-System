@@ -4,7 +4,7 @@ import { appInfo } from './config/app-info.js';
 import { connectDbWithRetry, disconnectDb } from './config/db.js';
 import { EnvValidationError, loadEnvFile, parseEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
-import { migrateLegacyAuditLog } from './modules/audit/migrate.js';
+import { auditReady } from './modules/audit/readiness.js';
 import { Category } from './modules/inventory/categories/model.js';
 import { inspectCategories } from './modules/inventory/categories/readiness.js';
 import { seedDefaultRoles } from './modules/roles/service.js';
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
         logger.error('Category storage requires a separate approved initialization.');
         return;
       }
-      await migrateLegacyAuditLog();
+      if (!(await auditReady(db, logger))) return;
       await seedDefaultRoles();
       prepared = true;
     })
