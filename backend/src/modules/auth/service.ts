@@ -102,6 +102,7 @@ async function issueRefreshToken(
   userId: string,
   config: AuthConfig,
   session: ClientSession,
+  familyId?: Types.ObjectId,
 ): Promise<{ token: string; sessionId: Types.ObjectId }> {
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1_000);
   const sessionId = new Types.ObjectId();
@@ -109,9 +110,12 @@ async function issueRefreshToken(
     subject: userId,
     expiresIn: REFRESH_TOKEN_TTL_SECONDS,
   });
-  await Session.create([{ _id: sessionId, userId, tokenHash: tokenHash(token), expiresAt }], {
-    session,
-  });
+  await Session.create(
+    [{ _id: sessionId, userId, familyId, tokenHash: tokenHash(token), expiresAt }],
+    {
+      session,
+    },
+  );
   return { token, sessionId };
 }
 
@@ -220,7 +224,12 @@ export async function refreshSession(refreshToken: string, config: AuthConfig) {
       const roles = await Role.find({ _id: { $in: user.roleIds } }).session(transaction);
       previous.revokedAt = new Date();
       await previous.save({ session: transaction });
-      const refresh = await issueRefreshToken(String(user._id), config, transaction);
+      const refresh = await issueRefreshToken(
+        String(user._id),
+        config,
+        transaction,
+        previous.familyId ?? previous._id,
+      );
       await writeAuditLog({
         actorId: user._id,
         action: 'auth.refresh',
@@ -261,17 +270,28 @@ export async function revokeRefreshSession(
       if (
         !session ||
         String(session.userId) !== payload.sub ||
-        session.revokedAt ||
+        session.expiresAt <= new Date() ||
         !equalHashes(session.tokenHash, tokenHash(refreshToken))
       )
         return;
-      session.revokedAt = new Date();
-      await session.save({ session: transaction });
+      // Rotation consumes one session and creates one successor atomically. When
+      // rotation wins a write conflict, the retried logout follows only that login.
+      const active = session.revokedAt
+        ? await Session.findOne({
+            userId: session.userId,
+            familyId: session.familyId ?? session._id,
+            revokedAt: null,
+            expiresAt: { $gt: new Date() },
+          }).session(transaction)
+        : session;
+      if (!active) return;
+      active.revokedAt = new Date();
+      await active.save({ session: transaction });
       await writeAuditLog({
-        actorId: session.userId,
+        actorId: active.userId,
         action: 'auth.logout',
         entityType: 'session',
-        entityId: session._id,
+        entityId: active._id,
         session: transaction,
       });
     });

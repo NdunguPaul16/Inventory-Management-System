@@ -5,6 +5,8 @@ export interface SessionDoc {
   userId: Types.ObjectId;
   tokenHash: string;
   expiresAt: Date;
+  // The first session is its own root. Only rotated successors need this field.
+  familyId?: Types.ObjectId;
   revokedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -15,6 +17,7 @@ const sessionSchema = new Schema<SessionDoc>(
     userId: { type: Schema.Types.ObjectId, required: true, ref: 'User' },
     tokenHash: { type: String, required: true, select: false },
     expiresAt: { type: Date, required: true },
+    familyId: Schema.Types.ObjectId,
     revokedAt: Date,
   },
   { collection: 'sessions', timestamps: true },

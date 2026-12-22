@@ -145,7 +145,78 @@ describe('S01 directory authorization', () => {
   });
 });
 
+const logout = (cookie: string) =>
+  request(app)
+    .post(auth + '/logout')
+    .set('Cookie', cookie);
+function rotated(response: request.Response) {
+  const cookie = (response.headers['set-cookie']?.[0] as string | undefined)?.split(';')[0];
+  if (!cookie || !response.body.data.accessToken) throw Error('Missing replacement session');
+  return { cookie, bearer: 'Bearer ' + response.body.data.accessToken };
+}
+
 describe('S02 session boundaries', () => {
+  it('logout with a verified predecessor cookie ends only its current successor and audits once', async () => {
+    const actor = await person('Storekeeper');
+    const initial = await Session.findOne({ userId: actor.id }).orFail();
+    expect(initial.familyId).toBeUndefined();
+    const other = await login(actor.account);
+    const first = rotated(await refresh(actor.cookie).expect(200));
+    const latest = rotated(await refresh(first.cookie).expect(200));
+    await me(latest.bearer).expect(200);
+    await logout(actor.cookie).expect(204);
+    await me(latest.bearer).expect(401);
+    await refresh(latest.cookie).expect(401);
+    await refresh(first.cookie).expect(401);
+    await logout(first.cookie).expect(204);
+    await logout(latest.cookie).expect(204);
+    const family = await Session.find({ userId: actor.id, familyId: initial._id }).sort({ _id: 1 });
+    expect(family).toHaveLength(2);
+    expect(family.every((row) => row.revokedAt)).toBe(true);
+    const events = await AuditLog.find({ actorId: actor.id, action: 'auth.logout' });
+    expect(events.map((row) => String(row.entityId))).toEqual([String(family[1]!._id)]);
+    await me(other.bearer).expect(200);
+    await refresh(other.cookie).expect(200);
+  });
+
+  it('simultaneous logout and refresh leave no valid session from that login', async () => {
+    const actor = await person('Storekeeper');
+    const [rotation] = await Promise.all([refresh(actor.cookie), logout(actor.cookie).expect(204)]);
+    expect([200, 401]).toContain(rotation.status);
+    await me(actor.bearer).expect(401);
+    await refresh(actor.cookie).expect(401);
+    if (rotation.status === 200) {
+      const next = rotated(rotation);
+      await me(next.bearer).expect(401);
+      await refresh(next.cookie).expect(401);
+    }
+    expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(0);
+    expect(await AuditLog.countDocuments({ actorId: actor.id, action: 'auth.logout' })).toBe(1);
+    await me((await login(actor.account)).bearer).expect(200);
+  });
+
+  it('requires a matching predecessor hash and rolls back successor logout if audit fails', async () => {
+    const actor = await person('Storekeeper');
+    const first = await Session.findOne({ userId: actor.id }).select('+tokenHash').orFail();
+    const next = rotated(await refresh(actor.cookie).expect(200));
+    await Session.updateOne({ _id: first._id }, { tokenHash: '0'.repeat(64) });
+    await logout(actor.cookie).expect(204);
+    await me(next.bearer).expect(200);
+    await Session.updateOne({ _id: first._id }, { tokenHash: first.tokenHash });
+    const failure = vi
+      .spyOn(AuditLog, 'create')
+      .mockRejectedValueOnce(new Error('audit unavailable'));
+    try {
+      await logout(actor.cookie).expect(500);
+      expect(failure).toHaveBeenCalledOnce();
+    } finally {
+      failure.mockRestore();
+    }
+    await me(next.bearer).expect(200);
+    expect(await AuditLog.countDocuments({ actorId: actor.id, action: 'auth.logout' })).toBe(0);
+    await logout(actor.cookie).expect(204);
+    await me(next.bearer).expect(401);
+  });
   it('rejects a foreign, expired or missing stored session without disclosing its state', async () => {
     const actor = await person('Storekeeper');
     const row = await Session.findOne({ userId: actor.id }).orFail();
@@ -287,12 +358,12 @@ describe('S02 session boundaries', () => {
     },
   );
 });
-it('[A] S02 documents session survival after an authorized own-password edit', async () => {
+it('[C] S02 retains sessions after an authorized own-password edit', async () => {
   const operator = await person(['users.update']);
   await patch(operator, operator, { password: randomUUID() }).expect(200);
   const event = await AuditLog.findOne({ action: 'user.update', entityId: operator.id }).lean();
   expect(event?.metadata).toMatchObject({ passwordChanged: true });
-  // Current exposure only. Replace with the approved session policy during remediation.
+  // The owner retained this behavior separately from administrative resets.
   expect([(await me(operator.bearer)).status, (await refresh(operator.cookie)).status]).toEqual([
     200, 200,
   ]);
