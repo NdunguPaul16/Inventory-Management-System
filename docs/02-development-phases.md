@@ -1,5 +1,11 @@
 # Development Phases
 
+## 22 December 2026 — Stage 2A · Delegated administration
+
+**Implemented and automatically verified locally.** The four S01 regressions now pass under the owner's [delegation rules](03-decisions-log.md). Exact limits apply to one manager at a time. The server checks direct assignments and edits to shared roles. Earlier approvals, receipts and FIFO operations remain covered.
+
+**Still gated.** The [acceptance and assignment review](stage-11-operational-acceptance.md) records the ten remaining audit and session failures. Live owner identification, review of existing privileges and commissioning remain separate. No publication or rollout. Stage 2B is proposed for separate approval. No financial, batch, session, receiving or other business policy has been implemented here.
+
 ## 22 December 2026 — Post-audit Stage 1 · Regression and security evidence
 
 **Implemented locally. Required security controls failing.** Accepted supplier, purchasing and stock examples remain protected. The [regression and risk register](stage-11-operational-acceptance.md) distinguishes security requirements from observations. No release or persistent commissioning follows from a passing observation.

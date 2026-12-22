@@ -1,5 +1,17 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — Stage 2A · Editing and delegating are different decisions
+
+An employee may be allowed to update a colleague's profile. That permission must never make them the person who decides who runs the business. The server checks both the operation and the authority it would give someone.
+
+For example, a manager with permission to create users and personally read users and roles may have an allowance containing only `users.read`. They can assign an eligible role containing just `users.read`. A role containing both `users.read` and `roles.read` is refused. Giving the two permissions through separate roles is also refused. The recipient cannot appoint another manager.
+
+Three engineering lessons are worth retaining.
+
+1. **Check the affected people.** A change to one shared role affects everyone who holds it. Changing a privileged person's password can give someone control without any role change.
+2. **Recheck before committing.** An allowance may be withdrawn while another request is running. The requests write to shared version fields in a transaction, so a conflicting operation must recheck current authority before it can finish.
+3. **Verify the whole result.** A refused grant must leave both the target and successful-change history intact. A login can already have created an audit event. Compare the original events with the final events instead of assuming an empty history.
+
 ## 22 December 2026 — Stage 1 · How to read a security test
 
 A useful test asks one precise question. For example, after logout, can the old refresh cookie start another session? Can the access token still open a protected page? A cookie can fail the first check while the access token succeeds on the second. A separate expiry test uses an older copy of a fictional token with the same lifetime. Advancing time for the whole test process can make a healthy database connection look stale.

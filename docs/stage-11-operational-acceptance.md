@@ -1,5 +1,71 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 22 December 2026 — Stage 2A · Delegated administration and assignment review
+
+**Verified before implementation.** In the authoritative category-review worktree, `work/stage-12-category-review` was clean at `82075fe`. Doctor passed offline. All five Stage 1 commits, 36 older local-only commits and 11 worktrees remained present. Ten remote branch heads were read. Draft PR #2 was open at `1fbbd6a`. No upstream is configured for the working branch. Unrelated changes in three other worktrees were left alone.
+
+**Direct reproduction.** Among six S01 API tests on the isolated replica, two controls passed and four required denials failed. The 11 other cases in the file were outside this focused filter. Delegated Admin creation returned 201. Self and peer elevation and a wildcard change to an assigned custom role returned 200. Each changed fixture state and generated a success event. The Stage 1 register remains the record of the individual S01, O02 and S02 requirements.
+
+**Why it happens.** [Authentication](../backend/src/modules/auth/service.ts) loads the active user and combines the permissions from all assigned roles. There is no role inheritance tree. [Request authorization](../backend/src/middleware/require-permission.ts) recognizes exact permissions, namespace wildcards and global access. [Shared validation](../shared/src/auth.ts) checks the shape of the request. The [user](../backend/src/modules/users/service.ts) and [role](../backend/src/modules/roles/service.ts) services transact changes and audit events but do not independently check the authority the editor may confer. Role edits can change several people at once. UserForm and RoleForm provide choices and purchasing safeguards. The API remains the enforcement point.
+
+**Policy gate.** The current system Admin is not unique. Owner / Manager includes stock approvals. The original bootstrap audit event identifies the first administrator, while the lock records setup completion only. Neither specifies today's Business Owner. There is no Admin Manager ceiling in the user or role schemas. The owner resolved these choices through a private ID binding, explicit per-manager lists and ordinary system Admin limits. See the [decision and commissioning record](03-decisions-log.md). Never turn a display label, wildcard or combination of ordinary grants into owner authority.
+
+### Existing assignment review for separate controlled follow-up
+
+This is a list of review criteria, not a finding about any named employee. No persistent directory was queried. Before commissioning, use a separately authorized read-only inventory and record only aggregate counts outside the operator's private review.
+
+| Review group | What to verify |
+| --- | --- |
+| Initial administrator and active system Admin members | Confirm the business owner independently, check continuity of recovery access and reconcile any unexpected additional administrators. |
+| Custom roles, assigned or dormant | Review global and namespace wildcards, user and role write permissions, unknown permissions and business-critical approval combinations. Trace all members and past edits. |
+| Users with combined roles, including inactive users | Check resulting authority and who can change their roles, credentials or activation. Recheck before reactivation. |
+| Privileged grants, password resets and role edits | Compare successful changes with owner decisions and before/after audit evidence. Flag missing evidence for review. A future guard cannot revoke an earlier grant automatically. |
+| Purchasing and independent review identities | Preserve existing enrollment, separation of duties and suspension controls. General administration must never become an alternate enrollment mechanism. |
+
+No cleanup, migration or permission change follows from this review. The four user and role writes and the new allowance operation check authority inside transactions. The last-active-administrator guard protects availability separately from owner identity.
+
+### Final local acceptance
+
+This is automated business acceptance with fictional data. No persistent directory, operator identity, hosted environment, new management screen or manual commissioning was exercised.
+
+| Workspace | Stage 1 passed / failed | Stage 2A passed / failed |
+| --- | ---: | ---: |
+| Shared | 91 / 0 | 91 / 0 |
+| Backend | 290 / 14 | 317 / 10 |
+| Frontend | 160 / 0 | 160 / 0 |
+| **Total** | **541 / 14** | **568 / 10** |
+
+The [new suite](../backend/test/delegation.test.ts) adds 23 passing cases. The original [S01 tests](../backend/test/authority-boundaries.test.ts) are unchanged. All 514 accepted cases remain passing and all 41 Stage 1 additions ran. The 578 workspace cases include no skips in the full runs. The root command exits 1 at backend. Frontend ran separately. Focused results overlap these totals.
+
+- **Business controls.** Verify owner appointment, allowance replacement, withdrawal, stale authority, malformed records, exact custom permissions, self and indirect changes, privilege combinations, owner and administrator protection, unauthorized password resets, direct API enforcement and ordinary administration. Concurrent withdrawal and a competing grant must serialize. A subsequent request with the same login must fail. An interrupted audit write must roll back the allowance and leave the entire prior event set intact.
+- **Fixture corrections.** A previously nonexistent actor would now be rejected before the simulated audit interruption. The [original rollback case](../backend/test/auth.test.ts) uses an authorized fictional administrator so every original assertion still runs. [Purchasing](../backend/test/orders.test.ts), [enrollment](../backend/test/enrollment.test.ts) and [Compact](../backend/test/compact-access.test.ts) administration now use the [actual seeded role definition](../backend/test/system-admin-fixture.ts) instead of a wildcard stand-in. Added negative controls for a custom wildcard on the same withdrawal paths. No original expectation, timeout or permission check was relaxed.
+- **Investigated runs.** The initial baseline reproduced the 14 known failures and a separate teardown error in the error-handler suite. A fresh serial run with authentication passed 39/39 and the final full run had no teardown failure. During overlapping baseline work, eight item-component cases failed with timing and element lookup errors. The standalone frontend run passed 160/160 without timeout changes. Both issues remain intermittent observations, with no proven root cause. A new audit rollback assertion initially counted an existing login as a new event. Comparing complete pre/post histories confirmed it was preserved.
+- **Focused checks.** Six of six original S01 cases passed. The name filter excluded 11 unrelated cases for that run only. A serial run passed 96/96 across the new delegation, authentication, Standard purchasing, Compact, enrollment and purchasing-authority suites. Full verification includes the cases excluded by the focused filter.
+- **Engineering gates.** Doctor passed with offline warnings. Workspace type checks, lint, formatting and production build passed. Four release-output checks passed. Extracting the existing permission list into a shared module removed the initial build warning about a JavaScript chunk above 500 kB without changing the threshold. This is a build result, not a measurement of page load time.
+- **Dependency evidence.** The production npm audit reported zero vulnerabilities. The full npm audit still reported one high development advisory for parse5 through jsdom. The [advisory](https://github.com/advisories/GHSA-wp8c-jm64-5g84) remains assigned to Stage 2D. No dependency or lockfile update. Earlier isolated stock-index and receiving-guard results are retained at their original scope. This work did not alter their definitions or run a persistent upgrade.
+- **Scope.** No real account, credential, permission or historical audit change. No live binding, push, merge, hosted CI run, deployment or Stage 2B implementation. The [policy matrix](03-decisions-log.md) records the restrictions on assigning system roles, revocation, existing grants and future commissioning.
+
+### Fourteen original controls
+
+| Check | Required behaviour | Stage 2A result |
+| --- | --- | --- |
+| S01.2/5 | Delegated creator cannot appoint an unrestricted administrator | Pass, 403, no account or success event |
+| S01.3 | Operator cannot elevate themselves | Pass, 403, role unchanged, no success event |
+| S01.4 | Operator cannot elevate a peer beyond authority | Pass, 403, role unchanged, no success event |
+| S01.2 | Editing an assigned custom role cannot grant unrestricted access | Pass, 403, permissions unchanged, no success event |
+| S02 logout | Prior bearer rejected after logout | Fail, returned 200 |
+| S02 rotation | Old bearer rejected after refresh rotation | Fail, returned 200 |
+| S02 reset | Both prior devices lose access and refresh after administrator reset | Fail, both retained access and refresh |
+| S02 reactivation | Previous sessions stay invalid after disable and re-enable | Fail, both devices resumed |
+| O02 actor | Preserve both differing actors and signal conflict | Fail, source lost in fixture |
+| O02 action | Preserve both differing actions and signal conflict | Fail, source lost in fixture |
+| O02 timestamp | Preserve both differing times and signal conflict | Fail, source lost in fixture |
+| O02 target | Preserve both differing targets and signal conflict | Fail, source lost in fixture |
+| O02 metadata | Preserve both differing snapshots and signal conflict | Fail, source lost in fixture |
+| O02 reference | Preserve both differing document references and signal conflict | Fail, source lost in fixture |
+
+No loss is inferred for a live database. Keep all ten outstanding assertions enabled. Stage 2B requires separate approval for conflict detection, preservation and retry verification. Stage 2C awaits the owner's session policy. Stage 2D owns dependency remediation. No Stage 2E publication is authorized.
+
 ## 22 December 2026 — Stage 1 · Regression and security register
 
 **Implementation evidence only. Required controls are failing.** The working branch starts at `1fbbd6a`. Prior operator acceptance remains scoped to its original date and environment. No assertion in this record implies production readiness. The test titles use three labels.

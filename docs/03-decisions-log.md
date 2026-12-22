@@ -1,5 +1,33 @@
 # Decisions Log
 
+## 22 December 2026 — Stage 2A · Delegation requirements and deferred policies
+
+The owner selected a private, independently verified account binding, explicit per-person allowances and ordinary business administration for other system Admins. The [directory policy](../backend/src/modules/users/delegation.ts) enforces all three within the write transactions. A label saying “Owner / Manager” confers no directory authority. That seeded role remains a stock approver.
+
+| Actor | May do | Limits |
+| --- | --- | --- |
+| Verified Business Owner | Appoint an administrator, grant exact administrative roles, set or withdraw a manager allowance, review changes | Requires the privately bound active ID and canonical system Admin role. No self-reassignment or deactivation, custom wildcard, or generic purchasing grant. |
+| Admin Manager | Assign approved exact responsibilities to an eligible named person. Create or edit eligible unassigned custom roles. | Needs the route operation plus every proposed permission both personally held and explicitly listed. No wildcard, owner, unrestricted Admin, manager appointment, onward delegation right or indirect group promotion. |
+| Other system Admin | Manage ordinary business accounts and exact business roles. Maintain system descriptions. Retain controlled purchasing withdrawal. | Cannot grant directory authority, create wildcard grants, appoint a stock approver or edit other protected identities. A non-owner Admin may voluntarily step down subject to the last-active-Admin guard. |
+| Other accounts | Existing role-based reads and ordinary operations. A user editor may edit an ordinary profile within personal rights. | No delegation through an occupation, combined permissions, wildcard or editable name. An editor's own password-only operation remains separate from grants. |
+
+### Implementation and commissioning limits
+
+- The server reads `INVENTORY_BUSINESS_OWNER_ID` privately. No value is supplied by this change. Verify the person, target environment, active account and system Admin membership out of band before separately approved configuration. Keep the same binding across server processes. Treat binding replacement and recovery as controlled operations requiring a review of all outstanding grants. Missing or invalid configuration leaves owner-only actions unavailable. Never infer ownership from the oldest account, a clipboard value, a request header or a role label.
+- The owner first assigns an exact, non-wildcard role with the needed directory operation and personal permissions. The protected endpoint `PUT /api/v1/users/:id/delegation` takes a single `permissions` array. A nonempty list replaces the allowance. An empty list withdraws it. The optional user field `delegation` stores the issuer ID and exact list only on an explicit grant. No migration, backfill, new index, live binding, role seed or new user is required for this code change. The ordinary user payload omits this field. There is no new management screen.
+- To reduce a manager's duties, first withdraw the allowance, then change their roles or status. Withdrawal removes the ability to make future grants. It does not remove the ordinary roles already held by the manager or by prior recipients. Separately review and withdraw those if required. Protected account changes go through the owner. Ordinary edits cannot reset another privileged account's password.
+- The server validates the [shared list](../shared/src/auth.ts) and the actual roles, including all memberships. Directory permissions start with `users.` or `roles.`. Unknown permissions and custom wildcards are excluded from new grants. For safety, only the owner may assign the seeded stock approver or existing system roles with namespace wildcards. This does not change any existing business role's access. Keep protected purchasing and receiving enrollment separate.
+- A transaction touches actor and relevant role version fields so concurrent role or identity changes force a retry. Manager actions recheck the issuer, exact personal grants and allowance. A role change checks all members. Existing system role protections and the last active Admin check remain. Grant and withdrawal record `user.delegation.grant` and `user.delegation.revoke` with the actor, target and before/after lists. Rejected changes produce no false success events. No additional denial-log policy was introduced.
+- **Operational rollback.** Stop new administrative grants if verification fails. Preserve audit records and review completed assignments before any rollback. Earlier builds lack these controls, so keep directory writes isolated until a safe build is verified. Removing a binding alone cannot undo assignments. No persistent action is part of this review.
+
+### Decisions for later work
+
+- **Financial controls.** Business Owner, Admin, Admin Manager and Accountant should be eligible for authorized financial visibility. Eligibility alone grants no access. Viewing and modification require separate permissions.
+- **Product tracking.** Require batch evidence for products configured for batch tracking. Do not force a batch number on other products. Preserve historical batches and keep serial tracking independent.
+- **Session policy.** Detailed password-change and session-invalidation behaviour is undecided. Keep Stage 1 evidence and review device scope, timing and recovery during Stage 2C.
+
+These entries record business direction only. They do not change accounts, role assignments, stock rules or session behaviour.
+
 ## 22 December 2026 — Stage 1 · Separate observations from security requirements
 
 Protect accepted behaviour with **C** tests. Mark uncertain or unsafe current observations **A** and review them against explicit owner policy. Keep unmet security requirements **B** as failing assertions in the ordinary suite. A release gate must stay closed while those assertions fail. When a rule changes, replace the observation with an approved positive or negative requirement and keep the control cases that already work.

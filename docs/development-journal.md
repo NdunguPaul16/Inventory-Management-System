@@ -1,5 +1,15 @@
 # Development journal
 
+## 22 December 2026 — Stage 2A · Delegated administration
+
+Started clean at `82075fe` on `work/stage-12-category-review` in the existing category-review worktree. [Acceptance evidence and assignment review](stage-11-operational-acceptance.md) and [owner decisions](03-decisions-log.md) accompany local implementation `35a5e0f`.
+
+- **2A.1 · Investigation.** Doctor passed offline. Verified the repository, ten remote heads, 11 worktrees, 41 existing local-only commits and draft PR #2 at `1fbbd6a`. The six S01 controls reproduced four forbidden operations succeeding. The old permission check covered the edit action alone.
+- **2A.2 · Business decision.** The owner selected a private, independently verified ID, a per-manager allowance of personally held exact permissions and continuing ordinary system Admin responsibilities. General role membership never designates an owner. Financial visibility, batch handling and session decisions remain separate.
+- **2A.3 · Implementation.** The four business directory writes now check the actor and affected people inside transactions. An owner-only operation records allowance changes atomically. Exact grants, role unions, protected identities and concurrent withdrawals are checked. The user model has an optional field for future approved grants. No migration or live assignment. The frontend reuses the permission list and names the two audit actions. No new configuration screen.
+- **2A.4 · Verification.** Six S01 checks, 23 new cases and all original 514 tests passed. Final runs passed 91 shared, 317 backend and 160 frontend cases. Ten backend requirements failed, comprising six O02 conflicts and four S02 session checks. Earlier teardown, timing and fixture observations remain documented. Types, lint, formatting, build and four release-output checks passed. Production npm audit was clear. Full audit retains one high development advisory.
+- **Disposition.** Automatically verified for S01 on disposable replicas. Keep local and preserve the draft. No owner binding configured, existing account inspection, persistent writes, hosting changes or deployment. The next proposed stage is 2B, subject to separate approval. Retain the principle that holding a permission does not by itself authorize passing it on.
+
 ## 22 December 2026 — Stage 1E · Receiving compatibility and final regression evidence
 
 On `work/stage-12-category-review`, the clean audit baseline `1fbbd6a` is followed by `9f5d8e6` (accepted workflows), `22e7eb6` (authority and sessions), `a75d132` (audit and traceability) and `5abc8e2` (receiving and expiry fixture). This entry records the [regression protection and risk register](stage-11-operational-acceptance.md). No runtime code, dependency, live record or provider setting changed.
