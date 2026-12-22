@@ -1,5 +1,15 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — What makes a trading workflow complete
+
+Imagine ordering ten pieces. An approval records an agreement. Only independent receipt posting increases stock. If four arrive first, six are outstanding. A second receipt of six closes the quantity. A draft delivery changes nothing. An order can still say “Approved” throughout. That is why staff need a separate delivery progress indicator.
+
+This is where the internal Stock and Purchasing milestone helps. The commercial Trading MVP must go further. With ten accepted pieces, issuing three once leaves seven. If one of those pieces is authorized for return to saleable stock, eight remain. A credit document cannot add the piece a second time. Check the original document, movements, cost and approval separately. These are proposed tests, not posted examples.
+
+- **Scope and risk answer different questions.** Adding a delivery label can be useful to the first milestone and still require an impact review on an accepted screen. A security issue can remain paused for development and still prevent release.
+- **Two kinds of configuration.** Standard and Compact concern who may perform a duty. Simple and Advanced concern how much permitted detail they see. A simpler screen cannot grant a second approval or protect cost data already delivered to a browser.
+- **Evidence travels with the version.** A green published build and a later local build with four failing requirements can both be accurate. Always record the commit, environment and behavior exercised before deciding what is safe to reuse.
+
 ## 22 December 2026 — Stage 2B · Proving that history survived
 
 Two entries can carry the same event number while referring to different stock documents. In the fictional [preservation exercise](stage-11-operational-acceptance.md), one carried `TEST-42` for 10,420 cents and the other `TEST-43` for 10,421 cents. Losing either would hide a disagreement the business needs to investigate.

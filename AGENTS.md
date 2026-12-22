@@ -1,5 +1,17 @@
 # Inventory inc development instructions
 
+## Permanent MVP delivery directive · 22 December 2026
+
+**Build forward. Improve continuously. Protect completed work. Deliver the MVP.** Start every phase with `npm run doctor` in the authoritative worktree (currently `inventory-category-review`, branch `work/stage-12-category-review`), then verify status, branch, HEAD, remotes, worktrees, upstream, local-only work, PR state and applicable evidence. Confirm the checkout from the [current roadmap](docs/02-development-phases.md) and Git history. An open editor tab or a branch sharing a remote name is insufficient. Use an explicit comparison. Preserve unrelated worktrees, archived refs, private history, tests and prior acceptance.
+
+Read the [product standard and single improvement register](docs/product-and-learning-guidelines.md), [decisions](docs/03-decisions-log.md), [journal](docs/development-journal.md) and [regression record](docs/stage-11-operational-acceptance.md) before changing a workflow. Prefer a complete, usable business task. Incorporate compatible improvements as part of the task. The standalone remediation and redesign sequences are paused. Keep every unresolved release gate, including failing security tests. Resume only the specifically authorized work. The owner approved the [Trading MVP](docs/02-development-phases.md#trading-mvp) for commercial release planning. Stock and Purchasing is an internal acceptance milestone. Keep customers, simple sales, stock issues, returns, essential reporting and applicable invoicing controls in the first commercial scope. Retain all phases 0–10. Require applicable regulatory proof before release. Planning approval does not authorize implementation, live permissions, migrations, merging or deployment.
+
+1. Define the user, intended outcome, workflow, scope, exclusions, dependencies and proof. Search for existing components and services first. Check API consumers, data, permissions, accepted examples and failure paths.
+2. Classify every proposal A (new, isolated), B (compatible), C (accepted workflow affected) or D (high risk). Apply the highest applicable class. A and B still require an authorized task. Document impact before C and obtain approval for changes to accepted behavior. D requires explicit scoped authorization, including for authorization, financial logic, FIFO, persistent data, migrations, audit cleanup, destructive operations and production configuration. Record unrelated work once under P0–P3. Never lower a gate for a deadline.
+3. Apply the [usability checklist](docs/product-and-learning-guidelines.md#usability-acceptance) to every delivery. Keep Simple the default design, Advanced an eligible presentation choice. Neither grants rights. Use one product and shared services across Standard and Compact. Do not add local competing toggles or build shared preference infrastructure without authorization.
+4. Verify focused and affected contract, API, access, transactional, financial, failure, browser and regression cases with fictional data and disposable targets. Label existing failures, new regressions, unstable tests and environment failures separately. Report inapplicable checks and missing evidence. Never hide an unmet control behind a passing observation or a UI restriction.
+5. Update the existing records and report the increment. Preserve actual command results, commit and publication evidence, limitations and next decision. Development may proceed locally in independent areas. Publication and release must each meet their own gates below.
+
 Inventory inc is a small-business management system and a learning project. Preserve its React, Express, MongoDB/Mongoose, shared Zod, RBAC, audit and FIFO architecture. Prefer clear workflows and simple changes; do not expand the approved phase without agreement.
 
 Keep development, staging and production separate. Never print secrets or complete database URIs. Do not connect to production or run migrations without explicit authorization. Enforce authorization in the backend, validate at the API boundary, transact related writes, and preserve audit and FIFO integrity.
@@ -32,13 +44,14 @@ At the end of each stage, report:
 6. Commit reference, if one was created.
 7. Problems, root causes and resolutions.
 8. Lessons learned and remaining limitations.
-9. Current phase status and next stage.
+9. Current phase status, MVP impact, unresolved release gates and next authorized task or decision.
+10. Usability results and exceptions, reused functionality, tests added, new findings with register references and any owner decisions. Include known failures, local and published SHAs separately, and CI evidence when applicable.
 
 Do not mark a stage complete without evidence. Continue to the next approved stage unless a material approval gate or blocker requires a pause.
 
 ### Progress vocabulary
 
-Maintain a phase tracker using these statuses where applicable: Planned, In progress, Blocked, Implemented, Automatically verified, Manually accepted, Ready for integration, Integrated, Production-ready, Released. Distinguish code completion from automated verification, business acceptance and production readiness. Do not invent progress percentages; if used, define milestones and calculation.
+Track Planned, In progress, Implemented, Automatically verified, Awaiting owner acceptance, Accepted, Blocked, Deferred, Published and Released separately. Qualify manual acceptance, integration and production readiness with their exact evidence and environment. Never invent progress percentages.
 
 ### Quality gates
 

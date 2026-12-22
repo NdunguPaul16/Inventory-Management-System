@@ -1,5 +1,16 @@
 # Decisions Log
 
+## 22 December 2026 — Trading MVP and continuous improvement
+
+**Decision.** The owner selected Option 2, [Trading MVP](02-development-phases.md#trading-mvp), for first commercial release planning. Retain Option 1, Stock and Purchasing, as an internal development and acceptance milestone. Protect every module across phases 0–10. Future increments need their own scope. No power to implement, migrate, grant live permissions, merge or deploy follows from this selection.
+
+- **Sequence.** Work toward complete business tasks. Bring customer selection, simple sales, authorized issues, returns, essential reports and applicable invoicing controls into the commercial boundary. Preserve full workshop and manufacturing, advanced POS, imports, finance, KRA eTIMS, KYC, documents and analytics. Resolve applicable regulatory dependencies before release. Decide detailed pricing, tax, credit and return cases separately.
+- **Continuity.** The mandate supersedes an uninterrupted remediation or modernisation programme. Keep all regression evidence and unresolved risks. No automatic 2C or redesign. Track four coordinated workstreams using the [single register](product-and-learning-guidelines.md#improvement-register). Classify impact separately from urgency. Sequencing a task later does not accept the exposure.
+- **Presentation.** Balanced professional screens should be easy to learn and efficient to use. Default to essential work. Eligible people may eventually reveal Advanced detail through one shared presentation choice. Preserve authorized tasks, warnings, site, calculations, approvals, audit and backend denials. No user preference schema, new toggle mechanism or edition split approved.
+- **Financial eligibility clarification.** The latest list is Business Owner, Admin, Manager and Accountant. This supersedes the earlier eligibility wording below. Do not substitute Admin Manager, Owner / Manager or any display label for an authorized permission. Exact roles, sites, read, copy, entry and approval rights remain undecided. No rights changed.
+- **Traceability clarification.** Batch policy depends on the product. Do not mandate lots for all goods. Confirm when manufacturer evidence is mandatory, when absent evidence is allowed and when an internal reference may be generated. Preserve existing receipt restrictions, original lots, serial identities and financial FIFO. No historical rewrite or policy change.
+- **Still separate.** Session invalidation, remaining startup role behavior, cost and site enforcement, opening authority, supported receipt costs, regulatory obligations, recovery and all operational approvals remain open. See [restart evidence](stage-11-operational-acceptance.md#remediation-pause-and-restart).
+
 ## 22 December 2026 — Stage 2B · Retain the original audit evidence
 
 The owner selected verified archival for unique events and equivalent duplicates. Keep an exact private BSON copy before moving a verified source. Retain the business event ID for callers. For uncertain or conflicting events, preserve both sides and record the first unresolved decision. Never choose a winner based on time, field ordering or matching IDs.
@@ -28,7 +39,7 @@ The owner selected a private, independently verified account binding, explicit p
 
 ### Decisions for later work
 
-- **Financial controls.** Business Owner, Admin, Admin Manager and Accountant should be eligible for authorized financial visibility. Eligibility alone grants no access. Viewing and modification require separate permissions.
+- **Financial controls · earlier eligibility wording superseded by the Trading MVP decision above.** Business Owner, Admin, Admin Manager and Accountant should be eligible for authorized financial visibility. Eligibility alone grants no access. Viewing and modification require separate permissions.
 - **Product tracking.** Require batch evidence for products configured for batch tracking. Do not force a batch number on other products. Preserve historical batches and keep serial tracking independent.
 - **Session policy.** Detailed password-change and session-invalidation behaviour is undecided. Keep Stage 1 evidence and review device scope, timing and recovery during Stage 2C.
 

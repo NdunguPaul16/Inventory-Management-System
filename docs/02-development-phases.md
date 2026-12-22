@@ -1,5 +1,93 @@
 # Development Phases
 
+## MVP delivery position · 22 December 2026
+
+**This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
+
+**Current software boundary.** The published candidate reaches Phase 3.3. Supplier and purchasing software and eligible receipts exist. The authoritative worktree also holds Stage 1, 2A and 2B. See the [exact restart and regression record](stage-11-operational-acceptance.md#remediation-pause-and-restart) and [single improvement register](product-and-learning-guidelines.md#improvement-register). Stage 2C and the shared presentation toggle are paused. Do not restart either from the historical steps below.
+
+### Trading MVP
+
+**Owner-approved planning boundary.** Trading MVP is the first commercial release target. Stock and Purchasing is an internal development and acceptance milestone. Completing that milestone cannot authorize commercial rollout. No implementation, live change, publication, merge or deployment follows from this decision.
+
+1. **Internal milestone · Stock and Purchasing.** Authenticate, administer roles and catalogue items, units and locations. Manage suppliers, independently approve purchase orders, receive goods in parts, preserve FIFO, review movements, transfer, adjust, count and reconcile stock. Use eligible KES cases already supported for the first isolated exercise. Keep all operational gates open until proven.
+2. **Commercial target · Trading MVP.** Add customers, simple sales, stock issues, returns, essential reporting and applicable invoicing controls. Prove the complete journey from purchasing through sale and return before release. Establish the applicable invoice, credit, tax and regulatory requirements early. Any required KRA eTIMS work is a release dependency. No provider choice, compliance finding or invoice policy is approved here.
+
+| Workflow | Evidence and actual maturity | Required for the Trading MVP |
+| --- | --- | --- |
+| Access, users, roles and audit | Sign-in, users, roles and history exist. Earlier local owner sign-in, navigation and logout accepted. Delegation and history preservation verified locally | Close session, startup, live assignment and audit gates. Account acceptance alone cannot prove old tokens are invalid |
+| Catalogue, locations, categories and units | Item and location operations, flat categories, unit suggestions, custom codes, item conversions and purchase settings implemented. Selected owner checks only | Verify actual setup with fictional stock, eligibility and identity locks. Preserve flagged historical conversions. Managed units and variants remain optional later decisions |
+| Supplier lifecycle | Search, creation, detail, editing, duplicate checks, activity and status are covered in isolation | Concurrent edits, retained references, index and hosted acceptance evidence |
+| Purchase orders | Approved KES workflow, independent review, historical terms, printing and formula workbooks verified in isolation. Order storage and runtime previously checked locally | Verified independent people, second factors, recovery and scoped duties. No real orders or Compact activation implied |
+| Goods received notes (GRNs) | Approved orders, partial deliveries, cumulative cents, tracked receipt limits, independent posting, unused receipt reversal, reconciliation and copies implemented on disposable data | Clear remaining work, eligibility and location. Guarded setup compatibility, approved storage, grants and owner acceptance remain open |
+| Opening stock and adjustments | Imports, requests, independent decisions, corrections and reversals implemented. Historical staging covered a limited sequence | Resolve opening exception, cost entry and physical tracking. Check refusals and duplicate safety |
+| Balances and movements | Quantity, per-location movement detail, FIFO layers, balance workbook and valuation API exist | Separate quantity and cost access. Reconcile item, location and historical cutoff. Check page versus overall totals |
+| Transfers and physical counts | Direct FIFO transfers, freeze, count, variance decisions, posting and reconciliation implemented | Recheck both sites, serial and lot custody, independent decisions, replay, reversal limits and performance |
+| Essential operational reports | Item movement tabs, stock views, reconciliation and selected document reports exist. Dedicated reporting is partial | Authorized on-hand by item/site, movements, outstanding deliveries and differences. Scope, units, time and totals clear. Restrict valuation and exports independently |
+| Customers | Planned routes and scaffolding. No customer directory workflow | Select an eligible customer, prevent duplicates, protect sensitive details and retain issued document identity after edits. Confirm walk-in rules |
+| Simple sales | No complete sale workflow, pricing controls or usable sales page | Review customer, site, quantity, unit price, adjustments, tax and total. Enforce pricing decisions and prevent draft stock effects |
+| Stock issues | Engine supports outbound movements. No sale-linked delivery flow | Issue once against an authorized sale, apply FIFO and record historical costs, site, lot or serial evidence. Block insufficient stock and duplicate submissions |
+| Returns | Engine recognizes sale and purchase return movements. GRN reversal corrects an unused receipt. End-to-end returns are incomplete | Link returns to originating documents, remaining returnable quantities and actual stock disposition. Confirm customer and supplier scenarios, credit handling and approval boundaries before implementation |
+| Invoicing controls | Invoice and integration scaffolding only | Decide applicable sales invoice, credit note, supplier verification and KRA eTIMS obligations before design sign-off. Verify numbering, retained history, rejection, retry and reconciliation before release |
+
+### Proposed delivery order and dependencies
+
+| Increment | Dependency and useful outcome | Impact and decision |
+| --- | --- | --- |
+| 1 · Internal stock and purchasing acceptance | Use Phase 3.3 and the existing ledger. Make outstanding deliveries visible, then rehearse the stock journey below. Resolve O01 independently before persistent acceptance | REC-1 class C. O01 compatibility and D commissioning need separate scopes |
+| 2 · Trading prerequisites and customer directory | Start with the customer and item facts a sale and an applicable invoice require. Reuse catalogue, supplier search, status, permission and audit patterns. Decide prices, optional identifiers, currency, tax, numbering and document obligations first | P1. Isolated UI/contract work A. Decide C changes to item workflows and D grants, financial rules and persistent storage separately |
+| 3 · Simple sale and stock issue | Use authorized available stock, existing unit rules, approved price sources and the existing FIFO engine. Preserve the order, delivery, invoicing and receipt boundaries even when presented as one task | P1. A draft flow, C shared integrations and D issue, pricing and approval decisions |
+| 4 · Invoicing and returns | Link documents, physical returns and credits to the original quantities, price and costs. Decide how failed submissions, partial returns, damaged goods, cancellations and duplicate replies recover | P1 functionality. D approval and P0 applicable regulatory, financial and traceability proof |
+| 5 · Essential reports and end-to-end acceptance | Build evidence alongside each increment. Reconcile opening, purchases, receipts, issues, returns, stock, sales and invoice exceptions at the same cutoff | P1. C reports, D financial access decisions. All applicable P0 controls remain release gates |
+
+These increments sequence parts of the existing phases. For an initial stocked-goods sale, assess whether the independent Phase 5 path can proceed without make-to-order production. Preserve the Phase 4 dependency for manufactured goods. This is a proposal for review, not a change to the specification. Security and custody work may proceed under independent approvals. Never mix unfinished fixes into a feature branch.
+
+### Internal acceptance criteria
+
+Use an isolated approved candidate, at least two appropriately authorized independent actors and fictional work. Verify the actual staffing rules for the chosen configuration. These scenarios define exit evidence. No persistent exercise is authorized.
+
+1. An operator can find an item, site, unit and supplier, recover from invalid input, and preserve historical documents after a catalogue edit. Duplicate submissions do not duplicate an item, supplier or posting.
+2. An authorized buyer submits an order and a distinct reviewer approves it. Rejection and correction preserve history. No PO creates stock, an invoice or a payment.
+3. Receive an eligible ten-piece order in deliveries of four and six. Show six then zero outstanding. A draft contributes zero posted units. A different authorized reviewer posts each delivery. Reject duplicates, over-delivery, stale versions, wrong sites and unsupported costs. A permitted reversal restores outstanding quantity and preserves the original evidence.
+4. Reconcile base quantities, movements and FIFO value to the cent through opening, transfers, adjustments and a physical count. Verify lot and serial evidence where applicable. Prove interrupted writes leave no partial stock or audit result.
+5. Quantity-only staff see no restricted cost through screens, direct calls or copies. Authorized staff can trace a document, locate a discrepancy and identify the site, unit, cutoff and scope of totals. Where approved, formula-based Excel copies retain original values. Edited copies never post.
+6. Record the [usability checklist](product-and-learning-guidelines.md#usability-acceptance) for representative operators, desktop, mobile and keyboard. Record recovery from loading, denial, stale data and network failure.
+### Commercial acceptance criteria
+
+Carry forward every internal criterion. Repeat at the approved level of integration on the actual candidate before release. These examples are proposed acceptance scenarios, not approved financial algorithms.
+
+1. A permitted operator finds or creates the intended customer and reviews one sale without retyping catalogue data. Required identity, tax and price checks cannot be skipped. A rejected edit preserves safe input and does not alter an issued record.
+2. From the ten accepted units above, issue three against a sale. Seven remain. A repeated request cannot issue another three. Refuse unauthorized, stale, over-stock and wrong-site actions. Compare the actual FIFO cost slices, quantities, approvals and audit evidence independently.
+3. Return one eligible piece to saleable stock with the original reference. Eight remain if restocking is approved. Check original-cost evidence, excess return refusal and repeat submission. A credit alone must not create a second physical return. Review supplier returns separately from GRN reversal. Confirm dispositions, refunds, credit and settlement rules before coding.
+4. Trace every sale, issue and return to the applicable invoice or credit state. Verify numbering, immutable references, independent decisions, tax handling, retry after a lost response and reconciliation of pending or rejected submissions. No duplicate invoice or stock entry. Development simulations do not satisfy regulatory acceptance.
+5. Compare sales and returns, delivery status, movements, remaining stock and document exceptions against source records. Label currency, units, warehouse, date range and totals. Prove both authorized and denied financial views and exports. Forms, reports and copies must meet the same usability and permission tests.
+6. Require all applicable P0 gates closed with evidence, P1 workflows accepted, security tests passing, dependency and CI checks clear, regulatory review and required integration evidence, provider isolation, verified backup recovery, monitoring, rollback and owner sign-off. Obtain separate release authorization.
+
+### Proposed next task
+
+**REC-1 · Show delivery progress in the approved-order picker.** Proposed Phase 3.3 follow-up, P1, class C because the existing selection workflow and response would be extended. Await approval before implementation. This is a local, disposable-data proposal.
+
+| Impact | Proposed boundary |
+| --- | --- |
+| Existing behavior | [Directory](../frontend/src/modules/receiving/Directory.tsx) searches approved orders by number or supplier at the authorized warehouse. [Editor](../frontend/src/modules/receiving/Editor.tsx) shows outstanding amounts only after selection. Approval stays on the order even after receipt |
+| Difference and benefit | Show “Awaiting delivery”, “Part received” or “Fully received” before selection. Keep every current result reachable. Staff can find work without opening several orders. Do not hide completed orders, redefine approval, or mark quantities as eligible to post |
+| User experience | Keep number, supplier, site and text status together. Reuse existing search, paging, status styling, loading and retry. Preserve keyboard focus and mobile readability. Keep line detail in the authorized editor. No local mode switch |
+| Dependencies | Reuse [scoped order selection and progress](../backend/src/modules/receiving/service.ts), [warehouse checks](../backend/src/modules/receiving/storage.ts) and [exact quantity functions](../shared/src/receiving.ts). Read only the bounded page's approved terms and net posted progress. Avoid one detail request per row |
+| API and data | Propose an additive optional status on the existing order list response. Check the shared and browser contracts. No new endpoint, writes, permissions, collection, stored status, backfill or monetary fields. No client summing of unlike units |
+| Security | Enforce the same role, active site and request scope. Do not expose order lines, money or other sites through list results. Use only quantity progress, never infer entitlement from status. Revalidate on opening and posting |
+| Regression risk | Stale lists, partial-line orders, concurrent receipts, reversed quantities, incomplete progress, precision and paging. Never present inconsistent data as complete or zero. Offer refresh. Existing errors and posting checks remain authoritative |
+| Proof | Use active and revoked fictional staff, cross-site denials, new, drafted, returned, partial, complete and reversed deliveries, fractional packs and different units. Test search across pages, drift, empty results and failed reads. Compare stock, FIFO, audit and order records before and after list reads. Check no additional cost fields and no lost access warnings |
+| Rollback and approval | Restore the earlier list rendering and response through a focused follow-up. No data repair. Owner approved planning only. Seek class C task approval and stop for a separate D decision if scope, grants, rules or persistence must change |
+
+### Workstreams and retained scope
+
+- **A · Business delivery.** Start with the next approved operator task. Carry the internal milestone into customers, simple sales, stock issues, invoicing, returns and essential reporting. Confirm how far supplier invoice comparison against approved orders and posted receipts must go before the first release.
+- **B · Security and integrity.** Keep each finding in the [register](product-and-learning-guidelines.md#improvement-register) with a restart gate. Pause unapproved remediation. Require separate review for shared code, grants, business rules and persistent operations.
+- **C · Product experience.** Apply approved simplicity and accessibility standards to new work. Assess affected screens individually. Defer the shared role-toggle pilot and large redesign.
+- **D · Documentation and learning.** Update dates, decisions, tests, acceptance and teaching notes alongside each increment. Keep one register and link evidence instead of copying it.
+
+Retain the complete phase 0–10 map below for Standard and Compact. The full roadmap includes manufacturing and workshop, import shipments, currencies, landed costs, supplier matching, advanced POS, pricing, quotations, KRA eTIMS, finance, KYC, documents, reports and advanced analytics. Keep broader capabilities beyond the minimum trading workflow in their planned phases. Bring applicable regulatory, invoice, finance and safety dependencies forward before release. Phase 10 security, support, training and operational hardening apply throughout. No edition split or phase deletion follows from this sequence.
+
 ## 22 December 2026 — Stage 2B · Historical audit preservation
 
 **Implemented and automatically verified locally at `a84d2c0`.** O02 passed all six original conflicting-event checks. The explicit transfer archives verified originals and stops on unresolved evidence. Startup now checks readiness without moving history. The [acceptance record](stage-11-operational-acceptance.md) covers 46 focused audit checks and 600 of 604 workspace cases passing.
@@ -412,7 +500,9 @@ Backend:
 - [ ] Approve and provision independent identities and the warehouse, verify real access, then seek separate business acceptance
 - [ ] Review multi-currency support and any proposed approval thresholds separately
 - [ ] Import shipments (container/BL no., ETA, status, linked POs)
-- [ ] GRN: receive full or partial quantities against a PO, choose location, convert at the GRN exchange rate, post → engine `IN`
+- [x] Eligible KES GRNs from approved POs with scoped warehouse, partial receipts, independent posting, FIFO and reconciliation on disposable data
+- [ ] Resolve compatibility and separate commissioning gates before persistent receiving
+- [ ] Foreign-currency receipts at the approved GRN rate and additional cost policies
 - [ ] Supplier invoices with 3-way match warnings (PO vs GRN vs invoice)
 - [ ] Landed cost vouchers: cost lines (freight, insurance, duty, IDF, RDL, clearing, transport…), allocation method (value / qty / weight / volume), posting → revaluation incl. already-consumed portions (§5.3)
 - [ ] Purchase returns (engine `OUT`)
@@ -422,7 +512,8 @@ Frontend:
 - [x] Provide controller-only Purchasing responsibilities and individual enrollment decisions
 - [x] Verify approved print output and recalculating Excel copies with isolated document authority
 - [ ] Shipment tracker
-- [ ] GRN receiving screen (scan/enter quantities, partial receipt)
+- [x] GRN screen with manual entry, partial receipts, print and formula-based Excel copies in isolation
+- [ ] Evaluate scanning separately and complete operator acceptance
 - [ ] Landed cost screen showing an allocation preview before posting
 
 **Tests:** partial receipts; FX conversion; landed cost allocation by each method;
@@ -567,8 +658,7 @@ same period.
 
 ## Working agreements
 
-- **Branching:** feature branches from `dfstock` named `phase-<n>/<short-name>`
-  (e.g. `phase-2/fifo-engine`), merged by pull request with green CI.
+- **Branching.** Follow the [current verified-candidate policy](../AGENTS.md). The original phase branches from `dfstock` predate the shared release candidate. Preserve existing work, verify the reviewed tip and seek separate merge approval.
 - **Commits:** small, descriptive (`feat(engine): consume FIFO layers on OUT`).
 - **Definition of done:** code + tests + updated docs + demo of the acceptance criteria.
 - **Docs first for rule changes:** if a business rule changes, update the specification

@@ -1,5 +1,17 @@
 # Development journal
 
+## 22 December 2026 — Trading MVP planning and remediation pause
+
+**Class B documentation only.** Started with doctor in `inventory-category-review` on `work/stage-12-category-review`. It passed for offline work with no live configuration or upstream. Verified clean `ee2d1d0`, nine local successors to the published `1fbbd6a`, all ten remote tips, both pull requests and the worktree inventory. The [restart record](stage-11-operational-acceptance.md#remediation-pause-and-restart) identifies the code, uncommitted work elsewhere, test results and separate decisions to resume. The commit containing this entry is the documentation successor. The application code remains at the Stage 2B checkpoint.
+
+**Evidence reviewed.** Compared the original owner-held HTML baseline audit and remediation plan for `1fbbd6a`, the product review, procurement and receiving records, specification, code, tests and dated Stage 1, 2A and 2B outcomes. Reconciled the balanced design guidance on `cdd41e9` without merging that branch. Its referenced standalone design file and a separate modernisation blueprint were unavailable. Used the 22 December owner directive, the audit's UX, Zoho comparison and role-toggle sections and existing product guidance. Preserve any additional blueprint requirements for comparison when the source is available.
+
+**Priority change.** The owner approved [Trading MVP](02-development-phases.md#trading-mvp) as the commercial planning boundary with Stock and Purchasing as an internal milestone. The old checklist combined a working KES receipt flow with unbuilt FX and scanning features. Split those states. Kept every phase including advanced POS, workshop, manufacturing, imports and regulatory integration. The [proposed receiving task](02-development-phases.md#proposed-next-task) would make delivery progress visible before opening an order. Class C approval is still required.
+
+**Handover and verification.** Updated the permanent instructions, specification, product checklist, [one register](product-and-learning-guidelines.md#improvement-register), decisions, roadmap, acceptance and learning notes. Checked documentation paths and anchors, the original 25 IDs against both reports, the O02 severity escalation, eight additional entries, phase headers 0–10 and diff scope. The first register count included two table headers. Counting unique issue identifiers confirmed 33 entries. No application or test changes. Retained the 600 passing and four failing workspace results from Stage 2B. No runtime rerun was warranted for Markdown alone.
+
+**Limits and lesson.** Approval state and delivery progress answer different questions. A completed order approval cannot establish receipt, just as publication cannot establish release. Keep S02, dependency, startup, receiving, cost, traceability, regulatory and operational gates visible. No persistent access, feature implementation, security changes, push, merge or deployment. Await separate task authorization.
+
 ## 22 December 2026 — Stage 2B · Historical audit preservation
 
 Started from clean `f396f15` on `work/stage-12-category-review` in the authoritative category-review worktree. Kept all 11 worktrees, 43 existing local-only commits, five Stage 1 commits and both Stage 2A commits. Implementation and tests are in `a84d2c0`. This documentation commit closes the local evidence record.

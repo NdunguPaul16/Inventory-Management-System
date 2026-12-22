@@ -1,41 +1,112 @@
 # Inventory inc product and development guidelines
 
-Inventory inc is a modular, affordable and secure business system for small and growing Kenyan businesses, including retailers, wholesalers, bakeries, manufacturers and distributors. It is also a practical software-engineering learning project. Favor commercially useful features with understandable workflows, KES support and a path to KRA/eTIMS integration.
+**Owner directive · 22 December 2026.** Build forward, improve continuously and protect completed work. Prioritize the smallest useful, complete business workflow. Small shops, growing teams and established enterprises share one affordable Inventory Inc product. Keep familiar navigation, professional visual hierarchy and Kenyan business conventions. [Current delivery sequence](02-development-phases.md) · [Owner decisions](03-decisions-log.md) · [Regression evidence](stage-11-operational-acceptance.md).
 
-## Product principles
+## Designing an ordinary business task
 
-- Standard Business and Compact Business configure authorization within one Inventory product. Keep the same implemented and planned modules in both. Access follows each account's permissions and applicable business safeguards. Never gate a module by configuration or treat a hidden navigation link as a scope decision.
-- Maintain [traceability from the specification through every roadmap phase](02-development-phases.md). Prioritize completing a functional business workflow and its acceptance. Reuse the existing access checks before introducing more configuration.
+Start with the operator's goal, such as receiving goods or resolving a stock difference. Identify the next decision, what the person must know and which mistakes would be costly. Keep common work short. Use the existing design system, keyboard behavior, status language and responsive layout across modules.
 
-- Keep common work simple, use plain business language, sensible defaults, progressive disclosure and responsive accessible screens.
-- Preserve data integrity, backend authorization, auditability, transactions and the FIFO inventory ledger.
-- Prefer the existing TypeScript monorepo, shared Zod contracts and independently understandable business modules. Avoid premature optimization, microservices and unnecessary dependencies.
-- Consider operating cost, reliability, maintainability, small-business workflows and gradual growth.
-- Treat unrelated improvements as proposals: **Essential now**, **Recommended soon**, or **Future enhancement**. Implement only improvements within approved scope.
+- **Page.** Present a clear task title, primary action, current status and short guidance. Use a summary only when it changes a decision. Put the form, list or workflow first. Offer history, optional details and extra filters on demand. Keep warnings, required tracking, scope and approval state visible.
+- **Forms.** Mark required fields, reuse authorized supplier, customer, product and document data, and group optional settings separately. Offer safe, visible dates, sites, recent choices and item units. Check fields early, describe errors beside the field, retain safe entries on recoverable failure and guide focus to the correction. Never silently replace a selection or approved snapshot.
+- **Amounts.** Show reviewable quantities, exact conversions, discounts, tax, subtotals, totals and outstanding amounts where relevant. Prefer clearly labelled business currency for new forms. Preserve historical input and import contracts pending a reviewed transition. Confirm consequential postings, not every keystroke. Drafts have no stock or financial effect. Keep editable Excel formulas where applicable alongside the authoritative figures.
+- **Lists.** Show the few columns needed to act. Provide scoped search, useful filtering, sorting and bounded pagination where appropriate. Handle loading, empty lists, no matches, permission loss, stale data, errors, retry and success distinctly. Keep item, site, status and action associated on a phone. Avoid internal identifiers and stack traces.
+- **Feedback.** Say “Purchase order saved”, “Approval required”, “Check the quantity entered” or “You do not have permission for this action”. Describe the next safe step. A failed submission must not be presented as posted. Preserve retry protections.
+- **Navigation and home.** Reuse the implemented task catalogue and permission checks. Show stock work to storekeepers, outstanding deliveries to purchasing, decisions to managers, permitted financial tasks to accountants and suitable oversight to the owner. Offer only real data and actions. A placeholder, invented metric or hidden control cannot establish delivery or security.
+- **Benchmark.** Carry forward useful lessons from the baseline Zoho comparison on partial receipts, statuses, efficient lookup, multiple sites, approvals, transaction trails and integration readiness. Require a local business need before adding complexity. Preserve affordable deployment and support.
 
-## Learning and evidence
+## One product and two independent choices
 
-Explain material changes through the actual files and workflows: business problem, architecture, database/API/UI interaction, important concepts, alternatives, tests and practical takeaways. Keep product requirements, architecture, roadmap, decisions, changelog, learning notes, test evidence, release gates and open issues accurate. Distinguish planned, implemented, automatically verified, manually accepted, production-ready and released.
+Standard Business and Compact Business govern separation of duties across the same modules. Standard remains the default. Compact has isolated evidence only. Simple and Advanced govern presentation. Do not derive one choice from the other.
 
-Maintain `docs/development-journal.md` with dated milestones, root causes, resolutions, verification and next steps. Update relevant phase docs as work progresses. A feature is not complete merely because code exists.
+Design for Simple first. Keep essentials, warnings and a path to every permitted task. Eligible people may eventually reveal authorized filters, context, monetary detail, history, tracking, reporting and settings in Advanced. Apply server scope and redaction before rendering. A view change cannot change identity, warehouse, permissions, approvals, calculations, active drafts, validation, submitted values or history. A hidden field is still disclosure if sent to an unauthorized browser.
 
-## Improvement backlog
+There is no shared toggle or approved persistence mechanism today. Keep essential and optional sections separable using existing controls. No competing switches, profile field, preference store or broad redesign. A separately authorized pilot must cover invalid preferences, shared devices, logout, changed permissions, warning parity and identical backend denials in both modes.
 
-### Essential now
+## Preserve the business engine
 
-- Complete and verify supplier management on its isolated feature branch.
-- Resolve Phase 2 release and production gates independently before promotion.
+- Keep React, Express, MongoDB/Mongoose, shared Zod contracts, authentication, role checks, transactions, audit and FIFO. Search for an equivalent service, component or fixture, check compatibility and extend it only for a demonstrated need. Record consequential decisions. Coordinate shared-service work across streams.
+- Preserve verified owner control, exact personally held delegation allowances, protected accounts and ordinary administration. Financial eligibility groups are Business Owner, Admin, Manager and Accountant. Require explicit server permissions for each permitted site, operation and copy. Separate viewing, entry, modification, approval and export. No automatic grants, label-based authorization or live assignments.
+- Preserve historical snapshots, exact conversions, whole-cent accounting, allocation, FIFO, independent approvals, replay safety, warehouse scope and reconciliation. Keep unsupported tax and currency cases blocked. Never post stock from a purchase order or edited spreadsheet.
+- Tracking follows the product. Distinguish manufacturer lots, internal references, individually identified serials and financial FIFO layers. Where policy permits, a product without a manufacturer number may have a blank or internal reference. Confirm mandatory capture and generation rules before implementation. Never invent past lots.
+- Preserve lossless audit handling, read-only historical startup checks and unresolved evidence. The broader startup role reconciliation remains a separate issue. Password-change and session withdrawal policy still require approval.
 
-### Recommended soon
+## Change classification and impact
 
-- Establish supplier index migration readiness and a manual staging acceptance run.
-- Refresh the roadmap and handover dates as evidence changes.
+| Class | Decision before work |
+| --- | --- |
+| A · New functionality | Isolated addition within an approved phase. Show why existing behavior stays intact. |
+| B · Non-breaking improvement | Verify compatibility and document it within the approved task. |
+| C · Existing functionality | Assess impact first. Obtain owner approval for changes to accepted behavior. |
+| D · High risk | Explicit scoped authorization for permission changes, persistent records or migrations, historical cleanup, financial calculations, FIFO, destructive actions or production configuration. Separate these from ordinary feature work. |
 
-### Future enhancement proposals
+Use the highest applicable class. For C or D and before affecting any accepted workflow, record **current behavior, proposed difference, business benefit, dependencies, data and schema impact, API compatibility, security and permissions, regression risk, required tests, safe rollback, MVP effect and approval**. Document unknowns. Do not start consequential work while the decision is pending.
 
-- Role-based dashboards, mobile stock operations, barcode scanning, low-stock/expiry alerts, Excel import/export, simple/advanced feature visibility, recipe-based manufacturing and business intelligence.
+## Usability acceptance
 
-These are proposals, not authorization to implement outside the active phase.
+Record Pass, Fail, Untested or N/A with evidence for each applicable question. Explain gaps, the correction and who must decide. Test representative roles on desktop and small screens with fictional data. Include keyboard, focus and assistive-technology checks where applicable.
+
+1. Can a new operator understand the task and identify the primary action?
+2. Are essential fields first, required inputs marked and optional detail separated?
+3. Are labels, status and recovery instructions understandable without technical knowledge?
+4. Are units, currency, calculations and consequences clear before posting?
+5. Does the workflow avoid repeated entry and unnecessary navigation or confirmation?
+6. Can the operator recover from invalid input, interruption and stale data without duplicate effects?
+7. Do controls, feedback and tables remain readable and operable on smaller displays and by keyboard?
+8. Can advanced details integrate with a future shared toggle while retaining required warnings and actions?
+9. Does the server deny unauthorized operations and restricted data even on direct requests?
+10. Do approvals, historical integrity, financial results, stock and audit controls still hold?
+11. Does the feature reuse approved patterns and avoid new complexity without a demonstrated benefit?
+
+## Delivery and learning
+
+Use the [per-phase process and reporting rules](../AGENTS.md). A complete task meets approved needs, preserves accepted examples, enforces backend security, proves calculations, passes applicable tests and records usability evidence, limitations and approvals. For each meaningful change document the problem, prior behavior, solution, file and workflow interactions, before/after evidence and a practical lesson in the [journal](development-journal.md) and [learning notes](learning-notes-reconciliation.md). A rendered screen alone does not meet acceptance. Keep local implementation, automatic verification, owner acceptance, publication and release distinct.
+
+## Improvement register
+
+One live register for all workstreams. Update a row in place and cite the dated [acceptance record](stage-11-operational-acceptance.md) or [decision](03-decisions-log.md). Earlier dated records remain evidence. The first 25 IDs come from the baseline audit and remediation plan at `1fbbd6a`. Severity follows the plan, including the O02 escalation. Additional entries are marked separately. Decision references below use **plan** D1–D14, distinct from the project's historical decision numbering.
+
+P0 blocks release of the affected capability. P1 is essential to a usable Trading MVP workflow. P2 is an incremental improvement. P3 is a later enhancement. The original finding severities are retained. Delivery priorities, effort and regression estimates are planning judgments. Priority does not grant authority, close a finding or reduce its severity. Effort is relative remaining work. S means one bounded change, M several connected checks, L multiple increments or operational coordination. Risk concerns regression if changed. Scope each task again before implementation.
+
+| ID · severity | Priority · MVP dependency | Module, improvement and business benefit | Effort / risk | Dependency and approval | Next stage and current status |
+| --- | --- | --- | --- | --- | --- |
+| S01 · Critical | P0 · administration | Limit delegated grants and protect privileged people to prevent takeover | M / High | D1, D owner binding and assignment review | 2A locally verified. Commissioning blocked |
+| O02 · Critical | P0 · startup | Preserve originals and refuse role drift to protect evidence and access | M / High | D2, D separate role and maintenance decisions | 2B history verified. Startup role sync review open. No live migration |
+| S02 · High | P0 · all protected work | Stop withdrawn access across devices | M / High | D3, D owner session policy | 2C paused. Four requirements failing |
+| I01 · High | P0 · tracked stock | Retain physical lot identity across opening, adjustment, count, receipt and issue for recalls | L / High | D5, D capture and custody rules | Controls 3. GRN limited, ordinary inbound gaps observed |
+| S03 · High | P0 · stock and reports | Restrict quantities, value, costs, copies and transfer sites to authorized duties | L / High | D4, D exact operation/site matrix | Controls 3. Broad disclosures observed, mapping pending |
+| I02 · High | P0 · opening | Bound opening self-approval to prevent unreviewed loads | M / High | D6, D independent approval and cutoff decision | Controls 3. Exception unresolved |
+| F01 · High | P0 · cost entry | Make KES and cents unambiguous to prevent factor-of-100 mistakes | M / High | D7, C display review, D input or math change | Controls 3. Mixed entry conventions confirmed |
+| F02 · High | P0 · receipt eligibility | Explain unsupported costs before delivery and refuse unsupported posting | L / High | D8, C compatibility warning, D financial policy | Controls 3 then procurement. Tax refusal retained, FX, matching, credits and landed costs deferred |
+| S04 · High | P0 · live purchasing | Verify independent people, sites, second factors and recovery | L / High | D9, D identities, grants and activation | Operations 5. Standard and Compact tested in isolation only |
+| O01 · High | P0 · receiving | Recognize exact receipt storage without admitting drift or damaging protected records | M / High | D10, C separate guarded compatibility task, D installation | Compatibility 4. Complete fixture rejected, persistent setup blocked |
+| O03 · High | P0 · rollout | Isolate preview routing and prove staging, restore, alerts and rollback | L / High | D11, D providers, costs, backup and live access | Operations 4–5. Hosted acceptance and monitoring unverified |
+| I03 · Medium | P1 · stock evidence | Prove serial origin separately from valuation and avoid promising unavailable stock | M / High | D5, C proof, D inventory policy | Controls 3. Serial observation retained. Reservations deferred to sales |
+| S05 · Medium | P1 · sensitive copies | Account for denials, sensitive reads and exports with redacted evidence | M / High | D4, D audience, event and retention policy | Controls 3. Client balance saves lack server issuance evidence |
+| G01 · Medium | P0 · publication | Protect private history and select the correct SHA | S / High | B review, standing publication gates | Every publication. Branches preserved, outgoing review pending |
+| M01 · Medium | P2 · catalogue | Explain identity locks and plan retirement without rewriting history | M / High | D5, C workflow, D lifecycle or data changes | Catalogue follow-up. Locks present, retirement, variants and labels pending |
+| M02 · Medium | P1 · shared supplier edits | Detect stale edits so contact details and terms survive concurrent changes | M / High | D12, C version contract, D if schema changes | Supplier follow-up. Version precondition pending |
+| T01 · Medium | P2 · related screens | Reuse form feedback and validation to reduce duplication | S / Medium | B proven compatible reuse, C shared behavior | Per touched workflow. Mixed page responsibilities remain |
+| T02 · Medium | P1 · release envelope | Measure posting and reconciliation under representative load | M / Medium | D11, B isolated measurements, D index or FIFO changes | Verification 4. Volume, latency and memory targets pending |
+| U01 · Medium | P2 · navigation | Expose authorized order and receipt tasks from home to shorten handoffs | S / Low | D13, B within scope or C existing workflow | Product follow-up. Specialist shortcuts missing |
+| U02 · Medium | P2 · existing screens | Keep actions tied to readable rows on phones | M / Medium | D13, C existing-table pilot | Product follow-up. Narrow table overflow measured |
+| U03 · Medium | P2 · existing forms | Improve focus, inline help and input recovery to prevent re-entry | M / Medium | D13, B compatible details or C workflow | Product follow-up. Assistive testing open |
+| U04 · Medium | P3 · shared experience | Offer eligible detail preferences without changing rights | M / High | D13, separate C pilot, D if persistence or authorization changes | Design accepted, shared toggle absent |
+| R01 · Medium | P1 · operational reports | Distinguish page totals from whole-stock figures and verify cutoff and Excel precision | M / High | D4, S03, C report scope, D cost visibility | Reporting slice. Balance view and valuation API exist, report coverage incomplete |
+| P01 · Medium | P1 · end-to-end task | Complete the [Trading MVP](02-development-phases.md#trading-mvp) while retaining all later modules | L / High | D14, classify and authorize each increment | Commercial planning approved. Stock and Purchasing internal only |
+| D01 · Low | P2 · handover | Point operators to dated evidence so they avoid repeating setup | S / Low | B documentation | This reconciliation updates priorities. Check instructions at every handover |
+
+### Additional work outside the original 25
+
+| ID · severity | Priority · MVP dependency | Module, improvement and business benefit | Effort / risk | Dependency and approval | Next stage and current status |
+| --- | --- | --- | --- | --- | --- |
+| DEP-1 · High | P0 · publication | Resolve the development dependency advisory for reproducible verification | S / Medium | Separate B dependency task, lock and full audit review | 2D paused. Last full audit reported `parse5` GHSA-wp8c-jm64-5g84 |
+| REC-1 · Product | P1 · receiving handoff | Show delivery progress while choosing an approved order to prevent unnecessary searches | M / Medium | P01, S03, C [proposal](02-development-phases.md#proposed-next-task). No expanded authority | Proposed. Awaiting task approval |
+| TRD-1 · Product | P1 · customers | Find customers, avoid duplicates and keep document history usable | M / Medium | M02, customer policy, A isolated work and D data/grants | Trading prerequisites. Planned |
+| TRD-2 · Product | P1 · sales and issues | Complete a simple sale and trace one authorized stock issue to its FIFO evidence | L / High | TRD-1, I01, S03, F01, C integration and D rules | Sales. Planned |
+| TRD-3 · Product | P1 · returns | Link physical disposition and credits without duplicating stock | L / High | TRD-2, I03, F02, D origin, limits, credit and approval rules | Returns. Planned, customer and supplier detail pending |
+| TRD-4 · Regulatory | P0 · commercial invoices | Establish applicable invoice, credit, tax, eTIMS and reconciliation evidence before trading | L / High | F02, owner and qualified regulatory review, D integration and activation | Decide early. No live evidence or provider approval |
+| TRD-5 · Product | P1 · essential reports | Reconcile purchases, receipts, quantities, sales, returns and invoice exceptions to source records | M / High | R01, S03, S05, C scope and D financial rights | Incremental verification. Trading reports planned |
+| FUT-1 · Product | P3 · later enhancements | Assess role dashboards, mobile scanning, recipe-based manufacturing, expiry and low-stock alerts, catalogue import/export and business intelligence when useful | L / Medium | A per approved module, C or D where existing controls change | Deferred. Reuse existing stock import, exports and role controls |
 
 ## Controlled publication and learning records
 
