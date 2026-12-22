@@ -83,7 +83,10 @@ type Line = {
   discount?: string;
   tax?: string;
 };
-export async function receivingFixture(origin?: string) {
+export async function receivingFixture(
+  origin?: string,
+  options: { reviewerCopies?: boolean } = {},
+) {
   const db = mongoose.connection.db!;
   disposable(db);
   await rehearseOrderStorage(db);
@@ -116,9 +119,13 @@ export async function receivingFixture(origin?: string) {
       secureCookies: false,
     },
   });
-  async function identity(name: string, permissions: string[]) {
+  async function identity(name: string, permissions: string[], systemRole?: 'Owner / Manager') {
     const credentials = { email: randomUUID() + '@example.test', password: randomUUID() };
-    const role = await Role.create({ name: randomUUID(), permissions });
+    const role = await Role.create({
+      name: systemRole ?? randomUUID(),
+      isSystem: !!systemRole,
+      permissions,
+    });
     const user = await User.create({
       name,
       email: credentials.email,
@@ -139,6 +146,7 @@ export async function receivingFixture(origin?: string) {
     reviewer = await identity('Order reviewer', [
       ...purchasingDuties['Independent Reviewer'],
       poPermissions.cancel,
+      ...(options.reviewerCopies ? [poPermissions.audit, poPermissions.export] : []),
     ]);
   for (const { id: account, roleId, permissions } of [buyer, reviewer])
     await orderStorage().authority.insertOne({
@@ -249,7 +257,19 @@ export async function receivingFixture(origin?: string) {
       { action: 'cancel', requestId: randomUUID(), version: o.version, reason: 'Withdrawn' },
       '/' + o.id + '/actions',
     );
-  return { app, maker, poster, controller, buyer, identity, actor, approve, warehouseId, cancel };
+  return {
+    app,
+    maker,
+    poster,
+    controller,
+    buyer,
+    reviewer,
+    identity,
+    actor,
+    approve,
+    warehouseId,
+    cancel,
+  };
 }
 export type Actor = { bearer: string };
 export function draft(
