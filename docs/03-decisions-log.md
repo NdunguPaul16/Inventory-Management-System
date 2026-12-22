@@ -1,5 +1,17 @@
 # Decisions Log
 
+## 22 December 2026 — Session withdrawal and development publication
+
+**Decision 3.3G · S02, DEP-1, G01.** The owner approved a bounded security correction. On each protected request verify the existing signed subject and session ID, expiry, matching live session and active user. Read current roles. Use the session primary key, with one additional indexed read. Expired documents can still exist until TTL cleanup. Redis enforces shared login limits and does not decide whether a session is valid. Keep the additional purchasing checks and transaction conflicts on protected mutations.
+
+An administrative reset or activation transition ends all affected sessions inside the existing user and audit transaction. The same revocation operation serves purchasing. Refresh still consumes the old session and issues its replacement atomically. Two rotations cannot both consume one session. A failed audit rolls back the account and session writes. Existing login checks revalidate the account and password hash inside the transaction.
+
+**Boundaries needing a decision.** The accepted own-password edit currently retains sessions. Recommend requiring a fresh sign-in on all devices after any password change. The alternative preserves the current session for convenience but also leaves other devices authorized. Logout today targets the session represented by the cookie. If a refresh wins before a concurrent logout using the old cookie, the replacement can remain active. Recommend a login-family identifier so logout also withdraws that login's successors without affecting a second device. Require approval and isolated race tests first. Do not promise cancellation of requests already admitted. Review any additional commit-time checks by operation before release. No session schema, index, role or persistent change in this increment.
+
+**Dependency.** Use the compatible lockfile correction for [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84). The affected HTML parser sits under the frontend test DOM. A pathological input can exhaust test resources. No runtime dependency was found. Keep the production audit separate from the full audit and exercise the DOM tests after updates.
+
+**Failure handling.** Withhold publication on a security regression, incompatible lockfile or uncertain deployment target. Retain the reviewed commits. Investigate with fictional accounts and prepare a forward correction. Do not reopen withdrawn access, undo audit events, restore the vulnerable lockfile for release or rewrite published history.
+
 ## Stock and Purchasing acceptance boundary
 
 **22 December 2026 · Approved internal exercise.** Class B verification and documentation. Retain `c02f45e` as product baseline. [The scenario](../backend/test/stock-purchasing-scenario.ts) uses existing guarded disposable setup and independent, authenticated fictional people. Standard duties only. The reviewer has explicit copy and history permissions for this exercise only. The linked [acceptance tests](../backend/test/stock-purchasing.test.ts) call the actual services through Express and compare independent totals with movement, layer, balance, valuation and audit evidence. No product logic, database migration, real identity, role or configuration change.

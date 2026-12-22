@@ -1,5 +1,15 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — Why signing out needs a server check
+
+A signature tells the API that it issued the token. The database answers whether the session still belongs to that user and is usable now. Previously the browser could clear its cookie while a copied access token kept working. The [access check](../backend/src/modules/auth/service.ts) now rejects that token on a new request. Rotation replaces the session, so the previous token also stops working. A second device has its own session.
+
+The [regression tests](../backend/test/authority-boundaries.test.ts) try two refreshes together. Exactly one succeeds. They also race a reset or deactivation against refresh. Either request can finish first, but after the account change every old or racing session must be unusable. A simulated audit failure checks that the account and sessions roll back together. These are separate from the [remaining policy decisions](03-decisions-log.md#22-december-2026--session-withdrawal-and-development-publication).
+
+Tests of permissions must first sign in correctly. Otherwise a 401 for an invalid session prevents the test from ever reaching the intended 403 permission refusal. The shared fixture creates a real disposable session and keeps the existing permission assertions.
+
+Git counts commits by identity. A reviewed change on an older line may already be present under another hash. Check ancestry and equivalent patches before choosing what to publish. Pushing the reviewed SHA to the review branch leaves the local branch of the same name untouched. A successful preview confirms build status only. It cannot certify live permissions, API routing or recovery.
+
 ## 22 December 2026 — What a balanced stock journey proves
 
 A fictional supplier first quotes KES 120 less KES 10. The reviewer rejects the price. The buyer corrects it to KES 110 less KES 10. Approval freezes one box of ten pieces at KES 100. A later catalogue change makes new boxes twelve pieces. The old agreement still delivers ten.

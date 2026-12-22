@@ -1,5 +1,15 @@
 # Development journal
 
+## Focused security and publication recovery
+
+**22 December 2026 · 3.3G.** Started with `npm run doctor` in `inventory-category-review` on `work/stage-12-category-review`. Offline checks passed with no configured live target or upstream. [Inventory of local history](branch-scope-reconciliation-2026-12-14.md#focused-recovery-inventory) compares clean `6f19850` with the open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) head `1fbbd6a`. Its earlier push and PR runs 109 and 110 passed. No production or persistent operations.
+
+**Root causes and corrections.** Reproduced four ordinary access failures in the 17 authority cases. A signed token could outlive its session and administrative resets left ordinary sessions valid. `0026c61` checks each protected request and shares the purchasing revocation write with administrative changes inside their audit transaction. Seven test files needed valid session fixtures to keep exercising permissions. `ba26fc8` confines the supplier index fixture to authenticated access. `8e600f4` updates the development lock only. [Security decisions](03-decisions-log.md#22-december-2026--session-withdrawal-and-development-publication) and [practical lessons](learning-notes-reconciliation.md#22-december-2026--why-signing-out-needs-a-server-check) explain scope and residual risk.
+
+**Evidence.** [Complete checks](stage-11-operational-acceptance.md#security-recovery-verification) passed across 621 workspace cases and 42 additional checks. Earlier 609 passes plus three connected cases, four repaired assertions and five additional cases. Full and production audits clean. No UI or financial changes. The publication policy now requires immediate reporting and focused recovery for eligible work held locally. Protected review previews are unsuitable for authenticated staging until routing is isolated. Release still requires S03, O01 and other controls. [Customer Management](02-development-phases.md#customer-management-proposal) remains a proposal requiring separate authorization.
+
+**Publication position at packaging.** The 14 inherited commits and three corrections precede this record. Push only an independently reviewed descendant. Retain the PR and CI receipt below after verification.
+
 ## 22 December 2026 — Controlled Stock and Purchasing acceptance
 
 **Authorization and position.** Class B evidence-only exercise on authenticated disposable replicas. Ran doctor first in `inventory-category-review`, branch `work/stage-12-category-review`. Offline readiness passed. There was no configured live target or tracking upstream. Clean `c02f45e` was 12 commits ahead of the published candidate with zero missing. Eleven worktrees and 48 unique local-only branch commits at entry. No unrelated checkout, archive or paused remediation changed.

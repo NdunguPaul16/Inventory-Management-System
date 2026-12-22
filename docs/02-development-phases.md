@@ -4,9 +4,9 @@
 
 **This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
 
-**Current software boundary.** The published candidate reaches Phase 3.3. Supplier and purchasing software and eligible receipts exist. The authoritative worktree also holds Stage 1, 2A, 2B and local [3.3F delivery visibility](#delivery-progress-in-the-order-picker). See the [exact restart and regression record](stage-11-operational-acceptance.md#remediation-pause-and-restart) and [single improvement register](product-and-learning-guidelines.md#improvement-register). Stage 2C and the shared presentation toggle are paused. Do not restart either from the historical steps below.
+**Current software boundary.** Supplier, purchasing and eligible receiving workflows include [3.3F delivery visibility](#delivery-progress-in-the-order-picker). The bounded 3.3G correction verified four session withdrawal requirements and cleared both dependency audits. See the [security regression evidence](stage-11-operational-acceptance.md#security-recovery-verification), [publication record](development-journal.md#focused-security-and-publication-recovery) and [improvement register](product-and-learning-guidelines.md#improvement-register). Preserve Stage 1, 2A and 2B work. The broader remediation programme and shared preference switch remain paused.
 
-**Internal acceptance update.** The [controlled Stock and Purchasing exercise](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) ran on authenticated disposable data at `c3e00f0`. The purchasing journey, corrected receipts, FIFO, stock operations and checked copies worked together. Financial visibility failed the quantity-only criterion. S02 and other gates remain open. The milestone awaits owner review. No release or commissioning is approved.
+**Internal acceptance update.** The [controlled Stock and Purchasing exercise](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) ran on authenticated disposable data at `c3e00f0`. The purchasing journey, corrected receipts, FIFO, stock operations and checked copies worked together. Financial visibility failed the quantity-only criterion. Residual S02 policy, O01 and other gates remain open. The milestone awaits owner review. No release or commissioning is approved.
 
 ### Trading MVP
 
@@ -17,7 +17,7 @@
 
 | Workflow | Evidence and actual maturity | Required for the Trading MVP |
 | --- | --- | --- |
-| Access, users, roles and audit | Sign-in, users, roles and history exist. Earlier local owner sign-in, navigation and logout accepted. Delegation and history preservation verified locally | Close session, startup, live assignment and audit gates. Account acceptance alone cannot prove old tokens are invalid |
+| Access, users, roles and audit | Sign-in, users, roles and history exist. Earlier local owner sign-in, navigation and logout accepted. Delegation and history preservation verified locally | Decide remaining session policy and close startup, live assignment and audit gates. Account acceptance alone cannot prove old tokens are invalid |
 | Catalogue, locations, categories and units | Item and location operations, flat categories, unit suggestions, custom codes, item conversions and purchase settings implemented. Selected owner checks only | Verify actual setup with fictional stock, eligibility and identity locks. Preserve flagged historical conversions. Managed units and variants remain optional later decisions |
 | Supplier lifecycle | Search, creation, detail, editing, duplicate checks, activity and status are covered in isolation | Concurrent edits, retained references, index and hosted acceptance evidence |
 | Purchase orders | Approved KES workflow, independent review, historical terms, printing and formula workbooks verified in isolation. Order storage and runtime previously checked locally | Verified independent people, second factors, recovery and scoped duties. No real orders or Compact activation implied |
@@ -36,7 +36,7 @@
 
 | Increment | Dependency and useful outcome | Impact and decision |
 | --- | --- | --- |
-| 1 · Internal stock and purchasing acceptance | [Exercise completed](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) on disposable data only. Resolve S03 disclosure and verify remaining gates before sign-off | REC-1 verified locally. S02, S03, O01 compatibility and D commissioning need separate scopes |
+| 1 · Internal stock and purchasing acceptance | [Exercise completed](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) on disposable data only. Resolve S03 disclosure and verify remaining gates before sign-off | REC-1 verified locally. Residual S02 policy, S03, O01 compatibility and D commissioning need separate scopes |
 | 2 · Trading prerequisites and customer directory | Start with the customer and item facts a sale and an applicable invoice require. Reuse catalogue, supplier search, status, permission and audit patterns. Decide prices, optional identifiers, currency, tax, numbering and document obligations first | P1. Isolated UI/contract work A. Decide C changes to item workflows and D grants, financial rules and persistent storage separately |
 | 3 · Simple sale and stock issue | Use authorized available stock, existing unit rules, approved price sources and the existing FIFO engine. Preserve the order, delivery, invoicing and receipt boundaries even when presented as one task | P1. A draft flow, C shared integrations and D issue, pricing and approval decisions |
 | 4 · Invoicing and returns | Link documents, physical returns and credits to the original quantities, price and costs. Decide how failed submissions, partial returns, damaged goods, cancellations and duplicate replies recover | P1 functionality. D approval and P0 applicable regulatory, financial and traceability proof |
@@ -103,7 +103,7 @@ Retain the complete phase 0–10 map below for Standard and Compact. The full ro
 
 **Implemented and automatically verified locally at `a84d2c0`.** O02 passed all six original conflicting-event checks. The explicit transfer archives verified originals and stops on unresolved evidence. Startup now checks readiness without moving history. The [acceptance record](stage-11-operational-acceptance.md) covers 46 focused audit checks and 600 of 604 workspace cases passing.
 
-**Publication blocked.** Four S02 session requirements remain open and the full dependency audit reports one high development advisory. Stage 2C requires separate approval. No live transfer, conflict decisions, release or business module changes. The [recovery requirements](audit-history-design.md) apply to any future persistent proposal.
+**Historical publication hold.** Four S02 failures and one development advisory blocked this stage. The [3.3G checks](stage-11-operational-acceptance.md#security-recovery-verification) supersede those results. Other remediation requires separate approval. No live transfer, conflict decisions, release or business module changes. The [recovery requirements](audit-history-design.md) apply to any future persistent proposal.
 
 ## 22 December 2026 — Stage 2A · Delegated administration
 

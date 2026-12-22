@@ -1,5 +1,18 @@
 # Branch scope reconciliation — 2026-12-14
 
+## Focused recovery inventory
+
+**22 December 2026 · 3.3G.** At entry the authoritative branch `work/stage-12-category-review` in `inventory-category-review` was clean at `6f19850`. Compared with the fetched draft PR #2 head `1fbbd6a`, 14 ahead and zero behind. The earlier 12 became 14 when the connected exercise and its record were added. 24 local branches, 11 worktrees, 10 remote branch tips and 50 unique local-only branch commits. None of the 17 protected checkpoint, archive and tooling tips was included.
+
+| Class | Entry inventory | Disposition |
+| --- | --- | --- |
+| A · product | `45e9822` | Scoped line and order delivery progress, outstanding filter and operator presentation |
+| B · controls | `22e7eb6`, `a75d132`, `5abc8e2`, `35a5e0f`, `a84d2c0` | Preserve characterization, compatibility, delegation and historical audit controls together with the later withdrawal fix |
+| C · evidence | `9f5d8e6`, `82075fe`, `f396f15`, `ee2d1d0`, `1abb435`, `c02f45e`, `c3e00f0`, `6f19850` | Preserve supplier, PO, FIFO, connected exercise and decision history including unresolved observations |
+| D · outside candidate | 36 local-only commits on other lines | Nine patch equivalents on the older reliability line, 22 earlier private development commits, four mixed integration commits and one historical staging record. Preserve originals. No blanket publication or branch cleanup |
+
+The inherited 14 commits touch 54 files. Original red tests are retained as development history. Verify and publish only the corrected descendant. Review every added file, intermediate change, message and author before push. Never push the local namesake branch. [Publication evidence](development-journal.md#focused-security-and-publication-recovery) identifies the reviewed head and CI. Keep `dfstock` as the eventual consolidation target only after a fresh reconciliation, acceptance, verified isolation and explicit owner approval.
+
 ## 18 December 2026 — 12.4.5 selective operational checks
 
 At `632b1d3` the published candidate included the base plus 126 commits. The 24 local branches, nine remote branches and 11 worktrees retained the previous boundaries. Three unrelated working directories had 21, one and seven changes. The older local branch sharing the remote candidate name still had 22 exclusive commits. Preserve it and use the exact clean review SHA.
