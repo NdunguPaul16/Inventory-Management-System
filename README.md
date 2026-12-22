@@ -93,4 +93,7 @@ Authorised users review it through `GET /api/v1/inventory/requests`, then use
 `POST /api/v1/inventory/requests/:requestId/approve` or `/reject`. The approver
 posts an approved request with `POST /api/v1/inventory/requests/:requestId/post`.
 The request status, ledger movements and audit records commit in one MongoDB
-transaction. Existing `audit_log` records are moved to `audit_logs` at startup.
+transaction. Startup checks for legacy `audit_log` work and unresolved conflicts.
+If either requires review, health reports degraded and business routes return 503.
+See [historical audit preservation](docs/audit-history-design.md) before considering
+any separately approved transfer. Restarting the API never transfers history.

@@ -1,5 +1,14 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — Stage 2B · Proving that history survived
+
+Two entries can carry the same event number while referring to different stock documents. In the fictional [preservation exercise](stage-11-operational-acceptance.md), one carried `TEST-42` for 10,420 cents and the other `TEST-43` for 10,421 cents. Losing either would hide a disagreement the business needs to investigate.
+
+- A transaction makes several database operations succeed or fail together. It can still commit the wrong decision. Check the entire event before moving the source.
+- BSON is MongoDB's stored document format. Keeping its bytes preserves the original types and field order. A fingerprint helps verify each copy against its own original. To compare two different layouts, first apply only the agreed field mappings. A missing value and an explicit null remain different.
+- A lost reply can follow a successful commit. Repeating the operation must recognize the already committed result. We tested this by committing first and then raising a network error. The second attempt neither duplicated the event nor replaced the first conflict report.
+- A healthy database connection alone cannot establish that business history is complete. The API can report degraded readiness while an operator investigates. Automatic recovery would be dangerous if two valid originals disagree.
+
 ## 22 December 2026 — Stage 2A · Editing and delegating are different decisions
 
 An employee may be allowed to update a colleague's profile. That permission must never make them the person who decides who runs the business. The server checks both the operation and the authority it would give someone.

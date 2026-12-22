@@ -1,5 +1,17 @@
 # Development journal
 
+## 22 December 2026 — Stage 2B · Historical audit preservation
+
+Started from clean `f396f15` on `work/stage-12-category-review` in the authoritative category-review worktree. Kept all 11 worktrees, 43 existing local-only commits, five Stage 1 commits and both Stage 2A commits. Implementation and tests are in `a84d2c0`. This documentation commit closes the local evidence record.
+
+- **2B.1.** Doctor passed offline. Confirmed the original ID-only match could discard a different source event during startup. Reproduced six O02 and four S02 failures. The initial reconciliation compile timeout cleared on an isolated 3/3 run.
+- **2B.2.** Documented the [complete comparison contract](audit-history-design.md) and the owner's verified archival choice before implementation. The private collection retains original bytes on a verified move and tracks pending collisions. A conflicting record stays in its original collection.
+- **2B.3.** Replaced startup transfer with a read-only audit gate. Added typed comparisons and verified both copies before moving a source. All 20 original focused audit tests passed. Type checking required requesting full collection metadata.
+- **2B.4.** Corrected field position in the new mapper and the error type in the new interruption fixture. All 43 focused cases passed, including rollback, partial progress, lost replies, three concurrent calls and a late insert at retirement.
+- **2B.5.** Verified a 101-event transfer twice, a reused key and the [two fixed fictional fingerprints](stage-11-operational-acceptance.md). All 46 focused checks passed. The six original collision cases now also compare raw bytes and first-detection records on each retry.
+- **2B.6.** Final workspace totals were 91 shared, 349 backend and 160 frontend passes with four existing S02 failures and no skips. Type checks, lint, formatting, builds, five isolated stock-index checks and four build-output checks passed. The runtime dependency audit was clear. The full audit retained one high development advisory.
+- **2B.7.** Local automated evidence only. Draft PR #2 remained at `1fbbd6a`. No publication, deployment, persistent operation, change to session behavior or Stage 2C work. The next decision is separate authorization for session withdrawal. A real audit transfer needs its own approval and protected recovery plan.
+
 ## 22 December 2026 — Stage 2A · Delegated administration
 
 Started clean at `82075fe` on `work/stage-12-category-review` in the existing category-review worktree. [Acceptance evidence and assignment review](stage-11-operational-acceptance.md) and [owner decisions](03-decisions-log.md) accompany local implementation `35a5e0f`.

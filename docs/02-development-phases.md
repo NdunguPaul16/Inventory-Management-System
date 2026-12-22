@@ -1,5 +1,11 @@
 # Development Phases
 
+## 22 December 2026 — Stage 2B · Historical audit preservation
+
+**Implemented and automatically verified locally at `a84d2c0`.** O02 passed all six original conflicting-event checks. The explicit transfer archives verified originals and stops on unresolved evidence. Startup now checks readiness without moving history. The [acceptance record](stage-11-operational-acceptance.md) covers 46 focused audit checks and 600 of 604 workspace cases passing.
+
+**Publication blocked.** Four S02 session requirements remain open and the full dependency audit reports one high development advisory. Stage 2C requires separate approval. No live transfer, conflict decisions, release or business module changes. The [recovery requirements](audit-history-design.md) apply to any future persistent proposal.
+
 ## 22 December 2026 — Stage 2A · Delegated administration
 
 **Implemented and automatically verified locally.** The four S01 regressions now pass under the owner's [delegation rules](03-decisions-log.md). Exact limits apply to one manager at a time. The server checks direct assignments and edits to shared roles. Earlier approvals, receipts and FIFO operations remain covered.

@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 22 December 2026 — Stage 2B · Retain the original audit evidence
+
+The owner selected verified archival for unique events and equivalent duplicates. Keep an exact private BSON copy before moving a verified source. Retain the business event ID for callers. For uncertain or conflicting events, preserve both sides and record the first unresolved decision. Never choose a winner based on time, field ordering or matching IDs.
+
+Use a private native `audit_migration_evidence` collection with its default unique `_id` for both archive and pending records. Keep records outside ordinary audit views. This adds storage but retains the original bytes even after mapping a legacy target or changing the payload field name. An event transaction is the unit of recovery. The [design and recovery limits](audit-history-design.md) explain why the empty namespace is renamed only after verification and why startup only checks readiness. This decision supersedes the automatic transfer in D10. It authorizes no live schema, permission or data changes.
+
 ## 22 December 2026 — Stage 2A · Delegation requirements and deferred policies
 
 The owner selected a private, independently verified account binding, explicit per-person allowances and ordinary business administration for other system Admins. The [directory policy](../backend/src/modules/users/delegation.ts) enforces all three within the write transactions. A label saying “Owner / Manager” confers no directory authority. That seeded role remains a stock approver.
@@ -202,7 +208,7 @@ that depends on them.
 | D7 | Money stored as integer cents; quantities as Decimal128 | 2026-10-01 | Avoids floating-point errors |
 | D8 | Opening stock, adjustments and reversals use recorded approval requests | 2026-11-04 | Approved request is the posting reference; all adjustments require approval (the later D12 decision fixes Manager/Admin authority at every value). Admin may self-approve opening stock before operational movements exist, with an explicit audit marker. |
 | D9 | FIFO layers persist remaining value in whole cents | 2026-11-04 | Transfers and reversals carry the original movement slice's recorded total cost; fractional quantities cannot add value through a second rounding. |
-| D10 | `audit_logs` is the single audit collection | 2026-11-04 | Stock, user, role, approval and authentication state changes use it; legacy `audit_log` entries are migrated at startup. |
+| D10 | `audit_logs` is the unified business history | 2026-11-04 | Stock, user, role, approval and authentication changes use it. Stage 2B supersedes the original startup transfer with a read-only gate and separate private evidence. |
 | D11 | A stock count freezes a book snapshot, not warehouse operations | 2026-11-18 | A later balance version invalidates the count; count variances require a separate approver and post through FIFO. Serial counts also freeze the book serial set; missing and found serials post together atomically. |
 | D12 | Stock value thresholds never reduce approval authority | 2026-11-19 | Every adjustment and count variance requires a different Manager or Admin approver at every value. A future configurable threshold cannot permit automatic posting or delegate approval below it. |
 

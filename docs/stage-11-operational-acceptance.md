@@ -1,5 +1,72 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 22 December 2026 — Stage 2B · Historical audit preservation
+
+**Local acceptance.** Yes, the explicit transfer at `a84d2c0` preserved conflicting original business evidence in the tested disposable environment. A conflict stops the run and leaves both events in place. This result covers the supported historical layouts, the specified mapping and controlled transactional tests. It gives no assurance about a previous run that already discarded evidence. No persistent history was read, migrated or recovered.
+
+### Investigation and implementation
+
+The original runner matched only `_id`. Its insert-only update did nothing when an event already existed. It then removed the source even when the two documents disagreed. Because startup called it automatically, a restart could repeat this mistake. At `f396f15` all six original collision cases failed.
+
+- [Event comparison](../backend/src/modules/audit/event-content.ts) checks the event ID, optional actor, action, exact date, entity type, target ID, before and after context and full payload. It maps the target ObjectId to its hexadecimal string and `details` to `metadata`. Nested key order may differ. Array order, types, missing fields, explicit nulls and exact numeric representations matter. Unsupported shapes require review. See the [full comparison and recovery policy](audit-history-design.md).
+- [Explicit transfer](../backend/src/modules/audit/migrate.ts) reads the original inside each transaction. It stores and reads back the original BSON bytes in `audit_migration_evidence`, inserts only missing unified events, and verifies the resulting destination before moving a verified source. An equivalent destination is never rewritten. Conflicts produce a durable pending record before the caller receives `AUDIT_CONFLICT`. A pending decision prevents another transfer. No conflict is automatically resolved.
+- [Startup](../backend/src/index.ts) calls the [read-only audit check](../backend/src/modules/audit/readiness.ts) before role seeding. Ordinary legacy work yields `AUDIT_MIGRATION_REQUIRED`. Pending evidence and unexpected retired records require private review. The health endpoint remains observable. The test passed the real readiness result to the existing Express app, verified degraded health and 503 for both health and business requests, and checked that event values were absent from responses and diagnostics. This exercised the gate and request handling in process. No live service was launched.
+
+### Evidence independent of the mapper
+
+The [test helper](../backend/test/audit-evidence.ts) reads MongoDB bytes directly, computes SHA-256 and compares the complete buffers before and after the call. It never calls the production comparison function. The [original O02 tests](../backend/test/audit-preservation.test.ts) retain their original object and failure assertions. They also verify a single stable pending record with the event ID, source, destination, first detection time, attempt, differing fields and matching digests. Fixture teardown clears only that fixture's evidence in its disposable database.
+
+| Same event ID, different fact | Original source and pre-existing destination after both attempts | Review outcome |
+| --- | --- | --- |
+| Actor identity | Both original ObjectIds and full records unchanged | Pending once |
+| Action | Incoming and outgoing actions both retained | Pending once |
+| Timestamp | Original one millisecond difference retained | Pending once |
+| Target | Both distinct target references retained | Pending once |
+| Metadata | Both 10,420 and 10,421 cents retained | Pending once |
+| Business reference | Both independent document references retained | Pending once |
+
+**Reproducible fictional example.** The [additional suite](../backend/test/audit-safety.test.ts) pins two independently calculated digests. The event, actor and target use synthetic IDs ending in 1, 2 and 3. Both documents record `stock.post.in` on `stock_movement` at `2026-01-11T10:11:12.345Z`. The quantity is the string `2`. Each reread matched its own original object, bytes and digest after both attempts. The differing document and cost were still present in their respective collections. One record flagged `metadata` as pending.
+
+| Collection | Payload before and after | SHA-256 before and after each attempt |
+| --- | --- | --- |
+| `audit_log` | `details` with `TEST-42` and `costCents` 10420 | `24fbf32e06fc60be0c0543c1a8a6ea93b155ba0c7e25758ca318c4a016ef85af` |
+| `audit_logs` | `metadata` with `TEST-43` and `costCents` 10421 | `cd40cf879be187d276d07b9e23951a9c7dee664ed55f5b8f94d712a415b0d363` |
+
+Different layouts naturally have different hashes. The proof compares each stored document to its own baseline. Comparing mapped fields separately detects which facts disagree.
+
+### Transaction, retry and coverage results
+
+The 26 added tests cover normal and exceptional outcomes. All 46 tests in the four focused audit suites passed, including existing migration, retrieval, redaction, filters, cursor paging and access checks. These are included in the workspace totals.
+
+| Exercise | Verified result |
+| --- | --- |
+| No history, empty source, missing or equivalent destination | Empty work was repeatable. The original source was recoverable from the archive after a successful move. An equivalent destination with reordered metadata retained its exact bytes. |
+| Multiple cursor batches | All 101 originals matched their archives. All 101 expected mapped documents and one unrelated destination matched after both runs. The original destination bytes and full evidence set were stable. |
+| Typed values and uncertainty | Long beyond safe integer precision, Decimal128, Double, binary, Date and ObjectId survived. Missing versus null, different numeric types, array order, ambiguous or unknown fields, invalid dates and unsupported content stopped safely. |
+| Failed insert or interrupted second move | No incomplete event committed. The earlier verified event stayed intact. The second source remained complete, with neither a partial new destination nor an archive. Retry finished the transfer. |
+| Lost acknowledgement | A driver network error was injected after a real commit. A retry preserved one successful archive or one pending conflict and both originals. This simulates a lost reply, without testing physical network failover. |
+| Three simultaneous runners | Successful transfers converged on one verified event and archive. All competing conflict attempts stopped with one stable pending record. |
+| Reused key or late insert | An incompatible original archive survived unchanged. A write injected at retirement remained recoverable under the retired name. Readiness and another transfer were blocked. |
+
+### Regression and release gates
+
+| Checks | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Shared | 91 | 0 | 0 |
+| Backend | 349 | 4 | 0 |
+| Frontend | 160 | 0 | 0 |
+| **Workspace total** | **600** | **4** | **0** |
+
+The only failures were the existing [S02 requirements](../backend/test/authority-boundaries.test.ts) for logout, token rotation, administrative password reset and disable followed by reactivation. Previously issued access could still succeed where the tests require rejection. The backend exited 1. A focused rerun of authority boundaries and delegation passed 36/40 with exactly those four S02 failures. The retained access returned HTTP 200 where 401 was required. All 23 delegation cases passed. The complete runs cover 514/514 original cases, 37/41 Stage 1 cases, 23/23 Stage 2A cases and 26/26 Stage 2B additions. This includes supplier activity, ordinary and protected administration, Standard and Compact purchasing, KES and Excel calculations, receiving, FIFO, stock transfers, reversals and reconciliation. No permissions, session behavior or business rules changed. No general audit export exists to exercise.
+
+- Initial verification reproduced six O02 and four S02 failures. The 60-second compilation hook in the reconciliation suite also timed out, leaving three cases unrun. Those three passed in isolation. For final verification all three workspaces ran independently with two backend workers. All 31 backend files completed with no skipped cases. No timeout or assertion was relaxed. The initial timing cause remains unproven.
+- During development the driver type check required full namespace metadata. The first expanded run passed 40/43. A typed fixture detected a change of target field position and two interruption tests needed a driver error with label support. The mapper now preserves the target position and the tests interrupt after a real commit. The corrected 43/43 run preceded the final three evidence cases.
+- Doctor passed offline with environment warnings. Lint, formatting, workspace type checks and production builds passed. Five isolated stock-index tests and four build-output checks passed separately. The production dependency audit found zero vulnerabilities. The full audit exited 1 for the existing high-severity `parse5` advisory `GHSA-wp8c-jm64-5g84`. No dependency changes were made.
+- Authenticated ephemeral loopback replicas and randomly named test databases isolated the fictional records. The test harness checked host, port, identity and database. The additional suite checked a writable replica primary. No persistent, hosted or production target was used.
+- The authoritative branch started at `f396f15` with 43 existing local-only commits and 11 worktrees. `35a5e0f` and `f396f15` remain in its ancestry. The Stage 2B commits are local only. [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) was verified open and draft at `1fbbd6a` against `dfstock`. No publication, new CI run, merge or deployment. Publication remains withheld by instruction and failing checks.
+
+**Remaining decisions.** Stage 2C needs separate approval for session withdrawal semantics. Dependency remediation remains separate. Any real transfer needs an approved exclusive maintenance plan, access and retention policy, namespace and backup coverage, restore evidence and a decision process for conflicts. The private collection stores original unredacted data. It must never be exposed through ordinary audit views. No persistent execution or conflict resolution is approved here.
+
 ## 22 December 2026 — Stage 2A · Delegated administration and assignment review
 
 **Verified before implementation.** In the authoritative category-review worktree, `work/stage-12-category-review` was clean at `82075fe`. Doctor passed offline. All five Stage 1 commits, 36 older local-only commits and 11 worktrees remained present. Ten remote branch heads were read. Draft PR #2 was open at `1fbbd6a`. No upstream is configured for the working branch. Unrelated changes in three other worktrees were left alone.

@@ -9,9 +9,10 @@ Without it, a growing audit collection can require a full scan and blocking sort
 
 Use a disposable staging MongoDB replica set before production. Confirm the target
 database name explicitly; do not use the default `ims` for the isolated rehearsal.
-Back up `audit_logs` and any remaining `audit_log` before the release. The existing
-startup migration moves legacy `audit_log` records transactionally into `audit_logs`
-and removes the empty legacy collection, so preserve both collections in the backup.
+Back up `audit_logs`, any remaining `audit_log`, private migration evidence and retired
+namespaces before an authorized release. Stage 2B separates [legacy preservation](audit-history-design.md)
+from startup and from this index procedure. Startup performs no legacy transfer.
+Pending history requires private review. No persistent migration is authorized here.
 Check available Atlas M0 storage and schedule index creation during low traffic.
 
 In `mongosh` connected to the **intended** database, review existing indexes and
