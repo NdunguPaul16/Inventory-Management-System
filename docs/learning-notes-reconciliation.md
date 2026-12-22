@@ -1,5 +1,19 @@
 # Learning notes — repository and scope reconciliation
 
+## 22 December 2026 — Reading the remaining delivery
+
+**3.3F.** The old list told you the supplier had an approved order. You had to open each order to know what was still due. The same picker now answers both questions separately.
+
+Imagine an order for one box of 24 pieces and two packs of 0.5 kg. One posted delivery brings 24 pieces and 0.25 kg. The first line has zero pieces left. The second has 1 − 0.25 = 0.75 kg left. The picker shows Part received and puts the open line first. Posting the remaining 0.75 kg changes the label to Fully received. Reversing that second delivery restores the 0.75 kg. Reversing the first restores both full quantities and the Awaiting delivery label. Approval stays intact.
+
+Three practical lessons from the [tests](../backend/test/receiving.test.ts) help explain the design.
+
+1. The original order freezes how many pieces are in a box. A new pack size in the catalogue must never rewrite yesterday's agreement. Subtract decimal quantities exactly on the same line, in the same unit.
+2. A snapshot is a consistent reading at one instant. A concurrent post must show either the old or the new quantities together. The next search may show a newer result. Only the posting service can authorize a stock change.
+3. A page of 20 completed orders can hide work further down. Filter before counting matches. In the test, 24 completed orders precede 21 outstanding ones. The first filtered page contains 20 and the next contains one. Hiding rows on the phone after receiving the first page would miss all 21.
+
+A badge describes an observation. It cannot grant access. The server checks the person and warehouse before returning a result. Keyboard disclosure reveals more of that same authorized response. The shared Simple and Advanced switch remains a future presentation control.
+
 ## 22 December 2026 — What makes a trading workflow complete
 
 Imagine ordering ten pieces. An approval records an agreement. Only independent receipt posting increases stock. If four arrive first, six are outstanding. A second receipt of six closes the quantity. A draft delivery changes nothing. An order can still say “Approved” throughout. That is why staff need a separate delivery progress indicator.

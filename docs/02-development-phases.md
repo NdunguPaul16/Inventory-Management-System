@@ -4,7 +4,7 @@
 
 **This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
 
-**Current software boundary.** The published candidate reaches Phase 3.3. Supplier and purchasing software and eligible receipts exist. The authoritative worktree also holds Stage 1, 2A and 2B. See the [exact restart and regression record](stage-11-operational-acceptance.md#remediation-pause-and-restart) and [single improvement register](product-and-learning-guidelines.md#improvement-register). Stage 2C and the shared presentation toggle are paused. Do not restart either from the historical steps below.
+**Current software boundary.** The published candidate reaches Phase 3.3. Supplier and purchasing software and eligible receipts exist. The authoritative worktree also holds Stage 1, 2A, 2B and local [3.3F delivery visibility](#delivery-progress-in-the-order-picker). See the [exact restart and regression record](stage-11-operational-acceptance.md#remediation-pause-and-restart) and [single improvement register](product-and-learning-guidelines.md#improvement-register). Stage 2C and the shared presentation toggle are paused. Do not restart either from the historical steps below.
 
 ### Trading MVP
 
@@ -19,7 +19,7 @@
 | Catalogue, locations, categories and units | Item and location operations, flat categories, unit suggestions, custom codes, item conversions and purchase settings implemented. Selected owner checks only | Verify actual setup with fictional stock, eligibility and identity locks. Preserve flagged historical conversions. Managed units and variants remain optional later decisions |
 | Supplier lifecycle | Search, creation, detail, editing, duplicate checks, activity and status are covered in isolation | Concurrent edits, retained references, index and hosted acceptance evidence |
 | Purchase orders | Approved KES workflow, independent review, historical terms, printing and formula workbooks verified in isolation. Order storage and runtime previously checked locally | Verified independent people, second factors, recovery and scoped duties. No real orders or Compact activation implied |
-| Goods received notes (GRNs) | Approved orders, partial deliveries, cumulative cents, tracked receipt limits, independent posting, unused receipt reversal, reconciliation and copies implemented on disposable data | Clear remaining work, eligibility and location. Guarded setup compatibility, approved storage, grants and owner acceptance remain open |
+| Goods received notes (GRNs) | Approved orders, delivery progress and outstanding filtering, partial deliveries, cumulative cents, tracked receipt limits, independent posting, unused receipt reversal, reconciliation and copies implemented on disposable data | Clear remaining work, eligibility and location. Guarded setup compatibility, approved storage, grants and owner acceptance remain open |
 | Opening stock and adjustments | Imports, requests, independent decisions, corrections and reversals implemented. Historical staging covered a limited sequence | Resolve opening exception, cost entry and physical tracking. Check refusals and duplicate safety |
 | Balances and movements | Quantity, per-location movement detail, FIFO layers, balance workbook and valuation API exist | Separate quantity and cost access. Reconcile item, location and historical cutoff. Check page versus overall totals |
 | Transfers and physical counts | Direct FIFO transfers, freeze, count, variance decisions, posting and reconciliation implemented | Recheck both sites, serial and lot custody, independent decisions, replay, reversal limits and performance |
@@ -34,7 +34,7 @@
 
 | Increment | Dependency and useful outcome | Impact and decision |
 | --- | --- | --- |
-| 1 · Internal stock and purchasing acceptance | Use Phase 3.3 and the existing ledger. Make outstanding deliveries visible, then rehearse the stock journey below. Resolve O01 independently before persistent acceptance | REC-1 class C. O01 compatibility and D commissioning need separate scopes |
+| 1 · Internal stock and purchasing acceptance | Delivery progress implemented locally. Seek approval for the [controlled exercise](stage-11-operational-acceptance.md#controlled-stock-and-purchasing-acceptance-proposal) before rehearsing the stock journey below. Resolve O01 independently before persistent acceptance | REC-1 class C delivered locally. O01 compatibility and D commissioning need separate scopes |
 | 2 · Trading prerequisites and customer directory | Start with the customer and item facts a sale and an applicable invoice require. Reuse catalogue, supplier search, status, permission and audit patterns. Decide prices, optional identifiers, currency, tax, numbering and document obligations first | P1. Isolated UI/contract work A. Decide C changes to item workflows and D grants, financial rules and persistent storage separately |
 | 3 · Simple sale and stock issue | Use authorized available stock, existing unit rules, approved price sources and the existing FIFO engine. Preserve the order, delivery, invoicing and receipt boundaries even when presented as one task | P1. A draft flow, C shared integrations and D issue, pricing and approval decisions |
 | 4 · Invoicing and returns | Link documents, physical returns and credits to the original quantities, price and costs. Decide how failed submissions, partial returns, damaged goods, cancellations and duplicate replies recover | P1 functionality. D approval and P0 applicable regulatory, financial and traceability proof |
@@ -63,21 +63,21 @@ Carry forward every internal criterion. Repeat at the approved level of integrat
 5. Compare sales and returns, delivery status, movements, remaining stock and document exceptions against source records. Label currency, units, warehouse, date range and totals. Prove both authorized and denied financial views and exports. Forms, reports and copies must meet the same usability and permission tests.
 6. Require all applicable P0 gates closed with evidence, P1 workflows accepted, security tests passing, dependency and CI checks clear, regulatory review and required integration evidence, provider isolation, verified backup recovery, monitoring, rollback and owner sign-off. Obtain separate release authorization.
 
-### Proposed next task
+<a id="proposed-next-task"></a>
 
-**REC-1 · Show delivery progress in the approved-order picker.** Proposed Phase 3.3 follow-up, P1, class C because the existing selection workflow and response would be extended. Await approval before implementation. This is a local, disposable-data proposal.
+### Delivery progress in the order picker
 
-| Impact | Proposed boundary |
+**22 December 2026 · 3.3F · REC-1, P1, class C.** The owner authorized this extension to the approved-order selector. Implemented locally for disposable verification. The original impact assessment is retained in local commit `1abb435`. [Verification and limitations](stage-11-operational-acceptance.md#delivery-visibility-verification) apply to this change alone.
+
+| Area | Change and boundary |
 | --- | --- |
-| Existing behavior | [Directory](../frontend/src/modules/receiving/Directory.tsx) searches approved orders by number or supplier at the authorized warehouse. [Editor](../frontend/src/modules/receiving/Editor.tsx) shows outstanding amounts only after selection. Approval stays on the order even after receipt |
-| Difference and benefit | Show “Awaiting delivery”, “Part received” or “Fully received” before selection. Keep every current result reachable. Staff can find work without opening several orders. Do not hide completed orders, redefine approval, or mark quantities as eligible to post |
-| User experience | Keep number, supplier, site and text status together. Reuse existing search, paging, status styling, loading and retry. Preserve keyboard focus and mobile readability. Keep line detail in the authorized editor. No local mode switch |
-| Dependencies | Reuse [scoped order selection and progress](../backend/src/modules/receiving/service.ts), [warehouse checks](../backend/src/modules/receiving/storage.ts) and [exact quantity functions](../shared/src/receiving.ts). Read only the bounded page's approved terms and net posted progress. Avoid one detail request per row |
-| API and data | Propose an additive optional status on the existing order list response. Check the shared and browser contracts. No new endpoint, writes, permissions, collection, stored status, backfill or monetary fields. No client summing of unlike units |
-| Security | Enforce the same role, active site and request scope. Do not expose order lines, money or other sites through list results. Use only quantity progress, never infer entitlement from status. Revalidate on opening and posting |
-| Regression risk | Stale lists, partial-line orders, concurrent receipts, reversed quantities, incomplete progress, precision and paging. Never present inconsistent data as complete or zero. Offer refresh. Existing errors and posting checks remain authoritative |
-| Proof | Use active and revoked fictional staff, cross-site denials, new, drafted, returned, partial, complete and reversed deliveries, fractional packs and different units. Test search across pages, drift, empty results and failed reads. Compare stock, FIFO, audit and order records before and after list reads. Check no additional cost fields and no lost access warnings |
-| Rollback and approval | Restore the earlier list rendering and response through a focused follow-up. No data repair. Owner approved planning only. Seek class C task approval and stop for a separate D decision if scope, grants, rules or persistence must change |
+| Operator task | Previously [the editor](../frontend/src/modules/receiving/Editor.tsx) showed quantities only after selection. In Goods received → Record delivery the [picker](../frontend/src/modules/receiving/Directory.tsx) now shows approval, delivery label, supplier, warehouse and outstanding quantities by original line and base unit. Expand further lines in place. Search again for a fresh reading |
+| Discovery | All approved orders remain selectable by default. Outstanding only excludes completed orders before pagination. Clear the checkbox to include them again. Selecting an order loads current details. Progress alone grants no right to receive |
+| Data and access | [Scoped lookup](../backend/src/modules/receiving/service.ts) checks approved revisions and net posted progress at one instant. [Existing grants](../backend/src/modules/receiving/storage.ts) remain mandatory. The [shared contract](../shared/src/receiving.ts) adds only quantity summaries to each result. No separate order-detail calls, money, contact fields, stored status, schema or permission changes |
+| Risks | Each new search or page reads current data. A concurrent posting may change which orders qualify. Refresh from page one after changes. Inconsistent evidence produces an unavailable warning and blocks a misleading filtered result. Drafts and reversals retain their existing effects |
+| Rollback | Restore the previous picker and response in a reviewed follow-up, with the UI first if versions overlap. No data repair. Retain stock, audit, session, financial and commissioning gates |
+
+**Next decision.** Review the [internal acceptance proposal](stage-11-operational-acceptance.md#controlled-stock-and-purchasing-acceptance-proposal). No next phase, persistent exercise or broader approval is implied.
 
 ### Workstreams and retained scope
 
@@ -513,6 +513,7 @@ Frontend:
 - [x] Verify approved print output and recalculating Excel copies with isolated document authority
 - [ ] Shipment tracker
 - [x] GRN screen with manual entry, partial receipts, print and formula-based Excel copies in isolation
+- [x] 3.3F · Scoped delivery status, per-line outstanding quantities and filtering in the approved-order picker, local only
 - [ ] Evaluate scanning separately and complete operator acceptance
 - [ ] Landed cost screen showing an allocation preview before posting
 

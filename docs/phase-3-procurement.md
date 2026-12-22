@@ -1,5 +1,17 @@
 # Phase 3 procurement
 
+## 22 December 2026 — Finding outstanding deliveries
+
+In **Purchasing → Goods received → Record delivery**, search by order or supplier. Select **Outstanding only** to include orders with goods still due. Clear it to see completed orders too. All these orders remain approved. A purchasing role alone does not grant receiving access.
+
+- **Awaiting delivery** means no posted quantity remains against this order. Drafts and submitted notes do not count.
+- **Part received** means some goods have been posted and at least one line is still due. Read each line in its own base unit. Expand the remaining lines for the full breakdown. The numbers match the original order.
+- **Fully received** means each line has zero left. A permitted reversal can make quantities due again.
+
+Use Search again to refresh after another person posts or reverses. If progress is unavailable, clear the filter and check the order with an authorized reviewer. Never infer a zero balance. Continue to verify the order details and eligibility before recording anything.
+
+The existing receiving `GET /orders` accepts optional `outstanding=true`. Omit it for all approved orders. Keep the same search and filter when sending `before`. Each result adds `delivery` with `status` and `lines` containing `lineIndex`, `baseUnit` and `outstanding` as decimal text. Unavailable progress returns `null` in the full list and a conflict in filtered results. See [the decision](03-decisions-log.md#delivery-visibility).
+
 ## 21 December 2026 — Phase 3.3 · Receiving implementation and proposed storage
 
 **Approved for development and disposable verification only.** This entry supersedes the proposal below for software scope. Persistent migration, role assignment, identity verification, live receiving and rollout remain separate decisions. Keep the [purchase order gates](purchase-order-review.md). Use the same receiving rules for Standard and Compact.

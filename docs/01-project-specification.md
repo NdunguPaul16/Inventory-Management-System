@@ -4,6 +4,12 @@
 
 The owner selected the [Trading MVP](02-development-phases.md#trading-mvp) as the first commercial target. Stock and Purchasing is an internal milestone. The [commercial acceptance criteria](02-development-phases.md#commercial-acceptance-criteria) extend it through customers, simple sales, authorized stock issues, returns, essential reports and applicable invoicing controls. Maintain the full specification for both Standard and Compact. Any applicable regulatory evidence is required before release. This priority decision changes no calculation, permission, integration or storage contract.
 
+## 22 December 2026 — 3.3F · Delivery visibility
+
+The receiving selector shows approved orders at the operator’s authorized active warehouse. For each original line, outstanding base quantity = approved base quantity − net posted base quantity. Never total incompatible units. Show Awaiting delivery until the first net receipt, Part received while any quantity remains after a net receipt, and Fully received when all lines reach zero. A reversal can reopen the order for delivery without changing its approval. Drafts, submissions and returns for correction have no fulfillment effect.
+
+The default search retains completed orders. Outstanding only applies before paging. Missing or inconsistent evidence must never imply completion. Read-only visibility preserves all edit, posting, reversal, valuation and permission boundaries. See [the implementation decision](03-decisions-log.md#delivery-visibility) and [scope](02-development-phases.md#delivery-progress-in-the-order-picker).
+
 ## 21 December 2026 — 3.3 · Accepted deliveries and inventory value
 
 One independent receiving workflow serves both business configurations. Start from an approved KES order at the granted active warehouse. Each GRN records accepted quantities, supplier reference, delivery date, original line and pack terms, evidence and its version. Partial deliveries can leave an order open. Preparation, submission and correction do not add stock. One independent reviewer with posting authority confirms the eligible net stock amount and posts the whole delivery. The stock engine, fulfillment totals, movement references and audited revision commit together. An order remains a purchasing agreement. Receiving creates inventory value. Supplier billing and payment remain separate.
