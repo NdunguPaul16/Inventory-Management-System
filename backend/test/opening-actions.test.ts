@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +17,7 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { Role } from '../src/modules/roles/model.js';
 import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp, snapshotStockState } from './helpers.js';
+import { createTestApp, snapshotStockState, fixtureAccessToken } from './helpers.js';
 
 const app = createTestApp();
 let adminId: Types.ObjectId;
@@ -89,11 +88,7 @@ beforeEach(async () => {
   adminId = user._id;
   itemId = item._id;
   locationId = location._id;
-  const token = jwt.sign(
-    { type: 'access' },
-    'test-access-token-secret-that-is-at-least-32-characters',
-    { subject: String(adminId), expiresIn: 60 },
-  );
+  const token = await fixtureAccessToken(adminId);
   authorization = `Bearer ${token}`;
 });
 
@@ -136,11 +131,7 @@ async function authorizationWithPermissions(granted: string[], systemManager = f
     passwordHash: 'unused',
     roleIds: [role._id],
   });
-  const token = jwt.sign(
-    { type: 'access' },
-    'test-access-token-secret-that-is-at-least-32-characters',
-    { subject: String(user._id), expiresIn: 60 },
-  );
+  const token = await fixtureAccessToken(user._id);
   return `Bearer ${token}`;
 }
 
@@ -333,11 +324,7 @@ describe('opening stock approval and posting', () => {
       passwordHash: 'unused',
       roleIds: [storeRole._id],
     });
-    const storeToken = jwt.sign(
-      { type: 'access' },
-      'test-access-token-secret-that-is-at-least-32-characters',
-      { subject: String(storeUser._id), expiresIn: 60 },
-    );
+    const storeToken = await fixtureAccessToken(storeUser._id);
     const storeAuthorization = `Bearer ${storeToken}`;
 
     const actionId = await approvedOpening();
@@ -567,11 +554,7 @@ describe('opening stock batch approval and posting', () => {
       passwordHash: 'unused',
       roleIds: [role._id],
     });
-    const token = jwt.sign(
-      { type: 'access' },
-      'test-access-token-secret-that-is-at-least-32-characters',
-      { subject: String(storekeeper._id), expiresIn: 60 },
-    );
+    const token = await fixtureAccessToken(storekeeper._id);
     await request(app)
       .post('/api/v1/inventory/opening-stock/batches')
       .set('Authorization', `Bearer ${token}`)

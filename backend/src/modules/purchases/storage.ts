@@ -2,7 +2,7 @@ import mongoose, { type mongo, type ClientSession } from 'mongoose';
 import { isDeepStrictEqual } from 'node:util';
 import type { PurchaseOrder, POCommand } from '@ims/shared';
 import { writeAuditLog } from '../audit/service.js';
-import { Session } from '../auth/model.js';
+import { revokeUserSessions as endPurchasingSessions } from '../auth/model.js';
 
 // Explicit collections on the existing Mongoose connection. Never registered for startup DDL.
 export type Header = {
@@ -108,13 +108,7 @@ export function orderCollections(db: mongo.Db) {
   return names.map((name) => orderStorage(db)[name].collectionName);
 }
 
-export async function endPurchasingSessions(userId: string, session: ClientSession) {
-  await Session.updateMany(
-    { userId, revokedAt: null },
-    { $set: { revokedAt: new Date() } },
-    { session },
-  );
-}
+export { endPurchasingSessions };
 
 export function recordAccess(
   row: Enrollment,

@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +27,7 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { Role } from '../src/modules/roles/model.js';
 import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp, snapshotStockState } from './helpers.js';
+import { createTestApp, snapshotStockState, fixtureAccessToken } from './helpers.js';
 
 const app = createTestApp();
 const storekeeper = new Types.ObjectId();
@@ -188,11 +187,7 @@ describe('stock counts', () => {
       type: 'WAREHOUSE',
       isActive: false,
     });
-    const secret = 'test-access-token-secret-that-is-at-least-32-characters';
-    const token = jwt.sign({ type: 'access' }, secret, {
-      subject: String(storekeeper),
-      expiresIn: 60,
-    });
+    const token = await fixtureAccessToken(storekeeper);
     const items = await request(app)
       .get('/api/v1/inventory/counts/options/items?q=COUNT-')
       .set('Authorization', `Bearer ${token}`)
@@ -243,10 +238,7 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [unrelatedRole._id],
     });
-    const unrelatedToken = jwt.sign({ type: 'access' }, secret, {
-      subject: String(unrelatedUser._id),
-      expiresIn: 60,
-    });
+    const unrelatedToken = await fixtureAccessToken(unrelatedUser._id);
     await request(app)
       .get('/api/v1/inventory/options/items')
       .set('Authorization', `Bearer ${unrelatedToken}`)
@@ -262,10 +254,7 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [transferRole._id],
     });
-    const transferToken = jwt.sign({ type: 'access' }, secret, {
-      subject: String(transferUser._id),
-      expiresIn: 60,
-    });
+    const transferToken = await fixtureAccessToken(transferUser._id);
     await request(app)
       .get('/api/v1/inventory/options/items')
       .set('Authorization', `Bearer ${transferToken}`)
@@ -288,11 +277,7 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [managerRole._id],
     });
-    const secret = 'test-access-token-secret-that-is-at-least-32-characters';
-    const token = jwt.sign({ type: 'access' }, secret, {
-      subject: String(manager),
-      expiresIn: 60,
-    });
+    const token = await fixtureAccessToken(manager);
     const response = await request(app)
       .get('/api/v1/inventory/balances')
       .set('Authorization', `Bearer ${token}`)
@@ -336,10 +321,7 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [balanceOnlyRole._id],
     });
-    const restrictedToken = jwt.sign({ type: 'access' }, secret, {
-      subject: String(balanceOnlyUser._id),
-      expiresIn: 60,
-    });
+    const restrictedToken = await fixtureAccessToken(balanceOnlyUser._id);
     await request(app)
       .get(`/api/v1/inventory/items/${itemId}/layers?locationId=${locationId}`)
       .set('Authorization', `Bearer ${restrictedToken}`)
@@ -446,11 +428,7 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [adminRole._id],
     });
-    const token = jwt.sign(
-      { type: 'access' },
-      'test-access-token-secret-that-is-at-least-32-characters',
-      { subject: String(admin._id), expiresIn: 60 },
-    );
+    const token = await fixtureAccessToken(admin._id);
     const authorization = `Bearer ${token}`;
     const frozen = await request(app)
       .post('/api/v1/inventory/counts')
@@ -747,18 +725,17 @@ describe('stock counts', () => {
         roleIds: [managerRole._id],
       },
     ]);
-    const secret = 'test-access-token-secret-that-is-at-least-32-characters';
-    const token = (id: Types.ObjectId) =>
-      jwt.sign({ type: 'access' }, secret, { subject: String(id), expiresIn: 60 });
+    const storeAccess = await fixtureAccessToken(storekeeper);
+    const managerAccess = await fixtureAccessToken(manager);
     const count = await request(app)
       .post('/api/v1/inventory/counts')
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .set('Authorization', `Bearer ${storeAccess}`)
       .send({ itemId: String(itemId), locationId: String(locationId) })
       .expect(201);
     const countId = count.body.data.id as string;
     await request(app)
       .post(`/api/v1/inventory/counts/${countId}/approve`)
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .set('Authorization', `Bearer ${storeAccess}`)
       .expect(403);
     const readOnlyRole = await Role.create({
       name: 'Count reader',
@@ -774,21 +751,21 @@ describe('stock counts', () => {
     for (const targetId of [countId, String(new Types.ObjectId())]) {
       await request(app)
         .patch(`/api/v1/inventory/counts/${targetId}/serial-entry`)
-        .set('Authorization', `Bearer ${token(readOnlyUser._id)}`)
+        .set('Authorization', `Bearer ${await fixtureAccessToken(readOnlyUser._id)}`)
         .send({ serialNumbers: [], reason: 'Not authorised' })
         .expect(403);
     }
     await request(app)
       .post(`/api/v1/inventory/counts/${new Types.ObjectId()}/approve`)
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .set('Authorization', `Bearer ${storeAccess}`)
       .expect(403);
     await request(app)
       .post(`/api/v1/inventory/counts/${countId}/post`)
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .set('Authorization', `Bearer ${storeAccess}`)
       .expect(403);
     await request(app)
       .patch(`/api/v1/inventory/counts/${countId}/entry`)
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .set('Authorization', `Bearer ${storeAccess}`)
       .send({ countedQuantity: '0', reason: 'Shelf is empty' })
       .expect(200);
     const customRole = await Role.create({
@@ -802,12 +779,13 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [customRole._id],
     });
+    const customAccess = await fixtureAccessToken(customUser._id);
     const beforeApproval = await snapshotStockState();
     for (const operation of ['approve', 'reject'] as const) {
       const call = (targetId: string) =>
         request(app)
           .post(`/api/v1/inventory/counts/${targetId}/${operation}`)
-          .set('Authorization', `Bearer ${token(customUser._id)}`)
+          .set('Authorization', `Bearer ${customAccess}`)
           .send(operation === 'reject' ? { reason: 'Not authorised' } : {});
       const existing = await call(countId).expect(403);
       const missing = await call(String(new Types.ObjectId())).expect(403);
@@ -817,26 +795,22 @@ describe('stock counts', () => {
     expect(await snapshotStockState()).toEqual(beforeApproval);
     await request(app)
       .post(`/api/v1/inventory/counts/${countId}/approve`)
-      .set('Authorization', `Bearer ${token(manager)}`)
+      .set('Authorization', `Bearer ${managerAccess}`)
       .expect(200);
     const beforePosting = await snapshotStockState();
     const postCount = () => request(app).post(`/api/v1/inventory/counts/${countId}/post`);
     await postCount().expect(401);
-    await postCount()
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
-      .expect(403);
-    await postCount()
-      .set('Authorization', `Bearer ${token(customUser._id)}`)
-      .expect(403);
+    await postCount().set('Authorization', `Bearer ${storeAccess}`).expect(403);
+    await postCount().set('Authorization', `Bearer ${customAccess}`).expect(403);
     expect(await snapshotStockState()).toEqual(beforePosting);
     const posted = await request(app)
       .post(`/api/v1/inventory/counts/${countId}/post`)
-      .set('Authorization', `Bearer ${token(manager)}`)
+      .set('Authorization', `Bearer ${managerAccess}`)
       .expect(201);
     expect(posted.body.data.status).toBe('POSTED');
     await request(app)
       .get('/api/v1/inventory/counts')
-      .set('Authorization', `Bearer ${token(manager)}`)
+      .set('Authorization', `Bearer ${managerAccess}`)
       .expect(200)
       .then((response) => {
         expect(response.body.data[0]).toMatchObject({
@@ -868,20 +842,17 @@ describe('stock counts', () => {
       },
     ]);
     await receive('2');
-    const secret = 'test-access-token-secret-that-is-at-least-32-characters';
-    const token = (id: Types.ObjectId) =>
-      jwt.sign({ type: 'access' }, secret, { subject: String(id), expiresIn: 60 });
     const before = await snapshotStockState();
     await request(app).get('/api/v1/inventory/reconciliation').expect(401);
     const denied = await request(app)
       .get('/api/v1/inventory/reconciliation')
-      .set('Authorization', `Bearer ${token(storekeeper)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(storekeeper)}`)
       .expect(403);
     expect(denied.body).not.toHaveProperty('data');
     expect(await snapshotStockState()).toEqual(before);
     const allowed = await request(app)
       .get('/api/v1/inventory/reconciliation')
-      .set('Authorization', `Bearer ${token(manager)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(manager)}`)
       .expect(200);
     expect(allowed.body.data).toEqual({ checked: 1, differences: [] });
   });

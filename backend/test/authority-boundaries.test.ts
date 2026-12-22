@@ -4,7 +4,7 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { postOpeningStock } from '../src/modules/inventory/engine/service.js';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestApp, expiredTestBearer } from './helpers.js';
 import { Role } from '../src/modules/roles/model.js';
 import { seedDefaultRoles } from '../src/modules/roles/service.js';
@@ -146,6 +146,78 @@ describe('S01 directory authorization', () => {
 });
 
 describe('S02 session boundaries', () => {
+  it('rejects a foreign, expired or missing stored session without disclosing its state', async () => {
+    const actor = await person('Storekeeper');
+    const row = await Session.findOne({ userId: actor.id }).orFail();
+    await Session.updateOne({ _id: row._id }, { userId: admin.id });
+    const foreign = await me(actor.bearer).expect(401);
+    await refresh(actor.cookie).expect(401);
+    await Session.updateOne({ _id: row._id }, { userId: actor.id, expiresAt: new Date(0) });
+    const expired = await me(actor.bearer).expect(401);
+    await refresh(actor.cookie).expect(401);
+    await Session.deleteOne({ _id: row._id });
+    const missing = await me(actor.bearer).expect(401);
+    for (const response of [foreign, expired, missing]) {
+      expect(response.body.error.message).toBe('Access token is invalid or expired');
+      expect(JSON.stringify(response.body)).not.toContain(actor.id);
+    }
+  });
+
+  it('only one concurrent rotation succeeds and only its new session can read', async () => {
+    const actor = await person('Storekeeper');
+    const results = await Promise.all([refresh(actor.cookie), refresh(actor.cookie)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+    await me(actor.bearer).expect(401);
+    await refresh(actor.cookie).expect(401);
+    await me('Bearer ' + results.find((r) => r.status === 200)!.body.data.accessToken).expect(200);
+    expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(1);
+    expect(await AuditLog.countDocuments({ actorId: actor.id, action: 'auth.refresh' })).toBe(1);
+  });
+
+  it.each(['reset', 'deactivate'])(
+    'cannot retain a racing refresh after administrative %s',
+    async (event) => {
+      const actor = await person('Storekeeper');
+      const password = event === 'reset' ? randomUUID() : actor.account.password;
+      const [rotation] = await Promise.all([
+        refresh(actor.cookie),
+        patch(admin, actor, event === 'reset' ? { password } : { isActive: false }).expect(200),
+      ]);
+      expect([200, 401]).toContain(rotation.status);
+      expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(0);
+      if (event === 'deactivate') await patch(admin, actor, { isActive: true }).expect(200);
+      await me(actor.bearer).expect(401);
+      await refresh(actor.cookie).expect(401);
+      if (rotation.status === 200) {
+        await me('Bearer ' + rotation.body.data.accessToken).expect(401);
+        const replacement = (rotation.headers['set-cookie']?.[0] as string | undefined)?.split(
+          ';',
+        )[0];
+        if (!replacement) throw new Error('Missing replacement cookie');
+        await refresh(replacement).expect(401);
+      }
+      await me((await login({ ...actor.account, password })).bearer).expect(200);
+    },
+  );
+
+  it('rolls back the account edit and all revocations when its audit fails', async () => {
+    const actor = await person('Storekeeper');
+    const other = await login(actor.account);
+    const failure = vi
+      .spyOn(AuditLog, 'create')
+      .mockRejectedValueOnce(new Error('audit unavailable'));
+    try {
+      await patch(admin, actor, { isActive: false }).expect(500);
+      expect(failure).toHaveBeenCalledOnce();
+    } finally {
+      failure.mockRestore();
+    }
+    expect(await Session.countDocuments({ userId: actor.id, revokedAt: null })).toBe(2);
+    expect(await AuditLog.countDocuments({ action: 'user.update', entityId: actor.id })).toBe(0);
+    await me(actor.bearer).expect(200);
+    await refresh(other.cookie).expect(200);
+  });
+
   it('[C] logout revokes one refresh session while a second device stays usable', async () => {
     const actor = await person('Storekeeper');
     const other = await login(actor.account);

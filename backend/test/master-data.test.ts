@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { previewConversion } from '@ims/shared';
 import { assertRepresentableStockQuantity } from '../src/modules/inventory/quantity.js';
-import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import type { Types } from 'mongoose';
 import request from 'supertest';
@@ -21,15 +20,15 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { Role } from '../src/modules/roles/model.js';
 import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp, fixtureAccessToken } from './helpers.js';
 
 const app = createTestApp();
 let adminToken: string;
 let storekeeperToken: string;
 let adminId: Types.ObjectId;
 
-function token(id: Types.ObjectId) {
-  return `Bearer ${jwt.sign({ type: 'access' }, 'test-access-token-secret-that-is-at-least-32-characters', { subject: String(id), expiresIn: 60 })}`;
+async function token(id: Types.ObjectId) {
+  return `Bearer ${await fixtureAccessToken(id)}`;
 }
 
 beforeAll(async () => {
@@ -88,8 +87,8 @@ beforeEach(async () => {
   ]);
   if (!admin || !storekeeper) throw new Error('Users were not created');
   adminId = admin._id;
-  adminToken = token(admin._id);
-  storekeeperToken = token(storekeeper._id);
+  adminToken = await token(admin._id);
+  storekeeperToken = await token(storekeeper._id);
 });
 
 describe('inventory item and location management', () => {
@@ -325,7 +324,10 @@ describe('inventory item and location management', () => {
       roleIds: [restricted._id],
     });
     await request(app).get(path).expect(401);
-    await request(app).get(path).set('Authorization', token(user._id)).expect(403);
+    await request(app)
+      .get(path)
+      .set('Authorization', await token(user._id))
+      .expect(403);
     const read = () => request(app).get(path).set('Authorization', storekeeperToken);
     await read().query({ before: 'bad' }).expect(400);
     await read().query({ write: 'yes' }).expect(400);
@@ -657,7 +659,7 @@ describe('inventory item and location management', () => {
       .get('/api/v1/inventory/items')
       .set(
         'Authorization',
-        token(
+        await token(
           (
             await User.create({
               name: 'No Access',

@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -22,7 +21,7 @@ import { Location } from '../src/modules/inventory/locations/model.js';
 import { getStockValuationAsAt } from '../src/modules/inventory/valuation-service.js';
 import { Role } from '../src/modules/roles/model.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp, fixtureAccessToken } from './helpers.js';
 
 const app = createTestApp();
 const actor = new Types.ObjectId();
@@ -193,36 +192,31 @@ describe('historical stock valuation', () => {
         roleIds: [valuationRole!._id],
       },
     ]);
-    const token = (id: Types.ObjectId) =>
-      jwt.sign({ type: 'access' }, 'test-access-token-secret-that-is-at-least-32-characters', {
-        subject: String(id),
-        expiresIn: 60,
-      });
     const path = `/api/v1/inventory/valuation?asAt=${encodeURIComponent(T1)}`;
     const balances = '/api/v1/inventory/balances';
     await request(app).get(balances).expect(401);
     await request(app)
       .get(balances)
-      .set('Authorization', `Bearer ${token(valuationUser!._id)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(valuationUser!._id)}`)
       .expect(403);
     await request(app)
       .get(balances)
-      .set('Authorization', `Bearer ${token(reader!._id)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(reader!._id)}`)
       .expect(200);
     await request(app)
       .get(path)
-      .set('Authorization', `Bearer ${token(reader!._id)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(reader!._id)}`)
       .expect(403);
     await request(app)
       .get(path)
-      .set('Authorization', `Bearer ${token(valuationUser!._id)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(valuationUser!._id)}`)
       .expect(200)
       .then((response) => {
         expect(response.body).toMatchObject({ data: [], meta: { asAt: T1 } });
       });
     await request(app)
       .get('/api/v1/inventory/valuation?asAt=not-a-date')
-      .set('Authorization', `Bearer ${token(valuationUser!._id)}`)
+      .set('Authorization', `Bearer ${await fixtureAccessToken(valuationUser!._id)}`)
       .expect(400);
   });
 });

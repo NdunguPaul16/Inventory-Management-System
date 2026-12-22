@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { Session } from '../src/modules/auth/model.js';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { pino } from 'pino';
@@ -8,6 +10,24 @@ export const silentLogger = pino({ level: 'silent' });
 export const unlimitedTestLoginLimiter: RequestHandler = (_req, _res, next) => next();
 
 const testAccessKey = 'test-access-token-secret-that-is-at-least-32-characters';
+
+// Permission fixtures still pass the real server-side session check. No usable refresh cookie.
+export async function fixtureAccessToken(
+  subject: string | mongoose.Types.ObjectId,
+  expiresIn = 60,
+  key = testAccessKey,
+) {
+  const userId = String(subject);
+  const session = await Session.create({
+    userId,
+    tokenHash: randomBytes(32).toString('hex'),
+    expiresAt: new Date(Date.now() + expiresIn * 1000),
+  });
+  return jwt.sign({ type: 'access', sid: String(session._id) }, key, {
+    subject: userId,
+    expiresIn,
+  });
+}
 
 // Backdate the signed fixture only. Changing the process clock also ages the database heartbeat.
 export function expiredTestBearer(bearer: string) {

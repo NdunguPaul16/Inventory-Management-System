@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AuditLog } from '../src/modules/audit/model.js';
@@ -6,14 +5,12 @@ import { Role } from '../src/modules/roles/model.js';
 import { User } from '../src/modules/users/model.js';
 import { createSupplier } from '../src/modules/suppliers/service.js';
 import { Supplier } from '../src/modules/suppliers/model.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp, fixtureAccessToken } from './helpers.js';
 
 const app = createTestApp();
-const secret = 'test-access-token-secret-that-is-at-least-32-characters';
 let writer = '';
 let reader = '';
 let actorId = '';
-const auth = (id: string) => `Bearer ${jwt.sign({ type: 'access' }, secret, { subject: id })}`;
 
 beforeAll(async () => {
   await Promise.all(
@@ -50,8 +47,8 @@ beforeAll(async () => {
     roleIds: [readRole._id],
   });
   actorId = String(user._id);
-  writer = auth(actorId);
-  reader = auth(String(readUser._id));
+  writer = 'Bearer ' + (await fixtureAccessToken(actorId, 900));
+  reader = 'Bearer ' + (await fixtureAccessToken(readUser._id, 900));
 });
 
 describe('supplier lifecycle API', () => {

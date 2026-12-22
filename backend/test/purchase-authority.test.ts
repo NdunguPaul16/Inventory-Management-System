@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
-import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { pinoHttp } from 'pino-http';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -14,7 +13,7 @@ import { DEFAULT_ROLES } from '../src/modules/roles/service.js';
 import { roleRoutes } from '../src/modules/roles/routes.js';
 import { User } from '../src/modules/users/model.js';
 import { userRoutes } from '../src/modules/users/routes.js';
-import { silentLogger, snapshotStockState } from './helpers.js';
+import { silentLogger, snapshotStockState, fixtureAccessToken } from './helpers.js';
 
 // Test-only HTTP decision probe. No purchase API or business command is mounted.
 const keys = {
@@ -57,7 +56,7 @@ async function identity(permissions: string[], authorized: readonly string[] = p
   return {
     id,
     role: String(role._id),
-    header: 'Bearer ' + jwt.sign({ type: 'access' }, signing, { subject: id, expiresIn: '15m' }),
+    header: 'Bearer ' + (await fixtureAccessToken(id, 900, signing)),
   };
 }
 type Actor = Awaited<ReturnType<typeof identity>>;

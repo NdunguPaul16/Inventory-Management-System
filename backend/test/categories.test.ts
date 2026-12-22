@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { Types } from 'mongoose';
-import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { categoryRecordSchema } from '@ims/shared';
@@ -13,7 +12,7 @@ import { getStockValuationAsAt } from '../src/modules/inventory/valuation-servic
 import { createSupplier } from '../src/modules/suppliers/service.js';
 import { Role } from '../src/modules/roles/model.js';
 import { User } from '../src/modules/users/model.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp, fixtureAccessToken } from './helpers.js';
 const app = createTestApp();
 const path = '/api/v1/inventory/categories';
 const items = '/api/v1/inventory/items';
@@ -36,12 +35,7 @@ async function login(permissions: string[]) {
   const id = String(user._id);
   return {
     id,
-    token:
-      'Bearer ' +
-      jwt.sign({ type: 'access' }, 'test-access-token-secret-that-is-at-least-32-characters', {
-        subject: id,
-        expiresIn: 300,
-      }),
+    token: 'Bearer ' + (await fixtureAccessToken(id, 300)),
   };
 }
 beforeAll(async () => {

@@ -7,7 +7,8 @@ import {
 } from '@ims/shared';
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import { isPurchasingGrant } from '@ims/shared';
-import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
+import { revokeEnrollment } from '../purchases/storage.js';
+import { revokeUserSessions } from '../auth/model.js';
 import { protectDirectory } from '../purchases/commissioning.js';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
@@ -178,7 +179,12 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
         input.password !== undefined
       ) {
         await revokeEnrollment({ _id: String(current.user._id) }, actorId, session);
-        if (protectedAccount) await endPurchasingSessions(String(current.user._id), session);
+        const administrativeReset =
+          passwordHash !== undefined && actorId !== String(current.user._id);
+        const activationChanged =
+          input.isActive !== undefined && input.isActive !== current.user.isActive;
+        if (protectedAccount || administrativeReset || activationChanged)
+          await revokeUserSessions(String(current.user._id), session);
       }
       const admin = current.roles.find((role) => role.isSystem && role.name === 'Admin');
       if (

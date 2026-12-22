@@ -73,7 +73,7 @@ export interface AuthConfig {
 
 interface AccessPayload extends jwt.JwtPayload {
   type: 'access';
-  sid?: string;
+  sid: string;
 }
 
 interface RefreshPayload extends jwt.JwtPayload {
@@ -197,7 +197,7 @@ export async function refreshSession(refreshToken: string, config: AuthConfig) {
   } catch {
     throw AppError.unauthenticated('Refresh session has expired or is invalid');
   }
-  if (payload.type !== 'refresh' || !payload.sub || !Types.ObjectId.isValid(payload.sid)) {
+  if (payload.type !== 'refresh' || !payload.sub || !isSessionId(payload.sid)) {
     throw AppError.unauthenticated('Refresh session is invalid');
   }
   const transaction = await mongoose.startSession();
@@ -253,12 +253,17 @@ export async function revokeRefreshSession(
     // Logging out clears the cookie even when its token has already expired.
     return;
   }
-  if (payload.type !== 'refresh' || !Types.ObjectId.isValid(payload.sid)) return;
+  if (payload.type !== 'refresh' || !payload.sub || !isSessionId(payload.sid)) return;
   const transaction = await mongoose.startSession();
   try {
     await transaction.withTransaction(async () => {
       const session = await Session.findById(payload.sid).select('+tokenHash').session(transaction);
-      if (!session || session.revokedAt || !equalHashes(session.tokenHash, tokenHash(refreshToken)))
+      if (
+        !session ||
+        String(session.userId) !== payload.sub ||
+        session.revokedAt ||
+        !equalHashes(session.tokenHash, tokenHash(refreshToken))
+      )
         return;
       session.revokedAt = new Date();
       await session.save({ session: transaction });
@@ -275,6 +280,10 @@ export async function revokeRefreshSession(
   }
 }
 
+function isSessionId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{24}$/.test(value);
+}
+
 export async function authContextForAccessToken(token: string, config: AuthConfig) {
   let payload: AccessPayload;
   try {
@@ -282,8 +291,21 @@ export async function authContextForAccessToken(token: string, config: AuthConfi
   } catch {
     throw AppError.unauthenticated('Access token is invalid or expired');
   }
-  if (payload.type !== 'access' || !payload.sub || !Types.ObjectId.isValid(payload.sub)) {
-    throw AppError.unauthenticated('Access token is invalid');
+  // A valid signature proves issuance. Logout, rotation and administrative revocation
+  // take effect on the next request even while the signed token has time remaining.
+  if (
+    payload.type !== 'access' ||
+    !isSessionId(payload.sub) ||
+    !isSessionId(payload.sid) ||
+    !payload.exp ||
+    !(await Session.exists({
+      _id: payload.sid,
+      userId: payload.sub,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    }))
+  ) {
+    throw AppError.unauthenticated('Access token is invalid or expired');
   }
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) throw AppError.unauthenticated('Account is unavailable');

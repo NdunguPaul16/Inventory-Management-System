@@ -1,4 +1,4 @@
-import { Schema, model, type Types } from 'mongoose';
+import { Schema, model, type Types, type ClientSession } from 'mongoose';
 
 export interface SessionDoc {
   _id: Types.ObjectId;
@@ -23,3 +23,11 @@ sessionSchema.index({ userId: 1, expiresAt: 1 });
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const Session = model<SessionDoc>('Session', sessionSchema);
+
+export async function revokeUserSessions(userId: string, session: ClientSession) {
+  await Session.updateMany(
+    { userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+    { session },
+  );
+}
