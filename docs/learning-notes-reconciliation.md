@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 23 December 2026 — When a selling unit differs from a stock unit
+
+Two boxes containing ten pieces each at KES 35.25 per box represent 20 pieces and KES 70.50. Multiplying those 20 pieces by the box price would overstate the draft tenfold. The saved unit and factor explain the stock quantity. The agreed price per box explains the amount.
+
+With 0.125 of a base unit at KES 8.00, the exact result is 100 cents. The same quantity at KES 0.01 produces one eighth of a cent. The trial rejects that line. Dividing as integers while retaining the remainder makes the problem visible. Excel recomputes a local estimate while Inventory preserves its exact saved record.
+
+A retry key answers whether this operation already succeeded. A version answers whether a colleague or another browser tab has changed the draft since it opened. A record scope answers whether the caller may see the draft at all. Each solves a different problem. Filtering by customer must happen after selecting the newest authorized version, otherwise an old customer name can produce a misleading result.
+
 ## 23 December 2026 — One customer, two ways to repeat a request
 
 A family might share one phone. Only the customer number and retry key need uniqueness for this workflow. The phone prompts a comparison. Explicit review says the operator checked these particular versions. When an edit changes one of those versions, an old acknowledgement cannot silently approve a changed match.

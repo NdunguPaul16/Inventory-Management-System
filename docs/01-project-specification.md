@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 23 December 2026 — TRD-2A sales working documents
+
+**Scope.** Prepare a draft for an active named customer with active stock items. A permanent SD reference identifies the working document. Save exact customer, item, price, unit and conversion facts on every version. The creator may read, revise or request a copy only with current corresponding rights. Revalidate eligibility on revision and copy. No cancellation, stock movement, availability claim or fiscal effect.
+
+**Owner decisions for the disposable trial.** [Sales drafting](../backend/src/modules/sales/README.md) uses explicit manual price entry per selected unit, a change reason for previously saved prices, KES to two decimals, whole alternate packs and serialized units, exact base quantities and rejection of fractional line cents. Discounts are outside the trial. Tax remains unassessed. The [print and Excel copies](../frontend/src/modules/sales/README.md) clearly identify a draft. The later §8 sales order, price precedence, margin approval, confirmation, fulfillment, credit and invoice requirements remain unchanged.
+
 ## 23 December 2026 — TRD-1 customer directory
 
 For the approved fictional trial, require only display name and individual or business type from the operator. Generate a permanent CUS reference. Keep phone and email optional and restrict them to authorized profiles. Review matching names, phones or emails before saving a different customer. Never auto-merge matches. Corrections require read plus update, retirement and reactivation require read plus deactivate. Preserve the original identity and type. Record the version and status change in the same transaction. No deletion.

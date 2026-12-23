@@ -1,5 +1,25 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-2A draft sales acceptance
+
+**23 December 2026 · authorized automated trials.** Started at `cee2530` with 654 passing workspace tests. Doctor passed offline. No persistent database target was configured. Tests used authenticated disposable replicas with synthetic actors and catalogue data. No live permissions, real sales, database upgrades or standing releases.
+
+| Check | Observed evidence |
+| --- | --- |
+| Calculations | 108/108 shared in 13 files. Exact text quantities and integer cents, positive prices up to two decimals, no service or purchase-price inference, reject fractional line cents, unsafe totals, invalid units, invalid factors, fractional alternate packs and fractional serials. Repeated items cannot borrow a prior price twice to avoid a reason |
+| Backend | 389/389 in 37 files with two workers. 69/69 in the overlapping sales, customer, storage, authority and delegation subset. No session withdrawal failure. Purchasing, receiving, supplier, audit, inventory and FIFO regressions passed |
+| Frontend | First run 186/187. The wildcard fixture expected the new private link. Added explicit negative and positive visibility assertions, preserving all prior module checks. 15/15 layout and sales route cases passed on rerun. The original 13 focused directory, route and document cases also passed Full corrected run passed 187/187 in 28 files. Final workspace total 684/684, up 30 from TRD-1 |
+| Browser | Built Edge rehearsal passed using a 1366 px desktop with keyboard activation and touch emulation at 390 and 320 px. Login, customer search, item search, BOX conversion, line addition and removal, save, price revision, historical read, print rendering, Excel download, lookup by number, no detected horizontal overflow or page exceptions. Verified three creates, three edits and six copy request events. Repeated on the final build after the repeated-item pricing check and instructions changed |
+| Boundaries | Missing grants, general wildcard alone, unauthorized creator, missing catalogue read, missing price or copy grant, revoked session, invalid data, stale selection or edit, inactive master records, changed conversions and competing saves were exercised directly. Invalid historical conversions are never silently repaired. Earlier versions remained available to the authorized creator |
+| Recovery | Identical retries returned one saved revision. A changed request conflicted. Failed audit insertion rolled back the revision and initial counter. Incomplete storage failed closed. Version and action survived redaction. No names, contacts, prices or internal request data in draft audit snapshots |
+| Inventory and accounting | Compared stock collections before and after requests. The browser and API tests found no new reservations, stock movements, balances, FIFO layers, confirmed sales orders, invoices, payment, credit or ledger entries. This covers disposable fixtures only |
+| Documents | Workbook XML checked for editable quantity, factor and selling-price extensions, separate saved values, SUM, safe text and unsupported precision rejection. Print intercepted the print call and checked the generated document. No physical printer or installed Excel recalculation was tested |
+| Quality | Type checks, lint, formatting, production builds and four release-content checks passed over 174 backend, 84 shared and 43 frontend files. Workspace dependency listing passed. Full and production-only audits each reported zero vulnerabilities |
+
+**Manual acceptance remains separate.** Use the [fictional operator walkthrough](../frontend/src/modules/sales/README.md) only on isolated storage. Verify a second operator cannot open or copy the first operator's draft, then repeat with an inactive item. Compare the current and earlier prices with their recorded reasons. Use a local workbook copy to change a quantity, then reopen Inventory to confirm the unchanged draft. Real hardware, screen-reader use and the shared Simple and Advanced preference are unverified. The common page keeps price, units, totals, tax warning and status visible for both configurations.
+
+**Release holds.** Keep S03 financial visibility, O01 receiving compatibility, S01 privileged commissioning, O02 startup role synchronization, session cutover, batch and financial integrity, hosted staging and recovery, customer privacy and retention, applicable invoicing rules and shared presentation work open. The price, margin and confirmation policies in §8 must precede a binding sale. [Storage and authorization proposal](../backend/src/modules/sales/README.md) awaits separate approval.
+
 ## TRD-1 customer acceptance
 
 **23 December 2026 · automated acceptance on authenticated disposable storage only.** Start at `805e47c` with the 625 workspace tests and 667 combined historical checks. Preserve the two prior passing CI runs and security recovery. The new scope adds 29 workspace tests. Do not add the focused subsets or old commissioning results to the new full-suite count.

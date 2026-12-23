@@ -2,7 +2,7 @@
 
 ## MVP delivery position · 23 December 2026
 
-**TRD-1 customer directory.** The [customer increment](#customer-management-proposal) is implemented for authenticated disposable testing. The next proposal is a customer-linked draft sale. Sales implementation and persistent customer activation are separate decisions.
+**TRD-2A draft sales.** The [customer directory](#customer-management-proposal) and [draft sales workflow](#draft-sales-and-next-decision) are implemented on authenticated disposable data. No live activation or sale confirmation.
 
 **This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
 
@@ -29,7 +29,7 @@
 | Transfers and physical counts | Direct FIFO transfers, freeze, count, variance decisions, posting and reconciliation implemented | Recheck both sites, serial and lot custody, independent decisions, replay, reversal limits and performance |
 | Essential operational reports | Item movement tabs, stock views, reconciliation and selected document reports exist. Dedicated reporting is partial | Authorized on-hand by item/site, movements, outstanding deliveries and differences. Scope, units, time and totals clear. Restrict valuation and exports independently |
 | Customers | TRD-1 implemented for authenticated disposable use. Directory, review, profiles, status, selection and audit | [Activation gates and next decision](#customer-management-proposal). Live setup and policy decisions remain open |
-| Simple sales | No complete sale workflow, pricing controls or usable sales page | Review customer, site, quantity, unit price, adjustments, tax and total. Enforce pricing decisions and prevent draft stock effects |
+| Simple sales | Active-customer draft, units, manual KES entries, versions, search and review copies implemented on disposable storage | Price policy, warehouse, availability, confirmation, adjustments, tax, issue and posting remain gated |
 | Stock issues | Engine supports outbound movements. No sale-linked delivery flow | Issue once against an authorized sale, apply FIFO and record historical costs, site, lot or serial evidence. Block insufficient stock and duplicate submissions |
 | Returns | Engine recognizes sale and purchase return movements. GRN reversal corrects an unused receipt. End-to-end returns are incomplete | Link returns to originating documents, remaining returnable quantities and actual stock disposition. Confirm customer and supplier scenarios, credit handling and approval boundaries before implementation |
 | Invoicing controls | Invoice and integration scaffolding only | Decide applicable sales invoice, credit note, supplier verification and KRA eTIMS obligations before design sign-off. Verify numbering, retained history, rejection, retry and reconciliation before release |
@@ -89,8 +89,14 @@ Carry forward every internal criterion. Repeat at the approved level of integrat
 
 1. The owner selected named individuals and businesses, optional contacts, explicit match review, permanent customer numbers, protected edits and reversible retirement for the disposable exercise. Future groups, multiple addresses, pricing, credit, KYC and identifiers remain in [section 10](01-project-specification.md#10-customers-suppliers--kyc).
 2. **P0 before live use.** Commission storage and review contact visibility, retention and real grants separately. Resolve invoice identity and walk-ins before relying on a customer for sales. Keep all release gates.
-3. **P1 next proposal · TRD-2.** On separate approval, prepare a draft sale for an eligible customer on disposable data. Recheck customer and item, preserve approved identity and line snapshots and audit safe retries. Agree who can see prices, edit drafts and confirm a sale, and define units, tax, currency and rounding first. No posting, issue, payment, invoicing or credit by implication. The later protected issue still needs its own FIFO and reconciliation proof.
+3. **TRD-2A.** Customer selection now feeds the authorized draft workflow below. Keep customer and sales activation separate.
 4. **P2 and P3.** Measure prefix search, review depth and keyboard workflow with representative fictional directories. Attach optional details to the future shared presentation preference. No customer-specific switch or reduction in approved scope.
+
+### Draft sales and next decision
+
+**TRD-2A · 23 December 2026.** [Business and technical scope](../backend/src/modules/sales/README.md) and [acceptance](stage-11-operational-acceptance.md#trd-2a-draft-sales-acceptance). One creator can prepare, save, retrieve, revise and review drafts with the appropriate permissions. Old versions retain their snapshots. The shared preference switch remains pending. Both Standard and Compact keep this same workflow and server policy.
+
+**TRD-2B proposal · separate approval.** Establish selling-price resolution and confirmation readiness on disposable data. Agree the quotation, customer, group and item precedence, price effective dates, unit and currency scope, discount limits, financial visibility, margin floor and independent below-cost approval, including safe missing-price outcomes. Demonstrate a controlled review with immutable evidence. Do not auto-confirm existing manual drafts. Decide warehouse and availability visibility, walk-ins, partial packs, cancellation, approval and applicable tax obligations before a later protected commitment. Stock reservation, FIFO issue and reconciliation, returns, invoices, POS, payments, finance, reporting and credit remain separate milestones.
 
 ### Workstreams and retained scope
 
@@ -146,7 +152,7 @@ Standard Business and Compact Business configure how responsibility is separated
 | 2, §5 | Opening stock, balances, layers, movement history, serials, adjustments, transfers, counts, reconciliation, valuation and export | Engine and operator screens implemented. Preserve release and acceptance gates |
 | 3, §6 | Suppliers, purchase orders, partial receipts, shipments, GRNs, supplier invoices, matching, exchange rates, landed costs and purchase returns | Supplier and order workflows in candidate. Verify purchasing duties before live use. Receiving and downstream documents pending |
 | 4, §7 | Workshop, bills of materials, cost previews, production orders, issue, completion and serial capture | Planned |
-| 5, §8 | Customers, prices, quotations, sales orders, cash sales, delivery notes, invoices and credit notes | Planned |
+| 5, §8 | Customers, prices, quotations, sales orders, cash sales, delivery notes, invoices and credit notes | Named customers and working sales drafts tested in isolation. Subsequent workflows planned |
 | 6, §9 | KRA eTIMS setup, invoices, credit notes, retries and reconciliation | Planned |
 | 7, §11 | Finance, receipts, supplier payments, allocations, FX, statements, ageing and financial events | Planned |
 | 7 and 9, §§15–16 | Reports for valuation, stock movements, sales, margins, production cost, VAT and exports with editable Excel formulas where applicable | Individual stock views exist. Consolidated reporting pending |
@@ -572,6 +578,7 @@ creates a finished-good layer at the expected cost, and component stock decrease
 Backend:
 - [x] Named customer profiles and active selection on disposable storage (TRD-1)
 - [ ] Persistent commissioning, customer group, credit limit, terms, KRA PIN
+- [x] Draft sales with version history, controlled selling price, print and editable workbook on disposable storage (TRD-2A)
 - [ ] Price lists per customer group; customer-specific prices; price resolution endpoint
 - [ ] Margin floor and price override permissions/approvals
 - [ ] Quotations → sales orders (deposits recorded as advances) → production order (make-to-order)

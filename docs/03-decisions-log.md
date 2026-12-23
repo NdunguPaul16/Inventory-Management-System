@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 23 December 2026 — TRD-2A draft sales
+
+- **Authority.** Use the creator scope from authentication for this trial. Keep creator separate from actor for future team access. Require explicit draft grants and both catalogue reads. A draft read right includes the saved selling prices. Creating or revising requires the corresponding operation and dedicated price right. Printing and Excel require copy permission. No seed or live role changes.
+- **Intent and identity.** A saved SD number is a draft reference, never a fiscal sequence. Allocate on first successful save using Nairobi calendar years. Use unique actor/request and draft/version pairs, plus a unique number/version pair. A matching retry replays its saved result. Conflicting reuse or a stale revision stops. Preserve earlier snapshots without allowing historical copies to masquerade as current.
+- **Financial boundary.** The owner approved provisional manual KES prices, a reason for price changes, whole alternate packs and whole serialized units, no discounts or assumed tax, and rejection of fractional cents. Share exact arithmetic across server and web. Never derive prices from FIFO. The item resolver reads only the item's own units. Purchasing preferences cannot authorize sales fractions.
+- **Integration.** Reuse the customer collection guard through a common read-only helper, the existing session checks, shared contracts, number sequence, audit transaction, route gate, UI cards and workbook writer. Add one closed, append-only revision collection on the existing connection. Favor one indexed history while volumes are small. Measure the aggregation before considering a dedicated current-state view.
+- **Release.** [Activation and rollback](../backend/src/modules/sales/README.md) need separate approval and rehearsal. Current draft authorities do not authorize confirmation, warehouse selection, cancellation, stock issue, receivables or fiscal activity.
+
 ## 23 December 2026 — TRD-1 decisions
 
 - **Owner choices for the trial.** Require name and type. Permit optional phone and email on an authorized profile. Allow shared names and contacts with explicit match review. Never merge people automatically. Bind review to the shown record versions and repeat it when a match changes. Profile replacement requires `customers.update`. Deactivation and reactivation require `customers.deactivate`. Keep type and number immutable. A conflicting version requires fresh review. Apply the same audit and permission rules regardless of presentation.
