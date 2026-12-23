@@ -2,13 +2,15 @@
 
 ## MVP delivery position · 23 December 2026
 
+**TRD-2C financial visibility.** [Scoped stock and receiving controls](financial-visibility.md) separate quantities, costs, valuation and exports on fictional assignments. No live assignment provider is enabled. Next decide the margin basis and independent approval policy before any sales confirmation. Keep all other release gates.
+
 **TRD-2B selling prices.** [Customers](#customer-management-proposal), [drafts and price review](#draft-sales-and-next-decision) now share an authenticated disposable workflow. Confirmation, commissioning and live grants remain blocked.
 
 **This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
 
 **Current software boundary.** Supplier, purchasing and eligible receiving workflows include [3.3F delivery visibility](#delivery-progress-in-the-order-picker). Published `6ad1a44` includes the four verified 3.3G session fixes and a clean dependency audit. The owner also approved ending rotated sessions from the same login while retaining authorized self-service password behavior. See the [security regression evidence](stage-11-operational-acceptance.md#security-recovery-verification), [publication record](development-journal.md#focused-security-and-publication-recovery) and [improvement register](product-and-learning-guidelines.md#improvement-register). Preserve Stage 1, 2A and 2B work. The broader remediation programme and shared preference switch remain paused.
 
-**Internal acceptance update.** The [controlled Stock and Purchasing exercise](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) ran on authenticated disposable data at `c3e00f0`. The purchasing journey, corrected receipts, FIFO, stock operations and checked copies worked together. Financial visibility failed the quantity-only criterion. Session cutover, O01 and other gates remain open. The milestone awaits owner review. No release or commissioning is approved.
+**Internal acceptance update.** The [controlled Stock and Purchasing exercise](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) ran on authenticated disposable data at `c3e00f0`. The purchasing journey, corrected receipts, FIFO, stock operations and checked copies worked together. Financial visibility failed the original quantity-only criterion. See the [TRD-2C verification](stage-11-operational-acceptance.md#financial-visibility-verification) for the correction and its limits. Session cutover, O01 and other gates remain open. The milestone awaits owner review. No release or commissioning is approved.
 
 ### Trading MVP
 
@@ -38,7 +40,7 @@
 
 | Increment | Dependency and useful outcome | Impact and decision |
 | --- | --- | --- |
-| 1 · Internal stock and purchasing acceptance | [Exercise completed](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) on disposable data only. Resolve S03 disclosure and verify remaining gates before sign-off | REC-1 published for review. Session cutover, S03, O01 compatibility and D commissioning need separate scopes |
+| 1 · Internal stock and purchasing acceptance | [Exercise completed](stage-11-operational-acceptance.md#stock-and-purchasing-exercise) on disposable data only. Verify live S03 site commissioning and remaining gates before sign-off | REC-1 published for review. Session cutover, S03, O01 compatibility and D commissioning need separate scopes |
 | 2 · Trading prerequisites and customer directory | Start with the customer and item facts a sale and an applicable invoice require. Reuse catalogue, supplier search, status, permission and audit patterns. Decide prices, optional identifiers, currency, tax, numbering and document obligations first | P1. Isolated UI/contract work A. Decide C changes to item workflows and D grants, financial rules and persistent storage separately |
 | 3 · Simple sale and stock issue | Use authorized available stock, existing unit rules, approved price sources and the existing FIFO engine. Preserve the order, delivery, invoicing and receipt boundaries even when presented as one task | P1. A draft flow, C shared integrations and D issue, pricing and approval decisions |
 | 4 · Invoicing and returns | Link documents, physical returns and credits to the original quantities, price and costs. Decide how failed submissions, partial returns, damaged goods, cancellations and duplicate replies recover | P1 functionality. D approval and P0 applicable regulatory, financial and traceability proof |
@@ -96,7 +98,7 @@ Carry forward every internal criterion. Repeat at the approved level of integrat
 
 **TRD-2A · 23 December 2026.** [Business and technical scope](../backend/src/modules/sales/README.md) and [acceptance](stage-11-operational-acceptance.md#trd-2a-draft-sales-acceptance). One creator can prepare, save, retrieve, revise and review drafts with the appropriate permissions. Old versions retain their snapshots. The shared preference switch remains pending. Both Standard and Compact keep this same workflow and server policy.
 
-**TRD-2B · 23 December 2026.** [Selling prices](../backend/src/modules/pricing/README.md) and [readiness evidence](stage-11-operational-acceptance.md#trd-2b-pricing-acceptance) cover versioned customer, list and default prices plus missing-price entry and reasoned overrides. Drafts retain recorded values. No confirmation. Next seek separate approval for the narrow S03 visibility correction before margin decisions. Decide authoritative cost basis, below-cost and independent approvals, discounts, warehouse and availability visibility, walk-ins, partial packs, cancellation and applicable tax obligations before commitment. Stock reservation, FIFO issue and reconciliation, returns, invoices, POS, payments, finance, reporting and credit remain separate milestones.
+**TRD-2B · 23 December 2026.** [Selling prices](../backend/src/modules/pricing/README.md) and [readiness evidence](stage-11-operational-acceptance.md#trd-2b-pricing-acceptance) cover versioned customer, list and default prices plus missing-price entry and reasoned overrides. Drafts retain recorded values. No confirmation. TRD-2C follows that work. Decide authoritative cost basis, below-cost and independent approvals, discounts, warehouse and availability visibility, walk-ins, partial packs, cancellation and applicable tax obligations before commitment. Stock reservation, FIFO issue and reconciliation, returns, invoices, POS, payments, finance, reporting and credit remain separate milestones.
 
 ### Workstreams and retained scope
 

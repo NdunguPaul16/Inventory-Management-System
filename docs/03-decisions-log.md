@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 23 December 2026 — Financial access for Stock and Purchasing
+
+**TRD-2C · D · approved for disposable verification.** The owner selected exact financial rights, trusted stock location assignments and separate receipt cost access. The [matrix and endpoint inventory](financial-visibility.md) govern these paths. Quantity workers can act without seeing the business's investment. A user entering a cost needs the appropriate task right. Reading earlier costs, valuing the balance, approving a change and making a copy are independent decisions. A seller's authorized price says nothing about those rights.
+
+Use the same transaction, FIFO, audit and approval services for all presentations and authorization configurations. Project at the backend before serialization and repeat the decision on copy and replay. Do not populate hidden spreadsheet columns. Explicit role permissions cannot be manufactured by a general administrator. Keep customer, selling, purchasing and receipt policies independent. No schema, live assignments, migration, confirmation, pricing or cost formula changes.
+
+**Commissioning remains blocked.** A trusted per-user stock scope provider, verified revocation and review of the resulting operational roles are required before any real installation. No assignment means no stock access. A wildcard and an all-site assignment are different things. Record independent owner acceptance before deployment. [Margin, discount and confirmation decisions](financial-visibility.md#margin-and-confirmation-decisions-reserved-for-the-owner) remain proposals.
+
 ## 23 December 2026 — Selling price management
 
 **D · owner-approved fictional trial.** Preserve the separate manual-only workflow. Combine the three versioned definitions in one [pricing catalogue](../backend/src/modules/pricing/README.md). Explicit membership is sufficient for group pricing. Avoid a marketing database. Enforce fresh prices with transaction reads and immutable evidence. Resolve exact customer, assigned list, default or missing. Reject overlapping active terms and ambiguous conversion facts. Retain the approved KES arithmetic. No discount stacking or discount input. Revising a price is distinct from overriding a single draft line.

@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 23 December 2026 — When a quantity reveals a price
+
+A warehouse clerk needs to see two units on hand. Giving them the total value of 10,420 cents also gives them an implied average of 5,210 cents each. Refusing the valuation report alone left that other path open. The [regression](../backend/test/authority-boundaries.test.ts) now asks both questions with the same fictional login. It checks for a missing field, because zero would mean something different.
+
+Treat an export as another request for permission. A workbook can disclose money through a cached formula even when a column is hidden. The balance copy asks the server again, checks row versions and builds just the permitted cells. A quantity operator keeps useful calculations. A user with the right to see a genuine zero can still see it.
+
+To review future changes, follow one record through search, detail, action, repeat submission, audit, print, download and permission withdrawal. Try a second warehouse and a mixed batch. Check what the server actually sent and inspect the resulting file. Never infer access from the navigation menu.
+
 ## 23 December 2026 — A missing row can start with a lost keystroke
 
 Read the failure backwards. Did the row render, did the second search contain it, did the write finish and did the user actually enter the intended name? A page focus request scheduled for the next frame can interrupt somebody already typing. Transfer focus during the transition. Test a deliberately late frame and deliberately late network results separately. An empty directory after a prevented save and an old response after a successful save can look identical to an operator. More waiting cannot fix a missing submission.

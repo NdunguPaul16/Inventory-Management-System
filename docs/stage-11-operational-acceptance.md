@@ -1,5 +1,24 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## Financial visibility verification
+
+**Built application.** Both browser journeys passed at 1366, 390 and 320 pixels. Verified manual and managed prices, overrides, drafts, history, printing and spreadsheets. In the balance withdrawal scenario the page originally displayed KES 104.20. Following withdrawal, export removed that cell from the page and the downloaded archive contained editable `F7-G7` with no 10420, FIFO, KES, cents or financial sum. Removing copy rights and reloading retained two pieces without the export control. The stored balance was identical. All five separate stock-index checks passed on temporary authenticated storage. No persistent initialization ran.
+
+**Workspace evidence.** 715/715 tests passed across 82 files (111 shared, 403 backend, 201 frontend). The 700-test baseline is retained. The focused runs below overlap these totals. Type checking, lint, corrected formatting, production builds and four release-content tests passed. Full and production npm audits each reported zero known vulnerabilities. These results do not certify live permissions or provider security.
+
+**TRD-2C · 23 December 2026 · authenticated disposable data only.** Supersedes the failed S03 criterion in the earlier [Stock and Purchasing exercise](#stock-and-purchasing-exercise) only for the paths demonstrated here. Preserve that original result. Use the [endpoint and field inventory](financial-visibility.md) when reviewing extensions.
+
+| Check | Observation and control |
+|---|---|
+| S03 reproduction | At `5b5b575`, the original 28 authority and journey cases passed. A new direct HTTP check failed because a balance reader denied valuation could see 10,420 cents for two units. The corrected assertion keeps quantity two and requires the value key to be absent. A real zero remains valid. The focused authority and valuation run passed 29/29. |
+| Permissions and withdrawal | Exercise quantity, selling, valuation, detailed costs, wildcard and separate export accounts. Repeat reads with the same token after withdrawing individual rights. Block general delegation of sensitive stock roles. Keep the exact eligible value for the authorized reader. |
+| Location and custody | All three Stock and Purchasing journeys passed after scope changes. Check absent, malformed and forged assignments, filters, mixed-site opening batches, both transfer directions, reversal and requests by ID. Denied calls left the sampled ledger and audit records unchanged. Test the permitted posting path, idempotent replay, count variance, FIFO order, residual cents and rollback of the duplicate serial in disposable fixtures only. |
+| Receiving and copies | Enforce the independent warehouse and document actions. Preserve outstanding delivery units and quantity entry without commercial terms. Recheck source, save, replay, revision, posting, review, receipt and document permissions. Check workbook cells and formulas. Hidden amounts must be absent even when the operator can export quantities. |
+| Errors and history | Check nested audit redaction and general history independently of commercial document evidence. Simulate a failed audit write, assert the actual failure internally and a safe public 500 response. Verify no partial approval. |
+| User experience | Keep approved selling prices, creator-only drafts, balance search, human-readable denial, quantity-only reconciliation and independent document controls. Simple and Advanced use the same authorized path. Switching preferences is untested pending a shared implementation. |
+
+**Before live use.** Require separate authorization and an independently reviewed location provider. Test withdrawal and a warehouse change on active sessions, confirm every real job can still operate with minimum rights, verify approved receipt reviewer visibility, and compare permitted copies with their source. Withhold a release if a scope is missing or an unauthorized amount is seen. There is no authorized live test or role change. Preserve session cutover, deployment isolation, recovery, tax, commissioning and remaining register gates.
+
 ## Pricing directory recovery
 
 **TRD-2B.1R · 23 December 2026.** At `d98efab`, push #127 passed 110 shared and 396 backend checks. The frontend passed 190/191. Only the cached-empty-directory pricing test failed at line 197. PR #128 passed. The repeated local baseline loaded the three published files from Git in memory, leaving the working tree intact. The first probe's result printer used an unavailable Vitest method after the test passed. A corrected probe confirmed 24 repeats plus the initial execution. The full baseline also passed under the normal one-worker frontend configuration.
