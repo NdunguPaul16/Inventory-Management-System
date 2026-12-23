@@ -1,5 +1,15 @@
 # Decisions Log
 
+## 23 December 2026 — TRD-1 decisions
+
+- **Owner choices for the trial.** Require name and type. Permit optional phone and email on an authorized profile. Allow shared names and contacts with explicit match review. Never merge people automatically. Bind review to the shown record versions and repeat it when a match changes. Profile replacement requires `customers.update`. Deactivation and reactivation require `customers.deactivate`. Keep type and number immutable. A conflicting version requires fresh review. Apply the same audit and permission rules regardless of presentation.
+
+- **Identity.** Keep internal identity separate from the customer number and display name. Reuse the existing Nairobi-year sequence with a dedicated CUS prefix. A new number belongs to one customer permanently. Never use a phone number, name or email as a foreign key. Future issued documents need snapshots so a profile correction cannot rewrite transaction history.
+- **Safety.** The existing local guard enumerates Mongoose models as installation requirements. Registering a new automatic model would silently change that boundary. Use the purchasing module's typed collection pattern on the existing connection. Check exact storage on use. Leave the current installation, its guards and its startup code unchanged. No migration runs from a request.
+- **Permissions and data.** Require directory read before any lookup or mutation, then the operation's own grant. The backend still validates sessions, roles and active accounts. No new seeded roles or grants. Search over a POST body keeps names out of URL logs. Return a strict directory projection. Only the status and version can pass through the customer audit snapshot. Anonymous, denied, inactive and invalid requests have distinct safe outcomes.
+- **Retries.** A form keeps the same random request ID through retries. The database enforces one record per creator and key. The server compares the original normalized payload digest on replay. A changed submission with the same key must fail. A new request may still be a duplicate, so review candidate matches inside the numbering transaction. Commit the creation and audit together.
+- **Next review.** Confirm the [activation prerequisites](../backend/src/modules/customers/README.md) before any persistent change. Future walk-in identity, billing, privacy, required invoice fields and retention need a separate business review. Keep financial and physical posting in their authorized services.
+
 ## 22 December 2026 — Session withdrawal and development publication
 
 **Decision 3.3G · S02, DEP-1, G01.** The owner approved a bounded security correction. On each protected request verify the existing signed subject and session ID, expiry, matching live session and active user. Read current roles. Use the session primary key, with one additional indexed read. Expired documents can still exist until TTL cleanup. Redis enforces shared login limits and does not decide whether a session is valid. Keep the additional purchasing checks and transaction conflicts on protected mutations.

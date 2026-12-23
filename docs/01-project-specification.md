@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 23 December 2026 — TRD-1 customer directory
+
+For the approved fictional trial, require only display name and individual or business type from the operator. Generate a permanent CUS reference. Keep phone and email optional and restrict them to authorized profiles. Review matching names, phones or emails before saving a different customer. Never auto-merge matches. Corrections require read plus update, retirement and reactivation require read plus deactivate. Preserve the original identity and type. Record the version and status change in the same transaction. No deletion.
+
+The first customer workflow is a named individual or business in Sales → Customers. Authorized operators can search by name or immutable customer number, open a profile and ask the server to verify active eligibility. The selection lasts on this page only. An inactive profile remains discoverable. The directory never issues an invoice, changes stock, creates an account balance or posts a sale.
+
+See the [API, storage and controlled activation proposal](../backend/src/modules/customers/README.md) and [operator workflow](../frontend/src/modules/customers/README.md). Existing role assignments remain unchanged. A future sale must resolve the customer again, validate eligibility and freeze the approved identity and invoice fields with the document. Keep §10's groups, addresses, pricing, credit, tax identifiers, KYC, documents and retention requirements in scope for their own decisions. A customer record alone cannot establish invoice eligibility.
+
 ## 22 December 2026 — Commercial planning boundary
 
 The owner selected the [Trading MVP](02-development-phases.md#trading-mvp) as the first commercial target. Stock and Purchasing is an internal milestone. The [commercial acceptance criteria](02-development-phases.md#commercial-acceptance-criteria) extend it through customers, simple sales, authorized stock issues, returns, essential reports and applicable invoicing controls. Maintain the full specification for both Standard and Compact. Any applicable regulatory evidence is required before release. This priority decision changes no calculation, permission, integration or storage contract.

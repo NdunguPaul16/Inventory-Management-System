@@ -1,5 +1,19 @@
 # Learning notes — repository and scope reconciliation
 
+## 23 December 2026 — One customer, two ways to repeat a request
+
+A family might share one phone. Only the customer number and retry key need uniqueness for this workflow. The phone prompts a comparison. Explicit review says the operator checked these particular versions. When an edit changes one of those versions, an old acknowledgement cannot silently approve a changed match.
+
+The same safeguard applies to two clerks editing the same customer. If both open version 1, the first successful save produces version 2. The other clerk must reload and check the correction. A status change uses the same version and a different permission.
+
+Suppose a clerk saves a customer and the response is lost. A retry with the same request ID should recover the original profile. It must never consume a second customer number. Change the details on that same request and the server asks the clerk to check what was already saved.
+
+Two clerks entering a similar name have different request IDs. Retry protection alone cannot help them. The customer number write coordinates competing creations and the service checks likely matches again in the transaction. An aborted write also rolls back its number. The directory shows only enough information to compare records. A matching name alone cannot prove identity.
+
+A search result may be stale. The selection endpoint checks the record again. A later sales transaction will have to repeat that check inside its own protected write. Otherwise a customer could be retired between selection and confirmation. The frontend cannot confer that authority.
+
+A user without read access gets no record details. A user who can view records still needs permission to create one. A useful test verifies both refusals and a permitted success, using an authenticated fixture so the request reaches the intended permission check.
+
 ## 22 December 2026 — Why signing out needs a server check
 
 A signature tells the API that it issued the token. The database answers whether the session still belongs to that user and is usable now. Previously the browser could clear its cookie while a copied access token kept working. The [access check](../backend/src/modules/auth/service.ts) now rejects that token on a new request. Rotation replaces the session, so the previous token also stops working. A second device has its own session.

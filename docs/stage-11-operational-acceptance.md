@@ -1,5 +1,25 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-1 customer acceptance
+
+**23 December 2026 · automated acceptance on authenticated disposable storage only.** Start at `805e47c` with the 625 workspace tests and 667 combined historical checks. Preserve the two prior passing CI runs and security recovery. The new scope adds 29 workspace tests. Do not add the focused subsets or old commissioning results to the new full-suite count.
+
+| Evidence | Result |
+| --- | --- |
+| Setup | Doctor passed on the authoritative checkout. Tests used fictional operators, generated credentials and isolated ephemeral replicas. No persistent target, role change or business operation |
+| Shared | `npm run test -w shared -- --maxWorkers=2` passed 99/99 in 11 files. Required name and type, optional phone and email, strict edit and status payloads, summary and active selection shape, page and review limits |
+| Backend | `npm run test -w backend -- --maxWorkers=2` passed 381/381 in 35 files. Customer readiness, customer API, delegation and authority subset passed 61/61. No session revocation failures. Retained supplier, purchasing, goods receiving, reversals, stock, FIFO and audit regressions |
+| Frontend | `npm run test -w frontend` passed 174/174 in 25 files. Customer and layout subset passed 18/18. Loading, no results, unavailable storage, access denial, paging, duplicate review, failed delivery of a response, stale selection, editing and status confirmation |
+| Customer browser | Built application in headless Edge passed one connected journey at 1366 px using keyboard activation and 390 and 320 px with touch. Sign-in, optional contacts, create, edit, status confirmation both ways, selection, clear, search, reopen and duplicate warning. No page exceptions or detected horizontal overflow. Three create, three edit and six status events. No stock movements, layers, balances, invoices, sales orders or journal entries |
+| Quality | 654/654 workspace tests. Typecheck, lint, format check and build passed. All four release-content tests passed over 162 backend, 76 shared and 41 frontend files. Dependency listing passed. Full and production-only audits reported zero vulnerabilities. No dependencies changed |
+| Compatibility | Existing six local compatibility checks passed with the new module loaded. O01 remains a reproducible guard rejection, so this result cannot certify an installed receiving layout. Backup and persistent installation were outside scope |
+
+**Security and integrity.** Direct requests exercised read-only, creation without read, missing lifecycle permissions, grant withdrawal, revoked sessions, private errors and inactive records. An absent collection or broken index blocked use without initialization. Racing creates and retries allocated a single reference. Matching contacts required an explicit current review and distinct people could then share them. A concurrent profile edit lost the race safely. Forced audit failures rolled back creation, numbering, edits and retirement. Audit views and summaries excluded contacts. A retired record kept its original history and number.
+
+**Operator exercise for an isolated test target.** Use only the [fictional customer workflow](../frontend/src/modules/customers/README.md). Test a second person sharing a contact, cancel a duplicate, check retirement with a read-only user and confirm a second editor must reload on conflict. Verify the audit entries contain no personal fields. This is an automated rehearsal. Owner walkthrough, assistive technology, real data commissioning and switching via the unbuilt shared preference remain unverified. The common service and page support the same controls in either presentation. No customer-specific toggle, Compact activation, live fiscal approval or production claim.
+
+**Separate approvals.** Review the [exact schema, permissions, rollback and activation sequence](../backend/src/modules/customers/README.md) first. Hold live use until permission, privacy, recovery, commissioning and invoice decisions have evidence. Preserve the financial visibility, receiving, privileged identity, startup, session, batch, financial integrity, hosted staging and applicable regulatory gates.
+
 ## Security recovery verification
 
 **22 December 2026 · Phase 3.3G.** Supersedes the four failed withdrawal checks and the dependency advisory in older records. Their original results remain below. No live targets, roles, migration, commissioning or business transactions. All database checks in this increment used authenticated disposable targets with fictional records.

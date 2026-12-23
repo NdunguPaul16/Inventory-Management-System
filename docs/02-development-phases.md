@@ -1,6 +1,8 @@
 # Development Phases
 
-## MVP delivery position · 22 December 2026
+## MVP delivery position · 23 December 2026
+
+**TRD-1 customer directory.** The [customer increment](#customer-management-proposal) is implemented for authenticated disposable testing. The next proposal is a customer-linked draft sale. Sales implementation and persistent customer activation are separate decisions.
 
 **This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
 
@@ -26,7 +28,7 @@
 | Balances and movements | Quantity, per-location movement detail, FIFO layers, balance workbook and valuation API exist | Separate quantity and cost access. Reconcile item, location and historical cutoff. Check page versus overall totals |
 | Transfers and physical counts | Direct FIFO transfers, freeze, count, variance decisions, posting and reconciliation implemented | Recheck both sites, serial and lot custody, independent decisions, replay, reversal limits and performance |
 | Essential operational reports | Item movement tabs, stock views, reconciliation and selected document reports exist. Dedicated reporting is partial | Authorized on-hand by item/site, movements, outstanding deliveries and differences. Scope, units, time and totals clear. Restrict valuation and exports independently |
-| Customers | Navigation and permission names only. No directory, API, model or page | [TRD-1 proposal](#customer-management-proposal) for an independently approved increment. Confirm walk-in, duplicate, privacy and retention rules |
+| Customers | TRD-1 implemented for authenticated disposable use. Directory, review, profiles, status, selection and audit | [Activation gates and next decision](#customer-management-proposal). Live setup and policy decisions remain open |
 | Simple sales | No complete sale workflow, pricing controls or usable sales page | Review customer, site, quantity, unit price, adjustments, tax and total. Enforce pricing decisions and prevent draft stock effects |
 | Stock issues | Engine supports outbound movements. No sale-linked delivery flow | Issue once against an authorized sale, apply FIFO and record historical costs, site, lot or serial evidence. Block insufficient stock and duplicate submissions |
 | Returns | Engine recognizes sale and purchase return movements. GRN reversal corrects an unused receipt. End-to-end returns are incomplete | Link returns to originating documents, remaining returnable quantities and actual stock disposition. Confirm customer and supplier scenarios, credit handling and approval boundaries before implementation |
@@ -83,12 +85,12 @@ Carry forward every internal criterion. Repeat at the approved level of integrat
 
 ### Customer Management proposal
 
-**TRD-1 · P1 · Proposed only.** A clerk should be able to find the right customer, avoid creating a duplicate and confirm the customer is eligible for future sales. The navigation entry and `customers.read` and `customers.create` permission names already exist. The customer modules have placeholder READMEs. No working directory, transaction or permission assignment follows from this proposal.
+**TRD-1 · P1 · Implemented for fictional trials, 23 December 2026.** One authorized directory now supports creation, prefix search, filters, profile review, correction, retirement, reactivation and active selection. See the [customer architecture and activation gates](../backend/src/modules/customers/README.md) and [acceptance record](stage-11-operational-acceptance.md). The prior placeholder has been replaced. Existing permissions and customer-free installations are preserved.
 
-1. **Agree the smallest useful record.** Decide named versus walk-in customers, business versus individual identification, required contact details, customer groups, permitted identifiers, duplicate handling, privacy and retention. Keep legal and trading names, addresses, billing, credit terms, pricing groups and KYC traceable to [specification section 10](01-project-specification.md#10-customers-suppliers--kyc). Confirm applicable invoice data before designing a sale. Avoid collecting optional sensitive information by default.
-2. **Proposed first increment.** With separate implementation approval, use shared validation, authenticated disposable storage and the supplier search, pagination and form conventions. Start with search, creation, authorized detail and active-customer selection. Require direct server checks, minimum returned fields, duplicate warnings without leaking other profiles, race-safe prevention for confirmed unique identifiers, retry protection and redacted transactional audit history. Keep financial data out of this increment.
-3. **Protect the future handoff.** Agree edit and status permissions before enabling corrections or soft deactivation. Include version checks for concurrent edits. Retain existing references, reject inactive selections and plan immutable sale and invoice snapshots. No destructive deletion. Keep optional detail separable for the shared Simple and Advanced presentation. Both configurations retain one customer service.
-4. **Exit evidence.** Demonstrate search and duplicate review by keyboard and touch, authorized creation and read, direct denial, conflicting submissions, safe retry and no stock or financial effects. No sales, posting, credit decisions or KYC uploads yet. Classify isolated test and design work separately from class C changes to approved navigation and class D permissions, schema, live records and invoicing rules. Seek applicable approval first.
+1. The owner selected named individuals and businesses, optional contacts, explicit match review, permanent customer numbers, protected edits and reversible retirement for the disposable exercise. Future groups, multiple addresses, pricing, credit, KYC and identifiers remain in [section 10](01-project-specification.md#10-customers-suppliers--kyc).
+2. **P0 before live use.** Commission storage and review contact visibility, retention and real grants separately. Resolve invoice identity and walk-ins before relying on a customer for sales. Keep all release gates.
+3. **P1 next proposal · TRD-2.** On separate approval, prepare a draft sale for an eligible customer on disposable data. Recheck customer and item, preserve approved identity and line snapshots and audit safe retries. Agree who can see prices, edit drafts and confirm a sale, and define units, tax, currency and rounding first. No posting, issue, payment, invoicing or credit by implication. The later protected issue still needs its own FIFO and reconciliation proof.
+4. **P2 and P3.** Measure prefix search, review depth and keyboard workflow with representative fictional directories. Attach optional details to the future shared presentation preference. No customer-specific switch or reduction in approved scope.
 
 ### Workstreams and retained scope
 
@@ -568,7 +570,8 @@ creates a finished-good layer at the expected cost, and component stock decrease
 **Goal:** sell tables, accessories and services at the right price, with correct COGS. (§8)
 
 Backend:
-- [ ] Customers (profile, group, credit limit, terms, KRA PIN)
+- [x] Named customer profiles and active selection on disposable storage (TRD-1)
+- [ ] Persistent commissioning, customer group, credit limit, terms, KRA PIN
 - [ ] Price lists per customer group; customer-specific prices; price resolution endpoint
 - [ ] Margin floor and price override permissions/approvals
 - [ ] Quotations → sales orders (deposits recorded as advances) → production order (make-to-order)
@@ -579,7 +582,8 @@ Backend:
 - [ ] PDF invoice generation (§8.4), with placeholders for eTIMS fields
 
 Frontend:
-- [ ] Customer screens; price list editor
+- [x] Customer directory, authorized profiles and status screens (TRD-1 disposable)
+- [ ] Price list editor
 - [ ] Quote and order forms with live price, cost and margin indicator (cost visible only with permission)
 - [ ] Cash sale / POS screen
 - [ ] Invoice view and PDF download; credit note flow
