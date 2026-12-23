@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 23 December 2026 — Available stock is a snapshot
+
+Two lines of 20 pieces each can pass a naive check against 39 available pieces. The combined demand is 40. The [warehouse service](../backend/src/modules/sales/warehouses.ts) adds quantities for the same item in its base unit before comparing. A snapshot keeps those numbers consistent during the read. Another sale could change them immediately afterwards. A later fulfillment step must recheck stock independently.
+
+The warehouse dropdown sends a choice. Only an authenticated server assignment establishes access. Repeat authorization after a selection changes and clear the old answer. Keep cost and quantity independent, including for reports and downloaded copies.
+
+Margin and markup also answer different questions. On KES 100 net proceeds with KES 80 cost, profit is KES 20. Divide by 100 for a 20% gross margin or by 80 for a 25% markup. Agree on the denominator before writing a threshold rule.
+
 ## 23 December 2026 — When a quantity reveals a price
 
 A warehouse clerk needs to see two units on hand. Giving them the total value of 10,420 cents also gives them an implied average of 5,210 cents each. Refusing the valuation report alone left that other path open. The [regression](../backend/test/authority-boundaries.test.ts) now asks both questions with the same fictional login. It checks for a missing field, because zero would mean something different.

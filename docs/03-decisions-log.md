@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 23 December 2026 — Warehouse selection on a draft
+
+**TRD-2D.3 · scoped authorization.** Require the existing exact draft read and stock balance read grants, underlying catalogue access, authenticated creator and trusted stock scope. A posted location ID is a selection only. Intersect the assignment with active warehouses on the server. Select the only eligible warehouse automatically. Multiple eligible sites require an explicit choice. Purchasing enrollment, wildcard rights and general administration cannot create an assignment.
+
+Use a read-only transaction for one consistent current draft, warehouse and stock snapshot. Sum repeated lines as exact base quantities and subtract existing reservations. Keep the result separate from price approval, eligible FIFO costing and confirmation. No saved warehouse field, new role grant or live provider. See [commercial policy choices](sales-review.md#policy-decisions) and [confirmation gates](sales-review.md#explicit-gates-before-any-confirmation).
+
 ## 23 December 2026 — Financial access for Stock and Purchasing
 
 **TRD-2C · D · approved for disposable verification.** The owner selected exact financial rights, trusted stock location assignments and separate receipt cost access. The [matrix and endpoint inventory](financial-visibility.md) govern these paths. Quantity workers can act without seeing the business's investment. A user entering a cost needs the appropriate task right. Reading earlier costs, valuing the balance, approving a change and making a copy are independent decisions. A seller's authorized price says nothing about those rights.

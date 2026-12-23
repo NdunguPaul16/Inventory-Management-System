@@ -1,5 +1,13 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## Sales warehouse checks
+
+**Full local evidence at `0b9b831`.** All 718 workspace tests, five isolated index checks, two browser journeys and four release checks passed. Desktop 1366 and mobile widths 390 and 320 covered site selection, stock shortage, switching, draft versions, overrides, print, Excel and permission withdrawal with fictional records. Desktop used keyboard navigation. The mobile checks used touch controls. The cases below are included in the workspace totals. Independent commercial decisions, margin thresholds, review storage and confirmation are outside this accepted test surface.
+
+**TRD-2D.3 · 23 December 2026.** Starting head `738763c`. Authenticated disposable sales tests passed 8/8 and the focused frontend suite passed 9/9. The new case exercises missing, malformed, single, multiple, all-site and withdrawn scopes. An unrelated creator, forged header, wildcard, stale version, inactive warehouse and workshop cannot supply authority. Two saved lines require 40 pieces. With 41 on hand and two reserved the API reports 39 available and a shortage. Stock and audit snapshots match across the read-only calls. With no balance the quantity is zero. No monetary fields are selected.
+
+The new interface cases require a choice when several warehouses qualify, select a sole eligible site, and clear prior results after a site change or withdrawal. Check the common presentation path until a shared preference exists. Do not infer tax treatment, margin approval, live assignments or an order from an availability result.
+
 ## Financial visibility verification
 
 **Built application.** Both browser journeys passed at 1366, 390 and 320 pixels. Verified manual and managed prices, overrides, drafts, history, printing and spreadsheets. In the balance withdrawal scenario the page originally displayed KES 104.20. Following withdrawal, export removed that cell from the page and the downloaded archive contained editable `F7-G7` with no 10420, FIFO, KES, cents or financial sum. Removing copy rights and reloading retained two pieces without the export control. The stored balance was identical. All five separate stock-index checks passed on temporary authenticated storage. No persistent initialization ran.

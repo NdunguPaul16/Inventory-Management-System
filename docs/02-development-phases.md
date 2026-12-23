@@ -1,5 +1,7 @@
 # Development Phases
 
+**TRD-2D · 23 December 2026.** The [warehouse readiness check](sales-review.md) follows draft sales, managed prices and S03. Inspect combined demand and available quantities at an assigned active warehouse. No inventory change, order, commitment or invoice. Commercial review and confirmation have separate decision gates. Preserve all later modules and both authorization configurations.
+
 ## MVP delivery position · 23 December 2026
 
 **TRD-2C financial visibility.** [Scoped stock and receiving controls](financial-visibility.md) separate quantities, costs, valuation and exports on fictional assignments. No live assignment provider is enabled. Next decide the margin basis and independent approval policy before any sales confirmation. Keep all other release gates.

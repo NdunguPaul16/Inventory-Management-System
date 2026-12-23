@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 23 December 2026 — Draft warehouse availability
+
+A [read-only check](sales-review.md) is available on current saved drafts in the fictional trial. A separately authorized creator may compare required base quantities with on-hand less reserved at a single eligible site. Selection does not assign a persistent location. The earlier cost multiplier in section 8 measures markup. Resolve the [gross margin policy](sales-review.md#policy-decisions) separately. Confirmation, reservations, invoicing and financial posting remain disabled.
+
 ## 23 December 2026 — TRD-2B selling price trial
 
 The [pricing rules and access matrix](../backend/src/modules/pricing/README.md) extend the draft workflow on authenticated disposable records. A valid exact customer price takes priority over the single assigned Retail or Wholesale list, followed by the item default. A future approved quotation may take precedence. No quotation is eligible here. Use exact KES per selling unit, inclusive Nairobi days, explicit fallback review, a missing-price outcome and versioned terms. Block ambiguous matches. Require a separate grant and reason to override an applicable price. Keep previously approved draft calculations and manual entry on missing prices.
