@@ -46,8 +46,9 @@ describe('AppLayout', () => {
     for (const label of ['Dashboard', 'Inventory', 'Purchasing', 'Settings', 'Audit'])
       expect(within(nav).getByRole('heading', { name: label })).toBeInTheDocument();
     for (const item of NAV_SECTIONS.flatMap((s) => s.items)) {
-      // A wildcard grants neither an operator enrollment nor access control duties.
+      // Purchasing duties and private draft sales require explicit grants.
       const active =
+        item.path !== '/sales/drafts' &&
         item.path !== '/purchasing/orders' &&
         item.path !== '/purchasing/grns' &&
         item.path !== '/purchasing/access' &&
@@ -59,6 +60,7 @@ describe('AppLayout', () => {
       'href',
       '/inventory/categories',
     );
+    expect(within(nav).queryByRole('link', { name: 'Draft sales' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Goods received' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchasing access' })).toBeNull();

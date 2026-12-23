@@ -48,6 +48,7 @@ export const MasterDataPage = lazy(() =>
   })),
 );
 export const CustomersPage = lazy(() => import('../modules/customers/CustomersPage'));
+export const DraftSalesPage = lazy(() => import('../modules/sales/DraftSalesPage'));
 export const SuppliersPage = lazy(() =>
   import('../modules/suppliers/pages/SuppliersPage').then((module) => ({
     default: module.SuppliersPage,

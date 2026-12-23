@@ -21,6 +21,7 @@ import {
   MasterDataPage,
   CategoriesPage,
   CustomersPage,
+  DraftSalesPage,
   SuppliersPage,
   OrdersPage,
   ReceivingPage,
@@ -69,6 +70,14 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate permission="purchasing.orders.read">
                 <OrdersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/sales/drafts',
+            element: (
+              <PermissionGate permission="sales.drafts.read">
+                <DraftSalesPage />
               </PermissionGate>
             ),
           },

@@ -23,6 +23,10 @@ const actions = new Map<string, string>([
   ['role.seed.sync', 'System role synchronized'],
   ['role.create', 'Role created'],
   ['role.update', 'Role updated'],
+  ['sale_draft.create', 'Draft sale saved'],
+  ['sale_draft.edit', 'Draft sale revised'],
+  ['sale_draft.print', 'Draft print copy requested'],
+  ['sale_draft.export', 'Draft spreadsheet requested'],
   ['customer.create', 'Customer created'],
   ['customer.update', 'Customer edited'],
   ['customer.activate', 'Customer reactivated'],
@@ -55,6 +59,7 @@ const actions = new Map<string, string>([
 const entities = new Map<string, string>([
   ['purchase_policy', 'Purchasing responsibilities'],
   ['purchase_authority', 'Purchasing access'],
+  ['sale_draft', 'Draft sale'],
   ['customer', 'Customer'],
   ['category', 'Category'],
   ['item', 'Item'],

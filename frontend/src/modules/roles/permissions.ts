@@ -61,6 +61,11 @@ const subjects: Record<string, string> = {
 };
 
 const descriptions = new Map([
+  ['sales.drafts.read', 'View own draft sales and selling prices'],
+  ['sales.drafts.create', 'Create draft sales'],
+  ['sales.drafts.edit', 'Revise own draft sales'],
+  ['sales.drafts.price', 'Enter and change draft selling prices'],
+  ['sales.drafts.copy', 'Print and export own draft sales'],
   ['customers.read', 'View customers and profile contacts'],
   ['customers.update', 'Edit customer names and contact details'],
   ['customers.deactivate', 'Deactivate or reactivate customers'],

@@ -1,0 +1,184 @@
+import { useCallback, useState, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { draftRights, saleResult, type SaleSnapshot } from '@ims/shared';
+import { PageHeader } from '../../components/Card';
+import { useAuth } from '../auth/auth-context';
+import { canAccess } from '../auth/permissions';
+import { downloadSheet } from '../../lib/single-sheet';
+import { DraftDirectory } from './DraftDirectory';
+import { DraftDocument, PrintDraft } from './DraftDocument';
+import { DraftForm } from './DraftForm';
+import { secondary, primary, problem } from './display';
+
+function Detail({
+  id,
+  edit,
+  close,
+}: {
+  id: string;
+  edit: ((draft: SaleSnapshot) => void) | undefined;
+  close: () => void;
+}) {
+  const { user, authorizedRequest } = useAuth();
+  const [revision, setRevision] = useState<number | null>(null);
+  const [print, setPrint] = useState<SaleSnapshot | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const closePrint = useCallback(() => setPrint(null), []);
+  const path = '/sales/drafts/' + id;
+  const result = useQuery({
+    queryKey: ['draftSale', user?.id, id, revision],
+    queryFn: ({ signal }) =>
+      authorizedRequest(path + (revision ? '/versions/' + revision : ''), saleResult, { signal }),
+    retry: false,
+    gcTime: 0,
+  });
+  const draft = result.data?.data;
+  const canCopy = user && canAccess(user, draftRights.copy);
+  async function copy(format: 'print' | 'excel') {
+    if (!draft || busy || revision) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await authorizedRequest(path + '/copy', saleResult, {
+        method: 'POST',
+        body: { version: draft.version, format },
+      });
+      if (format === 'print') setPrint(data);
+      else {
+        const { draftWorkbook } = await import('./workbook');
+        downloadSheet(draftWorkbook(data), data.number + '-draft-v' + data.version + '.xlsx');
+      }
+    } catch (e) {
+      setError(
+        e instanceof RangeError
+          ? 'Excel cannot safely display these exact values. Use the print copy.'
+          : problem(e),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <button className={secondary} disabled={busy} onClick={close}>
+          Back to drafts
+        </button>
+        {draft && result.isSuccess && !revision && (
+          <>
+            {edit && (
+              <button className={primary} disabled={busy} onClick={() => edit(draft)}>
+                Edit draft
+              </button>
+            )}
+            {canCopy && (
+              <>
+                <button className={secondary} disabled={busy} onClick={() => void copy('print')}>
+                  Print draft
+                </button>
+                <button className={secondary} disabled={busy} onClick={() => void copy('excel')}>
+                  Export Excel
+                </button>
+              </>
+            )}
+          </>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+      {revision && (
+        <div className="flex flex-wrap gap-3 items-center">
+          <strong>Earlier version · read only</strong>
+          <button className={secondary} onClick={() => setRevision(null)}>
+            Latest version
+          </button>
+        </div>
+      )}
+      {result.isPending ? (
+        <p role="status">Loading draft…</p>
+      ) : result.isError ? (
+        <p role="alert">
+          {problem(result.error)}{' '}
+          <button className={secondary} onClick={() => void result.refetch()}>
+            Retry
+          </button>
+        </p>
+      ) : (
+        draft && (
+          <>
+            <DraftDocument draft={draft} />
+            {draft.version > 1 && (
+              <button
+                disabled={busy}
+                className={secondary}
+                onClick={() => {
+                  setRevision(draft.version - 1);
+                  setError('');
+                }}
+              >
+                View version {draft.version - 1}
+              </button>
+            )}
+          </>
+        )
+      )}
+      {print && <PrintDraft draft={print} close={closePrint} />}
+    </div>
+  );
+}
+export default function DraftSalesPage() {
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const [id, setId] = useState<string | null>(null);
+  const [form, setForm] = useState<{ original: SaleSnapshot | null } | null>(null);
+  const [notice, setNotice] = useState('');
+  const top = useRef<HTMLDivElement>(null);
+  const focus = () => requestAnimationFrame(() => top.current?.focus());
+  const write = !!user && canAccess(user, draftRights.price);
+  const canCreate = write && canAccess(user, draftRights.create);
+  const canEdit = write && canAccess(user, draftRights.edit);
+  function open(value: string | null) {
+    setForm(null);
+    setId(value);
+    setNotice('');
+    focus();
+  }
+  function prepare(original: SaleSnapshot | null) {
+    setForm({ original });
+    setNotice('');
+    focus();
+  }
+  return (
+    <div ref={top} tabIndex={-1}>
+      <PageHeader
+        title="Draft sales"
+        description="Prepare and review a sale before any order, invoice or stock issue."
+      />
+      {notice && (
+        <p role="status" className="mb-4 text-green-800">
+          {notice}
+        </p>
+      )}
+      {form && (form.original ? canEdit : canCreate) ? (
+        <DraftForm
+          original={form.original}
+          cancel={() => open(id)}
+          saved={(row) => {
+            void cache.invalidateQueries({ queryKey: ['draftSales'] });
+            open(row.id);
+            setNotice('Draft saved.');
+          }}
+        />
+      ) : (
+        id && <Detail id={id} close={() => open(null)} edit={canEdit ? prepare : undefined} />
+      )}
+      <div hidden={!!id || !!form}>
+        <DraftDirectory open={open} create={canCreate ? () => prepare(null) : undefined} />
+      </div>
+    </div>
+  );
+}
