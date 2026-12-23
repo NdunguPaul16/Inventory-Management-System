@@ -59,7 +59,12 @@ test('customer handoff through the built application on an authenticated fixture
     await customerCollection().createIndexes(customerIndexes);
     const role = await Role.create({
       name: 'Example directory operator',
-      permissions: ['customers.read', 'customers.create'],
+      permissions: [
+        'customers.read',
+        'customers.create',
+        'customers.update',
+        'customers.deactivate',
+      ],
     });
     const email = randomUUID() + '@example.test',
       password = key();
@@ -118,11 +123,27 @@ test('customer handoff through the built application on an authenticated fixture
       await activate('Create customer');
       await page.getByLabel('Customer name', { exact: true }).fill(name);
       await page.getByRole('combobox', { name: 'Customer type' }).selectOption('business');
+      const contact = page.getByText('Contact details (optional)', { exact: true });
+      if (width < 600) await contact.tap();
+      else await contact.press('Enter');
+      await page.getByLabel('Email', { exact: true }).fill('market' + width + '@example.test');
       await fits();
       await activate('Save customer');
       await page.getByText('Customer saved.', { exact: true }).waitFor();
       await button('Select customer').waitFor();
       await fits();
+      await activate('Edit customer');
+      await page.getByLabel('Phone', { exact: true }).fill('555010' + width);
+      await activate('Save changes');
+      await page.getByText('Phone · 555010' + width).waitFor();
+      await activate('Deactivate');
+      await activate('Confirm deactivation');
+      await button('Reactivate').waitFor();
+      assert.equal(await button('Select customer').count(), 0);
+      await fits();
+      await activate('Reactivate');
+      await activate('Confirm reactivation');
+      await button('Select customer').waitFor();
       await activate('Select customer');
       await page.getByText('Selected customer', { exact: true }).waitFor();
       await fits();
@@ -140,16 +161,26 @@ test('customer handoff through the built application on an authenticated fixture
       await activate('Save customer');
       await page.getByText(/Possible match/).waitFor();
       await fits();
+      assert.equal(await button('Save customer').isEnabled(), false);
+      const reviewed = page.getByRole('checkbox');
+      if (width < 600) await reviewed.tap();
+      else await reviewed.press('Space');
+      assert.equal(await button('Save customer').isEnabled(), true);
       await activate('Cancel');
       assert.equal(await customerCollection().countDocuments({ name }), 1);
       assert.deepEqual(errors, []);
       await page.close();
-      t.diagnostic('Passed create, review, select, find and duplicate warning at ' + width);
+      t.diagnostic(
+        'Passed create, edit, deactivate, reactivate, review, select, find and duplicate warning at ' +
+          width,
+      );
     }
     assert.equal(
       await db.collection('audit_logs').countDocuments({ action: 'customer.create' }),
       3,
     );
+    for (const action of ['customer.update', 'customer.deactivate', 'customer.activate'])
+      assert.equal(await db.collection('audit_logs').countDocuments({ action }), 3);
     for (const name of [
       'stock_movements',
       'cost_layers',

@@ -61,6 +61,9 @@ const subjects: Record<string, string> = {
 };
 
 const descriptions = new Map([
+  ['customers.read', 'View customers and profile contacts'],
+  ['customers.update', 'Edit customer names and contact details'],
+  ['customers.deactivate', 'Deactivate or reactivate customers'],
   ['purchasing.access.request', 'Request or withdraw purchasing access'],
   ['purchasing.access.review', 'Review or withdraw purchasing access'],
   ['purchasing.orders.read', 'View orders at the approved warehouse'],

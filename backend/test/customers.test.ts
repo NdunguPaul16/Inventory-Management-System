@@ -206,3 +206,124 @@ describe('customer directory', () => {
     expect((await snapshotStockState()).slice(2)).toEqual(stock.slice(2));
   });
 });
+
+const patch = (auth: string, id: string, body: object) =>
+  request(app)
+    .patch(base + '/' + id)
+    .set('Authorization', auth)
+    .send(body);
+const review = ({ id, version }: { id: string; version: number }) => ({ id, version });
+const contact = { email: 'Shared@Example.test', phone: '+1 (555) 010-0100' };
+it('reviews shared names and contacts explicitly and never includes contacts in matches, lists, selections or audit', async () => {
+  const first = (await create(writer, { ...draft(), ...contact }).expect(201)).body.data;
+  expect(first.email).toBe('shared@example.test');
+  expect((await get(reader, first.id)).body.data.phone).toBe(contact.phone);
+  for (const fields of [
+    { name: first.name },
+    { phone: '15550100100' },
+    { email: 'shared@example.test' },
+  ]) {
+    const duplicate = await create(writer, { ...draft(), ...fields }).expect(409);
+    expect(duplicate.body.error.details.matches.map(review)).toEqual([review(first)]);
+    expect(duplicate.text).not.toMatch(/010-0100|shared@example|phone|email/i);
+  }
+  const second = { ...draft(), ...contact };
+  await create(writer, { ...second, reviewed: [{ id: first.id, version: 2 }] }).expect(409);
+  const submissions = await Promise.all(
+    [1, 2].map(() => create(writer, { ...second, reviewed: [review(first)] })),
+  );
+  expect(submissions.map((r) => r.status).sort()).toEqual([200, 201]);
+  expect(submissions[0]!.body.data.customerNo).not.toBe(first.customerNo);
+  await create(writer, { ...second, phone: '' }).expect(409);
+  for (const value of [
+    (await search(reader, { q: first.customerNo })).body,
+    (await get(reader, first.id + '/selection')).body,
+    await AuditLog.find({ entityId: first.id }),
+  ])
+    expect(JSON.stringify(value)).not.toMatch(/shared@example|010-0100|phoneKey|"phone"|"email"/i);
+});
+it('enforces separate edit and retirement grants, stable references, historical lookup and audited reactivation', async () => {
+  const editor = await actor(['customers.read', 'customers.update']);
+  const status = await actor(['customers.read', 'customers.deactivate']);
+  const original = (await create(writer, draft()).expect(201)).body.data;
+  const { id, customerNo, type } = original;
+  const body = { name: 'Revised Example', phone: '', email: '', version: 1 };
+  const off = { version: 2, isActive: false };
+  for (const token of [reader, writer, status.token, denied])
+    await patch(token, id, body).expect(403);
+  for (const token of [reader, writer, editor.token, denied])
+    await patch(token, id + '/status', off).expect(403);
+  for (const extra of [{ type: 'individual' }, { customerNo }, { isActive: false }])
+    await patch(editor.token, id, { ...body, ...extra }).expect(400);
+  await patch(status.token, id + '/status', { ...off, name: 'Forbidden' }).expect(400);
+  await patch(editor.token, id, body).expect(200);
+  await patch(editor.token, id, body).expect(409);
+  await patch(status.token, id + '/status', off).expect(200);
+  await patch(status.token, id + '/status', { ...off, isActive: true }).expect(409);
+  await get(reader, id + '/selection').expect(409);
+  expect((await get(reader, id)).body.data).toMatchObject({
+    customerNo,
+    type,
+    version: 3,
+    isActive: false,
+  });
+  await patch(status.token, id + '/status', { isActive: true, version: 3 }).expect(200);
+  expect((await get(reader, id + '/selection')).body.data).toMatchObject({
+    id,
+    customerNo,
+    type,
+    isActive: true,
+    version: 4,
+  });
+  await Role.updateOne({ _id: editor.role }, { $set: { permissions: ['customers.read'] } });
+  await patch(editor.token, id, { ...body, version: 4 }).expect(403);
+  const events = await AuditLog.find({ entityId: id }).sort({ _id: 1 });
+  expect(events.map((row) => serializeAuditDetail(row.toObject()).action)).toEqual([
+    'customer.create',
+    'customer.update',
+    'customer.deactivate',
+    'customer.activate',
+  ]);
+  expect(JSON.stringify(events)).not.toContain(body.name);
+  expect(events[2]!.before).toEqual({ version: 2, isActive: true });
+  expect(events[2]!.after).toEqual({ version: 3, isActive: false });
+});
+it('requires current match versions for edits and refuses competing changes to a stale version', async () => {
+  const { token } = await actor(['customers.read', 'customers.update']);
+  const first = (await create(writer, draft()).expect(201)).body.data;
+  const second = (await create(writer, draft()).expect(201)).body.data;
+  const body = { name: first.name, phone: '', email: 'one@example.test', version: 1 };
+  await patch(token, second.id, body).expect(409);
+  await patch(token, first.id, body).expect(200);
+  await patch(token, second.id, { ...body, reviewed: [review(first)] }).expect(409);
+  const reviewed = [{ id: first.id, version: 2 }];
+  const attempts = await Promise.all(
+    ['new', 'other'].map((value) =>
+      patch(token, second.id, { ...body, reviewed, email: value + '@example.test' }),
+    ),
+  );
+  expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
+  expect(await AuditLog.countDocuments({ action: 'customer.update', entityId: second.id })).toBe(1);
+});
+it('rolls back profile and status updates on audit failure and hides private error data', async () => {
+  const { token } = await actor(['customers.read', 'customers.update', 'customers.deactivate']);
+  const row = (await create(writer, draft()).expect(201)).body.data;
+  const failure = vi.spyOn(AuditLog, 'create').mockRejectedValue(new Error('sensitive'));
+  try {
+    expect(
+      (
+        await patch(token, row.id, {
+          name: 'Other Example',
+          version: 1,
+          phone: '',
+          email: '',
+        }).expect(500)
+      ).text,
+    ).not.toContain('sensitive');
+    await patch(token, row.id + '/status', { version: 1, isActive: false }).expect(500);
+    expect(failure).toHaveBeenCalledTimes(2);
+  } finally {
+    failure.mockRestore();
+  }
+  expect((await get(reader, row.id)).body.data).toEqual(row);
+});

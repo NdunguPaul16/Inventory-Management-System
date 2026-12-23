@@ -41,11 +41,43 @@ export const customerChoice = z.strictObject({
 export type CustomerSummary = z.infer<typeof customerSummary>;
 export type CustomerQuery = z.infer<typeof customerQuery>;
 
-export const customerFields = z.strictObject({ name, type: customerKind });
+const phone = z
+  .string()
+  .trim()
+  .max(40, 'Use 40 characters or fewer.')
+  .refine(
+    (value) =>
+      value === '' || (/^\+?[\d ()-]+$/.test(value) && /^\d{5,15}$/.test(value.replace(/\D/g, ''))),
+    'Enter a phone number with 5 to 15 digits.',
+  );
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .refine(
+    (value) => value === '' || z.email().safeParse(value).success,
+    'Enter a valid email address.',
+  );
+const version = z.number().int().positive();
+const reviewed = z.array(z.strictObject({ id, version })).min(1).max(5).optional();
+export const customerFields = z.strictObject({
+  name,
+  type: customerKind,
+  phone: phone.optional(),
+  email: email.optional(),
+  reviewed,
+});
+export const customerEdit = z.strictObject({ name, version, phone, email, reviewed });
+export const customerStatus = z.strictObject({ version, isActive: z.boolean() });
+export type CustomerEdit = z.infer<typeof customerEdit>;
+export type CustomerStatus = z.infer<typeof customerStatus>;
 export const customerCreate = customerFields.extend({
   requestId: z.uuidv4().transform((value) => value.toLowerCase()),
 });
 export const customerProfile = customerSummary.extend({
+  phone: phone.nullable(),
+  email: email.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

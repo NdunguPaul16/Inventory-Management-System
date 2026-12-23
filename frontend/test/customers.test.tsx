@@ -20,6 +20,8 @@ const row = {
 };
 const profile = {
   ...row,
+  email: 'example@example.test',
+  phone: null,
   createdAt: '2026-12-22T12:00:00.000Z',
   updatedAt: '2026-12-22T12:00:00.000Z',
 };
@@ -186,4 +188,91 @@ it('refuses stale selections and never displays an unauthorized profile', async 
   const error = await screen.findByRole('alert');
   expect(error).toHaveTextContent('access has changed');
   expect(within(error).queryByText('hidden profile')).toBeNull();
+});
+
+it('validates optional fields, requires a review and forgets the confirmation after changes', async () => {
+  const bodies: Record<string, unknown>[] = [];
+  start(active, (url, body) => {
+    if (url === '/search') return page([]);
+    if (url === '') {
+      bodies.push(body);
+      if (!body.reviewed)
+        return jsonResponse(409, {
+          error: { code: 'CONFLICT', message: 'Match', details: { matches: [row] } },
+        });
+    }
+    return jsonResponse(200, { data: profile, meta: {} });
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Create customer' }, lazyRouteWait),
+  );
+  await userEvent.type(screen.getByLabelText('Customer name'), row.name);
+  await userEvent.selectOptions(
+    screen.getByRole('combobox', { name: 'Customer type' }),
+    'individual',
+  );
+  await userEvent.click(screen.getByText('Contact details (optional)'));
+  await userEvent.type(screen.getByLabelText('Email'), 'invalid');
+  await userEvent.click(button('Save customer'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('valid email');
+  expect(bodies).toHaveLength(0);
+  await userEvent.type(screen.getByLabelText('Email'), '@example.test');
+  await userEvent.click(button('Save customer'));
+  expect(button('Save customer')).toBeDisabled();
+  await userEvent.click(screen.getByRole('checkbox'));
+  expect(button('Save customer')).toBeEnabled();
+  await userEvent.type(screen.getByLabelText('Customer name'), 's');
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  await userEvent.click(button('Save customer'));
+  expect(button('Save customer')).toBeDisabled();
+  await userEvent.click(screen.getByRole('checkbox'));
+  await userEvent.click(button('Save customer'));
+  await screen.findByText('Customer saved.');
+  expect(bodies.at(-1)?.reviewed).toEqual([{ id: row.id, version: 1 }]);
+});
+it('edits a profile without changing its type or exposing status controls', async () => {
+  let current = profile;
+  start(['customers.read', 'customers.update'], (url, body) => {
+    if (url === '/search') return page();
+    if (body.version) {
+      expect(body).toEqual({ version: 1, name: row.name, phone: '', email: 'fixed@example.test' });
+      current = { ...profile, email: 'fixed@example.test', version: 2 };
+    }
+    return jsonResponse(200, { data: current, meta: {} });
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + row.name }, lazyRouteWait),
+  );
+  await screen.findByText(/example@example.test/);
+  expect(screen.queryByRole('button', { name: 'Deactivate' })).toBeNull();
+  await userEvent.click(button('Edit customer'));
+  expect(screen.getByRole('combobox', { name: 'Customer type' })).toBeDisabled();
+  await userEvent.clear(screen.getByLabelText('Email'));
+  await userEvent.type(screen.getByLabelText('Email'), 'fixed@example.test');
+  await userEvent.click(button('Save changes'));
+  expect(await screen.findByText(/fixed@example.test/)).toBeVisible();
+});
+it('asks for status confirmation and never allows inactive selection from the profile', async () => {
+  let current = profile;
+  start(['customers.read', 'customers.deactivate'], (url, body) => {
+    if (url === '/search') return page();
+    if (url.endsWith('/status')) {
+      expect(body).toEqual({ version: 1, isActive: false });
+      current = { ...profile, isActive: false, version: 2 };
+    }
+    return jsonResponse(200, { data: current, meta: {} });
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + row.name }, lazyRouteWait),
+  );
+  await screen.findByText(/example@example.test/);
+  expect(screen.queryByRole('button', { name: 'Edit customer' })).toBeNull();
+  await userEvent.click(button('Deactivate'));
+  await userEvent.click(button('Cancel'));
+  expect(button('Select customer')).toBeVisible();
+  await userEvent.click(button('Deactivate'));
+  await userEvent.click(button('Confirm deactivation'));
+  expect(await screen.findByText(/Unavailable for selection/)).toBeVisible();
+  expect(button('Reactivate')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Select customer' })).toBeNull();
 });

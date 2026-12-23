@@ -50,6 +50,8 @@ export const KNOWN_PERMISSIONS = [
   'production.*',
   'customers.read',
   'customers.create',
+  'customers.update',
+  'customers.deactivate',
   'sales.read',
   'sales.quotes.create',
   'sales.orders.create',

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   customerCreate,
+  customerEdit,
+  customerStatus,
   customerQuery,
   customerChoice,
   customerSummary,
@@ -26,6 +28,29 @@ describe('customer directory boundary', () => {
       { requestId: 'not-a-key' },
     ])
       expect(customerCreate.safeParse({ ...named, ...bad }).success).toBe(false);
+  });
+  it('validates optional contact fields and explicit versioned review', () => {
+    expect(
+      customerCreate.parse({ ...named, email: ' A@Example.test ', phone: ' +1 555 0100 ' }),
+    ).toMatchObject({ email: 'a@example.test', phone: '+1 555 0100' });
+    for (const extra of [
+      { email: 'invalid' },
+      { phone: 'call' },
+      { phone: '1234' },
+      { phone: '1'.repeat(16) },
+      { reviewed: true },
+      { reviewed: [] },
+      { reviewed: [{ id: 'a'.repeat(24), version: 0 }] },
+    ])
+      expect(customerCreate.safeParse({ ...named, ...extra }).success).toBe(false);
+  });
+  it('separates complete profile corrections from status commands', () => {
+    const change = { name: 'Example', version: 2, phone: '', email: '' };
+    expect(customerEdit.parse(change)).toEqual(change);
+    expect(customerEdit.safeParse({ ...change, isActive: false }).success).toBe(false);
+    expect(customerEdit.safeParse({ ...change, phone: undefined }).success).toBe(false);
+    expect(customerStatus.safeParse({ isActive: true, version: 1 }).success).toBe(true);
+    expect(customerStatus.safeParse({ isActive: false }).success).toBe(false);
   });
   it('rejects protected and out-of-scope fields', () => {
     for (const field of [

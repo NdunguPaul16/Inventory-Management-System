@@ -7,6 +7,9 @@ import { AppError } from '../../lib/errors.js';
 export type CustomerRecord = Omit<CustomerSummary, 'id'> & {
   _id: Types.ObjectId;
   nameKey: string;
+  email: string | null;
+  phone: string | null;
+  phoneKey: string | null;
   createdBy: string;
   requestId: string;
   requestDigest: string;
@@ -20,6 +23,8 @@ export const customerIndexes: mongo.IndexDescription[] = [
   { name: 'customer_number', key: { customerNo: 1 }, unique: true },
   { name: 'customer_request', key: { createdBy: 1, requestId: 1 }, unique: true },
   { name: 'customer_name', key: { nameKey: 1, _id: -1 } },
+  { name: 'customer_email', key: { email: 1, _id: -1 } },
+  { name: 'customer_phone', key: { phoneKey: 1, _id: -1 } },
   { name: 'customer_status', key: { isActive: 1, _id: -1 } },
 ];
 const properties = {
@@ -27,6 +32,9 @@ const properties = {
   customerNo: { bsonType: 'string', pattern: '^CUS-[0-9]{4}-[0-9]{5,}$' },
   name: { bsonType: 'string', minLength: 1, maxLength: 160 },
   nameKey: { bsonType: 'string' },
+  email: { bsonType: ['string', 'null'], maxLength: 254 },
+  phone: { bsonType: ['string', 'null'], maxLength: 40 },
+  phoneKey: { bsonType: ['string', 'null'] },
   type: { enum: ['individual', 'business'] },
   isActive: { bsonType: 'bool' },
   version: { bsonType: 'int', minimum: 1 },

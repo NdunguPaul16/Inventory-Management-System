@@ -1,6 +1,10 @@
 import { Router, type ErrorRequestHandler } from 'express';
 import {
   customerCreate,
+  customerEdit,
+  customerStatus,
+  type CustomerEdit,
+  type CustomerStatus,
   customerParams,
   customerQuery,
   z,
@@ -11,7 +15,7 @@ import { AppError } from '../../lib/errors.js';
 import { requirePermission } from '../../middleware/require-permission.js';
 import { validate } from '../../middleware/validate.js';
 import { readCustomer, searchCustomers, selectCustomer } from './directory.js';
-import { createCustomer, profile } from './service.js';
+import { createCustomer, profile, changeCustomer } from './service.js';
 
 export const customerRoutes = Router();
 customerRoutes.use((_req, res, next) => {
@@ -41,6 +45,35 @@ customerRoutes.get('/:id/selection', async (req, res) => {
 customerRoutes.get('/:id', async (req, res) => {
   res.json({ data: profile(await readCustomer(customerParams.parse(req.params).id)), meta: {} });
 });
+
+customerRoutes.patch(
+  '/:id',
+  requirePermission('customers.update'),
+  validate({ params: customerParams, body: customerEdit }),
+  async (_req, res) => {
+    const { id } = res.locals.validated!.params as { id: string };
+    const data = await changeCustomer(
+      id,
+      res.locals.validated!.body as CustomerEdit,
+      String(res.locals.auth!.userId),
+    );
+    res.json({ data, meta: {} });
+  },
+);
+customerRoutes.patch(
+  '/:id/status',
+  requirePermission('customers.deactivate'),
+  validate({ params: customerParams, body: customerStatus }),
+  async (_req, res) => {
+    const { id } = res.locals.validated!.params as { id: string };
+    const data = await changeCustomer(
+      id,
+      res.locals.validated!.body as CustomerStatus,
+      String(res.locals.auth!.userId),
+    );
+    res.json({ data, meta: {} });
+  },
+);
 
 // Reject raw database errors and unknown input keys without echoing submitted values.
 const safeError: ErrorRequestHandler = (error, _req, _res, next) => {
