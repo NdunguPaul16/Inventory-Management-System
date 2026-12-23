@@ -33,6 +33,7 @@ const SAFE_ACTIONS = new Set([
   'role.seed.sync',
   'role.create',
   'role.update',
+  'customer.create',
   'supplier.create',
   'supplier.update',
   'category.create',
@@ -70,6 +71,7 @@ const SAFE_ENTITIES = new Set([
   'location',
   'stock_count',
   'stock_action_request',
+  'customer',
   'supplier',
 ]);
 const SENSITIVE_KEY =
@@ -186,7 +188,7 @@ export function serializeAuditEvent(record: AuditLogDoc): AuditEvent {
   };
 }
 
-function categorySnapshot(value: unknown) {
+function statusSnapshot(value: unknown) {
   if (!value || typeof value !== 'object') return {};
   const { isActive, version } = value as Record<string, unknown>;
   return {
@@ -210,12 +212,20 @@ export function serializeAuditDetail(record: AuditLogDoc): AuditEventDetail {
           : {},
     };
   }
+  if (record.entityType === 'customer') {
+    return {
+      ...serializeAuditEvent(record),
+      before: statusSnapshot(record.before),
+      after: statusSnapshot(record.after),
+      metadata: {},
+    };
+  }
   if (record.entityType === 'category') {
     const { nameChanged, descriptionChanged } = record.metadata ?? {};
     return {
       ...serializeAuditEvent(record),
-      before: categorySnapshot(record.before),
-      after: categorySnapshot(record.after),
+      before: statusSnapshot(record.before),
+      after: statusSnapshot(record.after),
       metadata: {
         ...(typeof nameChanged === 'boolean' ? { nameChanged } : {}),
         ...(typeof descriptionChanged === 'boolean' ? { descriptionChanged } : {}),
