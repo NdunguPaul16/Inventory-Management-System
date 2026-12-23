@@ -1,3 +1,6 @@
+import { salesWarehouseResult, salesAvailabilityInput, salesAvailabilityResult } from '@ims/shared';
+import { stockSites } from '../inventory/visibility.js';
+import { warehouseOptions, availability } from './warehouses.js';
 import { Router, type ErrorRequestHandler, type RequestHandler, type Response } from 'express';
 import {
   draftRights,
@@ -45,6 +48,18 @@ salesRoutes.post('/search', ready, async (req, res) => {
 });
 salesRoutes.post('/items', ready, async (req, res) => {
   res.json(await findSaleItems(saleLookup.parse(req.body)));
+});
+salesRoutes.get('/:id/warehouses', exact('inventory.balances.read'), ready, async (req, res) => {
+  const { id } = saleParams.parse(req.params);
+  const sites = stockSites(res.locals.auth?.stockSites);
+  await readDraft(scope(res), id);
+  res.json(salesWarehouseResult.parse({ data: await warehouseOptions(sites) }));
+});
+salesRoutes.post('/:id/availability', exact('inventory.balances.read'), ready, async (req, res) => {
+  const { id } = saleParams.parse(req.params);
+  const input = salesAvailabilityInput.parse(req.body);
+  const data = await availability(scope(res), id, stockSites(res.locals.auth?.stockSites), input);
+  res.json(salesAvailabilityResult.parse({ data }));
 });
 salesRoutes.get('/:id', ready, async (req, res) => {
   res.json({ data: await readDraft(scope(res), saleParams.parse(req.params).id), meta: {} });

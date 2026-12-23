@@ -7,6 +7,7 @@ export * from './inventory.js';
 export * from './suppliers.js';
 export * from './customers.js';
 export * from './sales.js';
+export * from './sales-review.js';
 export * from './sales-math.js';
 export * from './master-data.js';
 export * from './unit-review.js';

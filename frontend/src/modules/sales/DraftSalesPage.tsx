@@ -1,3 +1,4 @@
+import { WarehouseCheck } from './WarehouseCheck';
 import { useCallback, useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reviewResult, draftRights, saleResult, type SaleSnapshot } from '@ims/shared';
@@ -155,6 +156,9 @@ function Detail({
         draft && (
           <>
             {!revision && <Readiness path={path} version={draft.version} />}
+            {!revision && user?.permissions.includes('inventory.balances.read') && (
+              <WarehouseCheck key={draft.id + ':' + draft.version} draft={draft} />
+            )}
             <DraftDocument draft={draft} />
             {draft.version > 1 && (
               <button

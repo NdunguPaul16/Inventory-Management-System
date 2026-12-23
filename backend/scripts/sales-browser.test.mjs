@@ -97,7 +97,7 @@ for (const priced of [false, true])
             'customers.read',
             'inventory.items.read',
             ...Object.values(draftRights),
-            ...(priced ? Object.values(pricingRights) : []),
+            ...(priced ? [...Object.values(pricingRights), 'inventory.balances.read'] : []),
           ],
         });
         const email = randomUUID() + '@example.test',
@@ -120,6 +120,15 @@ for (const priced of [false, true])
           (_req, res) => res.sendFile('index.html', { root: dist }),
         );
         const sites = [];
+        if (priced)
+          for (const code of ['NORTH', 'SOUTH']) {
+            const site = await Location.create({
+              code,
+              name: code + ' sample store',
+              type: 'WAREHOUSE',
+            });
+            sites.push(String(site._id));
+          }
         host.use(
           createTestApp(undefined, (id) => (id === String(operator._id) ? sites : undefined)),
         );
@@ -256,6 +265,21 @@ for (const priced of [false, true])
           await activate('Save draft');
           await button('View version 1').waitFor();
           if (priced) {
+            const select = page.getByLabel('Fulfillment warehouse');
+            await select.waitFor();
+            assert.equal(await select.inputValue(), '');
+            if (width === 1366) {
+              await select.focus();
+              await page.keyboard.press('ArrowDown');
+              await page.keyboard.press('Enter');
+            } else await select.selectOption(sites[0]);
+            assert.equal(await select.inputValue(), sites[0]);
+            await activate('Check available stock');
+            await page.getByText(/Need 20 PCS · Available 0 PCS/).waitFor();
+            await fits();
+            await select.selectOption(sites[1]);
+            assert.equal(await page.getByText(/Need 20 PCS/).count(), 0);
+            t.diagnostic('Warehouse selection, short stock and changing site passed at ' + width);
             await activate('Check readiness');
             await page.getByText('Pricing · approval required').waitFor();
             await fits();

@@ -141,3 +141,54 @@ it('requires a price reason and preserves the entered values when a revision is 
   expect(price).toHaveValue('3');
   expect(sent).toMatchObject({ priceReason: 'Example change', version: 1 });
 });
+it.each([1, 2])(
+  'requires an explicit choice unless only one warehouse is eligible (%i)',
+  async (n) => {
+    const sites = ['a', 'b'].slice(0, n).map((code) => ({ id: code.repeat(24), name: code, code }));
+    let withdrawn = false;
+    start([...full, 'inventory.balances.read'], (url, body) => {
+      if (url.endsWith('/search')) return list();
+      if (url.endsWith('/warehouses')) return jsonResponse(200, { data: sites });
+      if (url.endsWith('/availability')) {
+        expect(body).toEqual({ warehouseId: sites[0]!.id, version: example.version });
+        return withdrawn
+          ? jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Unavailable' } })
+          : jsonResponse(200, {
+              data: {
+                ...body,
+                rows: [
+                  {
+                    itemId: item.id,
+                    sku: item.sku,
+                    baseUnit: 'PCS',
+                    required: '20',
+                    available: '19',
+                    enough: false,
+                  },
+                ],
+              },
+            });
+      }
+      return ok();
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+    );
+    const menu = await screen.findByLabelText('Fulfillment warehouse');
+    if (n === 2) {
+      expect(menu).toHaveValue('');
+      expect(screen.queryByText('Check available stock')).toBeNull();
+      await userEvent.selectOptions(menu, sites[0]!.id);
+    }
+    expect(menu).toHaveValue(sites[0]!.id);
+    await userEvent.click(button('Check available stock'));
+    await screen.findByText(/Available 19 PCS/);
+    if (n === 2) await userEvent.selectOptions(menu, sites[1]!.id);
+    else {
+      withdrawn = true;
+      await userEvent.click(button('Check available stock'));
+      await screen.findByText(/Your access has changed/);
+    }
+    expect(screen.queryByText(/Available 19 PCS/)).toBeNull();
+  },
+);

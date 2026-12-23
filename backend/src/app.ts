@@ -97,7 +97,7 @@ export function createApp(options: AppOptions): Express {
   api.use('/auth', authRoutes(options.auth, options.loginLimiter));
   api.use('/users', userRoutes);
   api.use('/roles', roleRoutes);
-  api.use(['/inventory', '/audit-logs'], (_req, res, next) => {
+  api.use(['/inventory', '/audit-logs', '/sales/drafts'], (_req, res, next) => {
     const actor = res.locals.auth;
     if (actor) {
       const sites = options.stockAssignment?.(String(actor.userId));

@@ -1,3 +1,5 @@
+import { Location } from '../src/modules/inventory/locations/model.js';
+import { StockBalance } from '../src/modules/inventory/engine/models.js';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -295,4 +297,74 @@ it('rolls back on audit failure and creates no stock, financial or fulfillment r
     'customer_balances',
   ])
     expect(await db.collection(name).countDocuments()).toBe(0);
+});
+
+it('keeps availability on the current owned draft and assigned active warehouses, independent of costs', async () => {
+  const rights = [...full, 'inventory.balances.read'];
+  const person = await actor(rights);
+  const row = (
+    await post(person.token, '', {
+      ...draft(),
+      lines: [...draft().lines, ...draft().lines],
+    }).expect(201)
+  ).body.data;
+  const [a, b, closed, workshop] = await Promise.all(
+    ['A', 'B', 'C', 'D'].map((code) =>
+      Location.create({
+        name: code,
+        code: 'SITE-' + code,
+        isActive: code !== 'C',
+        type: code === 'D' ? 'WORKSHOP' : 'WAREHOUSE',
+      }),
+    ),
+  );
+  const first = String(a!._id),
+    second = String(b!._id);
+  await StockBalance.create({
+    itemId,
+    locationId: first,
+    onHand: '41',
+    reserved: '2',
+    value: 8567,
+  });
+  let scope: 'all' | string[] | undefined;
+  const trusted = createTestApp(undefined, () => scope);
+  const url = path + '/' + row.id;
+  const options = (token = person.token) =>
+    request(trusted)
+      .get(url + '/warehouses')
+      .set('Authorization', token);
+  const check = (warehouseId: string, version = 1) =>
+    request(trusted)
+      .post(url + '/availability')
+      .set('Authorization', person.token)
+      .send({ warehouseId, version });
+  const initial = await snapshotStockState();
+  await options().set('X-Stock-Sites', 'all').expect(403);
+  scope = [first, '*'];
+  await options().expect(403);
+  scope = [first, String(closed!._id), String(workshop!._id)];
+  expect((await options().expect(200)).body.data).toEqual([
+    { id: first, code: 'SITE-A', name: 'A' },
+  ]);
+  await check(second).expect(403);
+  await check(String(closed!._id)).expect(403);
+  await check(String(workshop!._id)).expect(403);
+  const result = (await check(first).expect(200)).body.data;
+  expect(result.rows).toEqual([
+    { itemId, sku: 'TEST-101', required: '40', available: '39', baseUnit: 'PCS', enough: false },
+  ]);
+  await check(first, 2).expect(409);
+  scope = [second, first];
+  expect((await options()).body.data.map((w: { id: string }) => w.id)).toEqual([first, second]);
+  scope = 'all';
+  expect((await options()).body.data).toHaveLength(2);
+  expect((await check(second)).body.data.rows[0].available).toBe('0');
+  scope = [second];
+  await check(first).expect(403);
+  await options((await actor(rights)).token).expect(404);
+  await options((await actor([...full, '*'])).token).expect(403);
+  await Role.updateOne({ _id: person.role }, { $pull: { permissions: 'inventory.balances.read' } });
+  await check(second).expect(403);
+  expect(await snapshotStockState()).toEqual(initial);
 });
