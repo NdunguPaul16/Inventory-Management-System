@@ -1,3 +1,4 @@
+import { priceReview, pricingEvidence } from './pricing.js';
 import { checkedCents, extendPrice } from './sales-math.js';
 import { kesCents } from './orders.js';
 import { z } from 'zod';
@@ -90,7 +91,8 @@ export const salePage = z.strictObject({ data: z.array(saleSummary), meta: pageM
 export type SaleSummary = z.infer<typeof saleSummary>;
 export const saleSnapshot = saleSummary.extend({
   lines: z.array(saleLineSnapshot).min(1),
-  priceSource: z.literal('Manual'),
+  priceSource: z.enum(['Manual', 'Catalogue', 'Mixed', 'Override']),
+  pricing: z.array(pricingEvidence).optional(),
   priceReason: z.string().nullable(),
 });
 export type SaleSnapshot = z.infer<typeof saleSnapshot>;
@@ -103,6 +105,7 @@ export const draftRights = {
   copy: 'sales.drafts.copy',
 } as const;
 export const draftLineInput = z.strictObject({
+  review: priceReview.optional(),
   itemId: id,
   itemUpdatedAt: date,
   unit: unitCodeSchema,

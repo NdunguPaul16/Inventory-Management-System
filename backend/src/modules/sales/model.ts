@@ -1,3 +1,4 @@
+import { pricingInstalled } from '../pricing/model.js';
 import mongoose, { type Types, type mongo } from 'mongoose';
 import { saleSnapshot, type SaleSnapshot } from '@ims/shared';
 import { requireExactCollection } from '../../lib/collection-readiness.js';
@@ -80,11 +81,44 @@ export const draftValidator = {
     totalCents: cents,
   }),
 };
+// Pricing-enabled trials keep all old revisions readable. The two prospective
+// validators are distinct so a missing pricing collection cannot enable manual bypass.
+const optionalCents = { ...cents, bsonType: [...cents.bsonType, 'null'] };
+export const pricedDraftValidator = {
+  $jsonSchema: {
+    ...draftValidator.$jsonSchema,
+    properties: {
+      ...draftValidator.$jsonSchema.properties,
+      priceSource: { enum: ['Manual', 'Catalogue', 'Mixed', 'Override'] },
+      pricing: {
+        bsonType: 'array',
+        minItems: 1,
+        maxItems: 100,
+        items: closed({
+          date: text,
+          source: text,
+          currency: { enum: ['KES'] },
+          originalCents: optionalCents,
+          appliedCents: cents,
+          definitionId: { bsonType: ['string', 'null'] },
+          version: { bsonType: ['int', 'null'] },
+          start: { bsonType: ['string', 'null'] },
+          end: { bsonType: ['string', 'null'] },
+          listName: { bsonType: ['string', 'null'] },
+          warnings: { bsonType: 'array', items: text },
+          token: text,
+          overrideReason: { bsonType: ['string', 'null'] },
+          approval: { enum: ['required', 'not_assessed'] },
+        }),
+      },
+    },
+  },
+};
 export async function requireDraftStorage(db: mongo.Db = mongoose.connection.db!) {
   return requireExactCollection(
     db,
     draftCollection(db),
-    draftValidator,
+    (await pricingInstalled(db)) ? pricedDraftValidator : draftValidator,
     draftIndexes,
     'Draft sales storage is unavailable. Ask an administrator to check setup.',
   );

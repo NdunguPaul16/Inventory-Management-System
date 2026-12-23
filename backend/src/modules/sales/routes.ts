@@ -14,7 +14,9 @@ import { requireAuthenticated, requirePermission } from '../../middleware/requir
 import { AppError } from '../../lib/errors.js';
 import { requireDraftStorage } from './model.js';
 import { readDraft, findDrafts, type DraftScope } from './directory.js';
-import { saveDraft, copyDraft, findSaleItems } from './service.js';
+import { saveDraft, copyDraft } from './service.js';
+import { findSaleItems } from './catalogue.js';
+import { assess } from '../pricing/review.js';
 
 function exact(right: string): RequestHandler {
   return (_req, res, next) =>
@@ -57,7 +59,12 @@ salesRoutes.post(
   exact(draftRights.price),
   ready,
   async (req, res) => {
-    const result = await saveDraft(scope(res), actor(res), draftCreate.parse(req.body));
+    const result = await saveDraft(
+      scope(res),
+      actor(res),
+      draftCreate.parse(req.body),
+      res.locals.auth!.permissions,
+    );
     res.status(result.created ? 201 : 200).json({ data: result.data, meta: {} });
   },
 );
@@ -71,6 +78,7 @@ salesRoutes.patch(
       scope(res),
       actor(res),
       draftEdit.parse(req.body),
+      res.locals.auth!.permissions,
       saleParams.parse(req.params).id,
     );
     res.json({ data: result.data, meta: {} });
@@ -84,6 +92,14 @@ salesRoutes.post('/:id/copy', exact(draftRights.copy), ready, async (req, res) =
     saleParams.parse(req.params).id,
     version,
     format,
+  );
+  res.json({ data, meta: {} });
+});
+salesRoutes.get('/:id/readiness', ready, async (req, res) => {
+  const data = await assess(
+    scope(res),
+    saleParams.parse(req.params).id,
+    res.locals.auth!.permissions,
   );
   res.json({ data, meta: {} });
 });

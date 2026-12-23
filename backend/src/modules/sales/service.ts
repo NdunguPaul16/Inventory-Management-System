@@ -5,64 +5,23 @@ import {
   priceChanged,
   priceSaleLine,
   saleCustomer,
-  saleItem,
-  saleUnits,
   sumLineCents,
   type DraftInput,
   type SaleSnapshot,
-  type SaleItem,
-  type SaleQuery,
 } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { nextDocumentNumber } from '../counters/service.js';
 import { requireCustomerStorage, customerCollection } from '../customers/model.js';
 import { digest, summary } from '../customers/directory.js';
-import { Item, type ItemDoc } from '../inventory/items/model.js';
+import { Item } from '../inventory/items/model.js';
 import { type DraftScope, readDraft } from './directory.js';
 import { draftCollection } from './model.js';
 import { appendRevision, replay } from './revision.js';
 
-// Never consult balances, layers, warehouses, acquisition prices or margins.
-const catalogFields = 'sku name baseUnit unitConversions trackSerial trackBatch isActive updatedAt';
-const stockTypes: ItemDoc['type'][] = [
-  'RAW_MATERIAL',
-  'COMPONENT',
-  'FINISHED_GOOD',
-  'TRADING_GOOD',
-  'CONSUMABLE',
-];
-const eligible = { isActive: true, type: { $in: stockTypes } };
-function option(row: ItemDoc & { _id: Types.ObjectId }): SaleItem {
-  return saleItem.parse({
-    id: String(row._id),
-    sku: row.sku,
-    name: row.name,
-    baseUnit: row.baseUnit,
-    trackSerial: row.trackSerial,
-    trackBatch: row.trackBatch,
-    isActive: row.isActive,
-    updatedAt: row.updatedAt.toISOString(),
-    unitConversions: row.unitConversions.map(({ unit, baseQuantity }) => ({ unit, baseQuantity })),
-  });
-}
-export async function findSaleItems({ q, cursor, limit }: SaleQuery) {
-  const literal = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  const rows = await Item.find({
-    ...eligible,
-    ...(cursor && { _id: { $lt: new Types.ObjectId(cursor) } }),
-    ...(q && { $or: [{ name: literal }, { sku: literal }] }),
-  })
-    .select(catalogFields)
-    .sort({ _id: -1 })
-    .limit(limit + 1)
-    .lean();
-  const page = rows.slice(0, limit);
-  return {
-    data: page.map(option).filter((row) => saleUnits(row).length > 0),
-    meta: { next: rows.length > limit ? String(page.at(-1)!._id) : null },
-  };
-}
+import { catalogFields, eligible, option } from './catalogue.js';
+import { evidenceFor } from '../pricing/review.js';
+import { pricingInstalled, requirePricing } from '../pricing/model.js';
 function changed() {
   return AppError.conflict(
     'A selected record changed. Review the latest customer, items and draft.',
@@ -108,8 +67,16 @@ async function resolve(
   };
 }
 
-export async function saveDraft(scope: DraftScope, actor: string, input: DraftInput, id?: string) {
+export async function saveDraft(
+  scope: DraftScope,
+  actor: string,
+  input: DraftInput,
+  rights: readonly string[],
+  id?: string,
+) {
   await requireCustomerStorage();
+  const priced = await pricingInstalled();
+  if (priced) await requirePricing();
   const request = { actor, requestId: input.requestId };
   const requestDigest = digest([id ?? null, input]);
   const collection = draftCollection();
@@ -122,6 +89,10 @@ export async function saveDraft(scope: DraftScope, actor: string, input: DraftIn
       const prior = id ? await readDraft(scope, id, undefined, session) : undefined;
       if (prior && (!('version' in input) || input.version !== prior.version)) throw changed();
       const resolved = await resolve(input, session);
+      if (!priced && (prior?.pricing || input.lines.some((l) => l.review))) throw changed();
+      const pricing = priced
+        ? await evidenceFor(resolved.lines, input, rights, session)
+        : undefined;
       const reason = 'priceReason' in input ? input.priceReason : null;
       const changedPrice = !!prior && priceChanged(prior.lines, resolved.lines);
       if (changedPrice && !reason)
@@ -133,11 +104,27 @@ export async function saveDraft(scope: DraftScope, actor: string, input: DraftIn
         number: prior?.number ?? (await nextDocumentNumber('SD', { session, date })),
         currency: input.currency,
         status: 'Draft',
-        priceSource: 'Manual',
+        priceSource: pricing?.some((p) => p.overrideReason)
+          ? 'Override'
+          : pricing?.every((p) => p.originalCents !== null)
+            ? 'Catalogue'
+            : pricing?.some((p) => p.originalCents !== null)
+              ? 'Mixed'
+              : 'Manual',
+        ...(pricing && { pricing }),
         priceReason: changedPrice ? (reason ?? null) : null,
         createdAt: prior?.createdAt ?? date.toISOString(),
         updatedAt: date.toISOString(),
       };
+      if (pricing?.some((p) => p.overrideReason))
+        await writeAuditLog({
+          actorId: actor,
+          entityType: 'sale_draft',
+          entityId: data.id,
+          action: 'pricing.override',
+          after: { version: data.version },
+          session,
+        });
       return {
         created: !prior,
         data: await appendRevision(
