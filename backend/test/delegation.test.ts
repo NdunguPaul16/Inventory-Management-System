@@ -361,3 +361,19 @@ it('[B] withdrawal and a competing grant serialize and the same login cannot gra
     change.status === 201 ? ['user.create', 'user.delegation.revoke'] : ['user.delegation.revoke'],
   );
 });
+it('protects valuation and copying from ordinary role changes and implicit system grants', async () => {
+  const ordinary = await custom(['inventory.balances.read']);
+  for (const grant of [
+    'inventory.valuation.read',
+    'inventory.costs.read',
+    'inventory.balances.export',
+  ]) {
+    const sensitive = await custom([grant]);
+    await role(admin, [grant]).expect(403);
+    await edit(admin, ordinary, ['inventory.balances.read', grant]).expect(403);
+    await create(admin, ordinary, sensitive).expect(403);
+    await create(manager, sensitive).expect(403);
+    const target = (await create(owner, ordinary, sensitive).expect(201)).body.data;
+    await patch(admin, target.id, { password: randomUUID() }).expect(403);
+  }
+});

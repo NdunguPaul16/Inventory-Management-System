@@ -1,3 +1,4 @@
+import { visibleAction, type StockSites } from './visibility.js';
 import mongoose, { Types } from 'mongoose';
 import { Decimal } from 'decimal.js';
 import type {
@@ -146,13 +147,18 @@ export async function createOpeningImport(
   input: OpeningStockImportInput,
   actorId: string,
   permissions: readonly string[],
+  sites: StockSites = 'all',
 ) {
   requireActionPermission(permissions, 'OPENING_BATCH', 'request');
   const skus = [...new Set(input.lines.map((line) => line.sku.toUpperCase()))];
   const codes = [...new Set(input.lines.map((line) => line.locationCode.toUpperCase()))];
   const [items, locations] = await Promise.all([
     Item.find({ sku: { $in: skus }, isActive: true, type: { $ne: 'SERVICE' } }).lean(),
-    Location.find({ code: { $in: codes }, isActive: true }).lean(),
+    Location.find({
+      code: { $in: codes },
+      isActive: true,
+      ...(sites === 'all' ? {} : { _id: { $in: sites } }),
+    }).lean(),
   ]);
   const bySku = new Map(items.map((item) => [item.sku, item]));
   const byCode = new Map(locations.map((location) => [location.code, location]));
@@ -200,18 +206,27 @@ export async function createOpeningImport(
   );
 }
 
-export async function listStockActions(options: {
-  actionType?: StockActionType;
-  status?: StockActionDoc['status'];
-  before?: string;
-  limit: number;
-}) {
+export async function listStockActions(
+  options: {
+    actionType?: StockActionType;
+    status?: StockActionDoc['status'];
+    before?: string;
+    limit: number;
+  },
+  sites: StockSites = 'all',
+) {
   const filter: Record<string, unknown> = {};
   if (options.actionType) filter.actionType = options.actionType;
   if (options.status) filter.status = options.status;
   if (options.before) filter._id = { $lt: id(options.before, 'before') };
-  const actions = await StockAction.find(filter).sort({ _id: -1 }).limit(options.limit);
-  return actions.map(publicAction);
+  const rows = [];
+  // Batch requests and paired reversals must be visible in full before counting a row.
+  for await (const action of StockAction.find(filter).sort({ _id: -1 }).cursor()) {
+    if (!(await visibleAction(sites, action.payload))) continue;
+    rows.push(publicAction(action));
+    if (rows.length === options.limit) break;
+  }
+  return rows;
 }
 
 export async function getStockAction(actionId: string) {

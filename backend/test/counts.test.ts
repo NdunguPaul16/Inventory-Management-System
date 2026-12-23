@@ -277,6 +277,11 @@ describe('stock counts', () => {
       passwordHash: 'unused',
       roleIds: [managerRole._id],
     });
+    const financial = await Role.create({
+      name: 'Explicit financial read',
+      permissions: ['inventory.valuation.read', 'inventory.costs.read'],
+    });
+    await User.updateOne({ _id: manager }, { $addToSet: { roleIds: financial._id } });
     const token = await fixtureAccessToken(manager);
     const response = await request(app)
       .get('/api/v1/inventory/balances')
@@ -854,6 +859,18 @@ describe('stock counts', () => {
       .get('/api/v1/inventory/reconciliation')
       .set('Authorization', `Bearer ${await fixtureAccessToken(manager)}`)
       .expect(200);
-    expect(allowed.body.data).toEqual({ checked: 1, differences: [] });
+    expect(allowed.body.data).toEqual({ checked: 1, differences: [], quantityOnly: true });
+    const financial = await Role.create({
+      name: 'Reconcile amounts',
+      permissions: ['inventory.valuation.read'],
+    });
+    await User.updateOne({ _id: manager }, { $addToSet: { roleIds: financial._id } });
+    const token = await fixtureAccessToken(manager);
+    const checked = await request(app)
+      .get('/api/v1/inventory/reconciliation')
+      .set('Authorization', 'Bearer ' + token)
+      .expect(200);
+    expect(checked.body.data).toEqual({ checked: 1, differences: [] });
+    expect(await snapshotStockState()).toEqual(before);
   });
 });

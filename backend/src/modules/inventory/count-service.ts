@@ -1,3 +1,4 @@
+import { siteFilter, type StockSites } from './visibility.js';
 import { Decimal } from 'decimal.js';
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import type {
@@ -436,8 +437,8 @@ export async function getStockCount(countId: string, session?: ClientSession) {
   return publicCount(count);
 }
 
-export async function listStockCounts(options: CountQuery) {
-  const filter: Record<string, unknown> = {};
+export async function listStockCounts(options: CountQuery, sites: StockSites = 'all') {
+  const filter: Record<string, unknown> = siteFilter(sites, options.locationId);
   if (options.status) filter.status = options.status;
   if (options.itemId) filter.itemId = id(options.itemId, 'itemId');
   if (options.locationId) filter.locationId = id(options.locationId, 'locationId');

@@ -1,3 +1,4 @@
+import type { StockSites } from '../inventory/visibility.js';
 import { createHash } from 'node:crypto';
 import { Types } from 'mongoose';
 import { auditHistoryQuerySchema, type AuditHistoryQuery, z } from '@ims/shared';
@@ -117,7 +118,7 @@ export async function listAuditHistory(rawQuery: AuditHistoryQuery, actorId: str
   return { data, meta: { nextCursor, hasMore } };
 }
 
-export async function getAuditEvent(id: string, actorId: string) {
+export async function getAuditEvent(id: string, actorId: string, sites?: StockSites) {
   const record = await AuditLog.findOne({
     _id: id,
     entityType: { $nin: ['purchase_order', 'goods_receipt'] },
@@ -125,5 +126,20 @@ export async function getAuditEvent(id: string, actorId: string) {
   const data = record ? serializeAuditDetail(record) : null;
   await auditRead(actorId, id, [], data ? 1 : 0);
   if (!data) throw AppError.notFound('Audit event not found');
+  // Keep the event and decision visible. Historical payloads cannot reliably
+  // attest every location of a batch or reversal, so restrict such details.
+  if (sites !== 'all' && record?.entityType.startsWith('stock_')) {
+    const statusOnly = (value: Record<string, unknown>) =>
+      typeof value.status === 'string' ? { status: value.status } : {};
+    return {
+      data: {
+        ...data,
+        before: statusOnly(data.before),
+        after: statusOnly(data.after),
+        metadata: {},
+      },
+      meta: {},
+    };
+  }
   return { data, meta: {} };
 }

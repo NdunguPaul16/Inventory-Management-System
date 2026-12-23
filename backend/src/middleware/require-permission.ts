@@ -1,3 +1,4 @@
+import type { StockSites } from '../modules/inventory/visibility.js';
 import type { RequestHandler } from 'express';
 import type { AuthUser } from '@ims/shared';
 import type { Types } from 'mongoose';
@@ -5,6 +6,7 @@ import type { Verification } from '../modules/purchases/policy.js';
 import { AppError } from '../lib/errors.js';
 
 export interface AuthContext {
+  stockSites?: StockSites;
   review?: Verification;
   sessionId?: string | undefined;
   userId: string | Types.ObjectId;

@@ -1,3 +1,4 @@
+import { checkSite, type StockSites } from './visibility.js';
 import { Types } from 'mongoose';
 import type { z, stockValuationQuerySchema } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
@@ -11,12 +12,15 @@ type ValuationRow = {
 };
 
 /** Sum recorded movement quantities and cents, including exact transfer/reversal costs. */
-export async function getStockValuationAsAt(query: ValuationQuery) {
+export async function getStockValuationAsAt(query: ValuationQuery, sites: StockSites = 'all') {
   const asAt = new Date(query.asAt);
   if (!Number.isFinite(asAt.getTime())) throw AppError.badRequest('asAt must be a valid UTC time');
   const match: Record<string, unknown> = { postedAt: { $lte: asAt } };
   if (query.itemId) match.itemId = new Types.ObjectId(query.itemId);
-  if (query.locationId) match.locationId = new Types.ObjectId(query.locationId);
+  if (query.locationId) {
+    checkSite(sites, query.locationId);
+    match.locationId = new Types.ObjectId(query.locationId);
+  } else if (sites !== 'all') match.locationId = { $in: sites.map((id) => new Types.ObjectId(id)) };
   const rows = await StockMovement.aggregate<ValuationRow>([
     { $match: match },
     {

@@ -1,3 +1,4 @@
+import type { StockSites } from './visibility.js';
 import type { z, stockReferenceQuerySchema } from '@ims/shared';
 import { Item } from './items/model.js';
 import { Location } from './locations/model.js';
@@ -35,9 +36,10 @@ export function listActiveStockItems(query: Query) {
   return listStockItems(query);
 }
 
-export async function listCountLocations(query: Query) {
+export async function listCountLocations(query: Query, sites: StockSites) {
   const search = query.q ? safeRegex(query.q) : undefined;
   const locations = await Location.find({
+    ...(sites === 'all' ? {} : { _id: { $in: sites } }),
     isActive: true,
     ...(search ? { $or: [{ code: search }, { name: search }] } : {}),
   })

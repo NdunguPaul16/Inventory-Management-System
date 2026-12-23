@@ -106,6 +106,7 @@ export async function receivingFixture(
     supportedCurrencies: ['KES'],
   });
   const app = createApp({
+    stockAssignment: () => 'all',
     logger: silentLogger,
     environment: 'test',
     corsOrigins: origin ? [origin] : [],
@@ -188,9 +189,16 @@ export async function receivingFixture(
     });
     return { ...a, person };
   }
-  const maker = await actor('Receiver', ['prepare', 'submit']);
-  const poster = await actor('Inspector', ['review', 'post', 'audit', 'export', 'reconcile']);
-  const controller = await actor('Control', ['reverse', 'audit', 'reconcile']);
+  const maker = await actor('Receiver', ['prepare', 'submit', 'costs.read']);
+  const poster = await actor('Inspector', [
+    'review',
+    'post',
+    'audit',
+    'export',
+    'reconcile',
+    'costs.read',
+  ]);
+  const controller = await actor('Control', ['reverse', 'audit', 'reconcile', 'costs.read']);
   const api = '/api/v1/purchase-orders';
   const po = (who: Actor, body: object, sub = '') =>
     request(app)

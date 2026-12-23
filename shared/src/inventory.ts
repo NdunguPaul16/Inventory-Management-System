@@ -166,3 +166,29 @@ export type OpeningStockBatchInput = z.infer<typeof openingStockBatchSchema>;
 export type OpeningStockImportInput = z.infer<typeof openingStockImportSchema>;
 export type AdjustmentInput = z.infer<typeof adjustmentSchema>;
 export type TransferStockInput = z.infer<typeof transferSchema>;
+
+// Read models may omit protected amounts. Inputs above still require the original costs.
+export const stockAmountSchema = z.number().int().nonnegative().safe().optional();
+export const decimalSchema = z.object({ $numberDecimal: z.string() });
+
+export const balanceSchema = z.object({
+  _id: objectIdSchema,
+  itemId: z.object({
+    _id: objectIdSchema,
+    sku: z.string(),
+    name: z.string(),
+    type: z.string(),
+    baseUnit: z.string(),
+  }),
+  locationId: z.object({
+    _id: objectIdSchema,
+    code: z.string(),
+    name: z.string(),
+    type: z.string(),
+  }),
+  onHand: decimalSchema,
+  reserved: decimalSchema,
+  value: stockAmountSchema,
+  version: z.number().int().nonnegative(),
+  lastMovementAt: z.iso.datetime().optional(),
+});

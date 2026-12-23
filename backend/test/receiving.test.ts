@@ -134,10 +134,14 @@ it('requires independent people across aliases, sites, actions, renewal and revo
     n = await submit(draft(o));
   await request(f.app).get(path).expect(401);
   const admin = await f.identity('Operator', ['*']);
-  const alias = await f.actor('Alternate account', ['review', 'post'], f.maker.person);
+  const alias = await f.actor(
+    'Alternate account',
+    ['review', 'post', 'costs.read'],
+    f.maker.person,
+  );
   const away = await f.actor(
     'Other store',
-    ['review', 'post'],
+    ['review', 'post', 'costs.read'],
     randomUUID(),
     String((await warehouse('Branch'))._id),
   );
@@ -342,7 +346,7 @@ it('rejects changed stock identity, tax assumptions, tampered commands and audit
 it('denies a concurrent withdrawal after the posting snapshot opens, before its grant lock', async () => {
   const o = await f.approve(),
     n = await submit(draft(o));
-  const checker = await f.actor('Temporary reviewer', ['review', 'post']);
+  const checker = await f.actor('Temporary reviewer', ['review', 'post', 'costs.read']);
   const authenticate = authority.purchasingActor;
   const spy = vi
     .spyOn(authority, 'purchasingActor')
@@ -614,4 +618,45 @@ it('keeps inconsistent progress out of delivery claims and refuses a misleading 
     { $set: { 'order.lines.0.baseQuantity': '73' } },
   );
   expect((await picker(o)).delivery).toBeNull();
+});
+it('keeps financial terms out of a quantity receiver’s order, notes, action replay, history and authorized export', async () => {
+  const order = await f.approve();
+  const receiver = await f.actor('Quantity receiver', ['prepare', 'submit', 'audit', 'export']);
+  const inspector = await f.actor('Quantity checker', ['review', 'post', 'reconcile']);
+  const source = await get(receiver, '/orders/' + order.id).expect(200);
+  expect(source.body.data.order.lines[0].baseQuantity).toBe('72');
+  const command = { action: 'create', draft: draft(order), requestId: randomUUID() };
+  const created = await send(receiver, command).expect(201);
+  const id = created.body.data.id;
+  const replay = await send(receiver, command).expect(201);
+  expect(replay.body.data).toEqual(created.body.data);
+  const submitted = await send(receiver, { action: 'submit', version: 1 }, id).expect(200);
+  const detail = await get(inspector, '/' + id).expect(200);
+  expect(detail.body.data.actions).not.toContain('post');
+  expect(detail.body.data.note.lines[0]).toMatchObject({
+    baseQuantity: '24',
+    outstanding: '48',
+    prior: { quantity: '0' },
+  });
+  const history = await get(receiver, '/' + id + '/history').expect(200);
+  expect(history.body.data.entries).toHaveLength(2);
+  const stored = receipt.parse((await get(f.poster, '/' + id).expect(200)).body.data.note);
+  expect(stored.totalCents).toBe(10000);
+  const copy = await proof(receiver, stored, 'export').expect(200);
+  for (const response of [source, created, replay, submitted, detail, history, copy]) {
+    expect(response.text).not.toMatch(/"([^"]*[Cc]ents|unitPrice|discount|tax|paymentTermsDays)":/);
+    expect(response.headers['cache-control']).toContain('no-store');
+  }
+  await proof(inspector, stored, 'export').expect(403);
+  await proof(inspector, stored).expect(403);
+  await act(inspector, stored, 'post', { confirmEligibleNet: true }).expect(403);
+  expect(await StockMovement.countDocuments({ 'sourceDoc.id': id })).toBe(0);
+  const away = await f.actor(
+    'Elsewhere',
+    ['costs.read', 'audit', 'export'],
+    randomUUID(),
+    String((await warehouse('Remote fixture'))._id),
+  );
+  await get(away, '/' + id + '/history').expect(404);
+  await proof(away, stored, 'export').expect(404);
 });

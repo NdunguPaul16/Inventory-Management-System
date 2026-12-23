@@ -1,3 +1,4 @@
+import type { StockAssignment } from '../src/modules/inventory/visibility.js';
 import { randomBytes } from 'node:crypto';
 import { Session } from '../src/modules/auth/model.js';
 import mongoose from 'mongoose';
@@ -42,9 +43,11 @@ export function expiredTestBearer(bearer: string) {
 
 export function createTestApp(
   databaseReady: () => boolean = () => mongoose.connection.readyState === 1,
+  stockAssignment: StockAssignment = () => 'all',
 ) {
   return createApp({
     databaseReady,
+    stockAssignment,
     logger: silentLogger,
     environment: 'test',
     corsOrigins: ['http://localhost:5173'],

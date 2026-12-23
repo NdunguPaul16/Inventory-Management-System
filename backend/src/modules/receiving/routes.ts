@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { receiptQuery, receiptOrderQuery, receiptCommand, poId, z } from '@ims/shared';
+import {
+  quantitySource,
+  receiptQuery,
+  receiptOrderQuery,
+  receiptCommand,
+  poId,
+  z,
+} from '@ims/shared';
 import { requireAuthenticated } from '../../middleware/require-permission.js';
 import { scope } from './storage.js';
 import { execute, source, listNotes, listOrders, details, evidence } from './service.js';
@@ -13,7 +20,15 @@ r.get('/orders', async (req, res) => {
   res.json(await listOrders(await scope(res.locals.auth!), receiptOrderQuery.parse(req.query)));
 });
 r.get('/orders/:id', async (req, res) => {
-  res.json({ data: await source(await scope(res.locals.auth!), poId.parse(req.params).id) });
+  const actor = await scope(res.locals.auth!);
+  const data = await source(actor, poId.parse(req.params).id);
+  if (actor.actions.includes('costs.read')) return res.json({ data });
+  const lines = data.order.lines.map((line) => ({
+    ...line,
+    costReviewRequired:
+      line.taxCents !== 0 || line.totalCents !== line.grossCents - line.discountCents,
+  }));
+  return res.json({ data: quantitySource.parse({ ...data, order: { ...data.order, lines } }) });
 });
 r.get('/', async (req, res) => {
   res.json(await listNotes(await scope(res.locals.auth!), receiptQuery.parse(req.query)));

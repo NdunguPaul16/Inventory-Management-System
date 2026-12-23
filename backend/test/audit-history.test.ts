@@ -248,6 +248,35 @@ describe('read-only audit history', () => {
       .expect(400);
   });
 
+  it('keeps historical costs in storage and out of nested general audit details', async () => {
+    const authorization = await signedIn('Admin');
+    const record = await AuditLog.create(
+      event(new Date(), {
+        entityType: 'stock_movement',
+        action: 'stock.post.in',
+        before: { unitCost: 65531, quantity: 2 },
+        after: { totalCost: 131062 },
+        metadata: { changes: { values: { unitCost: '65531', totalCost: 131062 } } },
+      }),
+    );
+    const detail = await request(app)
+      .get('/api/v1/audit-logs/' + String(record._id))
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(detail.body.data.action).toBe('stock.post.in');
+    expect(detail.text).not.toMatch(/unitCost|totalCost|65531|131062/);
+    const restricted = await request(createTestApp(undefined, () => undefined))
+      .get('/api/v1/audit-logs/' + String(record._id))
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(restricted.body.data.action).toBe('stock.post.in');
+    expect(restricted.body.data.before).toEqual({});
+    expect((await AuditLog.findById(record._id).lean())?.before).toEqual({
+      unitCost: 65531,
+      quantity: 2,
+    });
+  });
+
   it('redacts planted secrets and personal fields from current and historical payloads', async () => {
     const authorization = await signedIn('Admin');
     const record = await AuditLog.create(

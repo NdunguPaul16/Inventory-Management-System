@@ -68,11 +68,15 @@ beforeEach(async () => {
     User.deleteMany({}),
   ]);
   const role = await Role.create(DEFAULT_ROLES.find((entry) => entry.name === 'Admin')!);
+  const financial = await Role.create({
+    name: 'Explicit fixture valuation',
+    permissions: ['inventory.valuation.read', 'inventory.costs.read'],
+  });
   const user = await User.create({
     name: 'Opening stock administrator',
     email: `opening-${randomUUID()}@example.com`,
     passwordHash: 'unused',
-    roleIds: [role._id],
+    roleIds: [role._id, financial._id],
   });
   const item = await Item.create({
     sku: `OPEN-${randomUUID().slice(0, 8)}`,
@@ -322,7 +326,15 @@ describe('opening stock approval and posting', () => {
       name: 'Stock counter',
       email: `counter-${randomUUID()}@example.com`,
       passwordHash: 'unused',
-      roleIds: [storeRole._id],
+      roleIds: [
+        storeRole._id,
+        (
+          await Role.create({
+            name: 'Detailed cost reviewer',
+            permissions: ['inventory.costs.read'],
+          })
+        )._id,
+      ],
     });
     const storeToken = await fixtureAccessToken(storeUser._id);
     const storeAuthorization = `Bearer ${storeToken}`;

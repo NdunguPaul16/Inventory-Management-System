@@ -20,7 +20,12 @@ function requireAuthority(ok: unknown): asserts ok {
 const exact = new Set<string>(
   KNOWN_PERMISSIONS.filter((p) => !p.includes('*') && !isPurchasingGrant(p)),
 );
-const ordinary = (p: string) => exact.has(p) && !/^(users|roles)\./.test(p);
+const restricted = new Set([
+  'inventory.costs.read',
+  'inventory.valuation.read',
+  'inventory.balances.export',
+]);
+const ordinary = (p: string) => exact.has(p) && !restricted.has(p) && !/^(users|roles)\./.test(p);
 const systemAdmin = (r: RoleDoc) =>
   r.isSystem && r.name === 'Admin' && r.permissions.length === 1 && r.permissions[0] === '*';
 const approvalRole = (r: RoleDoc) => r.isSystem && r.name === 'Owner / Manager';

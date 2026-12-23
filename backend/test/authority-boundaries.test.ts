@@ -406,31 +406,96 @@ describe('S03 financial visibility', () => {
       idempotencyKey: randomUUID(),
     });
   });
-  it('[A] role checks separate historical valuation from ordinary FIFO values', async () => {
+  it('keeps on-hand quantity available without disclosing valuation to a balance reader', async () => {
+    const observer = await person(['inventory.balances.read']);
+    await get(observer, valuation()).expect(403);
+    const rows = (await get(observer, '/balances').expect(200)).body.data;
+    expect(rows).toMatchObject([{ onHand: { $numberDecimal: '2' } }]);
+    expect(rows[0]).not.toHaveProperty('value');
+  });
+  it('separates valuation and copies and rechecks both grants against the same token', async () => {
+    const path = '/balances/export?limit=1&locationId=' + locationId;
+    for (const actor of [
+      admin,
+      store,
+      finance,
+      await person(['sales.pricing.resolve']),
+      await person(['inventory.balances.export']),
+    ])
+      await get(actor, path).expect(403);
+    const actor = await person(['inventory.balances.read', 'inventory.valuation.read']);
+    await get(actor, path).expect(403);
+    await Role.updateOne(
+      { _id: actor.role },
+      { $addToSet: { permissions: 'inventory.balances.export' } },
+    );
+    expect((await get(actor, path).expect(200)).body.data[0].value).toBe(10420);
+    await Role.updateOne(
+      { _id: actor.role },
+      { $pull: { permissions: 'inventory.valuation.read' } },
+    );
+    for (const url of [path, '/balances?q=fictional', '/balances?locationId=' + locationId]) {
+      const row = (await get(actor, url).expect(200)).body.data[0];
+      expect(row.onHand.$numberDecimal).toBe('2');
+      expect(row).not.toHaveProperty('value');
+    }
+    await get(actor, valuation()).expect(403);
+    await Role.updateOne(
+      { _id: actor.role },
+      { $pull: { permissions: 'inventory.balances.export' } },
+    );
+    await get(actor, path).expect(403);
+    await Session.updateMany({ userId: actor.id }, { $set: { revokedAt: new Date() } });
+    await get(actor, '/balances').expect(401);
+  });
+  it('separates quantity visibility, historical valuation and detailed FIFO costs', async () => {
     for (const actor of [store, supervisor, manager]) {
       const rows = (await get(actor, '/balances').expect(200)).body.data;
-      expect(rows).toMatchObject([{ value: 10420, onHand: { $numberDecimal: '2' } }]);
+      expect(rows).toMatchObject([{ onHand: { $numberDecimal: '2' } }]);
+      expect(rows[0]).not.toHaveProperty('value');
       await get(actor, valuation()).expect(403);
     }
     const layers = '/items/' + itemId + '/layers?locationId=' + locationId;
     await get(supervisor, layers).expect(403);
-    for (const actor of [store, manager]) {
-      expect((await get(actor, layers).expect(200)).body.data).toMatchObject([
-        { unitCost: 5210, remainingValue: 10420 },
-      ]);
-      expect(
-        (await get(actor, '/items/' + itemId + '/movements').expect(200)).body.data,
-      ).toMatchObject([{ totalCost: 10420 }]);
+    const valuationOnly = await person([
+      'inventory.layers.read',
+      'inventory.movements.read',
+      'inventory.valuation.read',
+    ]);
+    for (const actor of [store, manager, admin, valuationOnly]) {
+      const layer = await get(actor, layers).expect(200);
+      expect(layer.body.data[0].remainingQty.$numberDecimal).toBe('2');
+      expect(layer.text).not.toMatch(/"\w*(?:[Cc]ost|Value)\w*":/);
+      const movement = await get(actor, '/items/' + itemId + '/movements').expect(200);
+      expect(movement.body.data[0].quantity.$numberDecimal).toBe('2');
+      expect(movement.text).not.toMatch(/"\w*[Cc]ost\w*":/);
     }
+    const detailed = await person([
+      'inventory.layers.read',
+      'inventory.movements.read',
+      'inventory.costs.read',
+    ]);
+    expect((await get(detailed, layers).expect(200)).body.data).toMatchObject([
+      { unitCost: 5210, remainingValue: 10420 },
+    ]);
+    expect(
+      (await get(detailed, '/items/' + itemId + '/movements').expect(200)).body.data,
+    ).toMatchObject([{ totalCost: 10420 }]);
   });
-  it('[C] explicit valuation and system administration give matching posted cents', async () => {
-    for (const actor of [finance, admin]) {
+  it('requires explicit valuation even for system administration and keeps posted cents exact', async () => {
+    await get(admin, valuation()).expect(403);
+    expect((await get(admin, '/balances').expect(200)).body.data[0]).not.toHaveProperty('value');
+    const authorized = await person(['inventory.balances.read', 'inventory.valuation.read']);
+    const balances = await get(authorized, '/balances').expect(200);
+    expect(balances.headers['cache-control']).toContain('no-store');
+    expect(balances.body.data).toMatchObject([{ value: 10420, onHand: { $numberDecimal: '2' } }]);
+    for (const actor of [finance, authorized]) {
       expect((await get(actor, valuation()).expect(200)).body.data).toMatchObject([
         { itemId, locationId, value: 10420, quantity: '2' },
       ]);
     }
   });
-  it('[A] counts and requests expose amounts through their independent read grants', async () => {
+  it('protects amounts in counts and requests without restricting authorized entry', async () => {
     const body = { itemId, locationId };
     const created = await request(app)
       .post(inv + '/adjustments')
@@ -456,8 +521,19 @@ describe('S03 financial visibility', () => {
       .send({ countedQuantity: '3', inboundUnitCost: 12345, reason: 'Found a fictional piece' })
       .expect(200);
     const action = '/requests/' + created.body.data.id;
-    expect((await get(store, action).expect(200)).body.data.payload.unitCost).toBe(12345);
-    expect((await get(store, count).expect(200)).body.data).toMatchObject({
+    const detailed = await person([
+      'inventory.counts.read',
+      'inventory.requests.read',
+      'inventory.costs.read',
+    ]);
+    expect(created.body.data.payload).not.toHaveProperty('unitCost');
+    expect(frozen.body.data).not.toHaveProperty('bookValue');
+    for (const path of [action, count, '/requests', '/counts']) {
+      const rows = await get(store, path).expect(200);
+      expect(rows.text).not.toMatch(/unitCost|bookValue|inboundUnitCost/);
+    }
+    expect((await get(detailed, action).expect(200)).body.data.payload.unitCost).toBe(12345);
+    expect((await get(detailed, count).expect(200)).body.data).toMatchObject({
       bookValue: 10420,
       inboundUnitCost: 12345,
     });

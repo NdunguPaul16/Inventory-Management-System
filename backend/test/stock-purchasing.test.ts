@@ -1,3 +1,8 @@
+import request from 'supertest';
+import { createTestApp, fixtureAccessToken, snapshotStockState } from './helpers.js';
+import { Role } from '../src/modules/roles/model.js';
+import { Item } from '../src/modules/inventory/items/model.js';
+import { Location } from '../src/modules/inventory/locations/model.js';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, expect, it } from 'vitest';
 import { receipt } from '@ims/shared';
@@ -138,10 +143,154 @@ async function purchaseJourney(b: Business) {
   await assertStockInvariants();
 }
 
+async function checkStockScopes(b: Business, outgoingId: string, awayCount: string) {
+  const { item, site, branch } = b;
+  const reader = await b.identity('Scoped stock operator', [
+    'inventory.balances.read',
+    'inventory.balances.export',
+    'inventory.reconciliation.read',
+    'inventory.movements.read',
+    'inventory.layers.read',
+    'inventory.requests.read',
+    'inventory.transfers.post',
+    'inventory.counts.read',
+    'inventory.counts.enter',
+    'inventory.counts.freeze',
+    'inventory.adjustments.request',
+    'inventory.opening.request',
+    'inventory.movements.reverse.request',
+  ]);
+  const token = 'Bearer ' + (await fixtureAccessToken(reader.id));
+  let assignments: string[] | undefined;
+  const api = createTestApp(undefined, (id) => (id === reader.id ? assignments : undefined));
+  const get = (path: string) =>
+    request(api)
+      .get('/api/v1/inventory' + path)
+      .set('Authorization', token);
+  const post = (path: string, data: object) =>
+    request(api)
+      .post('/api/v1/inventory' + path)
+      .set('Authorization', token)
+      .set('Idempotency-Key', randomUUID())
+      .send(data);
+  const sourceDoc = { type: 'TEST', id: randomUUID(), number: 'PRIVATE-TEST' };
+  const stock = { itemId: item.id, locationId: branch.id };
+  const local = { ...stock, locationId: site.id };
+  const before = await snapshotStockState();
+  await get('/balances').set('X-Stock-Sites', 'all').expect(403);
+  assignments = [];
+  await get('/balances/export').expect(403);
+  assignments = [site.id, '*'];
+  await get('/balances').expect(403);
+  assignments = [site.id];
+  const path = '/items/' + item.id;
+  const movements = await get(path + '/movements').expect(200);
+  const transfer = movements.body.data.find((r: { _id: string }) => r._id === outgoingId);
+  expect(transfer.layersConsumed).toHaveLength(3);
+  expect(movements.text).not.toMatch(/unitCost|totalCost/);
+  const layers = await get(path + '/layers?locationId=' + site.id).expect(200);
+  expect(layers.body.data.length).toBeGreaterThan(0);
+  expect(layers.text).not.toMatch(/unitCost|costHistory|originalValue|remainingValue/);
+  for (const p of [
+    '/balances',
+    '/balances/export',
+    '/counts',
+    path + '/layers',
+    path + '/movements',
+  ]) {
+    await get(p + '?locationId=' + branch.id).expect(403);
+  }
+  await get('/counts/' + awayCount).expect(404);
+  await request(api)
+    .patch('/api/v1/inventory/counts/' + awayCount + '/entry')
+    .set('Authorization', token)
+    .send({ countedQuantity: '11', reason: 'Check' })
+    .expect(404);
+  await post('/counts', stock).expect(403);
+  await post('/movements/' + outgoingId + '/reverse', { reason: 'Out of scope' }).expect(404);
+  await post('/adjustments', {
+    ...stock,
+    direction: 'IN',
+    reason: 'Example',
+    unitCost: 65531,
+    quantity: '1',
+    sourceDoc,
+  }).expect(403);
+  await post('/opening-stock/batches', {
+    sourceDoc,
+    lines: [local, stock].map((x, i) => ({
+      ...x,
+      lineId: String(i),
+      quantity: '1',
+      unitCost: 65531,
+    })),
+  }).expect(403);
+  for (const [fromLocationId, toLocationId] of [
+    [branch.id, site.id],
+    [site.id, branch.id],
+  ]) {
+    await post('/transfers', {
+      itemId: item.id,
+      fromLocationId,
+      toLocationId,
+      quantity: '1',
+      sourceDoc,
+    }).expect(403);
+  }
+  expect(
+    (await get('/options/locations').expect(200)).body.data.map((l: { id: string }) => l.id),
+  ).toEqual([site.id]);
+  await Role.updateOne(
+    { _id: reader.roleId },
+    { $push: { permissions: { $each: ['inventory.valuation.read', 'inventory.costs.read'] } } },
+  );
+  const other = await Location.findById(branch.id).orFail();
+  const catalogueItem = await Item.findById(item.id).orFail();
+  await post('/opening-stock/imports', {
+    sourceDoc,
+    lines: [
+      {
+        sku: catalogueItem.sku,
+        locationCode: other.code,
+        lineId: '1',
+        quantity: '1',
+        unitCost: 12,
+      },
+    ],
+  }).expect(400);
+  const visibleRequest = (await get('/requests?limit=1').expect(200)).body.data[0];
+  expect(visibleRequest.payload.locationId).toBe(site.id);
+  for (const p of ['/balances', '/balances/export']) {
+    expect((await get(p + '?limit=1').expect(200)).body.data).toMatchObject([
+      { locationId: { _id: site.id }, value: 2400 },
+    ]);
+    expect((await get(p + '?locationCode=' + other.code).expect(200)).body.data).toEqual([]);
+    expect((await get(p + '?q=' + other.code).expect(200)).body.data).toEqual([]);
+  }
+  const valuation = '/valuation?asAt=' + encodeURIComponent(new Date().toISOString());
+  expect((await get(valuation).expect(200)).body.data).toEqual([
+    { itemId: item.id, locationId: site.id, quantity: '2', value: 2400 },
+  ]);
+  await get(valuation + '&locationId=' + branch.id).expect(403);
+  expect((await get('/reconciliation').expect(200)).body.data).toEqual({
+    checked: 1,
+    differences: [],
+  });
+  expect((await get(path + '/movements').expect(200)).text).toContain('11200');
+  assignments = [branch.id];
+  await get('/requests/' + visibleRequest.id).expect(404);
+  expect((await get('/requests?limit=1').expect(200)).body.data).toEqual([]);
+  expect((await get('/counts/' + awayCount).expect(200)).body.data.bookValue).toBe(11200);
+  assignments = undefined;
+  await get(valuation).expect(403);
+  expect(await snapshotStockState()).toEqual(before);
+}
+
 let business: Business;
 
 async function stockOperators(b: Business) {
   const keeper = await b.identity('Stock clerk', [
+    'inventory.costs.read',
     'inventory.transfers.post',
     'inventory.opening.request',
     'inventory.adjustments.request',
@@ -181,9 +330,12 @@ async function stockOperators(b: Business) {
     await b.post(manager, url + '/approve').expect(200);
     const posted = await b.post(manager, url + '/post').expect(201);
     expect(posted.body.data.posting.replayed).toBe(false);
-    expect((await b.post(manager, url + '/post').expect(201)).body.data.posting.replayed).toBe(
-      true,
-    );
+    const replay = await b.post(manager, url + '/post').expect(201);
+    expect(replay.body.data.posting.replayed).toBe(true);
+    for (const response of [posted, replay]) {
+      expect(response.body.data.posting.movements[0].quantity).toBe(quantity);
+      expect(response.text).not.toMatch(/unitCost|totalCost/);
+    }
     expect(
       await AuditLog.countDocuments({ action: 'stock.action.post', entityId: r.body.data.id }),
     ).toBe(1);
@@ -224,7 +376,15 @@ it('follows independent purchase and corrected receipts through FIFO transfer, c
     { direction: 'IN', quantity: '6', totalCost: 6000 },
     { direction: 'IN', quantity: '1', totalCost: 1200 },
   ]);
-  expect((await transfer().expect(201)).body.data.replayed).toBe(true);
+  await Role.updateOne({ _id: keeper.roleId }, { $pull: { permissions: 'inventory.costs.read' } });
+  const replay = await transfer().expect(201);
+  expect(replay.body.data.replayed).toBe(true);
+  expect(replay.body.data.movements[0].quantity).toBe('11');
+  expect(replay.text).not.toContain('totalCost');
+  await Role.updateOne(
+    { _id: keeper.roleId },
+    { $addToSet: { permissions: 'inventory.costs.read' } },
+  );
   const outgoing = await StockMovement.findOne({
     itemId: item.id,
     locationId: site.id,
@@ -246,6 +406,7 @@ it('follows independent purchase and corrected receipts through FIFO transfer, c
     await post(keeper, inv + '/counts', { itemId: item.id, locationId: branch.id }).expect(201)
   ).body.data;
   expect(count).toMatchObject({ bookQuantity: '11', bookValue: 11200 });
+  await checkStockScopes(b, String(outgoing._id), count.id);
   const path = inv + '/counts/' + count.id;
   await patch(keeper, path + '/entry', {
     countedQuantity: '10',

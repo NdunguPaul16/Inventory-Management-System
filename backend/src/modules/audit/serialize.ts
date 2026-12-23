@@ -94,7 +94,7 @@ const BOOLEAN_FIELDS = new Set(['isActive', 'isSystem']);
 const NUMBER_FIELDS = new Set(['failedLoginCount', 'quantity', 'availableQuantity', 'resultCount']);
 const SUPPLIER_NUMBER_FIELDS = new Set(['paymentTermsDays']);
 const SUPPLIER_TEXT_FIELDS = new Set(['supplierNo', 'supplierName', 'kraPinLast4']);
-const DECIMAL_FIELDS = new Set(['unitCost', 'totalCost']);
+// Financial history belongs to the scoped business APIs. General audit never carries costs.
 const ID_FIELDS = new Set(['itemId', 'locationId', 'sourceLocationId', 'destinationLocationId']);
 const DATE_FIELDS = new Set(['lockedUntil']);
 const CONTAINER_FIELDS = new Set(['changes', 'values']);
@@ -126,10 +126,6 @@ function safeField(key: string, value: unknown, depth: number): unknown {
       : undefined;
   if (NUMBER_FIELDS.has(key))
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-  if (DECIMAL_FIELDS.has(key)) {
-    const text = String(value);
-    return /^-?\d{1,16}(?:\.\d{1,8})?$/.test(text) ? text : undefined;
-  }
   if (ID_FIELDS.has(key)) {
     const text = String(value);
     return OBJECT_ID.test(text) ? text : undefined;

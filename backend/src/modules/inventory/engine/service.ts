@@ -1,3 +1,4 @@
+import { siteFilter, type StockSites } from '../visibility.js';
 import { createHash } from 'node:crypto';
 import { Decimal } from 'decimal.js';
 import { cumulativeCents, type Receipt } from '@ims/shared';
@@ -1189,6 +1190,7 @@ export async function getStockBalance(itemId: string, locationId?: string) {
     ? { itemId: itemObjectId, locationId: objectId(locationId, 'locationId') }
     : { itemId: itemObjectId };
   return StockBalance.find(filter)
+    .select('itemId locationId onHand reserved value lastMovementAt version')
     .populate('locationId', 'code name type')
     .sort({ locationId: 1 })
     .lean();
@@ -1203,12 +1205,16 @@ export async function listStockBalances(
     before?: string;
     limit?: number;
   } = {},
+  sites: StockSites = 'all',
 ) {
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = siteFilter(sites, options.locationId);
   if (options.itemId) filter.itemId = objectId(options.itemId, 'itemId');
   if (options.locationId) filter.locationId = objectId(options.locationId, 'locationId');
   if (options.locationCode) {
-    const location = await Location.findOne({ code: options.locationCode.toUpperCase() })
+    const location = await Location.findOne({
+      code: options.locationCode.toUpperCase(),
+      ...(sites === 'all' ? {} : { _id: { $in: sites } }),
+    })
       .select('_id')
       .lean();
     if (!location || (options.locationId && String(location._id) !== options.locationId)) return [];
@@ -1274,8 +1280,12 @@ export async function getFifoLayers(
 export async function getMovementHistory(
   itemId: string,
   options: { locationId?: string; before?: string; limit?: number } = {},
+  sites: StockSites = 'all',
 ) {
-  const filter: Record<string, unknown> = { itemId: objectId(itemId, 'itemId') };
+  const filter: Record<string, unknown> = {
+    itemId: objectId(itemId, 'itemId'),
+    ...siteFilter(sites, options.locationId),
+  };
   if (options.locationId) filter.locationId = objectId(options.locationId, 'locationId');
   if (options.before) {
     if (!Types.ObjectId.isValid(options.before))
@@ -1288,7 +1298,7 @@ export async function getMovementHistory(
 
 export async function reconcileBalancesInSession(
   session: ClientSession,
-  scope?: { locationId: string; itemId: { $in: string[] } },
+  scope?: { locationId: string; itemId: { $in: string[] } } | ReturnType<typeof siteFilter>,
 ) {
   const filter = scope ?? {};
   // Count actual cursor rows inside this attempt. A transaction retry starts at zero.
@@ -1373,12 +1383,15 @@ export async function reconcileBalancesInSession(
 }
 
 /** Compare all three ledger views at one committed MongoDB snapshot. */
-export async function reconcileWithScanCounts() {
+export async function reconcileWithScanCounts(sites: StockSites = 'all') {
   const session = await mongoose.startSession();
   try {
-    const result = await session.withTransaction(() => reconcileBalancesInSession(session), {
-      readConcern: { level: 'snapshot' },
-    });
+    const result = await session.withTransaction(
+      () => reconcileBalancesInSession(session, siteFilter(sites)),
+      {
+        readConcern: { level: 'snapshot' },
+      },
+    );
     if (!result) throw new Error('Stock reconciliation did not complete');
     return result;
   } finally {
@@ -1387,8 +1400,8 @@ export async function reconcileWithScanCounts() {
 }
 
 /** Keep job diagnostics out of the ordinary reconciliation API. */
-export async function reconcileBalances() {
-  return (await reconcileWithScanCounts()).result;
+export async function reconcileBalances(sites: StockSites = 'all') {
+  return (await reconcileWithScanCounts(sites)).result;
 }
 
 export async function postOpeningStock(

@@ -7,7 +7,8 @@ import {
   combineQuantity,
   receiptRow,
   receiptSource,
-  receiptDetail,
+  receiptViewDetail,
+  quantityReceipt,
   progressSchema,
   type Receipt,
   type ReceiptDraft,
@@ -226,6 +227,9 @@ async function independent(actor: Scope, note: Receipt, session?: ClientSession)
     )
   );
 }
+function visibleNote(actor: Scope, note: Receipt) {
+  return actor.actions.includes('costs.read') ? note : quantityReceipt.parse(note);
+}
 function allowed(s: Scope, n: Receipt, other: boolean) {
   const draft = ['Draft', 'Returned'].includes(n.status);
   return s.actions.filter(
@@ -234,19 +238,25 @@ function allowed(s: Scope, n: Receipt, other: boolean) {
         prepare: draft,
         submit: n.status === 'Draft',
         review: other && n.status === 'Submitted',
-        post: other && n.status === 'Submitted' && s.actions.includes('review'),
+        post:
+          other &&
+          n.status === 'Submitted' &&
+          s.actions.includes('review') &&
+          s.actions.includes('costs.read'),
         reverse: other && n.status === 'Posted',
         read: true,
+        'costs.read': true,
         export: true,
         audit: true,
-        reconcile: n.status === 'Posted' || n.status === 'Reversed',
+        reconcile:
+          s.actions.includes('costs.read') && (n.status === 'Posted' || n.status === 'Reversed'),
       })[a],
   );
 }
 export async function details(actor: Scope, id: string) {
   const note = await readNote(actor, id);
-  return receiptDetail.parse({
-    note,
+  return receiptViewDetail.parse({
+    note: visibleNote(actor, note),
     actions: allowed(actor, note, await independent(actor, note)),
   });
 }
@@ -410,7 +420,9 @@ export async function execute(auth: AuthContext, id: string | undefined, cmd: Re
         const { action, requestId } = cmd;
         const needed = permission[action];
         requireReceipt(
-          actor.actions.includes(needed) && (action !== 'post' || actor.actions.includes('review')),
+          actor.actions.includes(needed) &&
+            (action !== 'post' ||
+              (actor.actions.includes('review') && actor.actions.includes('costs.read'))),
         );
         const old = await store.history.findOne({ actor: actor.actor, requestId }, { session });
         if (old) {
@@ -420,7 +432,7 @@ export async function execute(auth: AuthContext, id: string | undefined, cmd: Re
               old.grantVersion === actor.grant.version,
           );
           check(old.digest === digest, 'Request already used for different details.');
-          return receipt.parse(old.note);
+          return visibleNote(actor, receipt.parse(old.note));
         }
         const prior = id ? await readNote(actor, id, session) : null;
         if (prior) {
@@ -520,7 +532,7 @@ export async function execute(auth: AuthContext, id: string | undefined, cmd: Re
           metadata: { version: note.version, status: note.status, confirmedNet: action === 'post' },
           session,
         });
-        return note;
+        return visibleNote(actor, note);
       });
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) throw error;
@@ -539,7 +551,10 @@ export async function evidence(
 ) {
   return mongoose.connection.transaction(async (session) => {
     const actor = await scope(auth, session);
-    requireReceipt(actor.actions.includes(kind));
+    requireReceipt(
+      actor.actions.includes(kind) &&
+        (kind !== 'reconcile' || actor.actions.includes('costs.read')),
+    );
     const note = await readNote(actor, id, session);
     const record = await stores().history.findOne(
       { 'note.id': id, 'note.version': note.version },
@@ -554,7 +569,7 @@ export async function evidence(
       metadata: { version: note.version },
       session,
     });
-    if (kind === 'export') return note;
+    if (kind === 'export') return visibleNote(actor, note);
     if (kind === 'reconcile') return reconcileReceipt(note, session);
     const rows = await stores()
       .history.find(
@@ -565,9 +580,12 @@ export async function evidence(
       .limit(11)
       .toArray();
     return {
-      entries: rows
-        .slice(0, 10)
-        .map(({ action, note, actor, auditId }) => ({ action, note, actor, auditId })),
+      entries: rows.slice(0, 10).map(({ action, note, actor: author, auditId }) => ({
+        action,
+        note: visibleNote(actor, note),
+        actor: author,
+        auditId,
+      })),
       before: rows.length > 10 ? rows[9]!.note.version : null,
     };
   });

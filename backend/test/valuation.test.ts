@@ -220,3 +220,57 @@ describe('historical stock valuation', () => {
       .expect(400);
   });
 });
+it('separates genuine zero, value-only discrepancies and quantity discrepancies without changing records', async () => {
+  const role = await Role.create({
+    name: 'Scoped review',
+    permissions: [
+      'inventory.balances.read',
+      'inventory.reconciliation.read',
+      'inventory.valuation.read',
+    ],
+  });
+  const user = await User.create({
+    name: 'Fictional analyst',
+    email: 'analyst@example.test',
+    passwordHash: 'unused',
+    roleIds: [role._id],
+  });
+  const bearer = 'Bearer ' + (await fixtureAccessToken(user._id));
+  const get = (path: string) =>
+    request(app)
+      .get('/api/v1/inventory/' + path)
+      .set('Authorization', bearer);
+  await StockBalance.create([
+    { itemId, locationId: sourceId, onHand: '1', value: 0 },
+    { itemId, locationId: destinationId, onHand: '0', value: 65531 },
+  ]);
+  const snapshot = await StockBalance.find().sort({ _id: 1 }).lean();
+  const zero = await get('balances?locationId=' + String(sourceId)).expect(200);
+  expect(zero.body.data[0].value).toBe(0);
+  const financial = (await get('reconciliation').expect(200)).body.data;
+  expect(financial.differences).toHaveLength(2);
+  expect(financial.differences).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ balanceValue: 65531, layerValue: 0, ledgerValue: 0 }),
+    ]),
+  );
+  await Role.updateOne({ _id: role._id }, { $pull: { permissions: 'inventory.valuation.read' } });
+  const quantities = (await get('reconciliation').expect(200)).body.data;
+  expect(quantities).toEqual({
+    checked: 2,
+    quantityOnly: true,
+    differences: [
+      {
+        itemId: String(itemId),
+        locationId: String(sourceId),
+        balanceQty: '1',
+        ledgerQty: '0',
+        layerQty: '0',
+      },
+    ],
+  });
+  expect(
+    (await get('balances?locationId=' + String(sourceId)).expect(200)).body.data[0],
+  ).not.toHaveProperty('value');
+  expect(await StockBalance.find().sort({ _id: 1 }).lean()).toEqual(snapshot);
+});

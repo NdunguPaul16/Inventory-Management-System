@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { objectIdSchema } from './inventory.js';
-import { approvedPurchaseReference, poOrder, type POLine } from './orders.js';
+import { approvedPurchaseReference, poOrder, poLine, type POLine } from './orders.js';
 import {
   positiveUnitQuantitySchema,
   nonnegativeQuantity,
@@ -18,6 +18,7 @@ export const receiptActions = z.enum([
   'audit',
   'export',
   'reconcile',
+  'costs.read',
 ]);
 export type ReceiptAction = z.infer<typeof receiptActions>;
 export const receiptPermissions = Object.fromEntries(
@@ -150,6 +151,52 @@ export const receiptOrderRow = z.strictObject({
 });
 export const receiptDetail = z.object({ note: receipt, actions: z.array(receiptActions) });
 
+// Read-only projections. Persisted notes and the posting service keep the complete exact schemas.
+const quantityProgress = progressSchema.pick({ quantity: true }).strip();
+const operationalLine = poLine
+  .pick({
+    itemId: true,
+    sku: true,
+    name: true,
+    unit: true,
+    baseUnit: true,
+    quantity: true,
+    baseQuantity: true,
+    factor: true,
+    trackSerial: true,
+    trackBatch: true,
+    allowFractionalPacks: true,
+  })
+  .strip();
+export const quantitySource = receiptSource.extend({
+  order: poOrder
+    .pick({ id: true, number: true, version: true, revision: true, warehouse: true })
+    .extend({
+      supplier: poOrder.shape.supplier.pick({ id: true, name: true }),
+      lines: z.array(operationalLine.extend({ costReviewRequired: z.boolean() })),
+    }),
+  progress: z.array(quantityProgress),
+});
+export const quantityReceipt = receipt
+  .omit({ totalCents: true })
+  .extend({
+    lines: z
+      .array(
+        receiptLine
+          .omit({ netCents: true, allocatedCents: true })
+          .extend({ prior: quantityProgress })
+          .strip(),
+      )
+      .min(1)
+      .max(100),
+  })
+  .strip();
+export const receiptView = z.union([receipt, quantityReceipt]);
+export const receiptSourceView = z.union([receiptSource, quantitySource]);
+export const receiptViewDetail = receiptDetail.extend({ note: receiptView });
+export type ReceiptView = z.infer<typeof receiptView>;
+export type ReceiptSourceView = z.infer<typeof receiptSourceView>;
+
 // Decimal strings stay exact through multiplication, comparison and allocation.
 // No binary floating point amounts or quantities participate in the ratios.
 function decimal(text: string) {
@@ -206,11 +253,11 @@ export function cumulativeCents(total: number, ordered: string, accepted: string
     throw new Error('Invalid allocation basis.');
   return Number((2n * BigInt(total) * top + bottom) / (2n * bottom));
 }
-export function receiveLine(
-  line: POLine,
-  prior: LineProgress,
+export function receiveQuantity(
+  line: z.infer<typeof operationalLine>,
+  prior: { quantity: string },
   raw: z.infer<typeof receiptInput>,
-): ReceiptLine {
+) {
   const entry = receiptInput.parse(raw);
   const quantity = decimal(entry.quantity),
     factor = decimal(line.factor);
@@ -227,14 +274,7 @@ export function receiveLine(
     : render(quantity.n * factor.n, quantity.places + factor.places);
   const total = combineQuantity(prior.quantity, baseQuantity);
   const outstanding = combineQuantity(line.baseQuantity, total, true);
-  const netCents = line.grossCents - line.discountCents;
-  if (line.taxCents || line.totalCents !== netCents)
-    throw new Error('Tax treatment requires separate cost review.');
-  if (
-    baseQuantity === '0' ||
-    exceedsStockPrecision(entry.quantity) ||
-    cumulativeCents(netCents, line.baseQuantity, prior.quantity) !== prior.cents
-  )
+  if (baseQuantity === '0' || exceedsStockPrecision(entry.quantity))
     throw new Error('Check the quantity and recorded allocations.');
   if (line.trackBatch && line.trackSerial)
     throw new Error('Combined lot and serial tracking requires review.');
@@ -254,13 +294,31 @@ export function receiveLine(
     factor: line.factor,
     ordered: line.baseQuantity,
     orderedPacks: line.quantity,
-    prior,
+    prior: { quantity: prior.quantity },
     baseQuantity,
     outstanding,
-    netCents,
-    allocatedCents: cumulativeCents(netCents, line.baseQuantity, total) - prior.cents,
     movementId: null,
     layerId: null,
     reversalId: null,
+  };
+}
+
+export function receiveLine(
+  line: POLine,
+  prior: LineProgress,
+  raw: z.infer<typeof receiptInput>,
+): ReceiptLine {
+  const preview = receiveQuantity(line, prior, raw);
+  const total = combineQuantity(prior.quantity, preview.baseQuantity);
+  const netCents = line.grossCents - line.discountCents;
+  if (line.taxCents || line.totalCents !== netCents)
+    throw new Error('Tax treatment requires separate cost review.');
+  if (cumulativeCents(netCents, line.baseQuantity, prior.quantity) !== prior.cents)
+    throw new Error('Check the quantity and recorded allocations.');
+  return {
+    ...preview,
+    prior,
+    netCents,
+    allocatedCents: cumulativeCents(netCents, line.baseQuantity, total) - prior.cents,
   };
 }

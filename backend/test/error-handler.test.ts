@@ -37,6 +37,15 @@ function buildApp(exposeInternalErrors = false) {
     await Promise.resolve();
     throw new Error('secret internals');
   });
+  app.get('/api/v1/inventory/boom', () => {
+    throw new Error('totalCost 65531');
+  });
+  app.get('/api/v1/purchase-orders/duplicate', () => {
+    throw Object.assign(new Error('duplicate'), { code: 11000, keyValue: { unitCost: 65531 } });
+  });
+  app.get('/api/v1/goods-received-notes/conflict', () => {
+    throw AppError.conflict('Reconcile first', { differences: [{ balanceValue: 65531 }] });
+  });
   app.use(notFoundHandler);
   app.use(createErrorHandler({ exposeInternalErrors }));
   return app;
@@ -95,6 +104,18 @@ describe('validate middleware + error handler', () => {
 
     const shown = await request(buildApp(true)).get('/boom').expect(500);
     expect(shown.body.error.message).toBe('secret internals');
+  });
+
+  it('keeps protected diagnostic data private even during local development', async () => {
+    const client = request(buildApp(true));
+    for (const [path, status] of [
+      ['inventory/boom', 500],
+      ['purchase-orders/duplicate', 409],
+      ['goods-received-notes/conflict', 409],
+    ] as const) {
+      const response = await client.get('/api/v1/' + path).expect(status);
+      expect(response.text).not.toMatch(/65531|Cost|balanceValue|details/);
+    }
   });
 
   it('renders unknown routes as NOT_FOUND', async () => {

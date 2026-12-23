@@ -1,3 +1,4 @@
+import type { StockAssignment } from './modules/inventory/visibility.js';
 import { randomUUID } from 'node:crypto';
 import express, { Router, type Express, type RequestHandler } from 'express';
 import cookieParser from 'cookie-parser';
@@ -23,6 +24,7 @@ import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
+  stockAssignment?: StockAssignment;
   purchasingReview?: Verification;
   logger: Logger;
   environment: 'development' | 'test' | 'production';
@@ -74,6 +76,19 @@ export function createApp(options: AppOptions): Express {
         error: { code: 'SERVICE_UNAVAILABLE', message: 'Inventory is temporarily unavailable.' },
       });
   });
+  app.use(
+    [
+      '/api/v1/inventory',
+      '/api/v1/audit-logs',
+      '/api/v1/purchase-orders',
+      '/api/v1/goods-received-notes',
+      '/api/v1/sales',
+    ],
+    (_req, res, next) => {
+      res.set('Cache-Control', 'private, no-store');
+      next();
+    },
+  );
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(authenticate(options.auth));
@@ -82,6 +97,14 @@ export function createApp(options: AppOptions): Express {
   api.use('/auth', authRoutes(options.auth, options.loginLimiter));
   api.use('/users', userRoutes);
   api.use('/roles', roleRoutes);
+  api.use(['/inventory', '/audit-logs'], (_req, res, next) => {
+    const actor = res.locals.auth;
+    if (actor) {
+      const sites = options.stockAssignment?.(String(actor.userId));
+      if (sites !== undefined) actor.stockSites = sites;
+    }
+    next();
+  });
   api.use('/audit-logs', auditRoutes);
   api.use('/inventory', inventoryRoutes);
   api.use('/suppliers', supplierRoutes);

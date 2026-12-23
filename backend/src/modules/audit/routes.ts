@@ -35,6 +35,8 @@ auditRoutes.get(
   validate({ params: auditHistoryParamsSchema }),
   async (_req, res) => {
     const { id } = res.locals.validated!.params as z.infer<typeof auditHistoryParamsSchema>;
-    res.json(await getAuditEvent(id, actorId(res.locals.auth?.userId)));
+    res.json(
+      await getAuditEvent(id, actorId(res.locals.auth?.userId), res.locals.auth?.stockSites),
+    );
   },
 );

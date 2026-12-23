@@ -794,7 +794,14 @@ describe('authentication and roles', () => {
         .post(`/api/v1/inventory/requests/${action._id}/approve`)
         .set('Authorization', `Bearer ${login.body.data.accessToken}`)
         .expect(500);
-      expect(failed.body.error.message).toBe('simulated audit write failure');
+      expect(auditFailure).toHaveBeenCalledOnce();
+      await expect(auditFailure.mock.results[0]?.value).rejects.toThrow(
+        'simulated audit write failure',
+      );
+      expect(failed.body.error).toEqual({
+        code: 'INTERNAL_ERROR',
+        message: 'Internal server error',
+      });
     } finally {
       auditFailure.mockRestore();
     }
