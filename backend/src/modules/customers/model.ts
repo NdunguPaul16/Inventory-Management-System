@@ -1,7 +1,6 @@
-import { isDeepStrictEqual } from 'node:util';
+import { requireExactCollection } from '../../lib/collection-readiness.js';
 import mongoose, { type Types, type mongo } from 'mongoose';
 import type { CustomerSummary } from '@ims/shared';
-import { AppError } from '../../lib/errors.js';
 
 // Like order storage, use the existing connection without registering startup DDL.
 export type CustomerRecord = Omit<CustomerSummary, 'id'> & {
@@ -54,43 +53,11 @@ export const customerValidator = {
 };
 
 export async function requireCustomerStorage(db: mongo.Db = mongoose.connection.db!) {
-  const customers = customerCollection(db);
-  const [info] = await db.listCollections({ name: customers.collectionName }).toArray();
-  const unavailable = () =>
-    new AppError(
-      503,
-      'SERVICE_UNAVAILABLE',
-      'Customer storage is unavailable. Ask an administrator to check setup.',
-    );
-  if (
-    !info ||
-    info.type !== 'collection' ||
-    !('options' in info) ||
-    !isDeepStrictEqual(info.options, { validator: customerValidator })
-  )
-    throw unavailable();
-  const indexes = await customers.listIndexes().toArray();
-  const expected: mongo.IndexDescription[] = [
-    { name: '_id_', key: { _id: 1 } },
-    ...customerIndexes,
-  ];
-  if (
-    indexes.length !== expected.length ||
-    expected.some((spec) => {
-      const actual = indexes.find((i) => i.name === spec.name);
-      return (
-        !actual ||
-        !isDeepStrictEqual(Object.entries(actual.key), Object.entries(spec.key)) ||
-        !!actual.unique !== !!spec.unique ||
-        actual.sparse ||
-        actual.hidden ||
-        actual.prepareUnique ||
-        actual.partialFilterExpression ||
-        actual.collation ||
-        actual.expireAfterSeconds !== undefined
-      );
-    })
-  )
-    throw unavailable();
-  return customers;
+  return requireExactCollection(
+    db,
+    customerCollection(db),
+    customerValidator,
+    customerIndexes,
+    'Customer storage is unavailable. Ask an administrator to check setup.',
+  );
 }

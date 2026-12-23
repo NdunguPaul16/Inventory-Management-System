@@ -33,6 +33,10 @@ const SAFE_ACTIONS = new Set([
   'role.seed.sync',
   'role.create',
   'role.update',
+  'sale_draft.create',
+  'sale_draft.edit',
+  'sale_draft.print',
+  'sale_draft.export',
   'customer.create',
   'customer.update',
   'customer.activate',
@@ -74,6 +78,7 @@ const SAFE_ENTITIES = new Set([
   'location',
   'stock_count',
   'stock_action_request',
+  'sale_draft',
   'customer',
   'supplier',
 ]);
@@ -213,6 +218,18 @@ export function serializeAuditDetail(record: AuditLogDoc): AuditEventDetail {
         typeof version === 'number' && Number.isSafeInteger(version) && version > 0
           ? { version }
           : {},
+    };
+  }
+  if (record.entityType === 'sale_draft') {
+    const revision = (value: unknown) => {
+      const { version } = statusSnapshot(value);
+      return version === undefined ? {} : { version };
+    };
+    return {
+      ...serializeAuditEvent(record),
+      before: revision(record.before),
+      after: revision(record.after),
+      metadata: {},
     };
   }
   if (record.entityType === 'customer') {

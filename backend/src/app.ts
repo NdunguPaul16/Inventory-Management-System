@@ -12,6 +12,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { roleRoutes } from './modules/roles/routes.js';
 import { customerRoutes } from './modules/customers/routes.js';
+import { salesRoutes } from './modules/sales/routes.js';
 import { supplierRoutes } from './modules/suppliers/routes.js';
 import { orderRoutes } from './modules/purchases/routes.js';
 import { receivingRoutes } from './modules/receiving/routes.js';
@@ -84,6 +85,7 @@ export function createApp(options: AppOptions): Express {
   api.use('/inventory', inventoryRoutes);
   api.use('/suppliers', supplierRoutes);
   api.use('/customers', customerRoutes);
+  api.use('/sales/drafts', salesRoutes);
   const review = options.purchasingReview;
   if (review) {
     if (options.environment !== 'test') throw new Error('Purchasing review is unavailable.');
