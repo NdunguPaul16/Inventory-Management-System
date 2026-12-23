@@ -64,7 +64,8 @@ export default function PricingPage() {
   const [notice, setNotice] = useState('');
   const top = useRef<HTMLDivElement>(null);
   function focus() {
-    requestAnimationFrame(() => top.current?.focus());
+    // Complete focus transfer before the operator can start typing in the new editor.
+    top.current?.focus();
   }
   function open(value: Edit | null) {
     setEdit(value);

@@ -9,8 +9,8 @@ import { AuthProvider } from '../src/modules/auth/AuthProvider';
 // Only for the first protected lazy import in a cold test worker. Keep default waits for actions.
 export const lazyRouteWait = { timeout: 3000 } as const;
 
-export function renderRoute(path: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+export function renderRoute(path: string, staleTime = 0) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(
     <QueryClientProvider client={queryClient}>

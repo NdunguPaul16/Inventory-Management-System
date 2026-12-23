@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import {
@@ -43,7 +43,7 @@ function start(
     return respond(url.replace('/api/v1', ''), JSON.parse(String(options?.body ?? '{}')));
   });
   vi.stubGlobal('fetch', mock);
-  renderRoute(path);
+  renderRoute(path, path === '/sales/price-lists' ? 30_000 : 0);
   return mock;
 }
 
@@ -167,23 +167,30 @@ it('exposes pricing navigation to explicit readers without management or history
   ])
     expect(screen.queryByRole('button', { name })).toBeNull();
 });
+const row = {
+  id: example.id,
+  version: 1,
+  definition: { kind: 'list', name: 'Trade', channel: 'Wholesale', active: true },
+  target: 'Wholesale',
+  label: 'Trade',
+  factor: null,
+  baseUnit: null,
+  updatedAt: example.updatedAt,
+};
 it('reloads the directory after a list save even when the previous empty directory is fresh', async () => {
-  const row = {
-    id: example.id,
-    version: 1,
-    definition: { kind: 'list', name: 'Trade', channel: 'Wholesale', active: true },
-    target: 'Wholesale',
-    label: 'Trade',
-    factor: null,
-    baseUnit: null,
-    updatedAt: example.updatedAt,
-  };
   let saved = false;
+  const writes: unknown[] = [];
+  const flow: string[] = [];
   start(
     full,
-    (url) => {
-      if (url.endsWith('/search'))
+    (url, body) => {
+      if (url === '/sales/pricing/search') {
+        flow.push(saved ? 'saved row' : 'empty');
         return jsonResponse(200, { data: saved ? [row] : [], meta: { more: false } });
+      }
+      if (url !== '/sales/pricing') throw Error('Unexpected request');
+      flow.push('save');
+      writes.push(body.definition);
       saved = true;
       return jsonResponse(200, { data: row, meta: {} });
     },
@@ -194,6 +201,115 @@ it('reloads the directory after a list save even when the previous empty directo
   await userEvent.type(screen.getByLabelText('List name'), 'Trade');
   await userEvent.selectOptions(screen.getByLabelText('List type'), 'Wholesale');
   await userEvent.click(button('Save price list'));
+  expect(writes).toEqual([row.definition]);
   expect(await screen.findByText('Trade · Wholesale')).toBeVisible();
   expect(button('History')).toBeVisible();
+  expect(flow).toEqual(['empty', 'save', 'saved row']);
+});
+it('keeps focus on the list name if typing starts during the opening frame', async () => {
+  start(full, () => jsonResponse(200, { data: [], meta: { more: false } }), '/sales/price-lists');
+  const create = await screen.findByRole('button', { name: 'New price list' }, lazyRouteWait);
+  fireEvent.click(create);
+  const field = screen.getByLabelText('List name');
+  field.focus();
+  expect(field).toHaveFocus();
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  expect(field).toHaveFocus();
+});
+function pendingResponse() {
+  let deliver!: (value: Response) => void;
+  const result = new Promise<Response>((resolve) => {
+    deliver = resolve;
+  });
+  return { result, deliver };
+}
+it('waits for the write and the new directory, then ignores a late empty response', async () => {
+  const initial = pendingResponse(),
+    write = pendingResponse(),
+    fresh = pendingResponse();
+  let reads = 0,
+    writes = 0;
+  start(
+    full,
+    (url) => {
+      if (url === '/sales/pricing/search') return ++reads === 1 ? initial.result : fresh.result;
+      if (url !== '/sales/pricing') throw Error('Unexpected request');
+      writes++;
+      return write.result;
+    },
+    '/sales/price-lists',
+  );
+  await screen.findByText('Loading prices…', {}, lazyRouteWait);
+  await userEvent.click(button('New price list'));
+  await userEvent.type(screen.getByLabelText('List name'), 'Trade');
+  await userEvent.selectOptions(screen.getByLabelText('List type'), 'Wholesale');
+  await userEvent.click(button('Save price list'));
+  expect(button('Saving…')).toBeDisabled();
+  expect(writes).toBe(1);
+  expect(reads).toBe(1);
+  expect(screen.queryByText(/Saved a new version/)).toBeNull();
+  await act(async () => write.deliver(jsonResponse(200, { data: row, meta: {} })));
+  await screen.findByText(/Saved a new version/);
+  expect(reads).toBe(2);
+  expect(screen.getByText('Loading prices…')).toBeVisible();
+  expect(screen.queryByText('Trade · Wholesale')).toBeNull();
+  await act(async () => fresh.deliver(jsonResponse(200, { data: [row], meta: { more: false } })));
+  expect(await screen.findByText('Trade · Wholesale')).toBeVisible();
+  await act(async () => initial.deliver(jsonResponse(200, { data: [], meta: { more: false } })));
+  expect(screen.getByText('Trade · Wholesale')).toBeVisible();
+  expect(screen.queryByText(/No entries found/)).toBeNull();
+  expect(button('History')).toBeVisible();
+});
+it('preserves the editor on rejection, then shows the revised list and both historical versions', async () => {
+  const changed = {
+    ...row,
+    label: 'New terms',
+    definition: { ...row.definition, name: 'New terms' },
+    version: 2,
+  };
+  let writes = 0,
+    reads = 0;
+  const submissions: unknown[] = [];
+  start(
+    full,
+    (url, body) => {
+      if (url.endsWith('/history'))
+        return jsonResponse(200, { data: [changed, row], meta: { more: false } });
+      if (url.endsWith('/search')) {
+        reads++;
+        return jsonResponse(200, { data: [writes === 2 ? changed : row], meta: { more: false } });
+      }
+      if (url !== '/sales/pricing') throw Error('Unexpected request');
+      submissions.push(body);
+      if (++writes === 1)
+        return jsonResponse(409, {
+          error: { code: 'CONFLICT', message: 'A list with this name already exists.' },
+        });
+      return jsonResponse(200, { data: changed, meta: {} });
+    },
+    '/sales/price-lists',
+  );
+  await screen.findByText('Trade · Wholesale', {}, lazyRouteWait);
+  await userEvent.click(button('Edit'));
+  const input = screen.getByLabelText('List name');
+  await userEvent.clear(input);
+  await userEvent.type(input, 'Duplicate');
+  await userEvent.click(button('Save price list'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+  expect(input).toHaveValue('Duplicate');
+  expect(screen.queryByText(/Saved a new version/)).toBeNull();
+  expect(reads).toBe(1);
+  await userEvent.clear(input);
+  await userEvent.type(input, 'New terms');
+  await userEvent.click(button('Save price list'));
+  expect(await screen.findByText('New terms · Wholesale')).toBeVisible();
+  expect(submissions[1]).toMatchObject({
+    previous: { id: row.id, version: 1 },
+    definition: changed.definition,
+  });
+  expect(reads).toBe(2);
+  expect(screen.queryByText('Trade · Wholesale')).toBeNull();
+  await userEvent.click(button('History'));
+  expect(await screen.findByText('Trade · Wholesale')).toBeVisible();
+  expect(screen.getByText('New terms · Wholesale')).toBeVisible();
 });

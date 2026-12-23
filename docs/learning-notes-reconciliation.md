@@ -1,5 +1,9 @@
 # Learning notes — repository and scope reconciliation
 
+## 23 December 2026 — A missing row can start with a lost keystroke
+
+Read the failure backwards. Did the row render, did the second search contain it, did the write finish and did the user actually enter the intended name? A page focus request scheduled for the next frame can interrupt somebody already typing. Transfer focus during the transition. Test a deliberately late frame and deliberately late network results separately. An empty directory after a prevented save and an old response after a successful save can look identical to an operator. More waiting cannot fix a missing submission.
+
 ## 23 December 2026 — Prices change while a draft is open
 
 A shop sets KES 35.25 per box. Two boxes cost the customer KES 70.50. Ten pieces per box means twenty stock units, while the price still applies to two boxes. A permitted override to KES 36.00 produces KES 72.00 and a reason for review. Neither calculation tells us which FIFO layers a future warehouse will issue.

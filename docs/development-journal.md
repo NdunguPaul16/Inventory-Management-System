@@ -1,5 +1,13 @@
 # Development journal
 
+## TRD-2B.1R pricing directory reliability
+
+**23 December 2026 · Focused recovery.** Doctor passed offline in `inventory-category-review`, branch `work/stage-12-category-review`. HEAD and draft PR #2 matched `d98efab` before the correction. Three uncommitted paths contained our in-progress focus fix and its test setup. Preserved private history. [Push #127](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51349699317) failed one pricing assertion. [PR #128](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51349710453) passed the same SHA. Reviewed all 984 log lines through a local filter. The test could not find the new Wholesale row. The log did not establish that submission completed.
+
+**B · accessibility and reliability correction.** The original assertion passed 25 consecutive attempts and a normal 191-test run on the published frontend. A controlled opening frame reproduced the exact failure. The delayed page focus took input away between focusing the name and typing the first character. An empty required field prevented submission. That is a verified application defect and a plausible explanation for #127. No event trace establishes the exact ordering in that runner. The cache-generation change from TRD-2B already handled a completed save. Leave it intact. Move focus synchronously within the page transition and assert entered terms, request order, a successful response, the visible result and history.
+
+**Evidence.** See the [recovery record](stage-11-operational-acceptance.md#pricing-directory-recovery) for original and corrected counts, failed and delayed submissions, protected histories, environment failures and release limits. No pricing, financial, authorization, storage, CI configuration or hosting changes. Keep S03, O01, persistent activation, commercial and operational approvals open. No new sales phase authorized.
+
 ## TRD-2B selling prices
 
 **23 December 2026 · Publication verified.** [Draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) advanced from `fff72ab` to [e2daadb](https://github.com/NdunguPaul16/Inventory-Management-System/commit/e2daadb1516c02b72510a4db27cd0d2532475630) on `integration/phase-3.1-release-candidate` by normal fast-forward. All three commits and 42 paths reviewed. No private history, credentials, unrelated files, trigger or deployment configuration changes identified. The remote matched exactly. The base stayed at `cd3670b`. Reused the standing production isolation evidence. No live configuration change or authenticated preview testing.
