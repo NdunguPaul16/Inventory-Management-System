@@ -2,6 +2,10 @@
 
 ## TRD-2B selling prices
 
+**23 December 2026 · Publication verified.** [Draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) advanced from `fff72ab` to [e2daadb](https://github.com/NdunguPaul16/Inventory-Management-System/commit/e2daadb1516c02b72510a4db27cd0d2532475630) on `integration/phase-3.1-release-candidate` by normal fast-forward. All three commits and 42 paths reviewed. No private history, credentials, unrelated files, trigger or deployment configuration changes identified. The remote matched exactly. The base stayed at `cd3670b`. Reused the standing production isolation evidence. No live configuration change or authenticated preview testing.
+
+[push #125](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51348857788) and [PR #126](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51348868701) passed. Both expected Vercel previews succeeded. GitHub showed no production deployment for this candidate. The draft PR records the journal receipt and its own checks. Release and persistent activation still require separate decisions.
+
 **23 December 2026 · Development.** Started with doctor in the authoritative `inventory-category-review` worktree on `work/stage-12-category-review`. Offline checks passed. Local and published head matched `fff72ab` on draft PR #2. Verified prior CI #121–124. Preserved 11 worktrees, 24 local branches, the separate private history and 36 earlier local-only commits. No activation or live access.
 
 **Selection and review.** The owner approved individual, assigned list and item prices in that order, exact units, Nairobi dates and a missing-price outcome. Quotation precedence is reserved. A price manager can change terms without altering old drafts. Operators can review a suggestion, use manual entry when absent and justify authorized overrides. Independent approval stays pending. No discounts, margin calculation or confirmation.
