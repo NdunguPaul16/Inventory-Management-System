@@ -1,4 +1,4 @@
-import { apiSuccessSchema, objectIdSchema, z } from '@ims/shared';
+import { stockAmountSchema, apiSuccessSchema, objectIdSchema, z } from '@ims/shared';
 import type { AuthContextValue } from '../../auth/auth-context';
 import { decimalSchema } from './balances';
 
@@ -7,9 +7,9 @@ const layerSchema = z.object({
   receivedAt: z.iso.datetime(),
   originalQty: decimalSchema,
   remainingQty: decimalSchema,
-  originalValue: z.number().int().nonnegative().optional(),
-  remainingValue: z.number().int().nonnegative().optional(),
-  unitCost: z.number().int().nonnegative(),
+  originalValue: stockAmountSchema,
+  remainingValue: stockAmountSchema,
+  unitCost: stockAmountSchema,
   sourceDoc: z.object({ type: z.string(), id: z.string(), number: z.string() }),
 });
 
@@ -19,7 +19,7 @@ const movementSchema = z.object({
   direction: z.enum(['IN', 'OUT']),
   quantity: decimalSchema,
   movementType: z.string(),
-  totalCost: z.number().int().nonnegative(),
+  totalCost: stockAmountSchema,
   sourceDoc: z.object({ type: z.string(), id: z.string(), number: z.string() }),
   postedAt: z.iso.datetime(),
 });

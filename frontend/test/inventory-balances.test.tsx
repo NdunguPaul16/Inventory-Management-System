@@ -54,7 +54,10 @@ function mockBalancesApi(
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
     if (url === '/api/v1/health') return jsonResponse(200, healthBody());
-    if (url.startsWith('/api/v1/inventory/balances?')) {
+    if (
+      url.startsWith('/api/v1/inventory/balances?') ||
+      url.startsWith('/api/v1/inventory/balances/export?')
+    ) {
       const params = new URL(url, 'https://local.test').searchParams;
       const term = params.get('q')?.toLowerCase() ?? '';
       const locationCode = params.get('locationCode');
@@ -110,7 +113,7 @@ describe('stock balances page', () => {
     expect(calls.mock.calls.some(([url]) => url.includes('/opening'))).toBe(false);
   });
   it('shows quantities and FIFO values and filters by item and location', async () => {
-    const fetchMock = mockBalancesApi();
+    const fetchMock = mockBalancesApi(['inventory.balances.read', 'inventory.valuation.read']);
     renderRoute('/inventory/balances');
     expect(await screen.findByText('CUE-001')).toBeInTheDocument();
     expect(screen.getByText('BALL-002')).toBeInTheDocument();
@@ -145,8 +148,12 @@ describe('stock balances page', () => {
     expect(screen.queryByRole('button', { name: /Export this page/ })).toBeNull();
   });
 
-  it('exports the filtered page locally without fetching or mutating any records', async () => {
-    const requests = mockBalancesApi();
+  it('rechecks only the filtered export page without mutating any records', async () => {
+    const requests = mockBalancesApi([
+      'inventory.balances.read',
+      'inventory.valuation.read',
+      'inventory.balances.export',
+    ]);
     renderRoute('/inventory/balances');
     await screen.findByText('CUE-001');
     await userEvent.type(screen.getByRole('searchbox'), 'ball');
@@ -161,7 +168,10 @@ describe('stock balances page', () => {
     try {
       await userEvent.click(screen.getByRole('button', { name: 'Export this page to Excel' }));
       await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
-      expect(requests.mock.calls).toHaveLength(before);
+      expect(requests.mock.calls).toHaveLength(before + 1);
+      expect(requests.mock.calls[before]?.[0]).toBe(
+        '/api/v1/inventory/balances/export?limit=20&q=ball',
+      );
       const file = create.mock.calls[0]![0];
       const bytes = await new Promise<Uint8Array>((resolve, reject) => {
         const reader = new FileReader();
@@ -263,9 +273,13 @@ describe('stock balances page', () => {
   });
 });
 
-it('[A] S03 a balance-only reader sees and can copy the same page cost in KES', async () => {
+it('S03 an authorized financial exporter sees and can copy the same page cost in KES', async () => {
   const rows = [{ ...records[0]!, value: 10420 }];
-  mockBalancesApi(['inventory.balances.read'], 200, [rows]);
+  mockBalancesApi(
+    ['inventory.balances.read', 'inventory.valuation.read', 'inventory.balances.export'],
+    200,
+    [rows],
+  );
   renderRoute('/inventory/balances');
   expect((await screen.findAllByText(/Ksh\s*104\.20/)).length).toBeGreaterThan(0);
   expect(screen.getByRole('button', { name: /Export this page to Excel/ })).toBeEnabled();
@@ -273,4 +287,33 @@ it('[A] S03 a balance-only reader sees and can copy the same page cost in KES', 
   const xml = new DOMParser().parseFromString(strFromU8(sheet), 'application/xml');
   expect(xml.querySelector('c[r="I7"] v')?.textContent).toBe('10420');
   expect(xml.querySelector('c[r="J7"] f')?.textContent).toBe('I7/100');
+});
+
+it('excludes monetary cells, totals and formula inputs from every quantity-only workbook part', () => {
+  const quantityOnly = records.map(({ value: _withheld, ...record }) => record);
+  const files = unzipSync(balanceWorkbook(quantityOnly, 1));
+  const contents = Object.values(files)
+    .map((bytes) => strFromU8(bytes))
+    .join('');
+  expect(contents).not.toMatch(/FIFO|cents|KES|12550|4800|SUM\(|r="[IJ]\d+"/);
+  const sheet = strFromU8(files['xl/worksheets/sheet1.xml']!);
+  expect(sheet).toContain('<f>F7-G7</f>');
+  expect(sheet).toContain('CUE-001');
+  expect(() => balanceWorkbook([quantityOnly[0]!, records[1]!], 1)).toThrow();
+  const zero = balanceWorkbook([{ ...records[0]!, value: 0 }], 1);
+  expect(strFromU8(unzipSync(zero)['xl/worksheets/sheet1.xml']!)).toMatch(/r="I7"[^>]*><v>0<\/v>/);
+});
+it('never displays or offers to copy a cached monetary value without the matching rights', async () => {
+  mockBalancesApi(['inventory.balances.read']);
+  renderRoute('/inventory/balances');
+  expect(await screen.findByText('2.5 PCS')).toBeVisible();
+  expect(screen.queryByText(/FIFO|Ksh|KES/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /Export this page/ })).toBeNull();
+});
+
+it('explains missing location authority without showing empty balances or a value', async () => {
+  mockBalancesApi(['inventory.balances.read'], 403);
+  renderRoute('/inventory/balances');
+  expect(await screen.findByRole('alert')).toHaveTextContent(/location assignment/);
+  expect(screen.queryByText(/No stock balances|Ksh|KES/)).toBeNull();
 });

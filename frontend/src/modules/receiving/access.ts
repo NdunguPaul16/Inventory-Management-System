@@ -16,7 +16,7 @@ export function useReceiptAccess() {
       ).data,
     retry: false,
     gcTime: 0,
-    staleTime: 15000,
+    staleTime: 0,
     refetchOnWindowFocus: true,
   });
 }

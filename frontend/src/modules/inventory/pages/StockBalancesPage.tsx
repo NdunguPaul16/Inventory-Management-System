@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { ApiRequestError } from '../../../lib/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Card, PageHeader } from '../../../components/Card';
 import { formatDateTime } from '../../../lib/format';
 import { useAuth } from '../../auth/auth-context';
 import { canAccess } from '../../auth/permissions';
-import { BALANCE_PAGE_SIZE, getBalances } from '../api/balances';
+import { BALANCE_PAGE_SIZE, getBalances, stockReadOptions } from '../api/balances';
 
 const money = new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' });
 
@@ -19,8 +20,11 @@ export function StockBalancesPage() {
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
   const before = cursors.at(-1);
+  const client = useQueryClient();
+  const queryKey = ['inventory', 'balances', search, locationCode, before] as const;
   const balances = useQuery({
-    queryKey: ['inventory', 'balances', search, locationCode, before],
+    ...stockReadOptions,
+    queryKey,
     queryFn: ({ signal }) =>
       getBalances(authorizedRequest, signal, {
         q: search,
@@ -31,16 +35,40 @@ export function StockBalancesPage() {
   });
 
   const visible = balances.data ?? [];
-  const totalValue = visible.reduce((sum, balance) => sum + balance.value, 0);
+  const canExport = user?.permissions.includes('inventory.balances.export');
+  const canValue = user?.permissions.includes('inventory.valuation.read');
+  const valued = canValue && visible.every((balance) => balance.value !== undefined);
+  const totalValue = valued ? visible.reduce((sum, balance) => sum + balance.value!, 0) : undefined;
   async function exportPage() {
     setExportError('');
     setExporting(true);
     try {
       const { downloadBalances } = await import('../balance-export');
-      downloadBalances(visible, cursors.length + 1);
+      const fresh = await getBalances(authorizedRequest, undefined, {
+        q: search,
+        locationCode,
+        before,
+        exportPage: true,
+      });
+      if (
+        fresh.length !== visible.length ||
+        fresh.some(
+          (row, index) =>
+            row._id !== visible[index]?._id || row.version !== visible[index]?.version,
+        )
+      ) {
+        setExportError('Balances changed. Refresh and review this page before exporting.');
+        return;
+      }
+      const copy = canValue ? fresh : fresh.map(({ value: _hidden, ...quantity }) => quantity);
+      // A newer server projection can withdraw value while the screen is still open.
+      if (valued && fresh.some((row) => row.value === undefined))
+        client.setQueryData(queryKey, copy);
+      downloadBalances(copy, cursors.length + 1);
     } catch {
+      void balances.refetch();
       setExportError(
-        'Excel export failed. Check browser downloads and whether any quantity or value exceeds Excel precision.',
+        'Could not export. Refresh the page and check your export access and Excel precision.',
       );
     } finally {
       setExporting(false);
@@ -58,7 +86,11 @@ export function StockBalancesPage() {
     <>
       <PageHeader
         title="Stock balances"
-        description="On-hand quantities and FIFO value by item and location."
+        description={
+          canValue
+            ? 'On-hand quantities and FIFO value by item and location.'
+            : 'On-hand and reserved quantities by item and location.'
+        }
       />
       <Card>
         <form onSubmit={submitSearch} className="mb-4 grid gap-3 sm:grid-cols-2">
@@ -102,13 +134,15 @@ export function StockBalancesPage() {
             Search all balances
           </button>
         </form>
-        {balances.isPending ? (
+        {balances.isPending || balances.isFetching ? (
           <p role="status" className="py-10 text-center text-sm text-slate-500">
             Loading stock balances…
           </p>
         ) : balances.isError ? (
           <div role="alert" className="py-10 text-center text-sm text-red-700">
-            Could not load stock balances.{' '}
+            {balances.error instanceof ApiRequestError && balances.error.status === 403
+              ? 'Stock access is unavailable. Check your location assignment and viewing rights.'
+              : 'Could not load stock balances.'}{' '}
             <button
               type="button"
               onClick={() => void balances.refetch()}
@@ -168,19 +202,22 @@ export function StockBalancesPage() {
           </div>
         ) : (
           <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={exporting || balances.isFetching}
-                onClick={() => void exportPage()}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
-              >
-                {exporting ? 'Preparing Excel…' : 'Export this page to Excel'}
-              </button>
-              <span className="text-xs text-slate-600">
-                Only the rows shown. Excel calculates unreserved quantities and KES totals.
-              </span>
-            </div>
+            {canExport && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={exporting || balances.isFetching}
+                  onClick={() => void exportPage()}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                >
+                  {exporting ? 'Preparing Excel…' : 'Export this page to Excel'}
+                </button>
+                <span className="text-xs text-slate-600">
+                  Only the rows shown. Excel calculates unreserved quantities
+                  {valued && ' and KES totals'}.
+                </span>
+              </div>
+            )}
             {exportError && (
               <p role="alert" className="mb-3 text-sm text-red-700">
                 {exportError}
@@ -202,9 +239,11 @@ export function StockBalancesPage() {
                     <th scope="col" className="pb-3 pr-4 text-right">
                       Reserved
                     </th>
-                    <th scope="col" className="pb-3 pr-4 text-right">
-                      FIFO value
-                    </th>
+                    {canValue && (
+                      <th scope="col" className="pb-3 pr-4 text-right">
+                        FIFO value
+                      </th>
+                    )}
                     <th scope="col" className="pb-3">
                       Last movement
                     </th>
@@ -231,9 +270,13 @@ export function StockBalancesPage() {
                       <td className="py-3 pr-4 text-right tabular-nums">
                         {balance.reserved.$numberDecimal} {balance.itemId.baseUnit}
                       </td>
-                      <td className="py-3 pr-4 text-right tabular-nums">
-                        {money.format(balance.value / 100)}
-                      </td>
+                      {canValue && (
+                        <td className="py-3 pr-4 text-right tabular-nums">
+                          {balance.value === undefined
+                            ? 'Unavailable'
+                            : money.format(balance.value / 100)}
+                        </td>
+                      )}
                       <td className="py-3 text-slate-600">
                         {balance.lastMovementAt ? formatDateTime(balance.lastMovementAt) : 'Never'}
                       </td>
@@ -244,7 +287,8 @@ export function StockBalancesPage() {
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm text-slate-600">
               <p>
-                {visible.length} balances on this page · FIFO value {money.format(totalValue / 100)}
+                {visible.length} balances on this page
+                {totalValue !== undefined && <> · FIFO value {money.format(totalValue / 100)}</>}
               </p>
               <div className="flex items-center gap-2">
                 <button

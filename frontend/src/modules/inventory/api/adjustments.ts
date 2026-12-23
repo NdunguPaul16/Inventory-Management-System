@@ -1,4 +1,10 @@
-import { apiSuccessSchema, objectIdSchema, z, type AdjustmentInput } from '@ims/shared';
+import {
+  stockAmountSchema,
+  apiSuccessSchema,
+  objectIdSchema,
+  z,
+  type AdjustmentInput,
+} from '@ims/shared';
 import type { AuthContextValue } from '../../auth/auth-context';
 
 type Request = AuthContextValue['authorizedRequest'];
@@ -14,7 +20,7 @@ const adjustmentSchema = z.object({
     locationId: objectIdSchema,
     quantity: z.string(),
     direction: z.enum(['IN', 'OUT']),
-    unitCost: z.number().int().nonnegative().optional(),
+    unitCost: stockAmountSchema,
     reason: z.string(),
     sourceDoc: z.object({ type: z.string(), id: z.string(), number: z.string() }),
     serialNumbers: z.array(z.string()).optional(),

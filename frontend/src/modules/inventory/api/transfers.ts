@@ -1,4 +1,10 @@
-import { apiSuccessSchema, objectIdSchema, z, type TransferStockInput } from '@ims/shared';
+import {
+  stockAmountSchema,
+  apiSuccessSchema,
+  objectIdSchema,
+  z,
+  type TransferStockInput,
+} from '@ims/shared';
 import type { AuthContextValue } from '../../auth/auth-context';
 
 type Request = AuthContextValue['authorizedRequest'];
@@ -11,7 +17,7 @@ const movementResultSchema = z.object({
       movementNo: z.string(),
       direction: z.enum(['IN', 'OUT']),
       quantity: z.string(),
-      totalCost: z.number().int(),
+      totalCost: stockAmountSchema,
     }),
   ),
   replayed: z.boolean(),

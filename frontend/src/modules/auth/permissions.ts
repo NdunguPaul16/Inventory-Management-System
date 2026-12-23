@@ -12,6 +12,12 @@ export function hasPermission(permissions: readonly string[], permission: string
 }
 
 export function canAccess(user: AuthUser, permission?: string): boolean {
+  if (
+    permission === 'inventory.costs.read' ||
+    permission === 'inventory.valuation.read' ||
+    permission === 'inventory.balances.export'
+  )
+    return user.permissions.includes(permission);
   if (permission?.startsWith('sales.pricing.'))
     return (
       user.permissions.includes(permission) &&

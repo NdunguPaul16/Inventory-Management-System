@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { type Receipt, kesText, combineQuantity } from '@ims/shared';
+import { type ReceiptView as Receipt, kesText, combineQuantity } from '@ims/shared';
 import { Card } from '../../components/Card';
 import { localTime } from '../purchases/access';
 export function ReceiptDocument({ note: n }: { note: Receipt }) {
@@ -59,16 +59,25 @@ export function ReceiptDocument({ note: n }: { note: Receipt }) {
           </p>
           {l.batch && <p>Batch {l.batch}</p>}
           {l.serials.length > 0 && <p>Serials — {l.serials.join(', ')}</p>}
-          <p>
-            Order line net KES {kesText(l.netCents)} · Previously assigned KES{' '}
-            {kesText(l.prior.cents)}
-          </p>
-          <strong>Delivery value KES {kesText(l.allocatedCents)}</strong>
+          {'netCents' in l && (
+            <>
+              {' '}
+              <p>
+                Order line net KES {kesText(l.netCents)} · Previously assigned KES{' '}
+                {kesText(l.prior.cents)}
+              </p>
+              <strong>Delivery value KES {kesText(l.allocatedCents)}</strong>
+            </>
+          )}
         </article>
       ))}
-      <p className="text-right text-lg font-semibold text-navy-900">
-        {n.postedAt ? 'Original' : 'Proposed'} stock value · KES {kesText(n.totalCents)}
-      </p>
+      {'totalCents' in n ? (
+        <p className="text-right text-lg font-semibold text-navy-900">
+          {n.postedAt ? 'Original' : 'Proposed'} stock value · KES {kesText(n.totalCents)}
+        </p>
+      ) : (
+        <p>Quantities only. Financial details require separate access.</p>
+      )}
     </div>
   );
 }

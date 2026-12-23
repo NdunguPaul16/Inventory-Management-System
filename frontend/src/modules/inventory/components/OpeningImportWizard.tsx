@@ -1,3 +1,4 @@
+import { stockReadOptions } from '../api/balances';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { openingStockImportSchema, rejectStockActionSchema } from '@ims/shared';
@@ -39,6 +40,7 @@ export function OpeningImportWizard() {
   const canApprove = Boolean(user && canAccess(user, 'inventory.opening.approve'));
   const canPost = Boolean(user && canAccess(user, 'inventory.opening.post'));
   const history = useInfiniteQuery({
+    ...stockReadOptions,
     queryKey: ['inventory', 'opening', 'batches'],
     queryFn: ({ pageParam, signal }) => listOpeningBatches(authorizedRequest, pageParam, signal),
     initialPageParam: undefined as string | undefined,
@@ -305,7 +307,9 @@ export function OpeningImportWizard() {
                               <th className="p-2">Item</th>
                               <th className="p-2">Location</th>
                               <th className="p-2">Quantity</th>
-                              <th className="p-2">Cost (cents)</th>
+                              {user?.permissions.includes('inventory.costs.read') && (
+                                <th className="p-2">Cost (cents)</th>
+                              )}
                               <th className="p-2">Received</th>
                               <th className="p-2">Serials</th>
                             </tr>
@@ -317,7 +321,9 @@ export function OpeningImportWizard() {
                                 <td className="p-2">{line.sku ?? line.itemId}</td>
                                 <td className="p-2">{line.locationCode ?? line.locationId}</td>
                                 <td className="p-2">{line.quantity}</td>
-                                <td className="p-2">{line.unitCost}</td>
+                                {user?.permissions.includes('inventory.costs.read') && (
+                                  <td className="p-2">{line.unitCost ?? 'Unavailable'}</td>
+                                )}
                                 <td className="p-2">{line.receivedAt?.slice(0, 10) ?? '—'}</td>
                                 <td className="p-2">{line.serialNumbers?.join('; ') ?? '—'}</td>
                               </tr>

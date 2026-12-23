@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { PrintReceipt } from '../src/modules/receiving/ReceiptDocument';
+import { render, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { it, expect, vi } from 'vitest';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -6,6 +7,8 @@ import {
   priceOrderLine,
   sumOrder,
   receiptPermissions,
+  quantityReceipt,
+  quantitySource,
   receiveLine,
   type PurchaseOrder,
   type Receipt,
@@ -110,8 +113,25 @@ function fixture(
         meta: { before: null },
       });
     if (url.endsWith('/orders/' + id))
-      return jsonResponse(200, { data: { order, progress: [prior], progressVersion: 0 } });
-    if (url.endsWith('/' + id)) return jsonResponse(200, { data: { note, actions } });
+      return jsonResponse(200, {
+        data: actions.includes('costs.read')
+          ? { order, progress: [prior], progressVersion: 0 }
+          : quantitySource.parse({
+              order: {
+                ...order,
+                lines: order.lines.map((l) => ({ ...l, costReviewRequired: false })),
+              },
+              progress: [prior],
+              progressVersion: 0,
+            }),
+      });
+    if (url.endsWith('/' + id))
+      return jsonResponse(200, {
+        data: {
+          note: actions.includes('costs.read') ? note : quantityReceipt.parse(note),
+          actions,
+        },
+      });
     if (init?.method === 'POST')
       return jsonResponse(409, { error: { code: 'CONFLICT', message: 'Order changed' } });
     return jsonResponse(200, { data: [note], meta: { before: null } });
@@ -140,6 +160,7 @@ it('previews frozen quantities, explains excess and preserves unsaved entries on
   expect(screen.getByText(/exceeds the outstanding/)).toBeInTheDocument();
   fireEvent.change(quantity, { target: { value: '1' } });
   expect(screen.getByText(/Accept 24 PCS · Remaining 48 PCS/)).toBeInTheDocument();
+  expect(screen.queryByText(/Proposed KES/)).toBeNull();
   fireEvent.change(screen.getByLabelText('Supplier delivery note'), { target: { value: '0001' } });
   fireEvent.change(screen.getByLabelText('Actual delivery date'), {
     target: { value: '2026-01-01' },
@@ -163,7 +184,7 @@ it('previews frozen quantities, explains excess and preserves unsaved entries on
   );
 });
 it('requires explicit independent review and omits unavailable actions', async () => {
-  fixture(['read', 'post', 'review']);
+  fixture(['read', 'post', 'review', 'costs.read']);
   fireEvent.click(await screen.findByRole('button', { name: /Open GRN/ }, lazyRouteWait));
   const post = await screen.findByRole('button', { name: 'Approve and post stock' });
   expect(post).toBeDisabled();
@@ -299,4 +320,29 @@ it('announces pending, unavailable, inconsistent and empty results and retries w
   fireEvent.click(screen.getByRole('button', { name: /List unavailable. Retry/ }));
   await screen.findByText(/No outstanding deliveries match/);
   expect(only).toBeChecked();
+});
+it('keeps the operational receipt and editable quantity formulas without hidden purchase amounts', async () => {
+  fixture(['read', 'export']);
+  fireEvent.click(await screen.findByRole('button', { name: /Open GRN/ }, lazyRouteWait));
+  expect(await screen.findByText(/Quantities only/)).toBeVisible();
+  expect(screen.queryByText(/KES|Delivery value|Order line net/)).toBeNull();
+  const files = unzipSync(receiptWorkbook(quantityReceipt.parse(note)));
+  const all = Object.values(files)
+    .map((bytes) => strFromU8(bytes))
+    .join('');
+  expect(all).toContain('<f>D7*E7</f>');
+  expect(all).toContain('<f>B7-C7-F7</f>');
+  expect(all).toContain('HANDLE');
+  expect(all).not.toMatch(/KES|cents|ROUND\(|SUM\(|<v>10000<\/v>/i);
+});
+it('uses the same projection for the print document, including genuine financial zero', () => {
+  const close = vi.fn();
+  const view = render(<PrintReceipt note={quantityReceipt.parse(note)} close={close} />);
+  const content = () => document.getElementById('grn-print')!.textContent;
+  expect(content()).toContain('24 PCS');
+  expect(content()).not.toMatch(/KES|Delivery value|Order line net/);
+  view.rerender(<PrintReceipt note={note} close={close} />);
+  expect(content()).toContain('Delivery value KES 100.00');
+  expect(content()).toContain('Previously assigned KES 0.00');
+  view.unmount();
 });

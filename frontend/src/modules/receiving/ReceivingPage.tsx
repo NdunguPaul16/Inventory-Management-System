@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  receipt,
-  receiptSource,
-  receiptDetail,
+  receiptView as receipt,
+  receiptSourceView as receiptSource,
+  receiptViewDetail as receiptDetail,
   z,
-  type Receipt,
+  type ReceiptView as Receipt,
   type ReceiptDraft,
 } from '@ims/shared';
 import { Card, PageHeader } from '../../components/Card';
@@ -37,7 +37,7 @@ export default function ReceivingPage() {
         </button>
       </Card>
     );
-  return <Register canPrepare={access.data.includes('prepare')} />;
+  return <Register key={access.data.join(',')} canPrepare={access.data.includes('prepare')} />;
 }
 function Register({ canPrepare }: { canPrepare: boolean }) {
   const { authorizedRequest, user } = useAuth();
@@ -54,7 +54,7 @@ function Register({ canPrepare }: { canPrepare: boolean }) {
   const [reason, explain] = useState('');
   const [confirmed, confirm] = useState(false);
   const [checks, reconcile] = useState<z.infer<typeof result> | null>(null);
-  const options = { gcTime: 0, retry: false, refetchOnWindowFocus: false };
+  const options = { gcTime: 0, retry: false, refetchOnWindowFocus: true, staleTime: 0 };
   const detail = useQuery({
     ...options,
     queryKey: ['grn', user?.id, 'note', id],
@@ -251,7 +251,7 @@ function Register({ canPrepare }: { canPrepare: boolean }) {
                 </button>
               )}
             </div>
-            {actions.includes('post') && (
+            {actions.includes('post') && 'totalCents' in note && (
               <Card title="Independent stock review">
                 <label className="flex items-start gap-3 pb-3 text-sm">
                   <input

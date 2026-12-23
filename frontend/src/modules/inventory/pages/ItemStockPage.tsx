@@ -7,10 +7,11 @@ import { Card, PageHeader } from '../../../components/Card';
 import { formatDateTime } from '../../../lib/format';
 import { useAuth } from '../../auth/auth-context';
 import { canAccess } from '../../auth/permissions';
-import { BALANCE_PAGE_SIZE, getBalances } from '../api/balances';
+import { BALANCE_PAGE_SIZE, getBalances, stockReadOptions } from '../api/balances';
 import { getItemLayers, getItemMovements, LAYER_PAGE_SIZE } from '../api/stock-detail';
 
 type Tab = 'stock' | 'layers' | 'movements';
+
 const money = new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' });
 
 function QueryError({ retry }: { retry: () => void }) {
@@ -29,11 +30,14 @@ export function ItemStockPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, authorizedRequest } = useAuth();
   const validItemId = itemId && objectIdSchema.safeParse(itemId).success ? itemId : undefined;
+  const costs = user?.permissions.includes('inventory.costs.read');
+  const showBalances = user?.permissions.includes('inventory.valuation.read');
   const canViewLayers = Boolean(user && canAccess(user, 'inventory.layers.read'));
   const canViewMovements = Boolean(user && canAccess(user, 'inventory.movements.read'));
   const [tab, setTab] = useState<Tab>('stock');
   const requestedLocationId = searchParams.get('locationId');
   const balances = useInfiniteQuery({
+    ...stockReadOptions,
     queryKey: ['inventory', 'balances', validItemId],
     queryFn: ({ signal, pageParam }) => {
       if (!validItemId) throw new Error('Invalid item id');
@@ -47,6 +51,7 @@ export function ItemStockPage() {
   });
   const loadedBalances = useMemo(() => balances.data?.pages.flat() ?? [], [balances.data]);
   const selectedBalance = useQuery({
+    ...stockReadOptions,
     queryKey: ['inventory', 'balance', validItemId, requestedLocationId],
     queryFn: ({ signal }) => {
       if (!validItemId || !requestedLocationId) throw new Error('Item and location are required');
@@ -65,15 +70,16 @@ export function ItemStockPage() {
     retry: false,
   });
   const balanceRows = useMemo(() => {
-    const selected = selectedBalance.data?.[0];
+    const selected = selectedBalance.isSuccess ? selectedBalance.data[0] : undefined;
     return selected && !loadedBalances.some((balance) => balance._id === selected._id)
       ? [...loadedBalances, selected]
       : loadedBalances;
-  }, [loadedBalances, selectedBalance.data]);
+  }, [loadedBalances, selectedBalance.data, selectedBalance.isSuccess]);
   const locationId =
     balanceRows.find((balance) => balance.locationId._id === requestedLocationId)?.locationId._id ??
     balanceRows[0]?.locationId._id;
   const layers = useInfiniteQuery({
+    ...stockReadOptions,
     queryKey: ['inventory', 'layers', validItemId, locationId],
     queryFn: ({ signal, pageParam }) => {
       if (!validItemId || !locationId) throw new Error('Item and location are required');
@@ -86,6 +92,7 @@ export function ItemStockPage() {
     retry: false,
   });
   const movements = useInfiniteQuery({
+    ...stockReadOptions,
     queryKey: ['inventory', 'movements', validItemId, locationId],
     queryFn: ({ signal, pageParam }) => {
       if (!validItemId || !locationId) throw new Error('Item and location are required');
@@ -113,7 +120,7 @@ export function ItemStockPage() {
         title={item ? `${item.sku} — ${item.name}` : 'Item stock'}
         description="Stock by location, FIFO cost layers and recent movements."
       />
-      {balances.isPending ? (
+      {balances.isPending || balances.isRefetching || selectedBalance.isRefetching ? (
         <Card>
           <p role="status" className="py-8 text-sm text-slate-600">
             Loading item stock…
@@ -199,9 +206,11 @@ export function ItemStockPage() {
                     <th scope="col" className="pb-3 text-right">
                       Reserved
                     </th>
-                    <th scope="col" className="pb-3 text-right">
-                      FIFO value
-                    </th>
+                    {showBalances && (
+                      <th scope="col" className="pb-3 text-right">
+                        FIFO value
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -216,9 +225,13 @@ export function ItemStockPage() {
                       <td className="py-3 text-right tabular-nums">
                         {balance.reserved.$numberDecimal} {balance.itemId.baseUnit}
                       </td>
-                      <td className="py-3 text-right tabular-nums">
-                        {money.format(balance.value / 100)}
-                      </td>
+                      {showBalances && (
+                        <td className="py-3 text-right tabular-nums">
+                          {balance.value === undefined
+                            ? 'Unavailable'
+                            : money.format(balance.value / 100)}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -238,7 +251,7 @@ export function ItemStockPage() {
           {tab === 'layers' && canViewLayers && <FormulaHelp kind="fifo" />}
           {tab === 'layers' &&
             canViewLayers &&
-            (layers.isPending ? (
+            (layers.isPending || layers.isRefetching ? (
               <p role="status" className="py-8 text-sm text-slate-600">
                 Loading FIFO layers…
               </p>
@@ -263,9 +276,11 @@ export function ItemStockPage() {
                       <th scope="col" className="pb-3 text-right">
                         Remaining qty
                       </th>
-                      <th scope="col" className="pb-3 text-right">
-                        Remaining value
-                      </th>
+                      {costs && (
+                        <th scope="col" className="pb-3 text-right">
+                          Remaining value
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -279,11 +294,13 @@ export function ItemStockPage() {
                         <td className="py-3 text-right tabular-nums">
                           {layer.remainingQty.$numberDecimal}
                         </td>
-                        <td className="py-3 text-right tabular-nums">
-                          {layer.remainingValue === undefined
-                            ? 'Unavailable'
-                            : money.format(layer.remainingValue / 100)}
-                        </td>
+                        {costs && (
+                          <td className="py-3 text-right tabular-nums">
+                            {layer.remainingValue === undefined
+                              ? 'Unavailable'
+                              : money.format(layer.remainingValue / 100)}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -302,7 +319,7 @@ export function ItemStockPage() {
             ))}
           {tab === 'movements' &&
             canViewMovements &&
-            (movements.isPending ? (
+            (movements.isPending || movements.isRefetching ? (
               <p role="status" className="py-8 text-sm text-slate-600">
                 Loading movements…
               </p>
@@ -327,9 +344,11 @@ export function ItemStockPage() {
                       <th scope="col" className="pb-3 text-right">
                         Quantity
                       </th>
-                      <th scope="col" className="pb-3 text-right">
-                        Cost
-                      </th>
+                      {costs && (
+                        <th scope="col" className="pb-3 text-right">
+                          Cost
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -344,9 +363,13 @@ export function ItemStockPage() {
                           {movement.direction === 'OUT' ? '−' : '+'}
                           {movement.quantity.$numberDecimal}
                         </td>
-                        <td className="py-3 text-right tabular-nums">
-                          {money.format(movement.totalCost / 100)}
-                        </td>
+                        {costs && (
+                          <td className="py-3 text-right tabular-nums">
+                            {movement.totalCost === undefined
+                              ? 'Unavailable'
+                              : money.format(movement.totalCost / 100)}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

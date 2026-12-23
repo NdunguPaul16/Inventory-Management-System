@@ -61,6 +61,9 @@ const subjects: Record<string, string> = {
 };
 
 const descriptions = new Map([
+  ['inventory.costs.read', 'View FIFO and recorded stock costs'],
+  ['purchasing.receipts.costs.read', 'View approved order and receipt amounts'],
+  ['inventory.balances.export', 'Export stock balances within existing viewing rights'],
   ['sales.drafts.read', 'View own draft sales and selling prices'],
   ['sales.drafts.create', 'Create draft sales'],
   ['sales.drafts.edit', 'Revise own draft sales'],

@@ -17,6 +17,8 @@ import {
 } from '../src/modules/pricing/model.ts';
 import { pricedDraftValidator } from '../src/modules/sales/model.ts';
 import { pricingRights, draftRights } from '@ims/shared';
+import { Location } from '../src/modules/inventory/locations/model.ts';
+import { StockBalance } from '../src/modules/inventory/engine/models.ts';
 import { Item } from '../src/modules/inventory/items/model.ts';
 import { draftCollection, draftValidator, draftIndexes } from '../src/modules/sales/model.ts';
 import { createCustomer } from '../src/modules/customers/service.ts';
@@ -82,7 +84,7 @@ for (const priced of [false, true])
           validator: priced ? pricedDraftValidator : draftValidator,
         });
         await draftCollection().createIndexes(draftIndexes);
-        await Item.create({
+        const item = await Item.create({
           sku: 'EX-01',
           name: 'Training item',
           baseUnit: 'PCS',
@@ -113,10 +115,14 @@ for (const priced of [false, true])
         const host = express();
         const dist = fileURLToPath(new globalThis.URL('../../frontend/dist/', import.meta.url));
         host.use(express.static(dist));
-        host.get(['/sales/drafts', '/sales/price-lists', '/login'], (_req, res) =>
-          res.sendFile('index.html', { root: dist }),
+        host.get(
+          ['/sales/drafts', '/sales/price-lists', '/login', '/inventory/balances'],
+          (_req, res) => res.sendFile('index.html', { root: dist }),
         );
-        host.use(createTestApp());
+        const sites = [];
+        host.use(
+          createTestApp(undefined, (id) => (id === String(operator._id) ? sites : undefined)),
+        );
         server = host.listen(0, '127.0.0.1');
         await once(server, 'listening');
         const origin = 'http://127.0.0.1:' + server.address().port;
@@ -320,6 +326,84 @@ for (const priced of [false, true])
           'journal_entries',
         ])
           assert.equal(await db.collection(name).countDocuments(), 0);
+        if (priced) {
+          // After proving drafts had no side effects, seed a synthetic read-only balance.
+          const location = await Location.create({
+            code: 'FICTIONAL',
+            name: 'Sample store',
+            type: 'WAREHOUSE',
+          });
+          sites.push(String(location._id));
+          const record = await StockBalance.create({
+            itemId: item._id,
+            locationId: location._id,
+            onHand: '2',
+            value: 10420,
+          });
+          for (const width of [1366, 390, 320]) {
+            await Role.updateOne(
+              { _id: role._id },
+              {
+                $set: {
+                  permissions: [
+                    'inventory.balances.read',
+                    'inventory.balances.export',
+                    'inventory.valuation.read',
+                  ],
+                },
+              },
+            );
+            const page = await browser.newPage({
+              viewport: { width, height: 800 },
+              isMobile: width < 600,
+              hasTouch: width < 600,
+            });
+            await page.route('**/*', (route) =>
+              new globalThis.URL(route.request().url()).origin === origin
+                ? route.continue()
+                : route.abort(),
+            );
+            page.setDefaultTimeout(12000);
+            await page.goto(origin + '/inventory/balances');
+            await page.locator('input[type=email]').fill(email);
+            await page.locator('input[type=password]').fill(password);
+            await page.getByRole('button', { name: 'Sign in' }).press('Enter');
+            await page.getByRole('cell', { name: /104\.20/ }).waitFor();
+            await Role.updateOne(
+              { _id: role._id },
+              { $pull: { permissions: 'inventory.valuation.read' } },
+            );
+            const download = page.waitForEvent('download');
+            await page.getByRole('button', { name: 'Export this page to Excel' }).press('Enter');
+            const file = await download;
+            const { unzipSync, strFromU8 } = createRequire(
+              new globalThis.URL('../../frontend/package.json', import.meta.url),
+            )('fflate');
+            const files = unzipSync(await readFile(await file.path()));
+            const all = Object.values(files)
+              .map((b) => strFromU8(b))
+              .join('');
+            assert.match(all, /<f>F7-G7<\/f>/);
+            assert.doesNotMatch(all, /10420|FIFO|KES|cents|SUM\(/);
+            await page.getByRole('cell', { name: /104\.20/ }).waitFor({ state: 'detached' });
+            await Role.updateOne(
+              { _id: role._id },
+              { $pull: { permissions: 'inventory.balances.export' } },
+            );
+            await page.reload();
+            await page.getByText('2 PCS', { exact: true }).waitFor();
+            assert.equal(await page.getByRole('button', { name: /Export this page/ }).count(), 0);
+            assert.doesNotMatch(await page.locator('main').innerText(), /104\.20|FIFO value/);
+            assert.ok(
+              await page.evaluate(
+                () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth + 1,
+              ),
+            );
+            await page.close();
+            t.diagnostic('Balance visibility, withdrawal and quantity workbook passed at ' + width);
+          }
+          assert.deepEqual(await StockBalance.findById(record._id).lean(), record.toObject());
+        }
       } finally {
         await browser?.close();
         server?.close();

@@ -7,17 +7,20 @@ import { runReconciliation, type ReconciliationResult } from '../api/reconciliat
 const money = new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' });
 
 export function StockReconciliationPage() {
-  const { authorizedRequest } = useAuth();
+  const { authorizedRequest, user } = useAuth();
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReconciliationResult | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const showValues =
+    user?.permissions.includes('inventory.valuation.read') && !result?.quantityOnly;
   async function run() {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setResult(null);
     setError(null);
     try {
       const checked = await runReconciliation(authorizedRequest);
@@ -70,9 +73,12 @@ export function StockReconciliationPage() {
               Checked {result.checked} item-location pairs
               {checkedAt ? ` at ${new Date(checkedAt).toLocaleString()}` : ''}.
             </p>
+            {!showValues && (
+              <p>Quantity comparison only. Financial reconciliation requires valuation access.</p>
+            )}
             {result.differences.length === 0 ? (
               <p className="mt-2 rounded-lg bg-green-50 p-3 text-sm text-green-800">
-                No differences found.
+                {showValues ? 'No differences found.' : 'No quantity differences found.'}
               </p>
             ) : (
               <>
@@ -97,15 +103,20 @@ export function StockReconciliationPage() {
                         <th scope="col" className="pb-3 pr-3">
                           Layer qty
                         </th>
-                        <th scope="col" className="pb-3 pr-3">
-                          Balance value
-                        </th>
-                        <th scope="col" className="pb-3 pr-3">
-                          Ledger value
-                        </th>
-                        <th scope="col" className="pb-3">
-                          Layer value
-                        </th>
+                        {showValues && (
+                          <>
+                            {' '}
+                            <th scope="col" className="pb-3 pr-3">
+                              Balance value
+                            </th>
+                            <th scope="col" className="pb-3 pr-3">
+                              Ledger value
+                            </th>
+                            <th scope="col" className="pb-3">
+                              Layer value
+                            </th>
+                          </>
+                        )}
                       </tr>
                     </thead>
                     <tbody>
@@ -125,15 +136,26 @@ export function StockReconciliationPage() {
                           <td className="py-3 pr-3 tabular-nums">{difference.balanceQty}</td>
                           <td className="py-3 pr-3 tabular-nums">{difference.ledgerQty}</td>
                           <td className="py-3 pr-3 tabular-nums">{difference.layerQty}</td>
-                          <td className="py-3 pr-3 tabular-nums">
-                            {money.format(difference.balanceValue / 100)}
-                          </td>
-                          <td className="py-3 pr-3 tabular-nums">
-                            {money.format(difference.ledgerValue / 100)}
-                          </td>
-                          <td className="py-3 tabular-nums">
-                            {money.format(difference.layerValue / 100)}
-                          </td>
+                          {showValues && (
+                            <>
+                              {' '}
+                              <td className="py-3 pr-3 tabular-nums">
+                                {difference.balanceValue === undefined
+                                  ? 'Unavailable'
+                                  : money.format(difference.balanceValue / 100)}
+                              </td>
+                              <td className="py-3 pr-3 tabular-nums">
+                                {difference.ledgerValue === undefined
+                                  ? 'Unavailable'
+                                  : money.format(difference.ledgerValue / 100)}
+                              </td>
+                              <td className="py-3 tabular-nums">
+                                {difference.layerValue === undefined
+                                  ? 'Unavailable'
+                                  : money.format(difference.layerValue / 100)}
+                              </td>
+                            </>
+                          )}
                         </tr>
                       ))}
                     </tbody>

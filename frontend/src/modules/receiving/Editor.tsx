@@ -2,11 +2,12 @@ import { useState } from 'react';
 import {
   combineQuantity,
   receiveLine,
+  receiveQuantity,
   receiptDraft,
   kesText,
   z,
-  type Receipt,
-  type ReceiptSource,
+  type ReceiptView as Receipt,
+  type ReceiptSourceView as ReceiptSource,
   type ReceiptDraft,
 } from '@ims/shared';
 import { Card } from '../../components/Card';
@@ -58,7 +59,17 @@ export function Editor({
       serials,
     };
     try {
-      return { before, input, preview: receiveLine(l, progress[i]!, input) };
+      const prior = progress[i]!;
+      if ('costReviewRequired' in l && l.costReviewRequired)
+        throw new Error('This line requires separate review before receiving.');
+      return {
+        before,
+        input,
+        preview:
+          'grossCents' in l && 'cents' in prior
+            ? receiveLine(l, prior, input)
+            : receiveQuantity(l, prior, input),
+      };
     } catch (error) {
       return {
         before,
@@ -213,8 +224,9 @@ export function Editor({
                           preview.outstanding +
                           ' ' +
                           l.baseUnit +
-                          ' · Proposed KES ' +
-                          kesText(preview.allocatedCents)
+                          ('allocatedCents' in preview && typeof preview.allocatedCents === 'number'
+                            ? ' · Proposed KES ' + kesText(preview.allocatedCents)
+                            : '')
                         : '')}
                   </p>
                 </>

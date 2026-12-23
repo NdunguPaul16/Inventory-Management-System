@@ -1,30 +1,7 @@
-import { apiSuccessSchema, objectIdSchema, z } from '@ims/shared';
+import { apiSuccessSchema, balanceSchema, z } from '@ims/shared';
 import type { AuthContextValue } from '../../auth/auth-context';
 
-export const decimalSchema = z.object({ $numberDecimal: z.string() });
-
-const balanceSchema = z.object({
-  _id: objectIdSchema,
-  itemId: z.object({
-    _id: objectIdSchema,
-    sku: z.string(),
-    name: z.string(),
-    type: z.string(),
-    baseUnit: z.string(),
-  }),
-  locationId: z.object({
-    _id: objectIdSchema,
-    code: z.string(),
-    name: z.string(),
-    type: z.string(),
-  }),
-  onHand: decimalSchema,
-  reserved: decimalSchema,
-  value: z.number().int().nonnegative(),
-  version: z.number().int().nonnegative(),
-  lastMovementAt: z.iso.datetime().optional(),
-});
-
+export { decimalSchema } from '@ims/shared';
 const balancesResponseSchema = apiSuccessSchema(z.array(balanceSchema));
 export type BalanceRecord = z.infer<typeof balanceSchema>;
 
@@ -40,6 +17,7 @@ export async function getBalances(
     q?: string;
     before?: string;
     limit?: number;
+    exportPage?: boolean;
   } = {},
 ): Promise<BalanceRecord[]> {
   const params = new URLSearchParams({ limit: String(options.limit ?? BALANCE_PAGE_SIZE) });
@@ -48,6 +26,9 @@ export async function getBalances(
   if (options.locationCode) params.set('locationCode', options.locationCode);
   if (options.q) params.set('q', options.q);
   if (options.before) params.set('before', options.before);
-  const path = `/inventory/balances?${params}`;
+  const path = `/inventory/balances${options.exportPage ? '/export' : ''}?${params}`;
   return (await request(path, balancesResponseSchema, { signal })).data;
 }
+
+// Keep inactive snapshots out of the next visit and ask the server again on focus.
+export const stockReadOptions = { gcTime: 0, staleTime: 0, refetchOnWindowFocus: true } as const;

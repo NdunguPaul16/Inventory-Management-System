@@ -1,4 +1,4 @@
-import { apiSuccessSchema, objectIdSchema, z } from '@ims/shared';
+import { stockAmountSchema, apiSuccessSchema, objectIdSchema, z } from '@ims/shared';
 import type { AuthContextValue } from '../../auth/auth-context';
 
 type Request = AuthContextValue['authorizedRequest'];
@@ -15,14 +15,14 @@ const countSchema = z.object({
   mode: z.enum(['QUANTITY', 'SERIAL']).default('QUANTITY'),
   bookQuantity: z.string(),
   bookSerialNumbers: z.array(z.string()).nullable().default(null),
-  bookValue: z.number().int().nonnegative(),
+  bookValue: stockAmountSchema,
   bookVersion: z.number().int().nonnegative(),
   frozenAt: z.iso.datetime(),
   frozenBy: objectIdSchema,
   countedQuantity: z.string().nullable(),
   countedSerialNumbers: z.array(z.string()).nullable().default(null),
   varianceQuantity: z.string().nullable(),
-  inboundUnitCost: z.number().int().nonnegative().nullable(),
+  inboundUnitCost: stockAmountSchema.nullable(),
   reason: z.string().nullable(),
   countedAt: z.iso.datetime().nullable(),
   countedBy: objectIdSchema.nullable(),

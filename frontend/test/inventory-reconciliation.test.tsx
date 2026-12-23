@@ -15,7 +15,10 @@ const locationId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
 
 function mockApi(
   permissions: string[],
-  result: { checked: number; differences: unknown[] } | null = { checked: 1, differences: [] },
+  result: { quantityOnly?: boolean; checked: number; differences: unknown[] } | null = {
+    checked: 1,
+    differences: [],
+  },
 ) {
   const user = testUser(permissions);
   const fetchMock = vi.fn(async (url: string) => {
@@ -39,7 +42,7 @@ function reconciliationCalls(fetchMock: ReturnType<typeof mockApi>) {
 
 describe('stock reconciliation page', () => {
   it('runs only after an explicit click and reports a clean ledger', async () => {
-    const fetchMock = mockApi(['inventory.reconciliation.read']);
+    const fetchMock = mockApi(['inventory.reconciliation.read', 'inventory.valuation.read']);
     renderRoute('/inventory/reconciliation');
     expect(
       await screen.findByRole('button', { name: 'Run reconciliation' }, lazyRouteWait),
@@ -51,7 +54,7 @@ describe('stock reconciliation page', () => {
   });
 
   it('shows each ledger, layer and balance value when a difference is found', async () => {
-    const fetchMock = mockApi(['*'], {
+    const fetchMock = mockApi(['inventory.reconciliation.read', 'inventory.valuation.read'], {
       checked: 1,
       differences: [
         {
@@ -69,6 +72,7 @@ describe('stock reconciliation page', () => {
     renderRoute('/inventory/reconciliation');
     await userEvent.click(await screen.findByRole('button', { name: 'Run reconciliation' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('1 stock difference found');
+    expect(screen.getByText(/Ksh\s*2\.00/)).toBeVisible();
     expect(screen.getByRole('link', { name: `${itemId} / ${locationId}` })).toHaveAttribute(
       'href',
       `/inventory/items/${itemId}/stock?locationId=${locationId}`,
@@ -90,4 +94,13 @@ describe('stock reconciliation page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be completed');
     expect(reconciliationCalls(fetchMock)).toHaveLength(1);
   });
+});
+it('identifies a quantity-only result without claiming that costs reconcile', async () => {
+  mockApi(['inventory.reconciliation.read'], { checked: 1, differences: [], quantityOnly: true });
+  renderRoute('/inventory/reconciliation');
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Run reconciliation' }, lazyRouteWait),
+  );
+  expect(await screen.findByText('No quantity differences found.')).toBeVisible();
+  expect(screen.queryByText('No differences found.')).toBeNull();
 });

@@ -1,6 +1,7 @@
-import { type Receipt, kesText } from '@ims/shared';
+import { type ReceiptView as Receipt, kesText } from '@ims/shared';
 import { row, label, numeric, formula, singleSheet } from '../../lib/single-sheet';
 export function receiptWorkbook(n: Receipt) {
+  const financial = 'totalCents' in n;
   const headers = [
     'Item',
     'Ordered base',
@@ -25,6 +26,7 @@ export function receiptWorkbook(n: Receipt) {
     'Recorded open',
     'SKU',
   ];
+  if (!financial) headers.splice(7, 6);
   const rows = [
     row(1, label('A1', 'Inventory inc · Goods received', 1), 26),
     row(
@@ -48,22 +50,27 @@ export function receiptWorkbook(n: Receipt) {
       4,
       label(
         'A4',
-        'Edit accepted quantities in D for estimates only. Columns K, M, T and U preserve recorded figures.',
+        !financial
+          ? 'Edit D for estimates. Recorded quantities remain in N and O.'
+          : 'Edit accepted quantities in D for estimates only. Columns K, M, T and U preserve recorded figures.',
       ),
     ),
     row(
       5,
       label(
         'A5',
-        n.status === 'Posted'
-          ? 'Posted snapshot · all values in KES or cents'
-          : 'Historical copy · no current stock authority',
+        !financial
+          ? 'Quantity copy · no stock authority'
+          : n.status === 'Posted'
+            ? 'Posted snapshot · all values in KES or cents'
+            : 'Historical copy · no current stock authority',
       ),
     ),
     row(6, headers.map((h, i) => label(String.fromCharCode(65 + i) + '6', h, 2)).join(''), 24),
   ];
   n.lines.forEach((l, index) => {
     const i = index + 7;
+    const amounts = 'totalCents' in n ? n.lines[index] : undefined;
     const serials = l.serials.join(' · ');
     // Keep the ratio numerator inside Excel's 15-digit precision budget.
     const places = Math.max(
@@ -72,10 +79,15 @@ export function receiptWorkbook(n: Receipt) {
     const scaled =
       BigInt(l.ordered.replace('.', '')) *
       10n ** BigInt(places - (l.ordered.split('.')[1]?.length ?? 0));
-    if (serials.length > 32767 || scaled * BigInt(Math.max(1, l.netCents)) > 999999999999999n)
+    if (
+      serials.length > 32767 ||
+      scaled * BigInt(Math.max(1, amounts?.netCents ?? 1)) > 999999999999999n
+    )
       throw new RangeError('Excel precision');
-    const text = (col: string, v: string) => label(col + i, v);
-    const number = (col: string, v: number | string) => numeric(col + i, String(v));
+    const address = (col: string) =>
+      (!financial && col >= 'N' ? String.fromCharCode(col.charCodeAt(0) - 6) : col) + i;
+    const text = (col: string, v: string) => label(address(col), v);
+    const number = (col: string, v: number | string) => numeric(address(col), String(v));
     rows.push(
       row(
         i,
@@ -86,12 +98,14 @@ export function receiptWorkbook(n: Receipt) {
           number('E', l.inBase ? '1' : l.factor) +
           formula('F' + i, 'D' + i + '*E' + i, 3) +
           formula('G' + i, 'B' + i + '-C' + i + '-F' + i, 3) +
-          number('H', l.netCents) +
-          number('I', l.prior.cents) +
-          formula('J' + i, 'ROUND(H' + i + '*(C' + i + '+F' + i + ')/B' + i + ',0)-I' + i, 3) +
-          number('K', l.allocatedCents) +
-          formula('L' + i, 'J' + i + '/100', 4) +
-          number('M', kesText(l.allocatedCents)) +
+          (amounts
+            ? number('H', amounts.netCents) +
+              number('I', amounts.prior.cents) +
+              formula('J' + i, 'ROUND(H' + i + '*(C' + i + '+F' + i + ')/B' + i + ',0)-I' + i, 3) +
+              number('K', amounts.allocatedCents) +
+              formula('L' + i, 'J' + i + '/100', 4) +
+              number('M', kesText(amounts.allocatedCents))
+            : '') +
           text('N', l.inBase ? l.baseUnit : l.unit) +
           text('O', l.baseUnit) +
           text('P', l.batch ?? '') +
@@ -106,18 +120,21 @@ export function receiptWorkbook(n: Receipt) {
     );
   });
   const last = rows.length;
-  rows.push(
-    row(
-      last + 1,
-      label('A' + (last + 1), 'Total KES', 2) +
-        formula('L' + (last + 1), 'SUM(J7:J' + last + ')/100', 5) +
-        numeric('M' + (last + 1), kesText(n.totalCents)),
-      26,
-    ),
-  );
+  if ('totalCents' in n)
+    rows.push(
+      row(
+        last + 1,
+        label('A' + (last + 1), 'Total KES', 2) +
+          formula('L' + (last + 1), 'SUM(J7:J' + last + ')/100', 5) +
+          numeric('M' + (last + 1), kesText(n.totalCents)),
+        26,
+      ),
+    );
   return singleSheet(
     rows,
-    [34, 17, 15, 18, 12, 16, 18, 20, 16, 16, 22, 20, 20, 16, 16, 22, 36, 16, 16, 19, 19, 26],
+    !financial
+      ? [34, 17, 15, 18, 12, 16, 18, 16, 16, 22, 36, 16, 16, 19, 19, 26]
+      : [34, 17, 15, 18, 12, 16, 18, 20, 16, 16, 22, 20, 20, 16, 16, 22, 36, 16, 16, 19, 19, 26],
     'Goods received',
   );
 }

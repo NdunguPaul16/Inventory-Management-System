@@ -1,4 +1,10 @@
-import { apiSuccessSchema, objectIdSchema, z, type OpeningStockInput } from '@ims/shared';
+import {
+  stockAmountSchema,
+  apiSuccessSchema,
+  objectIdSchema,
+  z,
+  type OpeningStockInput,
+} from '@ims/shared';
 import type { AuthContextValue } from '../../auth/auth-context';
 
 type Request = AuthContextValue['authorizedRequest'];
@@ -13,7 +19,7 @@ const openingRecordSchema = z.object({
     itemId: objectIdSchema,
     locationId: objectIdSchema,
     quantity: z.string(),
-    unitCost: z.number().int().nonnegative(),
+    unitCost: stockAmountSchema,
     sourceDoc: z.object({ type: z.string(), id: z.string(), number: z.string() }),
     receivedAt: z.iso.datetime().optional(),
     serialNumbers: z.array(z.string()).optional(),

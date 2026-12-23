@@ -7,12 +7,13 @@ const differenceSchema = z.object({
   balanceQty: z.string(),
   ledgerQty: z.string(),
   layerQty: z.string(),
-  balanceValue: z.number().int(),
-  ledgerValue: z.number().int(),
-  layerValue: z.number().int(),
+  balanceValue: z.number().int().optional(),
+  ledgerValue: z.number().int().optional(),
+  layerValue: z.number().int().optional(),
 });
 
 const reconciliationSchema = z.object({
+  quantityOnly: z.boolean().optional(),
   checked: z.number().int().nonnegative(),
   differences: z.array(differenceSchema),
 });

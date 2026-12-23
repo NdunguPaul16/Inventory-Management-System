@@ -1,3 +1,4 @@
+import { stockReadOptions } from '../api/balances';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import {
@@ -67,6 +68,7 @@ export function StockCountsPage() {
     user && isSystemStockApprover(user) && canAccess(user, 'inventory.counts.post'),
   );
   const counts = useInfiniteQuery({
+    ...stockReadOptions,
     queryKey: ['inventory', 'counts', statusFilter],
     queryFn: ({ pageParam, signal }) =>
       getCounts(authorizedRequest, statusFilter || undefined, pageParam, signal),
@@ -534,7 +536,10 @@ export function StockCountsPage() {
                     <span>Book: {count.bookQuantity}</span>
                     <span>Counted: {count.countedQuantity ?? '—'}</span>
                     <span>Variance: {count.varianceQuantity ?? '—'}</span>
-                    <span>Book value: {money.format(count.bookValue / 100)}</span>
+                    {user?.permissions.includes('inventory.costs.read') &&
+                      count.bookValue !== undefined && (
+                        <span>Book value: {money.format(count.bookValue / 100)}</span>
+                      )}
                   </div>
                   {count.mode === 'SERIAL' && (
                     <details className="mt-2 text-sm text-slate-700">
