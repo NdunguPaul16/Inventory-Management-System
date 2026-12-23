@@ -283,6 +283,7 @@ const ready = new Set([
   '/inventory/transfers',
   '/inventory/adjustments',
   '/inventory/opening-stock',
+  '/sales/customers',
   '/purchasing/suppliers',
   '/purchasing/orders',
   '/purchasing/grns',

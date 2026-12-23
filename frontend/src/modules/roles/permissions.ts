@@ -56,6 +56,7 @@ const subjects: Record<string, string> = {
   roles: 'roles',
   users: 'users',
   suppliers: 'suppliers',
+  customers: 'customers',
   purchasing: 'purchases',
 };
 
