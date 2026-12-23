@@ -1,5 +1,7 @@
 # TRD-2A · Sales draft architecture
 
+**TRD-2B extension.** See [price resolution and draft review](../pricing/README.md) for the optional pricing-enabled layout, exact grants, override reasons and read-only readiness assessment. The manual-only commissioning proposal below is the earlier baseline.
+
 ## Boundary
 
 Only authenticated fictional trials are authorized. A draft is a versioned working document. Saving it creates no quotation, confirmed order, warehouse allocation, reservation, sale posting, stock movement, FIFO layer, receivable, credit, invoice, payment or accounting entry. It never looks up cost, margins, warehouses or availability. There is no conversion to an issued document. Keep confirmed orders and their approvals in the planned sales workflow. A later document will reference the stable draft ID and the precise accepted version.

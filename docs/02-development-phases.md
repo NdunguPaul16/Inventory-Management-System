@@ -2,7 +2,7 @@
 
 ## MVP delivery position · 23 December 2026
 
-**TRD-2A draft sales.** The [customer directory](#customer-management-proposal) and [draft sales workflow](#draft-sales-and-next-decision) are implemented on authenticated disposable data. No live activation or sale confirmation.
+**TRD-2B selling prices.** [Customers](#customer-management-proposal), [drafts and price review](#draft-sales-and-next-decision) now share an authenticated disposable workflow. Confirmation, commissioning and live grants remain blocked.
 
 **This is the current starting point.** The owner restored business delivery as the primary workstream. Preserve the baseline audit, remediation plan, modernisation guidance and phase checklists. The earlier sequence that put a separate programme ahead of every feature is superseded. No gate has been waived. Read this section before older dated proposals, provisional checklists or the original branching guidance.
 
@@ -96,7 +96,7 @@ Carry forward every internal criterion. Repeat at the approved level of integrat
 
 **TRD-2A · 23 December 2026.** [Business and technical scope](../backend/src/modules/sales/README.md) and [acceptance](stage-11-operational-acceptance.md#trd-2a-draft-sales-acceptance). One creator can prepare, save, retrieve, revise and review drafts with the appropriate permissions. Old versions retain their snapshots. The shared preference switch remains pending. Both Standard and Compact keep this same workflow and server policy.
 
-**TRD-2B proposal · separate approval.** Establish selling-price resolution and confirmation readiness on disposable data. Agree the quotation, customer, group and item precedence, price effective dates, unit and currency scope, discount limits, financial visibility, margin floor and independent below-cost approval, including safe missing-price outcomes. Demonstrate a controlled review with immutable evidence. Do not auto-confirm existing manual drafts. Decide warehouse and availability visibility, walk-ins, partial packs, cancellation, approval and applicable tax obligations before a later protected commitment. Stock reservation, FIFO issue and reconciliation, returns, invoices, POS, payments, finance, reporting and credit remain separate milestones.
+**TRD-2B · 23 December 2026.** [Selling prices](../backend/src/modules/pricing/README.md) and [readiness evidence](stage-11-operational-acceptance.md#trd-2b-pricing-acceptance) cover versioned customer, list and default prices plus missing-price entry and reasoned overrides. Drafts retain recorded values. No confirmation. Next seek separate approval for the narrow S03 visibility correction before margin decisions. Decide authoritative cost basis, below-cost and independent approvals, discounts, warehouse and availability visibility, walk-ins, partial packs, cancellation and applicable tax obligations before commitment. Stock reservation, FIFO issue and reconciliation, returns, invoices, POS, payments, finance, reporting and credit remain separate milestones.
 
 ### Workstreams and retained scope
 

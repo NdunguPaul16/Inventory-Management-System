@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 23 December 2026 — TRD-2B selling price trial
+
+The [pricing rules and access matrix](../backend/src/modules/pricing/README.md) extend the draft workflow on authenticated disposable records. A valid exact customer price takes priority over the single assigned Retail or Wholesale list, followed by the item default. A future approved quotation may take precedence. No quotation is eligible here. Use exact KES per selling unit, inclusive Nairobi days, explicit fallback review, a missing-price outcome and versioned terms. Block ambiguous matches. Require a separate grant and reason to override an applicable price. Keep previously approved draft calculations and manual entry on missing prices.
+
+No percentage, fixed, line or document discount applies to either catalogue or override prices. Preserve the longer-term sales controls below pending approval. No margin test, approval decision, owner exception or sales confirmation in the trial. Reassess all eligibility, pricing, fulfillment, cost visibility, approval and tax gates before any future commitment.
+
 ## 23 December 2026 — TRD-2A sales working documents
 
 **Scope.** Prepare a draft for an active named customer with active stock items. A permanent SD reference identifies the working document. Save exact customer, item, price, unit and conversion facts on every version. The creator may read, revise or request a copy only with current corresponding rights. Revalidate eligibility on revision and copy. No cancellation, stock movement, availability claim or fiscal effect.

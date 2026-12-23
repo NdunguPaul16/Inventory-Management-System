@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 23 December 2026 — Selling price management
+
+**D · owner-approved fictional trial.** Preserve the separate manual-only workflow. Combine the three versioned definitions in one [pricing catalogue](../backend/src/modules/pricing/README.md). Explicit membership is sufficient for group pricing. Avoid a marketing database. Enforce fresh prices with transaction reads and immutable evidence. Resolve exact customer, assigned list, default or missing. Reject overlapping active terms and ambiguous conversion facts. Retain the approved KES arithmetic. No discount stacking or discount input. Revising a price is distinct from overriding a single draft line.
+
+**S03 · proposed D correction, separate approval.** Existing quantity-only balance reads can include value. Agree a field and warehouse matrix for quantity, valuation, movement, FIFO, count, transfer, copies, audit and exports. Project permitted fields at the server before serialization. Update consumers to handle absent monetary fields and retain authorized reconciliation. Test direct requests, revoked grants, cross-site denials, workbooks, errors and audit with distinct fixture duties. Preserve the current observation until the corrective acceptance test is authorized.
+
+**Financial decision still open.** No latest-purchase, average or unallocated layer shortcut. Seek an explicit cost, currency, rounding, margin and independent review policy after S03. Label any future pre-fulfillment estimate. Require revalidation against the actual assigned FIFO consumption at posting and block or route exceptions before commit. A generic approval result must never expose cost thresholds to a salesperson. No single-owner bypass or borrowed purchasing authority.
+
 ## 23 December 2026 — TRD-2A draft sales
 
 - **Authority.** Use the creator scope from authentication for this trial. Keep creator separate from actor for future team access. Require explicit draft grants and both catalogue reads. A draft read right includes the saved selling prices. Creating or revising requires the corresponding operation and dedicated price right. Printing and Excel require copy permission. No seed or live role changes.

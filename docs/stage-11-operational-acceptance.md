@@ -1,5 +1,21 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-2B pricing acceptance
+
+**23 December 2026 · authenticated disposable trials only.** Doctor passed in the existing authoritative checkout at `fff72ab`. The earlier 684 checks and CI #121–124 remain baseline evidence. The pre-change focused characterization passed 46/46. The S03 observation records a disclosure and remains a failed business criterion. It is outside this pricing change.
+
+| Scope | Result |
+| --- | --- |
+| Shared | 110/110 across 14 files. Nairobi midnight, inclusive endpoints, invalid calendar dates, scope and currency, positive exact prices, secret-free review shape, no injected discounts, approval or margin fields |
+| Backend | 396/396 in 38 files, including supplier, procurement, receiving, FIFO, session and delegation regressions. Focused 76/76 across 7 overlapping files. Includes tier selection, dated fallback, missing and conflicting prices, changed units, stale versions, replay, competing writes, revoked permissions, session checks, cross-creator denial and transactional audit rollback |
+| Frontend | 191/191 in 29 files. Workspace total 697/697. Initial focused subset 18/18. Added a regression for cache refresh after save. No competing experience switch |
+| Connected rehearsal | Manual and priced paths passed at 1366 px using keyboard and 390 and 320 px with touch emulation in headless Edge. Managed a list at desktop width including history, retirement, reactivation and assignment. Verified automatic group pricing, override, readiness, earlier version, print rendering and downloads. Initial stale list corrected by fetching a fresh page after each save. An extended XML check first matched the Excel pageMargins layout tag. Verified that match on a synthetic sheet and distinguished the tag from its attributes. Validated one worksheet, saved KES 72.00, draft and tax labels, D7×E7, D7×H7 and SUM previews and absence of sensitive terms |
+| Business integrity | Two boxes of ten at KES 35.25 produced 20 base units and KES 70.50. An authorized change to KES 36 required reasons and left independent approval pending. The prior draft version stayed intact. No confirmed sales, reservations, stock or FIFO changes, invoices, payments, customer balances or journal entries |
+| Engineering | Type checks and production builds passed. A Fast Refresh lint warning led to moving a review helper into its caller. Final lint and formatting passed. Four release checks passed, scanning 186 backend, 88 shared and 45 frontend files. Full and production npm advisory checks each returned zero vulnerabilities. Workspace dependency listing passed |
+| Limits | No live identities, data, activation, migration, external provider acceptance, physical mobile device, physical printer, desktop Excel recalculation, load test or regulatory sign-off. Common presentation verified, shared preference switching awaits infrastructure. No production or merge approval |
+
+**Owner walkthrough for future review.** In an authorized fictional trial, set a default, then a list price for that same unit and assign one customer. Add a dated customer-specific price. Verify precedence and skipped terms on expiry, challenge a missing or unauthorized price, preserve the old SD version, inspect the override reason and check readiness. Verify the draft warning, editable preview and saved values on a copy. Confirmation must remain blocked. See the [activation proposal](../backend/src/modules/pricing/README.md#proposed-activation-only) and [publication record](development-journal.md#trd-2b-selling-prices).
+
 ## TRD-2A draft sales acceptance
 
 **23 December 2026 · authorized automated trials.** Started at `cee2530` with 654 passing workspace tests. Doctor passed offline. No persistent database target was configured. Tests used authenticated disposable replicas with synthetic actors and catalogue data. No live permissions, real sales, database upgrades or standing releases.

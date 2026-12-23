@@ -1,5 +1,15 @@
 # Development journal
 
+## TRD-2B selling prices
+
+**23 December 2026 · Development.** Started with doctor in the authoritative `inventory-category-review` worktree on `work/stage-12-category-review`. Offline checks passed. Local and published head matched `fff72ab` on draft PR #2. Verified prior CI #121–124. Preserved 11 worktrees, 24 local branches, the separate private history and 36 earlier local-only commits. No activation or live access.
+
+**Selection and review.** The owner approved individual, assigned list and item prices in that order, exact units, Nairobi dates and a missing-price outcome. Quotation precedence is reserved. A price manager can change terms without altering old drafts. Operators can review a suggestion, use manual entry when absent and justify authorized overrides. Independent approval stays pending. No discounts, margin calculation or confirmation.
+
+**Engineering.** `e53ec52` added [versioned terms](../backend/src/modules/pricing/README.md), access checks, conflict prevention, fresh draft evidence, transactional audit and read-only assessment. `74e67a8` added [the operator workflow](../frontend/src/modules/sales/README.md) with mandatory warnings, optional details, management history and connected regression coverage. Shared and application logic remain common across configurations.
+
+**Corrections and proof.** The first connected run showed the cached list could hide a successful save for 30 seconds. Refresh after each write and assert that history is immediately available. Separate worksheet print layout from protected financial fields during file checks. All 697 workspace checks passed, up 13. [Automated evidence and untested conditions](stage-11-operational-acceptance.md#trd-2b-pricing-acceptance). Keep S03, O01 and the other release gates. Recommend separately approving the focused quantity and value visibility correction before any margin-sensitive work.
+
 ## TRD-2A sales drafting
 
 **23 December 2026 · Publication verified.** [Draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) advanced from `cee2530` to [abe9148](https://github.com/NdunguPaul16/Inventory-Management-System/commit/abe91482ae876c418e45d464f08b64043572a3bf) on `integration/phase-3.1-release-candidate` through a normal fast-forward. The three commits touched 46 files. The complete outgoing review found only a fictional test email, no secret or unrelated history and no trigger, environment or hosting change. The remote matched the reviewed commit. The base remained at `cd3670b`.

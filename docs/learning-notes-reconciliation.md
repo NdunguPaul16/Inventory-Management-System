@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 23 December 2026 — Prices change while a draft is open
+
+A shop sets KES 35.25 per box. Two boxes cost the customer KES 70.50. Ten pieces per box means twenty stock units, while the price still applies to two boxes. A permitted override to KES 36.00 produces KES 72.00 and a reason for review. Neither calculation tells us which FIFO layers a future warehouse will issue.
+
+A version is the saved edition of one definition. A request ID makes a retry safe. A unique sequence also coordinates two managers adding different definitions for the same dates. Only one claims the next position. The other must read the winner before checking for overlaps. The draft stores its own facts, so opening yesterday's draft never substitutes today's price.
+
+A fast cached list can look empty after a successful save. The connected browser exercise caught this even though isolated screen tests passed. Refresh the directory after writes and verify the next action, including History, with the production cache settings.
+
 ## 23 December 2026 — When a selling unit differs from a stock unit
 
 Two boxes containing ten pieces each at KES 35.25 per box represent 20 pieces and KES 70.50. Multiplying those 20 pieces by the box price would overstate the draft tenfold. The saved unit and factor explain the stock quantity. The agreed price per box explains the amount.
