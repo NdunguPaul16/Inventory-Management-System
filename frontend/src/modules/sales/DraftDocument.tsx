@@ -18,6 +18,9 @@ export function DraftDocument({ draft, print = false }: { draft: SaleSnapshot; p
           For review only. Tax is unassessed. No stock reserved or issued. This draft cannot serve
           as a quotation, confirmed order or invoice.
         </p>
+        {draft.pricing?.some((p) => p.approval === 'required') && (
+          <p className="font-semibold">Price override requires independent approval.</p>
+        )}
         <ol className="divide-y divide-slate-200">
           {draft.lines.map((line, index) => (
             <li key={index} className="break-inside-avoid space-y-1 py-4">
@@ -54,6 +57,15 @@ export function DraftDocument({ draft, print = false }: { draft: SaleSnapshot; p
               Customer version {draft.customer.version} · {draft.customer.type}
             </p>
             <p>Pricing source · {draft.priceSource}</p>
+            {draft.pricing?.map((p, i) => (
+              <p key={i}>
+                Line {i + 1} · {p.listName ?? p.source} · {p.date}{' '}
+                {p.version && '· version ' + p.version} ·{' '}
+                {p.originalCents ? 'Suggested KES ' + kesText(p.originalCents) : 'Manual price'} ·
+                Applied KES {kesText(p.appliedCents)}{' '}
+                {p.overrideReason && '· Override reason · ' + p.overrideReason}
+              </p>
+            ))}
             {draft.priceReason && <p>Change reason · {draft.priceReason}</p>}
           </details>
         )}

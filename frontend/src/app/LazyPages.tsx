@@ -74,3 +74,4 @@ export const AuditHistoryPage = lazy(() =>
 export const CategoriesPage = lazy(() =>
   import('../modules/inventory/pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })),
 );
+export const PricingPage = lazy(() => import('../modules/pricing/PricingPage'));

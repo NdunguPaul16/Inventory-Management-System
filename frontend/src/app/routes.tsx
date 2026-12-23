@@ -22,6 +22,7 @@ import {
   CategoriesPage,
   CustomersPage,
   DraftSalesPage,
+  PricingPage,
   SuppliersPage,
   OrdersPage,
   ReceivingPage,
@@ -78,6 +79,14 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate permission="sales.drafts.read">
                 <DraftSalesPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/sales/price-lists',
+            element: (
+              <PermissionGate permission="sales.pricing.read">
+                <PricingPage />
               </PermissionGate>
             ),
           },

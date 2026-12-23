@@ -1,6 +1,6 @@
 import { useCallback, useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { draftRights, saleResult, type SaleSnapshot } from '@ims/shared';
+import { reviewResult, draftRights, saleResult, type SaleSnapshot } from '@ims/shared';
 import { PageHeader } from '../../components/Card';
 import { useAuth } from '../auth/auth-context';
 import { canAccess } from '../auth/permissions';
@@ -10,6 +10,50 @@ import { DraftDocument, PrintDraft } from './DraftDocument';
 import { DraftForm } from './DraftForm';
 import { secondary, primary, problem } from './display';
 
+function Readiness({ path, version }: { path: string; version: number }) {
+  const { user, authorizedRequest } = useAuth();
+  const check = useQuery({
+    queryKey: ['readiness', user?.id, path, version],
+    queryFn: ({ signal }) => authorizedRequest(path + '/readiness', reviewResult, { signal }),
+    enabled: false,
+    gcTime: 0,
+    retry: false,
+  });
+  const report = check.data?.data;
+  return (
+    <section className="space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+      <strong className="block">Not ready for confirmation</strong>
+      <button
+        className={secondary}
+        disabled={check.isFetching}
+        onClick={() => void check.refetch()}
+      >
+        {check.isFetching ? 'Checking…' : 'Check readiness'}
+      </button>
+      {check.isError ? (
+        <p role="alert">{problem(check.error)}</p>
+      ) : (
+        !check.isFetching &&
+        report && (
+          <div role="status">
+            {version === report.version ? (
+              <>
+                <p>Pricing · {report.pricing}</p>
+                <ul className="list-disc pl-5">
+                  {report.issues.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>Draft changed. Reopen the latest version.</p>
+            )}
+          </div>
+        )
+      )}
+    </section>
+  );
+}
 function Detail({
   id,
   edit,
@@ -110,6 +154,7 @@ function Detail({
       ) : (
         draft && (
           <>
+            {!revision && <Readiness path={path} version={draft.version} />}
             <DraftDocument draft={draft} />
             {draft.version > 1 && (
               <button

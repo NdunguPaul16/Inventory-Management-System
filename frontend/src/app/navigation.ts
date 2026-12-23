@@ -187,7 +187,12 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { label: 'Invoices', path: '/sales/invoices', phase: 5, permission: 'sales.read' },
       { label: 'Credit notes', path: '/sales/credit-notes', phase: 5, permission: 'sales.read' },
-      { label: 'Price lists', path: '/sales/price-lists', phase: 5, permission: 'sales.read' },
+      {
+        label: 'Price lists',
+        path: '/sales/price-lists',
+        phase: 5,
+        permission: 'sales.pricing.read',
+      },
     ],
   },
   {
@@ -286,6 +291,7 @@ const ready = new Set([
   '/inventory/opening-stock',
   '/sales/customers',
   '/sales/drafts',
+  '/sales/price-lists',
   '/purchasing/suppliers',
   '/purchasing/orders',
   '/purchasing/grns',

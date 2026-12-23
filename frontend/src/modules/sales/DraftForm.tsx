@@ -1,3 +1,11 @@
+import { useQueries } from '@tanstack/react-query';
+import {
+  decisionResult,
+  pricingRights,
+  type PriceDecision,
+  type PricingEvidence,
+} from '@ims/shared';
+import { Suggestion } from './Suggestion';
 import { useState, type FormEvent } from 'react';
 import {
   customerPage,
@@ -18,17 +26,39 @@ import { useAuth } from '../auth/auth-context';
 import { field, secondary, primary, problem } from './display';
 import { DraftPicker } from './DraftPicker';
 
+function needsReview(
+  price: PriceDecision | undefined,
+  prior: PricingEvidence | undefined,
+  editing: boolean,
+) {
+  if (!price) return false;
+  return (
+    price.warnings.some((w) => w !== 'missing') ||
+    (editing &&
+      (!prior ||
+        prior.definitionId !== price.definitionId ||
+        prior.version !== price.version ||
+        prior.originalCents !== price.originalCents ||
+        prior.listName !== price.listName))
+  );
+}
 interface Entry {
+  touched?: boolean;
+  accepted?: string | undefined;
+  overrideReason?: string;
+  savedPrice?: PricingEvidence | undefined;
   key: string;
   item: SaleItem;
   unit: string;
   quantity: string;
   unitPrice: string;
 }
-function restored(row: SaleLine): Entry {
+function restored(row: SaleLine, savedPrice?: PricingEvidence): Entry {
   const { sku, name, baseUnit, trackSerial, trackBatch } = row;
   return {
     key: crypto.randomUUID(),
+    savedPrice,
+    touched: true,
     item: {
       id: row.itemId,
       sku,
@@ -72,15 +102,69 @@ export function DraftForm({
   cancel: () => void;
   saved: (draft: SaleSnapshot) => void;
 }) {
-  const { authorizedRequest } = useAuth();
+  const { user, authorizedRequest } = useAuth();
   const [customer, setCustomer] = useState<SaleCustomer | null>(original?.customer ?? null);
-  const [rows, setRows] = useState<Entry[]>(() => original?.lines.map(restored) ?? []);
+  const [rows, setRows] = useState<Entry[]>(
+    () => original?.lines.map((l, i) => restored(l, original.pricing?.[i])) ?? [],
+  );
   const [picker, setPicker] = useState<string | null>(original ? null : 'customer');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestId] = useState(() => crypto.randomUUID());
-  const previews = rows.map(preview);
+  const enabled = !!customer && !!user?.permissions.includes(pricingRights.resolve);
+  const canOverride = user?.permissions.includes(pricingRights.override);
+  const keyOf = (row: Entry) => row.item.id + '/' + row.unit;
+  const unique = Array.from(new Map(rows.map((row) => [keyOf(row), row])).values());
+  const lookups = useQueries({
+    queries: enabled
+      ? unique.map((row) => ({
+          queryKey: [
+            'sellingPrice',
+            user?.id,
+            customer?.id,
+            row.item.id,
+            row.item.updatedAt,
+            row.unit,
+          ],
+          queryFn: async ({ signal }: { signal: AbortSignal }) =>
+            (
+              await authorizedRequest('/sales/pricing/resolve', decisionResult, {
+                method: 'POST',
+                signal,
+                body: {
+                  customerId: customer?.id,
+                  itemId: row.item.id,
+                  unit: row.unit,
+                  currency: 'KES',
+                },
+              })
+            ).data,
+          retry: false,
+          gcTime: 0,
+          refetchOnWindowFocus: false,
+        }))
+      : [],
+  });
+  const checks = rows.map((row) => lookups[unique.findIndex((r) => keyOf(r) === keyOf(row))]);
+  const choices = checks.map((q): PriceDecision | undefined =>
+    q?.isSuccess && !q.isFetching ? q.data : undefined,
+  );
+  const effective = rows.map((row, i) => {
+    const price = choices[i]?.originalCents;
+    return !row.touched && price ? { ...row, unitPrice: kesText(price) } : row;
+  });
+  const previews = effective.map(preview);
+  const overrides = previews.map(
+    (p, i) =>
+      !!p.line && !!choices[i]?.originalCents && p.line.unitCents !== choices[i]?.originalCents,
+  );
+  const pending = effective.map(
+    (row, i) =>
+      enabled &&
+      needsReview(choices[i], row.savedPrice, !!original) &&
+      row.accepted !== choices[i]?.token,
+  );
   const lines = previews.flatMap((p) => (p.line ? [p.line] : []));
   const needsReason = !!original && priceChanged(original.lines, lines);
   let total: number | undefined;
@@ -100,7 +184,16 @@ export function DraftForm({
     const unit = saleUnits(item)[0]!;
     if (picker === 'new')
       setRows([...rows, { key: crypto.randomUUID(), item, unit, quantity: '1', unitPrice: '' }]);
-    else if (picker) change(picker, { item, unit, unitPrice: '', quantity: '1' });
+    else if (picker)
+      change(picker, {
+        item,
+        unit,
+        unitPrice: '',
+        quantity: '1',
+        touched: false,
+        accepted: undefined,
+        overrideReason: '',
+      });
     setPicker(null);
     setError('');
   }
@@ -113,6 +206,19 @@ export function DraftForm({
     }
     if (needsReason && !/[\p{L}\p{N}]/u.test(reason)) {
       setError('Explain the selling price change.');
+      return;
+    }
+    if (
+      enabled &&
+      rows.some(
+        (row, i) =>
+          !choices[i] ||
+          choices[i]?.source === 'conflict' ||
+          pending[i] ||
+          (overrides[i] && (!canOverride || !/[\p{L}\p{N}]/u.test(row.overrideReason ?? ''))),
+      )
+    ) {
+      setError('Review each selling price and explain any authorized override.');
       return;
     }
     setBusy(true);
@@ -128,7 +234,15 @@ export function DraftForm({
             currency: 'KES',
             customerId: customer.id,
             customerVersion: customer.version,
-            lines: rows.map(input),
+            lines: effective.map((row, i) => ({
+              ...input(row),
+              ...(choices[i] && {
+                review: {
+                  token: choices[i].token,
+                  ...(overrides[i] && { overrideReason: row.overrideReason?.trim() }),
+                },
+              }),
+            })),
             ...(original && { version: original.version }),
             ...(needsReason && { priceReason: reason.trim() }),
           },
@@ -183,6 +297,15 @@ export function DraftForm({
             describe={(c) => c.name + ' · ' + c.customerNo}
             choose={(c) => {
               setCustomer(c);
+              if (c.id !== customer?.id)
+                setRows(
+                  rows.map((r) => ({
+                    ...r,
+                    accepted: undefined,
+                    overrideReason: '',
+                    ...(!original && { touched: false, unitPrice: '' }),
+                  })),
+                );
               setPicker(null);
               setError('');
             }}
@@ -201,7 +324,7 @@ export function DraftForm({
             Add an active stock item to enter its selling quantity and price.
           </p>
         )}
-        {rows.map((row, index) => {
+        {effective.map((row, index) => {
           const line = previews[index]!;
           return (
             <fieldset
@@ -247,7 +370,15 @@ export function DraftForm({
                   <select
                     className={field}
                     value={row.unit}
-                    onChange={(e) => change(row.key, { unit: e.target.value, unitPrice: '' })}
+                    onChange={(e) =>
+                      change(row.key, {
+                        unit: e.target.value,
+                        unitPrice: '',
+                        touched: false,
+                        accepted: undefined,
+                        overrideReason: '',
+                      })
+                    }
                   >
                     {saleUnits(row.item).map((u) => (
                       <option key={u}>{u}</option>
@@ -262,10 +393,38 @@ export function DraftForm({
                     inputMode="decimal"
                     maxLength={17}
                     value={row.unitPrice}
-                    onChange={(e) => change(row.key, { unitPrice: e.target.value })}
+                    readOnly={
+                      enabled &&
+                      (!choices[index] ||
+                        choices[index]?.source === 'conflict' ||
+                        (!!choices[index]?.originalCents && !canOverride))
+                    }
+                    onChange={(e) => change(row.key, { unitPrice: e.target.value, touched: true })}
                   />
                 </label>
               </div>
+              {enabled && (
+                <Suggestion
+                  price={choices[index]}
+                  failed={!!checks[index]?.isError}
+                  refresh={() => void checks[index]?.refetch()}
+                  review={!!pending[index]}
+                  overridden={!!overrides[index]}
+                  canOverride={!!canOverride}
+                  reason={row.overrideReason ?? ''}
+                  setReason={(value) => change(row.key, { overrideReason: value })}
+                  accept={(usePrice) =>
+                    change(row.key, {
+                      accepted: choices[index]?.token,
+                      ...(usePrice && {
+                        unitPrice: kesText(choices[index]!.originalCents!),
+                        touched: true,
+                        overrideReason: '',
+                      }),
+                    })
+                  }
+                />
+              )}
               {line.line ? (
                 <div className="flex flex-wrap justify-between gap-2">
                   <span>
