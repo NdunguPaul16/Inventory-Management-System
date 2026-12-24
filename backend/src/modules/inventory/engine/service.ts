@@ -493,6 +493,33 @@ async function createInbound(
   return movement;
 }
 
+// Pure arithmetic shared by the posting engine and the read-only sales estimator.
+// The caller owns the remaining quantity and any persistence.
+export function fifoSlice(layer: CostLayerDoc, take: Decimal) {
+  const layerRemaining = asDecimal(layer.remainingQty);
+  const nextRemaining = layerRemaining.minus(take);
+  // The recorded remaining value is authoritative. A transferred/reversed slice can
+  // have a different rounded cost from quantity * unitCost by one cent.
+  const beforeValue = remainingLayerValue(layer);
+  let nextValue: number;
+  if (layer.valuation === 'extended') {
+    const q = asDecimal(layer.originalQty),
+      value = layer.originalValue;
+    if (value === undefined || layer.remainingValue === undefined || layerRemaining.gt(q))
+      throw AppError.conflict('Missing extended cost basis.');
+    const remainingAt = (left: Decimal) =>
+      value - cumulativeCents(value, q.toFixed(), q.minus(left).toFixed());
+    if (remainingAt(layerRemaining) !== beforeValue)
+      throw AppError.conflict('Extended layer value requires reconciliation.');
+    nextValue = remainingAt(nextRemaining);
+  } else
+    nextValue = nextRemaining.isZero()
+      ? 0
+      : Math.min(beforeValue, cents(nextRemaining.times(layer.unitCost)));
+  const sliceCost = beforeValue - nextValue;
+  return { nextRemaining, nextValue, sliceCost };
+}
+
 async function consumeFifo(input: PostInput, session: ClientSession): Promise<StockMovementDoc> {
   if (!OUT_TYPES.has(input.movementType))
     throw AppError.badRequest(`${input.movementType} cannot remove stock`);
@@ -543,26 +570,7 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
     const layerRemaining = asDecimal(layer.remainingQty);
     const take = Quantity.min(layerRemaining, remaining);
     if (!take.greaterThan(0)) continue;
-    const nextRemaining = layerRemaining.minus(take);
-    // The recorded remaining value is authoritative. A transferred/reversed slice can
-    // have a different rounded cost from quantity * unitCost by one cent.
-    const beforeValue = remainingLayerValue(layer);
-    let nextValue: number;
-    if (layer.valuation === 'extended') {
-      const q = asDecimal(layer.originalQty),
-        value = layer.originalValue;
-      if (value === undefined || layer.remainingValue === undefined || layerRemaining.gt(q))
-        throw AppError.conflict('Missing extended cost basis.');
-      const remainingAt = (left: Decimal) =>
-        value - cumulativeCents(value, q.toFixed(), q.minus(left).toFixed());
-      if (remainingAt(layerRemaining) !== beforeValue)
-        throw AppError.conflict('Extended layer value requires reconciliation.');
-      nextValue = remainingAt(nextRemaining);
-    } else
-      nextValue = nextRemaining.isZero()
-        ? 0
-        : Math.min(beforeValue, cents(nextRemaining.times(layer.unitCost)));
-    const sliceCost = beforeValue - nextValue;
+    const { nextRemaining, nextValue, sliceCost } = fifoSlice(layer, take);
     const write = await CostLayer.updateOne(
       { _id: layer._id, remainingQty: layer.remainingQty },
       { $set: { remainingQty: decimal128(nextRemaining), remainingValue: nextValue } },

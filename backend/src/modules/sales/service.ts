@@ -147,6 +147,28 @@ export async function saveDraft(
     }
   }
 }
+export async function revalidateDraft(current: SaleSnapshot, session: ClientSession) {
+  const now = await resolve(
+    {
+      customerId: current.customer.id,
+      customerVersion: current.customer.version,
+      lines: current.lines.map((line) => ({
+        itemId: line.itemId,
+        itemUpdatedAt: line.itemUpdatedAt,
+        quantity: line.quantity,
+        unit: line.unit,
+        unitPrice: kesText(line.unitCents),
+      })),
+    },
+    session,
+  );
+  if (
+    !isDeepStrictEqual(now.customer, current.customer) ||
+    !isDeepStrictEqual(now.lines, current.lines) ||
+    now.totalCents !== current.totalCents
+  )
+    throw changed();
+}
 export async function copyDraft(
   scope: DraftScope,
   actor: string,
@@ -158,26 +180,7 @@ export async function copyDraft(
   return mongoose.connection.transaction(async (session) => {
     const current = await readDraft(scope, id, undefined, session);
     if (current.version !== version) throw changed();
-    const now = await resolve(
-      {
-        customerId: current.customer.id,
-        customerVersion: current.customer.version,
-        lines: current.lines.map((line) => ({
-          itemId: line.itemId,
-          itemUpdatedAt: line.itemUpdatedAt,
-          quantity: line.quantity,
-          unit: line.unit,
-          unitPrice: kesText(line.unitCents),
-        })),
-      },
-      session,
-    );
-    if (
-      !isDeepStrictEqual(now.customer, current.customer) ||
-      !isDeepStrictEqual(now.lines, current.lines) ||
-      now.totalCents !== current.totalCents
-    )
-      throw changed();
+    await revalidateDraft(current, session);
     await writeAuditLog({
       actorId: actor,
       entityType: 'sale_draft',

@@ -10,10 +10,11 @@ import { readDraft, type DraftScope } from './directory.js';
 const active = { isActive: true, type: 'WAREHOUSE' } as const;
 export const SaleQuantity = Decimal.clone({ precision: 180, rounding: Decimal.ROUND_HALF_UP });
 
-export async function warehouseOptions(sites: StockSites) {
+export async function warehouseOptions(sites: StockSites, session?: ClientSession) {
   const allowed = sites === 'all' ? {} : { _id: { $in: [...sites] } };
   const rows = await Location.find({ ...active, ...allowed })
     .select('code name')
+    .session(session ?? null)
     .sort({ code: 1, _id: 1 })
     .lean();
   return rows.map((row) => ({ id: String(row._id), code: row.code, name: row.name }));
