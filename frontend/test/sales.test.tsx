@@ -370,3 +370,143 @@ it('does not turn a wildcard into an order check', async () => {
   expect(screen.queryByText('Check order readiness')).toBeNull();
   expect(mock.mock.calls.some(([url]) => url.endsWith('/confirmation-check'))).toBe(false);
 });
+
+const assessment = {
+  currency: 'KES',
+  pricing: 'exclusive',
+  day: '2026-12-23',
+  version: 1,
+  rounding: 'line-half-up',
+  netCents: 250,
+  taxCents: 40,
+  grossCents: 290,
+  lines: [
+    {
+      netCents: 250,
+      taxCents: 40,
+      grossCents: 290,
+      treatment: { classification: 'standard', rateBps: 1600 },
+    },
+  ],
+};
+const acceptedTerms = {
+  ...submission,
+  reviewId: row.id,
+  draftNumber: example.number,
+  warehouse: site.name,
+  customer: example.customer,
+  approvedAt: example.updatedAt,
+  assessment,
+  lines: [
+    {
+      sku: 'TEST',
+      name: 'Example',
+      baseUnit: 'PCS',
+      factor: '10',
+      unit: 'BOX',
+      quantity: '2',
+      unitCents: 125,
+      totalCents: 250,
+      baseQuantity: '20',
+    },
+  ],
+};
+const order = {
+  ...acceptedTerms,
+  number: 'SO-2026-00001',
+  id: 'c'.repeat(24),
+  confirmedAt: example.updatedAt,
+  status: 'Confirmed',
+};
+const orderAccess = [
+  ...full,
+  'inventory.balances.read',
+  rights.orders,
+  rights.request,
+  'sales.pricing.resolve',
+];
+it('requires a deliberate second action and retries an uncertain confirmation with one key', async () => {
+  const commands: Record<string, unknown>[] = [];
+  const expiresAt = '2030-01-01T00:00:00.000Z';
+  start([...orderAccess, rights.confirm], (url, body) => {
+    if (url.endsWith('/orders/search'))
+      return jsonResponse(200, { data: [], sites: [site], next: null });
+    if (url.endsWith('/search')) return list();
+    if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+    if (url.endsWith('/reviews/history'))
+      return jsonResponse(200, {
+        data: [
+          {
+            ...row,
+            status: 'Approved',
+            decidedAt: example.updatedAt,
+            expiresAt,
+            confirmation: 'blocked',
+            assessment,
+          },
+        ],
+      });
+    if (url.endsWith('/orders/preview'))
+      return jsonResponse(200, { data: { ...acceptedTerms, expiresAt, binding: 'e'.repeat(64) } });
+    if (url.endsWith('/orders/confirm')) {
+      commands.push(body);
+      if (commands.length === 1) throw Error('lost response');
+      return jsonResponse(200, { data: order });
+    }
+    return ok();
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Check order readiness' }));
+  const confirm = await screen.findByRole('button', { name: 'Confirm sales order' });
+  expect(commands).toHaveLength(0);
+  expect(screen.getByText(/Commercial order only/)).toBeVisible();
+  confirm.focus();
+  await userEvent.keyboard('{Enter}');
+  await screen.findByText(/Could not verify the result/);
+  await userEvent.click(confirm);
+  await screen.findByText(/Confirmed SO-2026-00001/);
+  expect(commands[0]).toEqual(commands[1]);
+  expect(commands[0]).toEqual({
+    ...submission,
+    reviewId: row.id,
+    binding: 'e'.repeat(64),
+    requestId: expect.any(String),
+  });
+});
+it('keeps print and export separate and clears denied order history', async () => {
+  let unavailable = false;
+  start([...orderAccess, rights.export, '*'], (url) => {
+    if (url.endsWith('/orders/search'))
+      return jsonResponse(200, {
+        sites: [site],
+        next: null,
+        data: [
+          {
+            id: order.id,
+            number: order.number,
+            customer: order.customer,
+            warehouse: order.warehouse,
+            confirmedAt: order.confirmedAt,
+            draftNumber: order.draftNumber,
+          },
+        ],
+      });
+    if (url.endsWith(order.id))
+      return unavailable
+        ? jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'private' } })
+        : jsonResponse(200, { data: order });
+    return list();
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'Sales orders' }, lazyRouteWait));
+  await userEvent.click(await screen.findByRole('button', { name: /SO-2026/ }));
+  await screen.findByText('Total KES 2.90');
+  expect(button('Export order Excel')).toBeVisible();
+  expect(screen.queryByText('Print order')).toBeNull();
+  unavailable = true;
+  await userEvent.click(button('Back to orders'));
+  await userEvent.click(await screen.findByRole('button', { name: /SO-2026/ }));
+  await screen.findByRole('alert');
+  expect(screen.queryByText('Total KES 2.90')).toBeNull();
+});

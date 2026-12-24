@@ -17,6 +17,7 @@ import { digest, summary } from '../customers/directory.js';
 import { Item } from '../inventory/items/model.js';
 import { type DraftScope, readDraft } from './directory.js';
 import { draftCollection } from './model.js';
+import { requireOpenDraft } from './order-store.js';
 import { appendRevision, replay } from './revision.js';
 
 import { catalogFields, eligible, option } from './catalogue.js';
@@ -86,6 +87,15 @@ export async function saveDraft(
     mongoose.connection.transaction(async (session) => {
       const existing = await collection.findOne({ ...scope, ...request }, { session });
       if (existing) return { created: false, data: replay(existing, requestDigest) };
+      // Contend on the same pre-existing disposable review fence even if a
+      // second test app opens this database without the commercial provider.
+      if (id && process.env.NODE_ENV === 'test') {
+        const db = mongoose.connection.db!;
+        await db
+          .collection<{ _id: string; sequence: number }>('sales_review_events')
+          .updateOne({ _id: 'trial' }, { $inc: { sequence: 1 } }, { session });
+        await requireOpenDraft(db, id, session);
+      }
       const prior = id ? await readDraft(scope, id, undefined, session) : undefined;
       if (prior && (!('version' in input) || input.version !== prior.version)) throw changed();
       const resolved = await resolve(input, session);

@@ -73,7 +73,7 @@ export async function listAuditHistory(rawQuery: AuditHistoryQuery, actorId: str
   if (from > to) throw AppError.badRequest('from must not be after to');
 
   const conditions: Record<string, unknown>[] = [
-    { entityType: { $nin: ['purchase_order', 'goods_receipt', 'sale_review'] } },
+    { entityType: { $nin: ['purchase_order', 'goods_receipt', 'sale_review', 'sale_order'] } },
     { at: { $gte: new Date(from), $lte: new Date(to) } },
   ];
   if (query.entity) conditions.push({ entityType: query.entity });
@@ -121,7 +121,7 @@ export async function listAuditHistory(rawQuery: AuditHistoryQuery, actorId: str
 export async function getAuditEvent(id: string, actorId: string, sites?: StockSites) {
   const record = await AuditLog.findOne({
     _id: id,
-    entityType: { $nin: ['purchase_order', 'goods_receipt', 'sale_review'] },
+    entityType: { $nin: ['purchase_order', 'goods_receipt', 'sale_review', 'sale_order'] },
   }).lean();
   const data = record ? serializeAuditDetail(record) : null;
   await auditRead(actorId, id, [], data ? 1 : 0);

@@ -1,5 +1,5 @@
 import { kesText, type SaleSnapshot } from '@ims/shared';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Card } from '../../components/Card';
 
@@ -74,6 +74,15 @@ export function DraftDocument({ draft, print = false }: { draft: SaleSnapshot; p
   );
 }
 export function PrintDraft({ draft, close }: { draft: SaleSnapshot; close: () => void }) {
+  return createPortal(
+    <PrintCopy close={close}>
+      <h1 className="text-xl font-bold">Inventory inc · DRAFT SALE</h1>
+      <DraftDocument draft={draft} print />
+    </PrintCopy>,
+    document.body,
+  );
+}
+export function PrintCopy({ close, children }: { close: () => void; children: ReactNode }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
@@ -84,16 +93,14 @@ export function PrintDraft({ draft, close }: { draft: SaleSnapshot; close: () =>
     }, 100);
     return () => clearTimeout(timer);
   }, [close]);
-  return createPortal(
+  return (
     <div id="draft-sale-print" className="hidden print:block">
       <style>
         {
           '@media print {body > :not(#draft-sale-print){display:none!important} body{background:white} @page{margin:15mm}}'
         }
       </style>
-      <h1 className="text-xl font-bold">Inventory inc · DRAFT SALE</h1>
-      <DraftDocument draft={draft} print />
-    </div>,
-    document.body,
+      {children}
+    </div>
   );
 }

@@ -15,7 +15,15 @@ export const commercialAction = z.strictObject({
   binding: z.string().regex(/^[a-f0-9]{64}$/),
 });
 export type CommercialAction = z.infer<typeof commercialAction>;
-const status = z.enum(['Pending', 'Approved', 'Declined', 'Expired', 'Invalidated']);
+const status = z.enum([
+  'Pending',
+  'Approved',
+  'Declined',
+  'Expired',
+  'Invalidated',
+  'Withdrawn',
+  'Confirmed',
+]);
 const summary = z.strictObject({
   id,
   draftId: id,
@@ -36,7 +44,7 @@ const outcome = summary.extend({
 export const confirmationCheck = z.strictObject({
   data: commercialSubmission.extend({
     reviewId: id,
-    status,
+    status: status.exclude(['Confirmed', 'Withdrawn']),
     checkedAt: date,
     tax: z.literal('unassessed'),
     confirmation: z.literal('blocked'),
@@ -83,6 +91,8 @@ export const commercialEvidence = z.strictObject({
     policyVersion: version,
     binding: z.string(),
     canApprove: z.boolean(),
+    canWithdraw: z.boolean().optional(),
+    withdrawal: z.strictObject({ reason: z.string(), at: date }).optional(),
     decision: z.enum(['Approve', 'Decline']).nullable(),
     reviewer: z.string().nullable(),
   }),

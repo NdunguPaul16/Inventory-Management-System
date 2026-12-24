@@ -69,7 +69,7 @@ const common = [
 export async function authority(
   ctx: ReviewContext,
   id: string,
-  duty: 'seller' | 'reviewer',
+  duty: 'seller' | 'reviewer' | 'reader',
   session: ClientSession,
 ) {
   const binding = identity(ctx, id);
@@ -85,9 +85,11 @@ export async function authority(
   allow(roles.length === user.roleIds.length);
   const permissions = roles.flatMap((r) => r.permissions);
   const needed =
-    duty === 'seller'
-      ? [rights.request, pricingRights.resolve]
-      : [rights.review, rights.evidence, 'inventory.costs.read'];
+    duty === 'reader'
+      ? [rights.orders]
+      : duty === 'seller'
+        ? [rights.request, pricingRights.resolve]
+        : [rights.review, rights.evidence, 'inventory.costs.read'];
   allow([...common, ...needed].every((r) => permissions.includes(r)));
   return {
     id,
@@ -100,7 +102,7 @@ export async function authority(
 export type Authority = Awaited<ReturnType<typeof authority>>;
 export async function principal(
   ctx: ReviewContext,
-  duty: 'seller' | 'reviewer',
+  duty: 'seller' | 'reviewer' | 'reader',
   session: ClientSession,
 ) {
   const { userId, sessionId } = ctx.auth;

@@ -1,3 +1,4 @@
+import { trialGate } from './modules/sales/trial-gate.js';
 import { commercialRoutes } from './modules/sales/commercial-routes.js';
 import type { CommercialTrial } from './modules/sales/review-access.js';
 import type { StockAssignment } from './modules/inventory/visibility.js';
@@ -94,6 +95,7 @@ export function createApp(options: AppOptions): Express {
   );
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
+  if (options.commercialReview?.tax) app.use(trialGate(options.commercialReview));
   app.use(authenticate(options.auth));
 
   const api = Router();

@@ -1,3 +1,4 @@
+import { ConfirmSale, TaxTotals } from './SalesOrders';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -140,7 +141,10 @@ export function RequestReview({
       className="border-t border-slate-200 pt-3 space-y-2 text-sm"
     >
       <h3 className="font-semibold">Independent commercial review</h3>
-      <p>Send the saved prices and quantities to a different authorized person. {warning}</p>
+      <p>
+        Send the saved prices and quantities to a different authorized person.{' '}
+        {current?.assessment ? 'No stock is reserved or issued.' : warning}
+      </p>
       {history.isFetching ? (
         <p role="status">Checking review status…</p>
       ) : history.isError ? (
@@ -153,7 +157,18 @@ export function RequestReview({
               ? ' until ' + date(current.expiresAt)
               : ''}
           </p>
+          {current.assessment && <TaxTotals value={current.assessment} />}
+          {current.status === 'Confirmed' && (
+            <p>Saved as a sales order. Open Sales orders to view the accepted terms.</p>
+          )}
           {current.status === 'Approved' &&
+            current.assessment &&
+            user?.permissions.includes(commercialRights.confirm) &&
+            user.permissions.includes(commercialRights.orders) && (
+              <ConfirmSale key={current.id} selection={{ ...body, reviewId: current.id }} />
+            )}
+          {current.status === 'Approved' &&
+            !current.assessment &&
             user?.permissions.includes(commercialRights.confirm) && (
               <OrderCheck
                 key={current.id}
@@ -162,7 +177,7 @@ export function RequestReview({
                 refresh={() => void history.refetch()}
               />
             )}
-          {['Expired', 'Invalidated', 'Declined'].includes(current.status) && (
+          {['Expired', 'Invalidated', 'Declined', 'Withdrawn'].includes(current.status) && (
             <p>Review the selling terms and save a new draft version before resubmitting.</p>
           )}
         </>
@@ -209,8 +224,15 @@ function Figures({ row }: { row: CommercialEvidence }) {
         {row.warehouse} · Submitted {date(row.submittedAt)}
       </p>
       <p className="rounded-lg bg-amber-50 p-3 text-amber-950">
-        {warning} Actual cost depends on future FIFO consumption.
+        {row.assessment ? 'No stock is reserved or issued.' : warning} Actual cost depends on future
+        FIFO consumption.
       </p>
+      {row.assessment && <TaxTotals value={row.assessment} />}
+      {row.withdrawal && (
+        <p>
+          Withdrawn at {date(row.withdrawal.at)} · {row.withdrawal.reason}
+        </p>
+      )}
       <p role="status">
         Review · {row.status}
         {row.decision
@@ -291,6 +313,7 @@ function ReviewDetail({ id, close }: { id: string; close: () => void }) {
   const { user, authorizedRequest } = useAuth();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
   const endpoint = path + '/' + id;
   const detail = useQuery({
     queryKey: ['commercial-evidence', user?.id, id],
@@ -300,15 +323,22 @@ function ReviewDetail({ id, close }: { id: string; close: () => void }) {
     queryFn: ({ signal }) => authorizedRequest(endpoint, commercialEvidence, { signal }),
   });
   const row = detail.data?.data;
-  async function decide(action: 'Approve' | 'Decline') {
+  async function decide(action: 'Approve' | 'Decline' | 'Withdraw') {
     if (!row || busy) return;
     setBusy(true);
     setError('');
     try {
-      await authorizedRequest(endpoint + '/decision', commercialResult, {
-        method: 'POST',
-        body: { action, binding: row.binding },
-      });
+      await authorizedRequest(
+        endpoint + (action === 'Withdraw' ? '/withdraw' : '/decision'),
+        commercialResult,
+        {
+          method: 'POST',
+          body:
+            action === 'Withdraw'
+              ? { binding: row.binding, reason: reason.trim() }
+              : { action, binding: row.binding },
+        },
+      );
     } catch (e) {
       setError(message(e));
     } finally {
@@ -329,6 +359,27 @@ function ReviewDetail({ id, close }: { id: string; close: () => void }) {
         row && (
           <>
             <Figures row={row} />
+            {row.canWithdraw && (
+              <details>
+                <summary>Withdraw approval</summary>
+                <label>
+                  Withdrawal reason
+                  <input
+                    className={field}
+                    maxLength={240}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+                <button
+                  className={secondary}
+                  disabled={reason.trim().length < 3}
+                  onClick={() => void decide('Withdraw')}
+                >
+                  Withdraw this approval
+                </button>
+              </details>
+            )}
             {row.status === 'Pending' && (
               <div className="flex flex-wrap gap-2">
                 {row.canApprove ? (

@@ -2,6 +2,7 @@ import { Types, type ClientSession } from 'mongoose';
 import { commercialRights, type CommercialAction, type CommercialSubmission } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
+import { requireOpenDraft } from './order-store.js';
 import { readDraft } from './directory.js';
 import { warehouseOptions, requireWarehouse } from './warehouses.js';
 import { allow, identity, principal, type Authority, type ReviewContext } from './review-access.js';
@@ -41,6 +42,7 @@ async function record(
 export async function submit(ctx: ReviewContext, input: CommercialSubmission) {
   const result = await transaction(ctx, true, async (session) => {
     const seller = await principal(ctx, 'seller', session);
+    if (ctx.trial.tax) await requireOpenDraft(ctx.trial.db, input.draftId, session);
     const { requests, fence, attempts } = stores(ctx);
     const draft = await readDraft({ creator: seller.id }, input.draftId, undefined, session);
     if (draft.version !== input.version) throw changed();
@@ -192,7 +194,7 @@ export function checkConfirmation(
       },
       { session },
     );
-    if (!row) throw AppError.notFound();
+    if (!row || row.basis.tax) throw AppError.notFound();
     const view = await outcome(ctx, row, session);
     const checkedAt = clock(ctx);
     // Approval can expire while revalidating pricing and the stock ledger.
@@ -255,7 +257,19 @@ export async function inspect(ctx: ReviewContext, id: string) {
     const { row, reviewer } = await independent(ctx, id, session);
     const view = await outcome(ctx, row, session);
     const decision = await decisionFor(ctx, row, session);
+    const withdrawal = await stores(ctx).withdrawals.findOne(
+      { _id: 'withdrawal:' + id },
+      { session },
+    );
     return {
+      ...(withdrawal && {
+        withdrawal: { reason: withdrawal.reason, at: withdrawal.at.toISOString() },
+      }),
+      canWithdraw:
+        !!ctx.trial.tax &&
+        view.status === 'Approved' &&
+        reviewer.permissions.includes(commercialRights.withdraw) &&
+        decision?.reviewer === reviewer.id,
       ...view,
       draft: row.draft,
       terms: row.basis.terms,
@@ -303,5 +317,39 @@ export async function decideReview(ctx: ReviewContext, id: string, command: Comm
     const view = await outcome(ctx, row, session);
     if (command.action === 'Approve' && view.status !== 'Approved') throw changed();
     return view;
+  });
+}
+
+export function withdrawApproval(
+  ctx: ReviewContext,
+  id: string,
+  command: { binding: string; reason: string },
+) {
+  return transaction(ctx, true, async (session) => {
+    const { row, reviewer } = await independent(ctx, id, session);
+    const decision = await decisionFor(ctx, row, session);
+    allow(
+      ctx.trial.tax &&
+        reviewer.permissions.includes(commercialRights.withdraw) &&
+        decision?.reviewer === reviewer.id &&
+        decision.person === reviewer.person,
+    );
+    if (
+      decision.binding !== command.binding ||
+      (await outcome(ctx, row, session)).status !== 'Approved'
+    )
+      throw changed();
+    await stores(ctx).withdrawals.insertOne(
+      {
+        _id: 'withdrawal:' + id,
+        kind: 'withdrawal',
+        actor: reviewer.id,
+        at: clock(ctx),
+        reason: command.reason,
+      },
+      { session },
+    );
+    await record(reviewer, 'withdrawn', row.draft.id, row.draft.version, session);
+    return outcome(ctx, row, session);
   });
 }

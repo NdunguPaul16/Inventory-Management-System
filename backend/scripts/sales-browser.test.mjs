@@ -1,4 +1,5 @@
 // Run separately with the built frontend and the operator's existing Playwright Core runner.
+import { orderIndexes, orderValidator, orderTable } from '../src/modules/sales/order-store.ts';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,10 +32,13 @@ import {
   customerValidator,
 } from '../src/modules/customers/model.ts';
 
-for (const priced of [false, true])
+for (const priced of [false, true, 'orders'])
   test(
-    (priced ? 'Selling prices and overrides' : 'Manual draft sales') +
-      ' through the built application on an authenticated fixture',
+    (priced === 'orders'
+      ? 'Confirmed sales and history'
+      : priced
+        ? 'Selling prices and overrides'
+        : 'Manual draft sales') + ' through the built application on an authenticated fixture',
     async (t) => {
       const { chromium } = createRequire(import.meta.url)('playwright-core');
       const key = () => randomBytes(32).toString('hex');
@@ -74,6 +78,10 @@ for (const priced of [false, true])
         await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
         await db.createCollection('customers', { validator: customerValidator });
         await customerCollection().createIndexes(customerIndexes);
+        if (priced === 'orders') {
+          await db.createCollection('sales_orders', { validator: orderValidator });
+          await orderTable(db).createIndexes(orderIndexes);
+        }
         if (priced) {
           await db.createCollection(pricingCollection().collectionName, {
             validator: pricingValidator,
@@ -166,6 +174,26 @@ for (const priced of [false, true])
                   db,
                   identify: (id) => identities.get(id),
                   policy: () => ({ version: 1, floorBps: 0 }),
+                  ...(priced === 'orders' && {
+                    tax: () => ({
+                      version: 1,
+                      pricing: 'exclusive',
+                      currency: 'KES',
+                      domestic: true,
+                      sellerVatVerified: true,
+                      buyerEvidence: 'verified',
+                      buyerId: customer.id,
+                      rules: [
+                        {
+                          itemId: String(item._id),
+                          start: '2020-01-01',
+                          end: null,
+                          basis: 'Training item policy',
+                          treatment: { classification: 'standard', rateBps: 1600 },
+                        },
+                      ],
+                    }),
+                  }),
                 }
               : undefined,
           ),
@@ -505,6 +533,9 @@ for (const priced of [false, true])
                   ...Object.values(pricingRights),
                   commercialRights.request,
                   commercialRights.confirm,
+                  ...(priced === 'orders'
+                    ? [commercialRights.orders, commercialRights.print, commercialRights.export]
+                    : []),
                 ],
               },
             },
@@ -518,7 +549,7 @@ for (const priced of [false, true])
                 'stock_balances',
                 'stock_movements',
                 'stock_reservations',
-                'sales_orders',
+                ...(priced === 'orders' ? [] : ['sales_orders']),
                 'customer_balances',
                 'invoices',
                 'payments',
@@ -583,10 +614,66 @@ for (const priced of [false, true])
             await activate(seller.getByRole('button', { name: 'Refresh review' }));
             await seller.getByText(/Review · Approved/).waitFor();
             await activate(seller.getByRole('button', { name: 'Check order readiness' }));
-            await seller
-              .getByText(/Commercial checks passed.*Order confirmation is blocked/)
-              .waitFor();
-            assert.equal(await seller.getByRole('button', { name: /confirm order/i }).count(), 0);
+            if (priced === 'orders') {
+              await seller.getByText('Review your order').waitFor();
+              await seller.getByText('Total KES 83.52', { exact: true }).first().waitFor();
+              await fits(seller);
+              await activate(seller.getByRole('button', { name: 'Confirm sales order' }));
+              await seller.getByText(/Confirmed SO-.*This saved draft is read only/).waitFor();
+              assert.equal(await seller.getByRole('button', { name: 'Edit draft' }).count(), 0);
+              await activate(seller.getByRole('button', { name: 'Sales orders', exact: true }));
+              await seller.getByLabel('Order, draft or customer').fill(draft.number);
+              await activate(seller.getByRole('button', { name: 'Search orders' }));
+              const match = seller.getByRole('button', { name: /^SO-/ });
+              await seller.getByText('Loading orders…').waitFor({ state: 'hidden' });
+              await match.first().waitFor();
+              await activate(match);
+              await seller.getByText(/Confirmed sales order · SO-/).waitFor();
+              await fits(seller);
+              await seller.evaluate(() => {
+                globalThis.window.print = () => {
+                  const content = globalThis.document
+                    .querySelector('#draft-sale-print')
+                    .cloneNode(true);
+                  content.querySelectorAll('style').forEach((s) => s.remove());
+                  globalThis.document.body.dataset.printed = content.textContent;
+                };
+              });
+              await activate(seller.getByRole('button', { name: 'Print order' }));
+              await seller.waitForFunction(() =>
+                globalThis.document.body.dataset.printed?.includes('Confirmed sales order'),
+              );
+              const copy = await seller.evaluate(() => globalThis.document.body.dataset.printed);
+              assert.match(copy, /Tax KES 11.52.*Total KES 83.52/);
+              assert.doesNotMatch(copy, /fifo|margin|cost|profit|override/i);
+              const pending = seller.waitForEvent('download');
+              await activate(seller.getByRole('button', { name: 'Export order Excel' }));
+              const download = await pending;
+              const { unzipSync, strFromU8 } = createRequire(
+                new globalThis.URL('../../frontend/package.json', import.meta.url),
+              )('fflate');
+              const xml = strFromU8(
+                unzipSync(await readFile(await download.path()))['xl/worksheets/sheet1.xml'],
+              );
+              assert.match(download.suggestedFilename(), /^SO-\d{4}-\d{5}\.xlsx$/);
+              assert.ok(
+                xml.includes('<f>ROUND(K7*J7/100,2)</f>') &&
+                  xml.includes('<f>K7+L7</f>') &&
+                  xml.includes('<v>83.52</v>'),
+              );
+              assert.doesNotMatch(
+                xml.replaceAll('<pageMargins ', '<'),
+                /fifo|margin|cost|profit|override|token|binding/i,
+              );
+              t.diagnostic(
+                'Confirmation, directory, print and editable tax formulas passed at ' + width,
+              );
+            } else {
+              await seller
+                .getByText(/Commercial checks passed.*Order confirmation is blocked/)
+                .waitFor();
+              assert.equal(await seller.getByRole('button', { name: /confirm order/i }).count(), 0);
+            }
             assert.equal(
               await seller
                 .getByText(/Estimated cost|Minimum gross margin|Below-cost approval required/i)
@@ -602,6 +689,7 @@ for (const priced of [false, true])
             );
           }
           assert.deepEqual(await protectedData(), before);
+          if (priced === 'orders') assert.equal(await orderTable(db).countDocuments(), 3);
         }
       } finally {
         await browser?.close();

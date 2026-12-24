@@ -7,6 +7,7 @@ import {
   type CommercialAction,
   type SaleSnapshot,
 } from '@ims/shared';
+import { orderTable } from './order-store.js';
 import { AppError } from '../../lib/errors.js';
 import { digest } from '../customers/directory.js';
 import { requireCustomerStorage } from '../customers/model.js';
@@ -42,6 +43,13 @@ type Attempt = {
 export function stores(ctx: ReviewContext) {
   const db = ctx.trial.db;
   return {
+    withdrawals: db.collection<{
+      _id: string;
+      kind: 'withdrawal';
+      actor: string;
+      reason: string;
+      at: Date;
+    }>(eventStore),
     attempts: db.collection<Attempt>(eventStore),
     requests: db.collection<Submission>(eventStore),
     decisions: db.collection<Decision>(eventStore),
@@ -192,6 +200,16 @@ export async function outcome(ctx: ReviewContext, r: Submission, session: Client
     decidedAt: decision?.decided.toISOString() ?? null,
     expiresAt: expires?.toISOString() ?? null,
   };
+  if (
+    ctx.trial.tax &&
+    (await orderTable(ctx.trial.db).findOne(
+      { 'document.reviewId': r._id },
+      { session, projection: { _id: 1 } },
+    ))
+  )
+    return { ...view, status: 'Confirmed' as const };
+  if (await stores(ctx).withdrawals.findOne({ _id: 'withdrawal:' + r._id }, { session }))
+    return { ...view, status: 'Withdrawn' as const };
   if (decision?.action === 'Decline') return { ...view, status: 'Declined' as const };
   if (expires && clock(ctx) >= expires) return { ...view, status: 'Expired' as const };
   const later = await stores(ctx).requests.findOne(
@@ -210,6 +228,8 @@ export async function outcome(ctx: ReviewContext, r: Submission, session: Client
     if (current && decision) {
       const reviewer = await authority(ctx, decision.reviewer, 'reviewer', session);
       current =
+        decision.reviewer !== r.creator &&
+        (reviewer.sites === 'all' || reviewer.sites.includes(r.warehouseId)) &&
         decision.stamp === reviewer.stamp &&
         decision.person === reviewer.person &&
         reviewer.person !== r.person &&

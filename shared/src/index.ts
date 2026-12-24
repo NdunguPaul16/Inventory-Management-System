@@ -22,3 +22,4 @@ export * from './pricing.js';
 export * from './commercial-review.js';
 export { commercialRights } from './permission-catalogue.js';
 export * from './sale-tax.js';
+export * from './sales-orders.js';

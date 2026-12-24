@@ -1,6 +1,12 @@
 import { Router, type Response, type ErrorRequestHandler } from 'express';
 import {
   commercialAction,
+  orderSelection,
+  orderCommand,
+  orderResponse,
+  orderQuery,
+  orderCopy,
+  withdrawReview,
   confirmationCheck,
   commercialSubmission,
   commercialFilter,
@@ -14,9 +20,11 @@ import {
 import { requireAuthenticated } from '../../middleware/require-permission.js';
 import { AppError } from '../../lib/errors.js';
 import type { StockAssignment } from '../inventory/visibility.js';
+import { confirm, history, readOrder, preview } from './sales-orders.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
+  withdrawApproval,
   ownHistory,
   directory,
   inspect,
@@ -29,6 +37,41 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const router = Router();
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
+  if (trial.tax) {
+    router.post('/orders/preview', async (req, res) => {
+      res.json({ data: await preview(context(res), orderSelection.parse(req.body)) });
+    });
+    router.post('/orders/confirm', async (req, res) => {
+      const result = await confirm(context(res), orderCommand.parse(req.body));
+      res.status(result.created ? 201 : 200).json(orderResponse.parse({ data: result.data }));
+    });
+    router.post('/orders/search', async (req, res) => {
+      res.json(await history(context(res), orderQuery.parse(req.body)));
+    });
+    router.get('/orders/:id', async (req, res) => {
+      res.json({ data: await readOrder(context(res), saleParams.parse(req.params).id) });
+    });
+    router.post('/orders/:id/copy', async (req, res) => {
+      res.json({
+        data: await readOrder(
+          context(res),
+          saleParams.parse(req.params).id,
+          orderCopy.parse(req.body).format,
+        ),
+      });
+    });
+    router.post('/:id/withdraw', async (req, res) => {
+      res.json(
+        commercialResult.parse({
+          data: await withdrawApproval(
+            context(res),
+            saleParams.parse(req.params).id,
+            withdrawReview.parse(req.body),
+          ),
+        }),
+      );
+    });
+  }
   router.post('/', async (req, res) => {
     const data = await submit(context(res), commercialSubmission.parse(req.body));
     res.json(commercialResult.parse({ data }));

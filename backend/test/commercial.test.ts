@@ -1,3 +1,5 @@
+import { orderIndexes, orderTable, orderValidator } from '../src/modules/sales/order-store.js';
+import { Counter } from '../src/modules/counters/model.js';
 import { AuditLog } from '../src/modules/audit/model.js';
 import { Session } from '../src/modules/auth/model.js';
 import { randomUUID } from 'node:crypto';
@@ -71,6 +73,8 @@ beforeAll(async () => {
   await db
     .collection<{ _id: string; sequence: number }>('sales_review_events')
     .insertOne({ _id: 'trial', sequence: 0 });
+  await db.createCollection('sales_orders', { validator: orderValidator });
+  await orderTable(db).createIndexes(orderIndexes);
   await db.createCollection('customers', { validator: customerValidator });
   await customerCollection().createIndexes(customerIndexes);
   await db.createCollection(draftCollection().collectionName, { validator: pricedDraftValidator });
@@ -240,7 +244,7 @@ const reviewerRights = [
 ];
 const url = '/api/v1/sales/reviews';
 async function trial(tax?: (draft: SaleSnapshot) => unknown) {
-  const reviewer = await person(reviewerRights);
+  const reviewer = await person(tax ? [...reviewerRights, rights.withdraw] : reviewerRights);
   const verified = new Map<string, { person: string; revision: number }>();
   const sites = new Map<string, string[]>();
   const enroll = (actor: Actor, identity: string = randomUUID()) => {
@@ -717,4 +721,254 @@ it('does not permit unassessed goods to enter the assessed review path', async (
   const t = await trial((d) => ({ ...schedule(d), rules: [] }));
   await stock();
   await t.submit(await save()).expect(409);
+});
+
+const orders = () => orderTable(mongoose.connection.db!);
+const sellerGrants = [...author, rights.orders, rights.confirm, rights.print];
+async function accepted() {
+  maker = await person(sellerGrants);
+  let rate = 1600;
+  const t = await trial((d) => schedule(d, rate));
+  await stock();
+  const draft = await save(['1', '1'], '1.00', maker, undefined, 'BOX');
+  const { id, binding } = await t.open(draft);
+  await t.decide(id, binding).expect(200);
+  const selection = { draftId: draft.id, version: 1, warehouseId, reviewId: id };
+  const review = (await t.post(maker, '/orders/preview', selection).expect(200)).body.data;
+  const command = { ...selection, requestId: randomUUID(), binding: review.binding };
+  const confirm = (changes = {}, actor = maker) =>
+    t.post(actor, '/orders/confirm', { ...command, ...changes });
+  const withdraw = (actor = t.reviewer) =>
+    t.post(actor, '/' + id + '/withdraw', { reason: 'Terms changed', binding });
+  return { ...t, id, draft, selection, command, confirm, withdraw, changeRate: () => rate++ };
+}
+
+it('issues one commercial commitment across concurrent retries, without posting or exposing private terms', async () => {
+  const t = await accepted();
+  const before = (await snapshotStockState()).slice(2);
+  const other = () =>
+    Promise.all(
+      [
+        'stock_reservations',
+        'invoices',
+        'payments',
+        'journal_entries',
+        'customer_balances',
+        'receivables',
+      ].map((n) => mongoose.connection.db!.collection(n).find().toArray()),
+    );
+  const finance = await other();
+  const [a, b] = await Promise.all([t.confirm(), t.confirm()]);
+  expect([a.status, b.status].sort()).toEqual([200, 201]);
+  expect(a.body).toEqual(b.body);
+  const doc = a.body.data;
+  expect(doc).toMatchObject({
+    number: expect.stringMatching(/^SO-\d{4}-\d{5}$/),
+    status: 'Confirmed',
+    assessment: { netCents: 200, taxCents: 32, grossCents: 232 },
+  });
+  expect(doc.lines[0]).toMatchObject({ unit: 'BOX', factor: '2', baseQuantity: '2' });
+  expect(JSON.stringify(doc)).not.toMatch(
+    /cost|profit|margin|stamp|reason|person|token|binding|reviewer|layer|floor|private|evidence/i,
+  );
+  await t.confirm({ requestId: randomUUID() }).expect(409);
+  await t.confirm({ version: 2 }).expect(409);
+  expect(await orders().countDocuments({ draftId: t.draft.id })).toBe(1);
+  expect(await AuditLog.countDocuments({ action: 'sale_order.confirm', entityId: doc.id })).toBe(1);
+  expect((await snapshotStockState()).slice(2)).toEqual(before);
+  expect(await other()).toEqual(finance);
+  expect((await t.report(t.draft)).body.data[0].status).toBe('Confirmed');
+  await t.withdraw().expect(409);
+  const edit = await request(t.server)
+    .patch('/api/v1/sales/drafts/' + t.draft.id)
+    .set('Authorization', maker.token)
+    .send({
+      requestId: randomUUID(),
+      customerId,
+      customerVersion: 1,
+      version: 1,
+      currency: 'KES',
+      lines: [
+        {
+          quantity: '1',
+          itemId,
+          itemUpdatedAt: t.draft.lines[0]!.itemUpdatedAt,
+          unit: 'BOX',
+          unitPrice: '1.00',
+          review: { token: t.draft.pricing![0]!.token },
+        },
+      ],
+    });
+  expect(edit.status).toBe(409);
+  await Item.updateOne({ _id: itemId }, { name: 'Changed' });
+  t.advance(900000);
+  const path = '/orders/' + doc.id;
+  expect((await t.read(maker.token, path).expect(200)).body.data).toEqual(doc);
+  expect((await t.confirm().expect(200)).body.data).toEqual(doc);
+  await t.post(maker, path + '/copy', { format: 'excel' }).expect(403);
+  expect((await t.post(maker, path + '/copy', { format: 'print' }).expect(200)).body.data).toEqual(
+    doc,
+  );
+  const result = await t.post(maker, '/orders/search', { q: doc.number, warehouseId }).expect(200);
+  expect(result.body.data.map((r: { id: string }) => r.id)).toEqual([doc.id]);
+  t.sites.delete(maker.id);
+  await t.read(maker.token, path).expect(403);
+  await t.confirm().expect(403);
+});
+it('aborts the SO number, record and audit on audit failure, then recovers via the same request', async () => {
+  const t = await accepted();
+  const before = await snapshotStockState();
+  const spy = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('Private detail'));
+  try {
+    const r = await t.confirm().expect(500);
+    expect(JSON.stringify(r.body)).not.toContain('Private detail');
+  } finally {
+    spy.mockRestore();
+  }
+  expect(await orders().countDocuments({ draftId: t.draft.id })).toBe(0);
+  expect(await snapshotStockState()).toEqual(before);
+  await t.confirm().expect(201);
+});
+it('blocks another seller, forged tax, missing proof, wrong site, wildcard and cancelled authority', async () => {
+  const t = await accepted();
+  const other = await person(sellerGrants);
+  t.enroll(other, t.verified.get(maker.id)!.person);
+  await t.confirm({}, other).expect(404);
+  await t.confirm({ tax: 0 }).expect(400);
+  await t.confirm({ binding: '0'.repeat(64) }).expect(409);
+  await t.confirm({ warehouseId: new Types.ObjectId().toString() }).expect(403);
+  await Role.updateOne({ _id: maker.role }, { permissions: [...author, rights.orders, '*'] });
+  await t.confirm().expect(403);
+  await Session.updateMany({ userId: maker.id }, { revokedAt: new Date() });
+  await t.confirm().expect(401);
+});
+it.each([
+  'tax',
+  'stock',
+  'warehouse',
+  'customer',
+  'reviewer',
+  'withdrawn',
+  'expiry',
+  'FIFO',
+  'price',
+  'margin',
+  'item',
+])('blocks confirmation on changed %s', async (reason) => {
+  const t = await accepted();
+  if (reason === 'tax') t.changeRate();
+  if (reason === 'margin') t.policy.floorBps = 1;
+  if (reason === 'warehouse') await Location.updateOne({ _id: warehouseId }, { isActive: false });
+  if (reason === 'customer')
+    await customerCollection().updateOne(
+      { _id: new Types.ObjectId(customerId) },
+      { $set: { isActive: false } },
+    );
+  if (reason === 'item') await Item.updateOne({ _id: itemId }, { isActive: false });
+  if (reason === 'expiry') t.advance(900000);
+  if (reason === 'reviewer') t.sites.delete(t.reviewer.id);
+  if (reason === 'FIFO')
+    await CostLayer.updateOne({ itemId }, { receivedAt: new Date(2020, 0, 1) });
+  if (reason === 'stock') await StockBalance.updateOne({ itemId }, { reserved: '2' });
+  if (reason === 'price') await save(['1'], '1.20', maker, t.draft, 'BOX');
+  if (reason === 'withdrawn') {
+    await t.withdraw(maker).expect(403);
+    await t.withdraw().expect(200);
+    const history = (await t.inspect(t.id)).body.data;
+    expect(history).toMatchObject({
+      status: 'Withdrawn',
+      decision: 'Approve',
+      withdrawal: { reason: 'Terms changed' },
+    });
+  }
+  await t.confirm().expect(reason === 'warehouse' ? 403 : 409);
+  expect(await orders().countDocuments({ draftId: t.draft.id })).toBe(0);
+});
+it('allows either withdrawal or confirmation to win, never both', async () => {
+  const t = await accepted();
+  const [c, w] = await Promise.all([t.confirm(), t.withdraw()]);
+  expect([
+    [201, 409],
+    [409, 200],
+  ]).toContainEqual([c.status, w.status]);
+});
+it('rejects a conflicting key racing the original', async () => {
+  const t = await accepted();
+  const result = await Promise.all([t.confirm(), t.confirm({ requestId: randomUUID() })]);
+  expect(result.map((r) => r.status).sort()).toEqual([201, 409]);
+});
+it('numbers across sites, scopes history before pagination and rechecks copy access', async () => {
+  const t = await accepted();
+  const first = (await t.confirm().expect(201)).body.data;
+  const initial = warehouseId;
+  warehouseId = String(
+    (
+      await Location.create({
+        code: randomUUID().slice(0, 8).toUpperCase(),
+        name: 'Second site',
+        type: 'WAREHOUSE',
+      })
+    )._id,
+  );
+  await stock();
+  for (const who of [maker, t.reviewer]) t.sites.set(who.id, [initial, warehouseId]);
+  const draft = await save();
+  const { id, binding } = await t.open(draft);
+  await t.decide(id, binding).expect(200);
+  const selection = { draftId: draft.id, version: 1, warehouseId, reviewId: id };
+  const preview = (await t.post(maker, '/orders/preview', selection).expect(200)).body.data;
+  const second = (
+    await t
+      .post(maker, '/orders/confirm', {
+        ...selection,
+        binding: preview.binding,
+        requestId: randomUUID(),
+      })
+      .expect(201)
+  ).body.data;
+  expect(Number(second.number.slice(-5))).toBe(Number(first.number.slice(-5)) + 1);
+  const page = (await t.post(maker, '/orders/search', { limit: 1 }).expect(200)).body;
+  expect(page.next).toBe(second.id);
+  const next = (await t.post(maker, '/orders/search', { cursor: page.next, limit: 1 }).expect(200))
+    .body;
+  expect(next.data[0].id).toBe(first.id);
+  t.sites.set(maker.id, [initial]);
+  const scoped = (await t.post(maker, '/orders/search', { limit: 1 }).expect(200)).body;
+  expect(scoped.next).toBeNull();
+  expect(scoped.data[0].id).toBe(first.id);
+  await t.read(maker.token, '/orders/' + second.id).expect(403);
+  await t.post(maker, '/orders/search', { warehouseId }).expect(403);
+  await Role.updateOne(
+    { _id: maker.role },
+    { permissions: [...author, rights.orders, rights.export] },
+  );
+  await t.post(maker, '/orders/' + first.id + '/copy', { format: 'print' }).expect(403);
+  await t.post(maker, '/orders/' + first.id + '/copy', { format: 'excel' }).expect(200);
+});
+it('detects a competing reservation after evaluation and rolls back before commit', async () => {
+  const t = await accepted();
+  const original = AuditLog.create.bind(AuditLog);
+  const spy = vi
+    .spyOn(AuditLog, 'create')
+    .mockImplementationOnce(async (...args: Parameters<typeof original>) => {
+      await StockBalance.updateOne({ itemId }, { reserved: '3' });
+      return original(...args);
+    });
+  try {
+    await t.confirm().expect(409);
+  } finally {
+    spy.mockRestore();
+  }
+  expect(await orders().countDocuments({ draftId: t.draft.id })).toBe(0);
+  expect((await StockBalance.findOne({ itemId }))?.reserved.toString()).toBe('3');
+});
+it('fails closed on five-digit exhaustion and rolls back the counter', async () => {
+  const t = await accepted();
+  const year = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', year: 'numeric' }).format(),
+  );
+  const _id = 'SO-' + year;
+  await Counter.updateOne({ _id }, { prefix: 'SO', seq: 99999, year }, { upsert: true });
+  await t.confirm().expect(409);
+  expect((await Counter.findById(_id))?.seq).toBe(99999);
 });

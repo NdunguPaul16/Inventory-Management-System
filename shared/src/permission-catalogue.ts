@@ -6,6 +6,10 @@ export const commercialRights = {
   belowCost: 'sales.reviews.belowCost',
   evidence: 'sales.reviews.evidence',
   confirm: 'sales.orders.confirm',
+  orders: 'sales.orders.read',
+  print: 'sales.orders.copy',
+  export: 'sales.orders.export',
+  withdraw: 'sales.reviews.withdraw',
 } as const;
 /** Known permissions from current routes and seeded roles; backend remains authoritative. */
 export const KNOWN_PERMISSIONS = [

@@ -1,5 +1,6 @@
+import { OrderDirectory, ordersPath } from './SalesOrders';
 import { ReviewDirectory } from './CommercialReview';
-import { commercialRights } from '@ims/shared';
+import { commercialRights, orderPage } from '@ims/shared';
 import { WarehouseCheck } from './WarehouseCheck';
 import { useCallback, useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,7 +26,7 @@ function Readiness({ path, version }: { path: string; version: number }) {
   const report = check.data?.data;
   return (
     <section className="space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
-      <strong className="block">Not ready for confirmation</strong>
+      <strong className="block">Draft pricing check</strong>
       <button
         className={secondary}
         disabled={check.isFetching}
@@ -81,6 +82,22 @@ function Detail({
     gcTime: 0,
   });
   const draft = result.data?.data;
+  const linked = useQuery({
+    queryKey: ['sales-orders', user?.id, 'draft', id],
+    enabled:
+      !!draft &&
+      !!user?.permissions.includes(commercialRights.orders) &&
+      user.permissions.includes('inventory.balances.read'),
+    queryFn: ({ signal }) =>
+      authorizedRequest(ordersPath + '/search', orderPage, {
+        method: 'POST',
+        body: { q: draft!.number, limit: 1 },
+        signal,
+      }),
+    gcTime: 0,
+    retry: false,
+  });
+  const order = linked.isSuccess && linked.data.data.find((o) => o.draftNumber === draft?.number);
   const canCopy = user && canAccess(user, draftRights.copy);
   async function copy(format: 'print' | 'excel') {
     if (!draft || busy || revision) return;
@@ -114,7 +131,7 @@ function Detail({
         </button>
         {draft && result.isSuccess && !revision && (
           <>
-            {edit && (
+            {edit && !order && !linked.isFetching && (
               <button className={primary} disabled={busy} onClick={() => edit(draft)}>
                 Edit draft
               </button>
@@ -157,7 +174,13 @@ function Detail({
       ) : (
         draft && (
           <>
-            {!revision && <Readiness path={path} version={draft.version} />}
+            {order && (
+              <p role="status">
+                Confirmed {order.number}. This saved draft is read only. See Sales orders for the
+                accepted figures.
+              </p>
+            )}
+            {!order && !revision && <Readiness path={path} version={draft.version} />}
             {!revision && user?.permissions.includes('inventory.balances.read') && (
               <WarehouseCheck key={draft.id + ':' + draft.version} draft={draft} />
             )}
@@ -187,6 +210,13 @@ export default function DraftSalesPage() {
   const [id, setId] = useState<string | null>(null);
   const [form, setForm] = useState<{ original: SaleSnapshot | null } | null>(null);
   const [notice, setNotice] = useState('');
+  const [orders, showOrders] = useState(false);
+  const history = [
+    commercialRights.orders,
+    'customers.read',
+    'inventory.items.read',
+    'inventory.balances.read',
+  ].every((p) => user?.permissions.includes(p));
   const [queue, showQueue] = useState(false);
   const reviews = [
     commercialRights.review,
@@ -210,6 +240,7 @@ export default function DraftSalesPage() {
     setNotice('');
     focus();
   }
+  if (history && orders) return <OrderDirectory close={() => showOrders(false)} />;
   if (reviews && queue) return <ReviewDirectory close={() => showQueue(false)} />;
   return (
     <div ref={top} tabIndex={-1}>
@@ -217,6 +248,11 @@ export default function DraftSalesPage() {
         title="Draft sales"
         description="Prepare and review a sale before any order, invoice or stock issue."
       />
+      {history && !form && (
+        <button className={secondary + ' mb-4 mr-2'} onClick={() => showOrders(true)}>
+          Sales orders
+        </button>
+      )}
       {reviews && !form && !id && (
         <button className={secondary + ' mb-4'} onClick={() => showQueue(true)}>
           Commercial reviews
