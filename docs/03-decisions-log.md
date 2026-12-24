@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 24 December 2026 · TRD-2D.7 advisory boundary
+
+D / P0. Use the existing exact confirmation grant only for a disposable, read-only check. A current independent decision can lapse while the server evaluates the draft. Check expiry again before reporting, show a timestamp and send no reusable permit. All future writes must coordinate with concurrent changes. Preserve tax as unknown. The [owner decision package](sales-review.md#confirmation-readiness) separates published KRA guidance from proposed commercial rounding, number exhaustion, withdrawal, cancellation and immutable history. Preparation approval covers none of those policy choices.
+
 ## 24 December 2026 — Disposable commercial authority
 
 **TRD-2D.4–6.** Select one authorized active warehouse and reuse the exact FIFO slice calculation. Revalidate every saved conversion and price. Treat ambiguous eligibility, unallocated reservations and incomplete ledger evidence as blockers. No averaging. Use a configurable gross margin on proceeds, initially zero percent. Apply the threshold at both line and total level before rounding. An exception for a loss requires both margin and below-cost authority.

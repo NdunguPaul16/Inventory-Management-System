@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 24 December 2026 · Sales order boundary
+
+The [TRD-2D.7 advisory check](sales-review.md#confirmation-readiness) joins the current draft revision, authenticated creator, independent decision and warehouse evidence in one disposable database snapshot. A strict response reports status and time with tax unassessed and confirmation blocked. No mutation, cost disclosure or authority for a subsequent request. Atomic confirmation, number allocation, fiscal treatment and immutable order documents remain proposals. The normal application lacks a commissioned provider.
+
 **Trading MVP · TRD-2D.4–6, 24 December 2026.** The [approved disposable commercial trial](sales-review.md) uses exact warehouse FIFO estimates, provisional tax-exclusive KES and independent exception review. Saved drafts remain immutable revisions. Apply the same authorization and arithmetic in both presentation experiences and both business configurations. Confirmation, stock commitments, invoices, discounts and persistent activation remain outside this trial.
 
 ## 23 December 2026 — Draft warehouse availability

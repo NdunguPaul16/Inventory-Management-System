@@ -1,5 +1,7 @@
 # Financial visibility · TRD-2C
 
+**24 December 2026 · [TRD-2D.7](sales-review.md#confirmation-readiness).** The fictional creator needs current seller access plus exact `sales.orders.confirm`, verified identity, active session and site scope. Output: selected review, draft, version and site IDs, check time, status, unassessed tax and blocked confirmation. No reusable token, tax amount, internal source or reviewer details. Existing draft and reviewer projections remain separate. No extra live grants. Order read/copy/export are independent proposals.
+
 ## Evidence and endpoints
 
 On 23 December 2026 at `5b5b575` the 28 authority and Stock and Purchasing checks passed, including characterizations of excessive disclosure. A new HTTP regression with only `inventory.balances.read` received 403 on valuation and 200 on balances. Its absence assertion failed with `value = 10420` alongside two on hand. The recipient could infer 5,210 cents per unit. These are fictional figures. Hiding a column would leave the response readable.

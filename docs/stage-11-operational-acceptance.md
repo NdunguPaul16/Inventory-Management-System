@@ -1,5 +1,13 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 24 December 2026 · TRD-2D.7 readiness only
+
+`4b8c59e` on `379211f`. Doctor passed offline. Focused backend commercial and margin 33/33, frontend sales 16/16. Full suites: shared 112/112, backend 437/437 (two workers including security, FIFO and reconciliation), frontend 210/210. Total 759/759, up 16 from 743. Type checking, lint, format, production builds, dependency tree, full and production audits (zero reported), stock index fixtures 5/5 and release checks 4/4 passed. Large chunk warning retained.
+
+Two built application browser scenarios passed on authenticated disposable fixtures at 1366, 390 and 320 pixels. Manual and managed drafts, warehouse choice, insufficient stock, print, workbook, history, balance scope, independent review and seller readiness passed. The seller saw the blocked order state without cost evidence or an issue action. Keyboard, failure and stale result behavior covered in frontend tests. Shared presentation path only; preference switching and live acceptance untested.
+
+Direct API negatives: no production trial route, no confirmation command, no injected tax/approval/actor/number, no wildcard, replacement, stale session or unauthorized site access. Concurrent reads left document sets, counters, audit, stock and financial fixtures unchanged. Changed parties, site, identity, draft, price, reservation, layer or policy invalidate reliance. Decline, expiry and grant withdrawal covered. **Gated, not run:** successful confirmation, assessed tax, withdrawal command, duplicate write races, number allocation/rollback, confirmation audit failure and SO document, privacy and historical export acceptance. See [required proof and commissioning](sales-review.md#confirmation-readiness). No live DB, deployment or business acceptance.
+
 ## 24 December 2026 · TRD-2D review acceptance
 
 **Implementation.** `5398822` shares FIFO arithmetic and computes the exact trial floor. `0de7762` adds the protected workflow, browser rehearsal and regression cases.

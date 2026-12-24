@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 24 December 2026 · Why a green check cannot issue an order
+
+A seller may have enough stock at 10:00 and lose access at 10:01. A readiness check records what was true at a moment. A future save needs fresh checks and cooperation from the processes that change those facts. Otherwise two requests can each see an earlier picture and both succeed. An idempotency key recognizes a repeated click; a unique draft reference also stops a second order under a different key.
+
+Unknown tax, a documented zero rate and an exemption carry different meanings even if no tax is displayed. Keep the basis with the accepted figures. A commercial reference cannot stand in for a fiscal document. See the [worked cent example](sales-review.md#confirmation-readiness).
+
 ## 24 December 2026 · Why an approved estimate can expire
 
 An estimate is a practice run using copies of warehouse layers. A carton and a loose piece on the same draft draw from the same simulated stock. The last piece carries any remaining cent. Another sale could use that stock first. Actual cost can be established only when an authorized issue occurs.
