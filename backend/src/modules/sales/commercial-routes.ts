@@ -1,6 +1,7 @@
 import { Router, type Response, type ErrorRequestHandler } from 'express';
 import {
   commercialAction,
+  confirmationCheck,
   commercialSubmission,
   commercialFilter,
   commercialHistory,
@@ -14,7 +15,14 @@ import { requireAuthenticated } from '../../middleware/require-permission.js';
 import { AppError } from '../../lib/errors.js';
 import type { StockAssignment } from '../inventory/visibility.js';
 import { isolated, type CommercialTrial } from './review-access.js';
-import { submit, ownHistory, directory, inspect, decideReview } from './commercial.js';
+import {
+  submit,
+  ownHistory,
+  directory,
+  inspect,
+  decideReview,
+  checkConfirmation,
+} from './commercial.js';
 
 export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment) {
   isolated(trial);
@@ -36,6 +44,14 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   router.get('/:id', async (req, res) => {
     const data = await inspect(context(res), saleParams.parse(req.params).id);
     res.json(commercialEvidence.parse({ data }));
+  });
+  router.post('/:id/confirmation-check', async (req, res) => {
+    const data = await checkConfirmation(
+      context(res),
+      saleParams.parse(req.params).id,
+      commercialSubmission.parse(req.body),
+    );
+    res.json(confirmationCheck.parse({ data }));
   });
   router.post('/:id/decision', async (req, res) => {
     const data = await decideReview(

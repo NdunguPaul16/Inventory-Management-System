@@ -1,5 +1,5 @@
 import { Types, type ClientSession } from 'mongoose';
-import type { CommercialAction, CommercialSubmission } from '@ims/shared';
+import { commercialRights, type CommercialAction, type CommercialSubmission } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { readDraft } from './directory.js';
@@ -165,6 +165,52 @@ export async function ownHistory(ctx: ReviewContext, input: CommercialSubmission
     const result = [];
     for (const row of rows) result.push(await outcome(ctx, row, session));
     return result;
+  });
+}
+
+// Same creator and verified person as the submitted revision. This snapshot is
+// advisory: no write fence, SO counter, side effects or proof for a future command.
+export function checkConfirmation(
+  ctx: ReviewContext,
+  reviewId: string,
+  input: CommercialSubmission,
+) {
+  return transaction(ctx, false, async (session) => {
+    const seller = await principal(ctx, 'seller', session);
+    allow(seller.permissions.includes(commercialRights.confirm));
+    await requireWarehouse(seller.sites, input.warehouseId, session);
+    const row = await stores(ctx).requests.findOne(
+      {
+        _id: reviewId,
+        kind: 'request',
+        creator: seller.id,
+        person: seller.person,
+        'draft.id': input.draftId,
+        'draft.version': input.version,
+        warehouseId: input.warehouseId,
+      },
+      { session },
+    );
+    if (!row) throw AppError.notFound();
+    const view = await outcome(ctx, row, session);
+    const checkedAt = clock(ctx);
+    // Approval can expire while revalidating pricing and the stock ledger.
+    let status = view.status;
+    if (status === 'Approved') {
+      if (!view.decidedAt || !view.expiresAt || Date.parse(view.decidedAt) > checkedAt.getTime())
+        throw changed();
+      if (Date.parse(view.expiresAt) <= checkedAt.getTime()) status = 'Expired';
+    }
+    return {
+      reviewId,
+      draftId: input.draftId,
+      warehouseId: input.warehouseId,
+      version: input.version,
+      status,
+      checkedAt: checkedAt.toISOString(),
+      tax: 'unassessed',
+      confirmation: 'blocked',
+    };
   });
 }
 

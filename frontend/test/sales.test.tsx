@@ -282,3 +282,91 @@ it('hides a previously visible review list on access withdrawal', async () => {
   expect(await screen.findByText(/Review access unavailable/)).toBeVisible();
   expect(screen.queryByText(/Check review/)).toBeNull();
 });
+
+function checkRoute(grant: string, reply: () => Response, expireOnCheck = false) {
+  let expired = false;
+  return start(
+    [...full, 'inventory.balances.read', rights.request, 'sales.pricing.resolve', grant],
+    (url, body) => {
+      if (url.endsWith('/search')) return list();
+      if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+      if (url.endsWith('/reviews/history'))
+        return jsonResponse(200, {
+          data: [
+            {
+              ...row,
+              status: expired ? 'Expired' : 'Approved',
+              confirmation: 'blocked',
+              decidedAt: example.updatedAt,
+              expiresAt: '2030-01-01T00:00:00.000Z',
+            },
+          ],
+        });
+      if (url === '/sales/reviews/' + row.id + '/confirmation-check') {
+        expect(body).toEqual(submission);
+        const response = reply();
+        expired = expireOnCheck;
+        return response;
+      }
+      return ok();
+    },
+  );
+}
+const advisory = {
+  ...submission,
+  reviewId: row.id,
+  checkedAt: example.updatedAt,
+  status: 'Approved',
+  tax: 'unassessed',
+  confirmation: 'blocked',
+};
+it('reports an advisory check only and clears old results if access changes', async () => {
+  let calls = 0;
+  checkRoute(rights.confirm, () =>
+    ++calls === 1
+      ? jsonResponse(200, { data: advisory })
+      : jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Internal detail' } }),
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  const check = await screen.findByRole('button', { name: 'Check order readiness' });
+  check.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByText(/Commercial checks passed/)).toHaveTextContent(
+    'Order confirmation is blocked',
+  );
+  expect(screen.getByText(/Still a draft/)).toHaveTextContent('Tax is unassessed');
+  expect(screen.queryByRole('button', { name: /confirm order/i })).toBeNull();
+  await userEvent.click(check);
+  await screen.findByText(/Check failed/);
+  expect(screen.queryByText(/Commercial checks passed|Internal detail/)).toBeNull();
+  expect(calls).toBe(2);
+});
+it('checks expiry against the server and prompts for a new version', async () => {
+  checkRoute(
+    rights.confirm,
+    () => {
+      const response = jsonResponse(200, { data: { ...advisory, status: 'Expired' } });
+
+      return response;
+    },
+    true,
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Check order readiness' }));
+  await screen.findByText('Review · Expired');
+  expect(screen.getByText(/save a new draft version/)).toBeVisible();
+  expect(screen.queryByText('Check order readiness')).toBeNull();
+});
+it('does not turn a wildcard into an order check', async () => {
+  const mock = checkRoute('*', () => jsonResponse(200, { data: advisory }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await screen.findByText(/Review · Approved/);
+  expect(screen.queryByText('Check order readiness')).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.endsWith('/confirmation-check'))).toBe(false);
+});

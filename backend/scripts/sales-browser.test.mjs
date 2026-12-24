@@ -504,6 +504,7 @@ for (const priced of [false, true])
                   ...Object.values(draftRights),
                   ...Object.values(pricingRights),
                   commercialRights.request,
+                  commercialRights.confirm,
                 ],
               },
             },
@@ -581,6 +582,17 @@ for (const priced of [false, true])
             await reviewer.getByText(/Review · Approved/).waitFor();
             await activate(seller.getByRole('button', { name: 'Refresh review' }));
             await seller.getByText(/Review · Approved/).waitFor();
+            await activate(seller.getByRole('button', { name: 'Check order readiness' }));
+            await seller
+              .getByText(/Commercial checks passed.*Order confirmation is blocked/)
+              .waitFor();
+            assert.equal(await seller.getByRole('button', { name: /confirm order/i }).count(), 0);
+            assert.equal(
+              await seller
+                .getByText(/Estimated cost|Minimum gross margin|Below-cost approval required/i)
+                .count(),
+              0,
+            );
             await fits(seller);
             await reviewer.close();
             await seller.close();

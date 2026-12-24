@@ -30,6 +30,16 @@ const outcome = summary.extend({
   expiresAt: date.nullable(),
   confirmation: z.literal('blocked'),
 });
+// Advisory only. No amount, authorization token or client-supplied tax assessment.
+export const confirmationCheck = z.strictObject({
+  data: commercialSubmission.extend({
+    reviewId: id,
+    status,
+    checkedAt: date,
+    tax: z.literal('unassessed'),
+    confirmation: z.literal('blocked'),
+  }),
+});
 export const commercialResult = z.strictObject({ data: outcome });
 export const commercialHistory = z.strictObject({ data: z.array(outcome) });
 export const commercialFilter = z.strictObject({

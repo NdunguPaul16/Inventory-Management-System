@@ -521,3 +521,158 @@ it('requires separate price authority for overrides and detects a new catalogue 
   await update('1.10', { id: original.id, version: original.version });
   expect((await t.inspect(id)).body.data.status).toBe('Invalidated');
 });
+
+// Confirmation preparation only. Enable the exact permission before submission
+// so that the review binds to the seller's actual role revision.
+async function readyTrial(permissions = [...author, rights.confirm]) {
+  maker = await person(permissions);
+  const t = await trial();
+  await stock();
+  const draft = await save(['2', '3']);
+  const { id, binding } = await t.open(draft);
+  const path = '/' + id + '/confirmation-check';
+  const input = { draftId: draft.id, version: draft.version, warehouseId };
+  const check = (actor = maker, overrides = {}) => t.post(actor, path, { ...input, ...overrides });
+  return { ...t, draft, id, path, binding, input, check };
+}
+
+it('checks the exact independent approval without accepting tax, allocating a number or writing data', async () => {
+  const t = await readyTrial();
+  expect((await t.check().expect(200)).body.data.status).toBe('Pending');
+  await t.decide(t.id, t.binding).expect(200);
+  const db = mongoose.connection.db!;
+  const state = async () => ({
+    stockAndAudit: await snapshotStockState(),
+    names: (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name).sort(),
+    rows: await Promise.all(
+      [
+        'sales_review_events',
+        draftCollection().collectionName,
+        pricingCollection().collectionName,
+        'customers',
+        'sales_orders',
+        'stock_reservations',
+        'invoices',
+        'payments',
+        'journal_entries',
+        'customer_balances',
+      ].map((name) => db.collection(name).find().sort({ _id: 1 }).toArray()),
+    ),
+  });
+  const before = await state();
+  for (const result of await Promise.all([t.check(), t.check()])) {
+    expect(result.status).toBe(200);
+    expect(result.headers['cache-control']).toContain('no-store');
+    expect(result.body).toEqual({
+      data: {
+        ...t.input,
+        reviewId: t.id,
+        status: 'Approved',
+        checkedAt: expect.any(String),
+        tax: 'unassessed',
+        confirmation: 'blocked',
+      },
+    });
+  }
+  for (const extra of [
+    { tax: 0 },
+    { approved: true },
+    { number: 'SO-2026-00001' },
+    { actorId: maker.id },
+  ])
+    await t.check(maker, extra).expect(400);
+  await t.check(maker, { version: 2 }).expect(404);
+  await t.check(maker, { draftId: String(new Types.ObjectId()) }).expect(404);
+  await t.post(maker, '/' + t.id + '/confirm', t.input).expect(404);
+  await request(app)
+    .post(url + t.path)
+    .set('Authorization', maker.token)
+    .send(t.input)
+    .expect(404);
+  t.advance(900000);
+  expect((await t.check().expect(200)).body.data.status).toBe('Expired');
+  expect(await state()).toEqual(before);
+});
+
+it('rejects wildcard substitution, another account for the same person and stale session or scope', async () => {
+  const t = await readyTrial([...author, '*']);
+  await t.check().expect(403);
+  const replacement = await person([...author, rights.confirm]);
+  t.enroll(replacement, t.verified.get(maker.id)!.person);
+  await t.check(replacement).expect(404);
+  await Role.updateOne({ _id: maker.role }, { $addToSet: { permissions: rights.confirm } });
+  t.sites.set(maker.id, [String(new Types.ObjectId())]);
+  await t.check().set('X-Stock-Sites', 'all').expect(403);
+  t.sites.set(maker.id, [warehouseId]);
+  await Session.updateMany({ userId: maker.id }, { $set: { revokedAt: new Date() } });
+  await t.check().expect(401);
+});
+
+it('keeps a decline terminal and enforces withdrawal of the exact confirmation grant', async () => {
+  const t = await readyTrial();
+  await t.decide(t.id, t.binding, t.reviewer, 'Decline').expect(200);
+  expect((await t.check().expect(200)).body.data).toMatchObject({
+    status: 'Declined',
+    confirmation: 'blocked',
+  });
+  await Role.updateOne({ _id: maker.role }, { $pull: { permissions: rights.confirm } });
+  await t.check().expect(403);
+});
+
+it.each([
+  'reviewer scope',
+  'same person',
+  'item',
+  'customer',
+  'FIFO',
+  'availability',
+  'price source',
+  'version',
+  'margin policy',
+])('does not rely on an earlier approval after a change in %s', async (change) => {
+  const t = await readyTrial();
+  await t.decide(t.id, t.binding).expect(200);
+  if (change === 'reviewer scope') t.sites.delete(t.reviewer.id);
+  if (change === 'same person')
+    t.verified.get(t.reviewer.id)!.person = t.verified.get(maker.id)!.person;
+  if (change === 'item') await Item.updateOne({ _id: itemId }, { $set: { isActive: false } });
+  if (change === 'customer')
+    await customerCollection().updateOne(
+      { _id: new Types.ObjectId(customerId) },
+      { $set: { isActive: false } },
+    );
+  if (change === 'FIFO')
+    await CostLayer.updateOne({ itemId }, { $set: { receivedAt: new Date(2025, 4, 1) } });
+  if (change === 'availability')
+    await StockBalance.updateOne({ itemId }, { $set: { reserved: '1' } });
+  if (change === 'version') await save(['1'], '1.00', maker, t.draft);
+  if (change === 'margin policy') t.policy.version++;
+  if (change === 'price source') {
+    const manager = await person([...new Set([...author, ...Object.values(pricingRights)])]);
+    await request(app)
+      .post('/api/v1/sales/pricing')
+      .set('Authorization', manager.token)
+      .send({
+        definition: {
+          kind: 'price',
+          scope: 'default',
+          targetId: null,
+          itemId,
+          unit: 'PCS',
+          currency: 'KES',
+          start: '2025-01-01',
+          end: null,
+          amount: '1.00',
+          active: true,
+        },
+        requestId: randomUUID(),
+        itemUpdatedAt: t.draft.lines[0]!.itemUpdatedAt,
+      })
+      .expect(200);
+  }
+  const result = await t.check().expect(200);
+  expect(result.body.data).toMatchObject({ status: 'Invalidated', confirmation: 'blocked' });
+  expect(JSON.stringify(result.body)).not.toMatch(
+    /cost|profit|cent|margin|binding|threshold|reviewer|layer|policy/i,
+  );
+});

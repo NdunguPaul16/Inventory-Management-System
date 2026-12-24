@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   commercialHistory,
+  commercialRights,
+  confirmationCheck,
+  type CommercialSubmission,
   commercialResult,
   commercialQueue,
   commercialEvidence,
@@ -29,6 +32,75 @@ function message(error: unknown) {
 function date(value: string) {
   return new Date(value).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' }) + ' EAT';
 }
+function OrderCheck({
+  reviewId,
+  selection,
+  refresh,
+}: {
+  reviewId: string;
+  selection: CommercialSubmission;
+  refresh: () => void;
+}) {
+  const { user, authorizedRequest } = useAuth();
+  const check = useQuery({
+    queryKey: ['confirmation-check', user?.id, reviewId, selection],
+    enabled: false,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await authorizedRequest(
+        path + '/' + reviewId + '/confirmation-check',
+        confirmationCheck,
+        {
+          signal,
+          method: 'POST',
+          body: selection,
+        },
+      );
+      if (
+        data.reviewId !== reviewId ||
+        data.draftId !== selection.draftId ||
+        data.version !== selection.version ||
+        data.warehouseId !== selection.warehouseId
+      )
+        throw new Error('Review selection changed.');
+      return data;
+    },
+  });
+  return (
+    <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950 print:hidden">
+      <p>Still a draft. Tax is unassessed. A commercial approval cannot guarantee stock.</p>
+      <button
+        className={secondary}
+        disabled={check.isFetching}
+        onClick={async () => {
+          const result = await check.refetch();
+          if (result.isSuccess && result.data.status !== 'Approved') refresh();
+        }}
+      >
+        Check order readiness
+      </button>
+      {check.isFetching ? (
+        <p role="status">Checking approval and stock…</p>
+      ) : check.isError ? (
+        <p role="alert">
+          Check failed. Refresh the review before relying on it. {message(check.error)}
+        </p>
+      ) : (
+        check.data && (
+          <p role="status">
+            {check.data.status === 'Approved'
+              ? 'Commercial checks passed'
+              : 'Approval needs review'}{' '}
+            at {date(check.data.checkedAt)}. Order confirmation is blocked. No order number was
+            issued.
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
 export function RequestReview({
   draft,
   warehouseId,
@@ -81,6 +153,15 @@ export function RequestReview({
               ? ' until ' + date(current.expiresAt)
               : ''}
           </p>
+          {current.status === 'Approved' &&
+            user?.permissions.includes(commercialRights.confirm) && (
+              <OrderCheck
+                key={current.id}
+                reviewId={current.id}
+                selection={body}
+                refresh={() => void history.refetch()}
+              />
+            )}
           {['Expired', 'Invalidated', 'Declined'].includes(current.status) && (
             <p>Review the selling terms and save a new draft version before resubmitting.</p>
           )}
