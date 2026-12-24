@@ -1,6 +1,7 @@
 import { Router, type Response, type ErrorRequestHandler } from 'express';
 import {
   commercialAction,
+  pickingQuery,
   orderSelection,
   orderCommand,
   orderResponse,
@@ -21,6 +22,7 @@ import { requireAuthenticated } from '../../middleware/require-permission.js';
 import { AppError } from '../../lib/errors.js';
 import type { StockAssignment } from '../inventory/visibility.js';
 import { confirm, history, readOrder, preview } from './sales-orders.js';
+import { searchPicking, previewPicking } from './picking.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -38,6 +40,12 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    router.post('/picking/search', async (req, res) => {
+      res.json(await searchPicking(context(res), pickingQuery.parse(req.body)));
+    });
+    router.get('/picking/:id', async (req, res) => {
+      res.json(await previewPicking(context(res), saleParams.parse(req.params).id));
+    });
     router.post('/orders/preview', async (req, res) => {
       res.json({ data: await preview(context(res), orderSelection.parse(req.body)) });
     });

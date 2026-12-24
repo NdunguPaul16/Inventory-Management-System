@@ -1,6 +1,12 @@
 import type { SaleSnapshot } from '@ims/shared';
 import mongoose, { type mongo, type ClientSession } from 'mongoose';
-import { commercialRights as rights, draftRights, pricingRights, z } from '@ims/shared';
+import {
+  commercialRights as rights,
+  draftRights,
+  pricingRights,
+  pickingPermissions,
+  z,
+} from '@ims/shared';
 import type { AuthContext } from '../../middleware/require-permission.js';
 import { AppError } from '../../lib/errors.js';
 import { digest } from '../customers/directory.js';
@@ -69,7 +75,7 @@ const common = [
 export async function authority(
   ctx: ReviewContext,
   id: string,
-  duty: 'seller' | 'reviewer' | 'reader',
+  duty: 'seller' | 'reviewer' | 'reader' | 'picker',
   session: ClientSession,
 ) {
   const binding = identity(ctx, id);
@@ -84,13 +90,14 @@ export async function authority(
     .lean();
   allow(roles.length === user.roleIds.length);
   const permissions = roles.flatMap((r) => r.permissions);
-  const needed =
-    duty === 'reader'
-      ? [rights.orders]
-      : duty === 'seller'
-        ? [rights.request, pricingRights.resolve]
-        : [rights.review, rights.evidence, 'inventory.costs.read'];
-  allow([...common, ...needed].every((r) => permissions.includes(r)));
+  const needed = {
+    picker: pickingPermissions,
+    reader: [...common, rights.orders],
+    seller: [...common, rights.request, pricingRights.resolve],
+    reviewer: [...common, rights.review, rights.evidence, 'inventory.costs.read'],
+  }[duty];
+  if (duty === 'picker') allow(binding.sites !== 'all');
+  allow(needed.every((p) => permissions.includes(p)));
   return {
     id,
     ...binding,
@@ -102,7 +109,7 @@ export async function authority(
 export type Authority = Awaited<ReturnType<typeof authority>>;
 export async function principal(
   ctx: ReviewContext,
-  duty: 'seller' | 'reviewer' | 'reader',
+  duty: 'seller' | 'reviewer' | 'reader' | 'picker',
   session: ClientSession,
 ) {
   const { userId, sessionId } = ctx.auth;

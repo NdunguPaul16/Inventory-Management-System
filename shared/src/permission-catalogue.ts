@@ -7,6 +7,7 @@ export const commercialRights = {
   evidence: 'sales.reviews.evidence',
   confirm: 'sales.orders.confirm',
   orders: 'sales.orders.read',
+  picking: 'sales.orders.picking',
   print: 'sales.orders.copy',
   export: 'sales.orders.export',
   withdraw: 'sales.reviews.withdraw',

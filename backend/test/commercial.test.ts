@@ -1,4 +1,5 @@
 import { orderIndexes, orderTable, orderValidator } from '../src/modules/sales/order-store.js';
+import { deliveryState, matchesProgress } from '../src/modules/sales/picking.js';
 import { Counter } from '../src/modules/counters/model.js';
 import { AuditLog } from '../src/modules/audit/model.js';
 import { Session } from '../src/modules/auth/model.js';
@@ -8,6 +9,7 @@ import request from 'supertest';
 import { beforeAll, beforeEach, it, expect, vi } from 'vitest';
 import {
   commercialRights as rights,
+  pickingPermissions,
   kesText,
   draftRights,
   pricingRights,
@@ -246,7 +248,7 @@ const url = '/api/v1/sales/reviews';
 async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const reviewer = await person(tax ? [...reviewerRights, rights.withdraw] : reviewerRights);
   const verified = new Map<string, { person: string; revision: number }>();
-  const sites = new Map<string, string[]>();
+  const sites = new Map<string, string[] | 'all'>();
   const enroll = (actor: Actor, identity: string = randomUUID()) => {
     verified.set(actor.id, { person: identity, revision: 1 });
     sites.set(actor.id, [warehouseId]);
@@ -743,6 +745,208 @@ async function accepted() {
   return { ...t, id, draft, selection, command, confirm, withdraw, changeRate: () => rate++ };
 }
 
+const queue = '/picking/search';
+it('distinguishes unavailable delivery evidence from net posted quantities per line', () => {
+  const ordered = ['0.3', '12'];
+  expect(deliveryState(ordered, null)).toMatchObject({
+    progress: 'Awaiting delivery',
+    evidence: 'unavailable',
+    lines: [
+      { delivered: null, outstanding: '0.3' },
+      { delivered: null, outstanding: '12' },
+    ],
+  });
+  expect(deliveryState(ordered, ['0', '0'])).toMatchObject({
+    progress: 'Awaiting delivery',
+    evidence: 'posted',
+  });
+  const partial = deliveryState(ordered, ['0.1', '12']);
+  expect(partial.progress).toBe('Partially delivered');
+  expect(partial.lines.map((l) => l.outstanding)).toEqual(['0.2', '0']);
+  expect(matchesProgress('Outstanding', partial.progress)).toBe(true);
+  const full = deliveryState(ordered, ordered);
+  expect(full.progress).toBe('Fully delivered');
+  expect(matchesProgress('Outstanding', full.progress)).toBe(false);
+  expect(matchesProgress('All', full.progress)).toBe(true);
+  for (const bad of [['1'], ['0', '13'], ['-1', '0']])
+    expect(() => deliveryState(ordered, bad)).toThrow();
+});
+
+async function pickingTrial() {
+  const t = await accepted();
+  const doc = (await t.confirm().expect(201)).body.data;
+  const picker = await person([...pickingPermissions]);
+  t.enroll(picker);
+  const path = '/picking/' + doc.id;
+  return {
+    ...t,
+    doc,
+    picker,
+    path,
+    search: (filter = {}) => t.post(picker, queue, filter),
+    detail: () => t.read(picker.token, path),
+  };
+}
+
+it('previews the original packs with exact reserved stock shared once and no financial or business writes', async () => {
+  const t = await pickingTrial();
+  await Item.updateOne(
+    { _id: itemId },
+    { name: 'Renamed', unitConversions: [{ unit: 'BOX', baseQuantity: '99' }] },
+  );
+  await StockBalance.updateOne({ itemId, locationId: warehouseId }, { reserved: '2.125' });
+  const snapshot = async () => [
+    ...(await snapshotStockState()),
+    ...(await Promise.all(
+      [
+        'sales_orders',
+        'sales_review_events',
+        'stock_reservations',
+        'invoices',
+        'payments',
+        'journal_entries',
+        'customers',
+        draftCollection().collectionName,
+      ].map((name) => mongoose.connection.db!.collection(name).find().sort({ _id: 1 }).toArray()),
+    )),
+  ];
+  const before = await snapshot();
+  const [page, preview, again] = await Promise.all([
+    t.search().expect(200),
+    t.detail().expect(200),
+    t.detail().expect(200),
+  ]);
+  expect(again.body).toEqual(preview.body);
+  expect(page.body.data).toMatchObject([
+    { number: t.doc.number, progress: 'Awaiting delivery', evidence: 'unavailable' },
+  ]);
+  expect(preview.body.data.lines).toMatchObject([
+    {
+      name: 'Sample item',
+      quantity: '1',
+      unit: 'BOX',
+      factor: '2',
+      baseQuantity: '2',
+      baseUnit: 'PCS',
+      onHand: '5',
+      reserved: '2.125',
+      available: '2.875',
+      delivered: null,
+      outstanding: '2',
+      covered: '2',
+      shortage: '0',
+    },
+    {
+      covered: '0.875',
+      shortage: '1.125',
+      outstanding: '2',
+      trackSerial: false,
+      trackBatch: false,
+    },
+  ]);
+  for (const reply of [page, preview]) {
+    expect(reply.headers['cache-control']).toContain('no-store');
+    expect(JSON.stringify(reply.body)).not.toMatch(
+      /cost|profit|cent|binding|margin|assessment|price|value|policy|layer|decision|tax|reviewer|person|itemId/i,
+    );
+  }
+  expect(await snapshot()).toEqual(before);
+  await t.read(t.picker.token, '/orders/' + t.doc.id).expect(403);
+  await t.search({ delivered: '2' }).expect(400);
+  await StockBalance.updateOne({ itemId, locationId: warehouseId }, { reserved: '6' });
+  await t.detail().expect(409);
+});
+
+it('limits discovery and direct picking to named active sites and rechecks role, identity and session', async () => {
+  const t = await pickingTrial();
+  for (const actor of [
+    maker,
+    await person(['*']),
+    await person([...base, 'sales.*']),
+    await person([rights.picking]),
+  ]) {
+    t.enroll(actor);
+    await t.post(actor, queue, {}).expect(403);
+    await t.read(actor.token, t.path).expect(403);
+  }
+  const other = await Location.create({
+    code: randomUUID().slice(0, 8),
+    name: 'Other',
+    type: 'WAREHOUSE',
+  });
+  for (const sites of [[], 'all' as const]) {
+    t.sites.set(t.picker.id, sites);
+    await t.search().expect(403);
+    await t.detail().expect(403);
+  }
+  t.sites.set(t.picker.id, [String(other._id)]);
+  expect((await t.search({ order: t.doc.number }).expect(200)).body.data).toEqual([]);
+  await t.search({ warehouseId }).expect(403);
+  await t.detail().set('X-Stock-Sites', 'all').expect(404);
+  t.enroll(t.picker);
+  await Location.updateOne({ _id: warehouseId }, { isActive: false });
+  await t.detail().expect(403);
+  await Location.updateOne({ _id: warehouseId }, { isActive: true });
+  t.verified.delete(t.picker.id);
+  await t.search().expect(403);
+  t.enroll(t.picker);
+  await Role.updateOne({ _id: t.picker.role }, { $pull: { permissions: rights.picking } });
+  await t.detail().expect(403);
+  await Role.updateOne({ _id: t.picker.role }, { $addToSet: { permissions: rights.picking } });
+  await t.detail().expect(200);
+  await Session.updateMany({ userId: t.picker.id }, { revokedAt: new Date() });
+  await t.detail().expect(401);
+  await t.search().expect(401);
+});
+
+it.each(['trackBatch', 'trackSerial'] as const)(
+  'retains %s requirements and refuses changed tracking',
+  async (flag) => {
+    maker = await person(sellerGrants);
+    const t = await trial((d) => schedule(d, 1600));
+    await Item.updateOne({ _id: itemId }, { $set: { [flag]: true } });
+    await stock('0', flag === 'trackBatch' ? 'Training lot' : undefined);
+    if (flag === 'trackSerial') {
+      const movement = await StockMovement.findOne({ itemId }).orFail();
+      await SerialNumber.create(
+        Array.from({ length: 5 }, () => ({
+          itemId,
+          locationId: warehouseId,
+          serialNo: randomUUID(),
+          status: 'IN_STOCK' as const,
+          lastMovementId: movement._id,
+        })),
+      );
+    }
+    const draft = await save();
+    const { id, binding } = await t.open(draft);
+    await t.decide(id, binding).expect(200);
+    const input = { draftId: draft.id, version: 1, warehouseId, reviewId: id };
+    const result = await t.post(maker, '/orders/preview', input).expect(200);
+    const doc = (
+      await t
+        .post(maker, '/orders/confirm', {
+          ...input,
+          binding: result.body.data.binding,
+          requestId: randomUUID(),
+        })
+        .expect(201)
+    ).body.data;
+    const picker = await person([...pickingPermissions]);
+    t.enroll(picker);
+    const read = () => t.read(picker.token, '/picking/' + doc.id);
+    expect((await read().expect(200)).body.data.lines[0][flag]).toBe(true);
+    await Item.updateOne({ _id: itemId }, { $set: { [flag]: false } });
+    await read().expect(409);
+  },
+);
+
+it('keeps inconsistent historical evidence out of picking', async () => {
+  const t = await pickingTrial();
+  await orders().updateOne({ _id: t.doc.id }, { $set: { 'document.lines.0.factor': '99' } });
+  await t.detail().expect(409);
+});
+
 it('issues one commercial commitment across concurrent retries, without posting or exposing private terms', async () => {
   const t = await accepted();
   const before = (await snapshotStockState()).slice(2);
@@ -927,6 +1131,33 @@ it('numbers across sites, scopes history before pagination and rechecks copy acc
       .expect(201)
   ).body.data;
   expect(Number(second.number.slice(-5))).toBe(Number(first.number.slice(-5)) + 1);
+  const picker = await person([...pickingPermissions]);
+  t.enroll(picker);
+  t.sites.set(picker.id, [initial, warehouseId]);
+  const search = async (filter = {}) =>
+    (await t.post(picker, queue, { limit: 1, ...filter }).expect(200)).body;
+  const top = await search({ customer: first.customer.customerNo.toLowerCase() });
+  expect(top.next).toBe(second.id);
+  expect(top.sites).toHaveLength(2);
+  expect((await search({ cursor: top.next })).data[0].id).toBe(first.id);
+  expect(
+    (
+      await search({
+        warehouseId: initial,
+        customer: 'training',
+        order: first.number.toLowerCase(),
+      })
+    ).data[0].id,
+  ).toBe(first.id);
+  expect((await search({ customer: '.*' })).data).toEqual([]);
+  for (const progress of ['Fully delivered', 'Partially delivered'])
+    expect(await search({ progress })).toMatchObject({ data: [], next: null });
+  t.sites.set(picker.id, [initial]);
+  expect(await search()).toMatchObject({ data: [{ id: first.id }], next: null });
+  await t.read(picker.token, '/picking/' + second.id).expect(404);
+  expect(
+    (await t.read(picker.token, '/picking/' + first.id).expect(200)).body.data.lines[0].available,
+  ).toBe('5');
   const page = (await t.post(maker, '/orders/search', { limit: 1 }).expect(200)).body;
   expect(page.next).toBe(second.id);
   const next = (await t.post(maker, '/orders/search', { cursor: page.next, limit: 1 }).expect(200))

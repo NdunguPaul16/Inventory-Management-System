@@ -15,7 +15,7 @@ export function trialGate(trial: CommercialTrial): RequestHandler {
     if (
       ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ||
       (req.method === 'POST' &&
-        /^\/api\/v1\/sales\/(drafts\/(search|items|[a-f0-9]+\/availability)|pricing\/resolve|reviews\/(history|orders\/(preview|search)|[a-f0-9]+\/confirmation-check))$/.test(
+        /^\/api\/v1\/sales\/(drafts\/(search|items|[a-f0-9]+\/availability)|pricing\/resolve|reviews\/(history|picking\/search|orders\/(preview|search)|[a-f0-9]+\/confirmation-check))$/.test(
           req.path,
         ))
     )
