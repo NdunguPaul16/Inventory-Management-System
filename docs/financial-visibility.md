@@ -1,5 +1,18 @@
 # Financial visibility · TRD-2C
 
+## 24 December 2026 · TRD-2D.7F assessed fixture
+
+All paths below require the current session, verified account and person, active assigned site and exact common reads for drafts, customers, items and balances. The current user's role definitions, not the interface mode, decide. The earlier advisory-only contract still applies without a tax provider.
+
+| Route under /sales/reviews | Additional authorization | Information |
+|---|---|---|
+| POST /orders/preview and /orders/confirm | Original seller, request and price resolution, any required override, sales.orders.read and sales.orders.confirm; valid independent approval | Exact commercial terms and line tax. Preview expires; confirmation returns the original SO on an authorized exact retry. |
+| POST /orders/search and GET /orders/:id | sales.orders.read, creator account and verified person | Search only assigned sites before paging. Immutable customer and warehouse labels, units, approved selling amounts, tax and document references. |
+| POST /orders/:id/copy | Same protected read plus sales.orders.copy for print or sales.orders.export for Excel | Fresh backend check and audited request. No internal reasons, proof, FIFO slices, reviewer, threshold or cost. |
+| POST /:id/withdraw | Original independent reviewer, applicable evidence, cost and exception rights and sales.reviews.withdraw | Protected reason in review history only. Competes with confirmation. |
+
+No wildcard shortcut. General audit queries exclude the sale_order entity alongside sale_review. Approved reviewers retain the existing restricted review evidence view. No live grants or role assignment.
+
 **24 December 2026 · [TRD-2D.7](sales-review.md#confirmation-readiness).** The fictional creator needs current seller access plus exact `sales.orders.confirm`, verified identity, active session and site scope. Output: selected review, draft, version and site IDs, check time, status, unassessed tax and blocked confirmation. No reusable token, tax amount, internal source or reviewer details. Existing draft and reviewer projections remain separate. No extra live grants. Order read/copy/export are independent proposals.
 
 ## Evidence and endpoints

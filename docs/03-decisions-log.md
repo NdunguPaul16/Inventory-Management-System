@@ -1,5 +1,7 @@
 # Decisions Log
 
+**24 December 2026 · TRD-2D.7F.** Reuse annual Nairobi counters with an SO-only 99,999 ceiling. Keep creator-scoped idempotency and one order per draft even across distinct request keys. Freeze accepted revisions under the same transaction fence. An order records commercial terms without inventory or fiscal side effects. The isolated app serializes writers and verifies a second snapshot before commit. A separate rollout must coordinate all processes and external authorities. Do not grant cancellation or single-owner exceptions. [Detailed boundary](sales-review.md).
+
 **24 December 2026 · TRD-2D.7E.** Approved in disposable development: tax-exclusive domestic KES, positive versioned standard rates in basis points, explicit zero rating or exemption, half up per line. Require seller and applicable buyer evidence; reject missing, ambiguous, foreign and unsupported schedules. Keep private assessment evidence in the decision binding and distinct from public totals. Real tax policy, inclusive pricing, FX, discounts and fiscal integration remain gated.
 
 ## 24 December 2026 · TRD-2D.7 advisory boundary

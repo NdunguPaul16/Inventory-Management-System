@@ -4,7 +4,7 @@
 
 ## Boundary
 
-Only authenticated fictional trials are authorized. A draft is a versioned working document. Saving it creates no quotation, confirmed order, warehouse allocation, reservation, sale posting, stock movement, FIFO layer, receivable, credit, invoice, payment or accounting entry. It never looks up cost, margins, warehouses or availability. There is no conversion to an issued document. Keep confirmed orders and their approvals in the planned sales workflow. A later document will reference the stable draft ID and the precise accepted version.
+Only authenticated fictional trials are authorized. A draft is a versioned working document. Saving it creates no quotation, confirmed order, warehouse allocation, reservation, sale posting, stock movement, FIFO layer, receivable, credit, invoice, payment or accounting entry. It never looks up cost, margins, warehouses or availability. Only the [assessed disposable flow](../../../../docs/sales-review.md) can issue an immutable commercial sales order linked to the exact draft and review. The saved revision remains a draft snapshot. No fulfillment or fiscal posting.
 
 ## Access
 

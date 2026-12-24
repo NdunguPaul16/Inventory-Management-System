@@ -1,5 +1,7 @@
 # Development Phases
 
+**TRD-2D.7F · 24 December 2026.** [Commercial confirmation and history](sales-review.md) implemented on authenticated disposable records. Includes withdrawal, exact read/confirm/copy/export boundaries, original figures, keyboard and touch workflows. Stock and Purchasing remains the internal milestone. Preserve the full Trading MVP and phases 0–10. Next proposal: protected stock fulfillment after separate approval. Keep cancellation/replacement execution, live control commissioning, identity, backups, recovery, regulatory and hosting gates. No live release or module removal.
+
 **TRD-2D.7E · 24 December 2026.** Owner approved the three decision groups for disposable implementation. Dated line tax and independent review binding tested. Confirmed orders follow in 7F; all commissioning and stock fulfillment gates remain.
 
 **TRD-2D.7 · 24 December 2026.** [Readiness](sales-review.md#confirmation-readiness) implemented on authenticated fictional data at `4b8c59e`. Seller rechecks are available after independent review. Await owner decisions on tax/amounts, confirmation/numbering and lifecycle/documents before implementing 7E–F. Then prove transaction races, rollback and history before a separately approved stock issue. Retain S03, fiscal, operational and release gates, the internal Stock and Purchasing milestone and every phase 0–10. Both business configurations share one product and both presentation experiences use one service.

@@ -2,7 +2,7 @@
 
 With [pricing enabled](../../../../backend/src/modules/pricing/README.md), start in **Sales → Price lists** as an authorized manager. Set a default price for an exact item and unit, create a named list, add its prices and assign the customer deliberately. Use History to inspect revisions. Retire an entry to stop its use. Check affected assignments before reactivation.
 
-In **Draft sales**, review the suggestion or explicitly acknowledge skipped terms. Missing prices allow authorized manual entry. A different price requires the override grant and a business reason. Use **Refresh price** after a change. Review **Saved details** for the frozen source and **Check readiness** for current blockers. Approval and confirmation are unavailable. No separate preference switch.
+In **Draft sales**, review the suggestion or explicitly acknowledge skipped terms. Missing prices allow authorized manual entry. A different price requires the override grant and a business reason. Use **Refresh price** after a change. Review **Saved details** for the frozen source and **Check readiness** for current blockers. Only the [assessed disposable flow](../../../../docs/sales-review.md) can confirm after independent review. Open Sales orders for scoped history and separately authorized copies. The unassessed path stays blocked. No separate preference switch.
 
 The authorized page is **Sales → Draft sales** at `/sales/drafts`. Use the authenticated disposable fixture only. The permanent installation has no sales setup approval.
 

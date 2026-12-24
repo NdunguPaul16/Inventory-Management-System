@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 24 December 2026 · TRD-2D.7E–F assessed commercial order trial
+
+[Confirmation and history](sales-review.md) run only in the test application with a trusted identity provider, warehouse assignments, effective-dated tax evidence and matching preinstalled storage. One verified seller and a different authorized reviewer use the existing services. Preserve the original draft as an immutable version reference, current pricing and tax decision, conversion, quantities, independent approval and estimated cost evidence. The number, order and redacted audit are atomic. No promise of physical availability. One code path across presentation experiences and business configurations. Issuing goods, cancelling, replacing orders and fiscal processing remain gated.
+
 ## 24 December 2026 · Sales order boundary
 
 The [TRD-2D.7 advisory check](sales-review.md#confirmation-readiness) joins the current draft revision, authenticated creator, independent decision and warehouse evidence in one disposable database snapshot. A strict response reports status and time with tax unassessed and confirmation blocked. No mutation, cost disclosure or authority for a subsequent request. Atomic confirmation, number allocation, fiscal treatment and immutable order documents remain proposals. The normal application lacks a commissioned provider.

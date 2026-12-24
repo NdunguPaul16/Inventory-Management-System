@@ -1,5 +1,15 @@
 # Development journal
 
+## 24 December 2026 · TRD-2D.7F controlled commitment
+
+**Final local evidence · d47aa31 and b0d4959.** 795/795 workspace checks (125 shared, 458 backend with two workers, 212 frontend; 759 baseline plus 36). Type checks, lint, formatting, production builds, workspace dependency tree, full and production audits (zero vulnerabilities reported), 4/4 release-content checks and 5/5 isolated index regressions passed. Three connected browser scenarios passed. Existing large frontend chunk warning remains. The Excel generator loads on demand. These are engineering checks on fictional records, not owner acceptance or production readiness.
+
+**Implementation.** Build on d47aa31 in the same worktree. The verified seller reviews the exact assessed totals and makes a distinct confirmation request. Preserve the draft, the protected review and the original order. Reuse the Nairobi counter, review transaction, identity, warehouse, authorization, pricing, FIFO and audit services. The application separately checks each history, print and export request. See [the walkthrough](sales-review.md) and [acceptance evidence](stage-11-operational-acceptance.md). No persistent data or settings changed.
+
+**Recovery and lessons.** The commercial suite grew from 50 to 52 passing cases with a second-site and a late competing reservation check. A unique number alone cannot prevent the same draft being confirmed twice. A single request key alone cannot prevent two distinct submissions. Keep both plus the unique draft guard. The rollback rehearsal proves a failed audit cannot consume an SO number. The trial assumes one application plus controlled fixture writers. Production writers need coordinated guards.
+
+**Corrections.** The first shared suite returned 124 passes and one failure. The history enum had broadened the advisory response to accept Confirmed. Exclude both new states from the older contract. The original test remained unchanged and all 125 shared checks passed. Corrected type-only imports flagged by lint. The browser privacy check found the word margin in stylesheet text. Scan the full printable document without styles and verify the positive values too. Three connected scenarios passed. The final contract narrowing affects only the old advisory decoder, covered by the original contract and frontend tests. No reinitialization or live acceptance.
+
 ## 24 December 2026 · TRD-2D.7E financial evidence
 
 Doctor passed offline at 559bf7f, clean and equal to draft PR #2. Owner authorized policies 1–3 only on authenticated fictional fixtures. The server validates a dated domestic KES schedule, checks exact extensions and sums half-up line tax using integer arithmetic. A changed rule invalidates approval without rewriting history. 13 shared financial tests and 35 commercial and margin tests passed; backend type check passed. A 3-cent line at 16% has zero rounded tax. Combining two before rounding would inflate the total by a cent. Preserve the pre-tax margin basis. No fiscal compliance claim. Publish with the dependent order workflow after full regression verification.

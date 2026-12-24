@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 24 December 2026 · Why one number and two checks matter
+
+A repeated click with the same request key should return the existing answer. Two tabs may instead send different keys; a unique draft constraint still allows only one order. If the audit fails after number allocation, both are undone by the transaction. Another check just before commit catches changes during evaluation, but cannot control arbitrary external writers. That is why this exercise assumes one isolated application.
+
+A tax amount belongs to the transaction, not to trading profit. The fictional KES 72 sale with KES 11.52 tax still loses KES 8 against KES 80 estimated cost. Rounding each line before adding preserves the reviewed totals. Editable formulas and separate historical values make the difference visible. A CSS print margin also explains why document privacy tests should inspect printable content rather than stylesheet code.
+
 ## 24 December 2026 · Why a green check cannot issue an order
 
 A seller may have enough stock at 10:00 and lose access at 10:01. A readiness check records what was true at a moment. A future save needs fresh checks and cooperation from the processes that change those facts. Otherwise two requests can each see an earlier picture and both succeed. An idempotency key recognizes a repeated click; a unique draft reference also stops a second order under a different key.
