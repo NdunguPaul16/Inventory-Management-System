@@ -72,6 +72,7 @@ const descriptions = new Map([
   ['sales.reviews.evidence', 'Inspect commercial review evidence'],
   ['sales.orders.confirm', 'Confirm independently approved sales at assigned warehouses'],
   ['sales.orders.read', 'View own confirmed sales orders'],
+  ['sales.orders.picking', 'Preview outstanding sales and stock at assigned warehouses'],
   ['sales.orders.copy', 'Print confirmed sales orders'],
   ['sales.orders.export', 'Export confirmed sales orders'],
   ['sales.reviews.withdraw', 'Withdraw own commercial approval before confirmation'],

@@ -124,7 +124,13 @@ for (const priced of [false, true, 'orders'])
         const dist = fileURLToPath(new globalThis.URL('../../frontend/dist/', import.meta.url));
         host.use(express.static(dist));
         host.get(
-          ['/sales/drafts', '/sales/price-lists', '/login', '/inventory/balances'],
+          [
+            '/sales/drafts',
+            '/sales/picking',
+            '/sales/price-lists',
+            '/login',
+            '/inventory/balances',
+          ],
           (_req, res) => res.sendFile('index.html', { root: dist }),
         );
         const sites = [];
@@ -534,7 +540,12 @@ for (const priced of [false, true, 'orders'])
                   commercialRights.request,
                   commercialRights.confirm,
                   ...(priced === 'orders'
-                    ? [commercialRights.orders, commercialRights.print, commercialRights.export]
+                    ? [
+                        commercialRights.orders,
+                        commercialRights.print,
+                        commercialRights.export,
+                        commercialRights.picking,
+                      ]
                     : []),
                 ],
               },
@@ -667,6 +678,46 @@ for (const priced of [false, true, 'orders'])
               );
               t.diagnostic(
                 'Confirmation, directory, print and editable tax formulas passed at ' + width,
+              );
+              const order = await orderTable(db).findOne({ draftId: draft.id });
+              assert.ok(order);
+              await seller.goto(origin + '/sales/picking');
+              await seller.getByLabel('Order number').fill(order.number);
+              const warehouse = seller.getByRole('combobox', { name: 'Warehouse', exact: true });
+              await warehouse.selectOption(sites[0]);
+              assert.equal(await warehouse.inputValue(), sites[0]);
+              const searched = seller.waitForResponse(
+                (response) =>
+                  response.url().endsWith('/picking/search') &&
+                  response.request().postDataJSON()?.order === order.number &&
+                  response.request().postDataJSON()?.warehouseId === sites[0],
+              );
+              await activate(seller.getByRole('button', { name: 'Search deliveries' }));
+              assert.equal((await searched).status(), 200);
+              const pick = seller.getByRole('button', {
+                name: 'Preview picking for ' + order.number,
+              });
+              await pick.waitFor();
+              await fits(seller);
+              await activate(pick);
+              await seller.getByText('Outstanding 20 PCS').waitFor();
+              await seller.getByText(/Warehouse available 50 PCS/).waitFor();
+              await seller.getByText(/does not reserve stock/).waitFor();
+              await activate(seller.getByText('Stock and conversion details'));
+              await seller.getByText('1 BOX = 10 PCS at confirmation').waitFor();
+              await seller.getByText(/On hand 50 PCS/).waitFor();
+              await activate(seller.getByText('Order references'));
+              await seller.getByText(new RegExp(draft.number)).waitFor();
+              assert.doesNotMatch(
+                await seller.locator('main').innerText(),
+                /KES|margin|cost|profit|layer/i,
+              );
+              await fits(seller);
+              await activate(seller.getByRole('button', { name: 'Back to deliveries' }));
+              await pick.waitFor();
+              assert.equal(await seller.getByLabel('Order number').inputValue(), order.number);
+              t.diagnostic(
+                'Delivery filters, quantity-only preview, references and return passed at ' + width,
               );
             } else {
               await seller

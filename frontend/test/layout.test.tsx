@@ -46,9 +46,10 @@ describe('AppLayout', () => {
     for (const label of ['Dashboard', 'Inventory', 'Purchasing', 'Settings', 'Audit'])
       expect(within(nav).getByRole('heading', { name: label })).toBeInTheDocument();
     for (const item of NAV_SECTIONS.flatMap((s) => s.items)) {
-      // Purchasing duties and private draft sales require explicit grants.
+      // Purchasing duties, private sales and warehouse picking require explicit grants.
       const active =
         item.path !== '/sales/drafts' &&
+        item.path !== '/sales/picking' &&
         item.path !== '/sales/price-lists' &&
         item.path !== '/purchasing/orders' &&
         item.path !== '/purchasing/grns' &&
@@ -62,6 +63,7 @@ describe('AppLayout', () => {
       '/inventory/categories',
     );
     expect(within(nav).queryByRole('link', { name: 'Draft sales' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Sales deliveries' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Price lists' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Goods received' })).toBeNull();
