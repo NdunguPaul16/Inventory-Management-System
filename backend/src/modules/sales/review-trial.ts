@@ -2,6 +2,7 @@ import mongoose, { type ClientSession } from 'mongoose';
 import { isDeepStrictEqual } from 'node:util';
 import {
   commercialRights as grant,
+  assessSaleTax,
   kesText,
   type CommercialAction,
   type SaleSnapshot,
@@ -123,12 +124,21 @@ export async function evaluate(
     throw AppError.conflict('Review current pricing.');
   const fifo = await estimate(draft, warehouseId, seller.sites, session);
   const terms = commercialTerms(draft, fifo, policy.floorBps);
+  let tax;
+  if (ctx.trial.tax) {
+    try {
+      tax = assessSaleTax(draft, ctx.trial.tax(structuredClone(draft)), clock(ctx));
+    } catch {
+      throw AppError.conflict('Check tax evidence.');
+    }
+  }
   return {
+    ...(tax && { tax }),
     policy,
     terms,
     warehouse: fifo.warehouse,
     stock: fifo.evidence,
-    binding: digest([seller.stamp, warehouseId, policy, draft, fifo]),
+    binding: digest([seller.stamp, warehouseId, policy, draft, fifo, ...(tax ? [tax] : [])]),
   };
 }
 export type Submission = {
@@ -177,6 +187,7 @@ export async function outcome(ctx: ReviewContext, r: Submission, session: Client
     decision?.action === 'Approve' ? new Date(decision.decided.getTime() + period) : null;
   const view = {
     ...summary(r),
+    ...(r.basis.tax && { assessment: r.basis.tax.totals }),
     confirmation: 'blocked' as const,
     decidedAt: decision?.decided.toISOString() ?? null,
     expiresAt: expires?.toISOString() ?? null,

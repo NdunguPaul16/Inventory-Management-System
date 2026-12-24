@@ -1,5 +1,7 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+**24 December 2026 · TRD-2D.7E.** 13/13 financial cases, 35/35 backend commercial and margin cases on disposable fixtures. Changed effective evidence invalidated approval, while net-based profit and the original assessed totals remained intact. No live tax or fiscal acceptance.
+
 ## 24 December 2026 · TRD-2D.7 readiness only
 
 `4b8c59e` on `379211f`. Doctor passed offline. Focused backend commercial and margin 33/33, frontend sales 16/16. Full suites: shared 112/112, backend 437/437 (two workers including security, FIFO and reconciliation), frontend 210/210. Total 759/759, up 16 from 743. Type checking, lint, format, production builds, dependency tree, full and production audits (zero reported), stock index fixtures 5/5 and release checks 4/4 passed. Large chunk warning retained.

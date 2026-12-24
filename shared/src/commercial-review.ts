@@ -1,3 +1,4 @@
+import { saleTax } from './sale-tax.js';
 import { z } from 'zod';
 import { saleSnapshot } from './sales.js';
 import { objectIdSchema } from './inventory.js';
@@ -28,6 +29,7 @@ const outcome = summary.extend({
   status,
   decidedAt: date.nullable(),
   expiresAt: date.nullable(),
+  assessment: saleTax.optional(),
   confirmation: z.literal('blocked'),
 });
 // Advisory only. No amount, authorization token or client-supplied tax assessment.

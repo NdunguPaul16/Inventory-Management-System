@@ -1,3 +1,4 @@
+import type { SaleSnapshot } from '@ims/shared';
 import mongoose, { type mongo, type ClientSession } from 'mongoose';
 import { commercialRights as rights, draftRights, pricingRights, z } from '@ims/shared';
 import type { AuthContext } from '../../middleware/require-permission.js';
@@ -18,6 +19,8 @@ const policy = z.strictObject({
 });
 export interface CommercialTrial {
   db: mongo.Db;
+  // Only the authenticated single-writer fixture can supply a tax schedule.
+  tax?: (draft: SaleSnapshot) => unknown;
   // Independent, verified account-to-person bindings. Revision changes on withdrawal/re-enrollment.
   identify: (account: string) => z.input<typeof proof> | undefined;
   policy: () => z.input<typeof policy>;

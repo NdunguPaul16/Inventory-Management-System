@@ -1,5 +1,7 @@
 # Decisions Log
 
+**24 December 2026 · TRD-2D.7E.** Approved in disposable development: tax-exclusive domestic KES, positive versioned standard rates in basis points, explicit zero rating or exemption, half up per line. Require seller and applicable buyer evidence; reject missing, ambiguous, foreign and unsupported schedules. Keep private assessment evidence in the decision binding and distinct from public totals. Real tax policy, inclusive pricing, FX, discounts and fiscal integration remain gated.
+
 ## 24 December 2026 · TRD-2D.7 advisory boundary
 
 D / P0. Use the existing exact confirmation grant only for a disposable, read-only check. A current independent decision can lapse while the server evaluates the draft. Check expiry again before reporting, show a timestamp and send no reusable permit. All future writes must coordinate with concurrent changes. Preserve tax as unknown. The [owner decision package](sales-review.md#confirmation-readiness) separates published KRA guidance from proposed commercial rounding, number exhaustion, withdrawal, cancellation and immutable history. Preparation approval covers none of those policy choices.

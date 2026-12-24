@@ -239,7 +239,7 @@ const reviewerRights = [
   rights.price,
 ];
 const url = '/api/v1/sales/reviews';
-async function trial() {
+async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const reviewer = await person(reviewerRights);
   const verified = new Map<string, { person: string; revision: number }>();
   const sites = new Map<string, string[]>();
@@ -253,6 +253,7 @@ async function trial() {
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
+    ...(tax && { tax }),
     identify: (id) => verified.get(id),
     policy: () => policy,
     now: () => new Date(time),
@@ -283,6 +284,7 @@ async function trial() {
     return { id, data, binding: data.binding as string };
   };
   return {
+    server,
     reviewer,
     verified,
     sites,
@@ -675,4 +677,44 @@ it.each([
   expect(JSON.stringify(result.body)).not.toMatch(
     /cost|profit|cent|margin|binding|threshold|reviewer|layer|policy/i,
   );
+});
+
+function schedule(draft: SaleSnapshot, rateBps = 1600) {
+  return {
+    version: 1,
+    currency: 'KES',
+    pricing: 'exclusive',
+    domestic: true,
+    sellerVatVerified: true,
+    buyerId: draft.customer.id,
+    buyerEvidence: 'verified',
+    rules: [
+      {
+        itemId,
+        basis: 'Fictional domestic goods',
+        start: '2020-01-01',
+        end: null,
+        treatment: { classification: 'standard', rateBps },
+      },
+    ],
+  };
+}
+it('binds the reviewed tax schedule while keeping margin on net proceeds', async () => {
+  let rate = 1600;
+  const t = await trial((d) => schedule(d, rate));
+  await stock();
+  const draft = await save(['1']);
+  const { id, binding, data } = await t.open(draft);
+  expect(data.assessment).toMatchObject({ netCents: 100, taxCents: 16, grossCents: 116 });
+  expect(data.terms.total).toMatchObject({ netCents: 100, profitCents: 67 });
+  await t.decide(id, binding).expect(200);
+  rate = 1500;
+  const historical = (await t.inspect(id)).body.data;
+  expect(historical.status).toBe('Invalidated');
+  expect(historical.assessment).toEqual(data.assessment);
+});
+it('does not permit unassessed goods to enter the assessed review path', async () => {
+  const t = await trial((d) => ({ ...schedule(d), rules: [] }));
+  await stock();
+  await t.submit(await save()).expect(409);
 });

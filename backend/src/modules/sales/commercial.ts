@@ -127,6 +127,7 @@ export async function submit(ctx: ReviewContext, input: CommercialSubmission) {
     allow(identity(ctx, seller.id).person === row.person);
     return {
       ...summary(row),
+      ...(row.basis.tax && { assessment: row.basis.tax.totals }),
       status: 'Pending',
       decidedAt: null,
       expiresAt: null,
