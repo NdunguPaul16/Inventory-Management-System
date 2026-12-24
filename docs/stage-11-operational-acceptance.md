@@ -1,5 +1,17 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 24 December 2026 · TRD-2D review acceptance
+
+**Implementation.** `5398822` shares FIFO arithmetic and computes the exact trial floor. `0de7762` adds the protected workflow, browser rehearsal and regression cases.
+
+**Verification on 24 December 2026.** All 743 workspace cases passed (111 shared, 425 backend, 207 frontend), preserving 718 and adding 25. The first combined run passed 422 backend cases and skipped three when the reconciliation suite compiler hook hit 60 seconds during overlapping work. The isolated job passed 3/3 and the entire backend rerun passed 40/40 files under two workers with no change to the timeout or assertions. This supports load sensitivity. No causal timing trace was collected.
+
+Type checks, lint after removing a redundant assignment, formatting, workspace production builds, 4/4 release checks, 5/5 isolated stock-index checks and dependency tree passed. Full and production audits reported zero vulnerabilities. The frontend build still warns about chunks over 500 kB. Profile before changing the shared loading strategy. Doctor warned of absent local runtime configuration. No live startup was needed.
+
+Both connected browser scenarios passed at 1366, 390 and 320 pixels. Keyboard and touch paths covered warehouse choice, manual and managed prices, revision history, print, spreadsheet, balance withdrawal and separate authenticated sessions. The reviewer saw KES 72 net against KES 80 estimated FIFO cost for 20 pieces. The seller saw pending and approved with no review cost or threshold. Expanding evidence fit the tested widths. The review exercise compared saved draft versions, movements, layers, balances and transaction collections before and after. No changes. This was an approval of provisional terms on disposable data only.
+
+Testing is limited to authenticated disposable replicas and synthetic history. Prior stock, procurement and warehouse acceptance stands. Follow the [review walkthrough](sales-review.md#walkthrough) with separate seller and reviewer sessions. Verify the full saved draft, exception grants, exact warehouse, blocked confirmation, history after a change, independent audit, expiry and unchanged protected collections. No persistent or hosted acceptance is implied.
+
 ## Sales warehouse checks
 
 **Full local evidence at `0b9b831`.** All 718 workspace tests, five isolated index checks, two browser journeys and four release checks passed. Desktop 1366 and mobile widths 390 and 320 covered site selection, stock shortage, switching, draft versions, overrides, print, Excel and permission withdrawal with fictional records. Desktop used keyboard navigation. The mobile checks used touch controls. The cases below are included in the workspace totals. Independent commercial decisions, margin thresholds, review storage and confirmation are outside this accepted test surface.

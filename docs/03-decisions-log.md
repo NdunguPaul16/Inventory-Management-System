@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 24 December 2026 — Disposable commercial authority
+
+**TRD-2D.4–6.** Select one authorized active warehouse and reuse the exact FIFO slice calculation. Revalidate every saved conversion and price. Treat ambiguous eligibility, unallocated reservations and incomplete ledger evidence as blockers. No averaging. Use a configurable gross margin on proceeds, initially zero percent. Apply the threshold at both line and total level before rounding. An exception for a loss requires both margin and below-cost authority.
+
+Require exact permissions, different independently verified people, a current approved site and fresh evidence. One sequence record serializes distinct attempts and terminal decisions in the test replica, including overlapping item sets. A single writer is acceptable for a small fictional trial. Measure contention and design durable storage, trusted identity revisioning and concurrency protection before commissioning. Use a sliding 15-minute window across account changes for each person/customer/item. Approval expires separately after 15 minutes. Never use a cached result as authority. The [trial design](sales-review.md) adds no live initializer or approval bypass.
+
 ## 23 December 2026 — Warehouse selection on a draft
 
 **TRD-2D.3 · scoped authorization.** Require the existing exact draft read and stock balance read grants, underlying catalogue access, authenticated creator and trusted stock scope. A posted location ID is a selection only. Intersect the assignment with active warehouses on the server. Select the only eligible warehouse automatically. Multiple eligible sites require an explicit choice. Purchasing enrollment, wildcard rights and general administration cannot create an assignment.

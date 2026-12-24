@@ -53,4 +53,8 @@ The sales-only delta is **one empty `sales_draft_revisions` collection and five 
 4. After separate explicit approval and private operator confirmation, create only the empty collection and specified indexes atomically. Compare every original record and index. Verify zero drafts, unchanged roles and counters, reconciliation and guarded runtime. No real customer or sale, live grant or test transaction follows from setup. Only an eventual authorized first save consumes a number from the existing SD Nairobi-year counter.
 5. Abort before commit on failure. If the result is uncertain, keep the application closed, compare read-only and reproduce on an isolated restore. Do not retry blindly, drop a collection or overwrite history. Obtain separate recovery approval. Keep earlier references and versions intact.
 
-Future team access, walk-in customers, partial packs, warehouses, stock indicators, reservations, cancellation, POS, credit, returns, fiscal documents and accounting remain separate decisions. Neither business authorization configuration changes this scope.
+Future team access, walk-in customers, partial packs, persistent warehouse assignment, reservations, cancellation, POS, credit, returns, fiscal documents and accounting remain separate decisions. Neither business authorization configuration changes this scope.
+
+## Disposable commercial review
+
+See the [review walkthrough and guards](../../../../docs/sales-review.md). The latest creator-owned draft can be checked at a scoped warehouse. Reviewers see submitted snapshots only through the dedicated trial endpoints. Existing draft routes remain creator-only. Keep confirmation, fulfillment and persistent commissioning separate.

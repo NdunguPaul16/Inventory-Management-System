@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 24 December 2026 · Why an approved estimate can expire
+
+An estimate is a practice run using copies of warehouse layers. A carton and a loose piece on the same draft draw from the same simulated stock. The last piece carries any remaining cent. Another sale could use that stock first. Actual cost can be established only when an authorized issue occurs.
+
+At KES 100 in net sales and KES 80 in estimated cost, KES 20 is left. Divide by sales for 20% gross margin or by cost for 25% markup. A displayed percentage can look exactly on target even when a line misses by one cent. Compare before rounding. Never let a seller discover the cost by repeatedly varying prices.
+
+Two clicks can arrive together. A shared transaction record makes competing requests take turns, and a retry can recover the same decision. Count attempts by verified person, customer and item. A new account must not restart the count. Record who reviewed which facts. Keep the original evidence even when those facts no longer authorize use.
+
 ## 23 December 2026 — Available stock is a snapshot
 
 Two lines of 20 pieces each can pass a naive check against 39 available pieces. The combined demand is 40. The [warehouse service](../backend/src/modules/sales/warehouses.ts) adds quantities for the same item in its base unit before comparing. A snapshot keeps those numbers consistent during the read. Another sale could change them immediately afterwards. A later fulfillment step must recheck stock independently.

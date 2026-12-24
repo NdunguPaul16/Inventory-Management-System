@@ -1,5 +1,7 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+**Trading MVP · TRD-2D.4–6, 24 December 2026.** The [approved disposable commercial trial](sales-review.md) uses exact warehouse FIFO estimates, provisional tax-exclusive KES and independent exception review. Saved drafts remain immutable revisions. Apply the same authorization and arithmetic in both presentation experiences and both business configurations. Confirmation, stock commitments, invoices, discounts and persistent activation remain outside this trial.
+
 ## 23 December 2026 — Draft warehouse availability
 
 A [read-only check](sales-review.md) is available on current saved drafts in the fictional trial. A separately authorized creator may compare required base quantities with on-hand less reserved at a single eligible site. Selection does not assign a persistent location. The earlier cost multiplier in section 8 measures markup. Resolve the [gross margin policy](sales-review.md#policy-decisions) separately. Confirmation, reservations, invoicing and financial posting remain disabled.
@@ -553,8 +555,7 @@ sales order, delivery and invoice in one step.
 - Price is resolved in this order: **quote line price → customer-specific price →
   customer group price list → item default price**.
 - A user can override a price only with the `sales.price.override` permission and must give a reason.
-- **Margin floor:** if `price < FIFO estimated cost × (1 + minMarginPct)`, the system
-  warns; below cost requires `sales.price.belowCost` approval.
+- **Gross margin floor for the approved trial.** Compare profit against net proceeds at the configured rate for each line and the full draft. Multiplying cost by one plus a rate measures markup. Below-cost approval requires independent `sales.reviews.margin` and `sales.reviews.belowCost` grants. Review manual and overridden prices separately. Discounts below remain future scope.
 - Discounts: per line (% or amount) and per document, with a permission ceiling per role.
 - All price decisions are stored, which builds a **price history** for analysis.
 

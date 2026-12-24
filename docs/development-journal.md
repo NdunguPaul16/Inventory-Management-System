@@ -1,5 +1,25 @@
 # Development journal
 
+## TRD-2D.4–6 · Commercial review trial
+
+**Implementation.** `5398822` shares FIFO arithmetic and computes the exact trial floor. `0de7762` adds the protected workflow, browser rehearsal and regression cases.
+
+**Verification on 24 December 2026.** All 743 workspace cases passed (111 shared, 425 backend, 207 frontend), preserving 718 and adding 25. The first combined run passed 422 backend cases and skipped three when the reconciliation suite compiler hook hit 60 seconds during overlapping work. The isolated job passed 3/3 and the entire backend rerun passed 40/40 files under two workers with no change to the timeout or assertions. This supports load sensitivity. No causal timing trace was collected.
+
+Type checks, lint after removing a redundant assignment, formatting, workspace production builds, 4/4 release checks, 5/5 isolated stock-index checks and dependency tree passed. Full and production audits reported zero vulnerabilities. The frontend build still warns about chunks over 500 kB. Profile before changing the shared loading strategy. Doctor warned of absent local runtime configuration. No live startup was needed.
+
+Both connected browser scenarios passed at 1366, 390 and 320 pixels. Keyboard and touch paths covered warehouse choice, manual and managed prices, revision history, print, spreadsheet, balance withdrawal and separate authenticated sessions. The reviewer saw KES 72 net against KES 80 estimated FIFO cost for 20 pieces. The seller saw pending and approved with no review cost or threshold. Expanding evidence fit the tested widths. The review exercise compared saved draft versions, movements, layers, balances and transaction collections before and after. No changes. This was an approval of provisional terms on disposable data only.
+
+**24 December 2026 · Trading MVP.** Doctor passed on the clean authoritative checkout at `5e36dad`, matching open draft PR #2 and successful runs #139–140. Preserve the 718-test starting point. No persistent database access. This is an owner-approved financial and security change for fictional data only.
+
+**.4 · Estimate.** Sellers need to know that the right site can supply the draft without being given its cost. The service revalidates the latest saved terms and scoped stock in a consistent snapshot. The shared FIFO arithmetic runs on local copies. The first five estimator cases plus 28 engine checks passed. Repeated lines consumed 33, 34, 103 and 70 simulated cents from two layers, exactly 240 cents. Saved records were unchanged. A reservation balance alone cannot identify which cost is available.
+
+**.5 · Protect the margin.** Two arithmetic tests passed, including break-even, an actual loss, zero cost, an exact threshold missed by a cent, unsafe inputs and gross margin versus markup. Compare exact cents for every line and the draft. The 0% trial floor is provisional, tax-exclusive and versioned. Discounts stay disabled. A profitable total cannot authorize a loss on one line.
+
+**.6 · Independent decision.** Replace repeated manual comparisons with a protected request, a separate scoped reviewer queue and an outcome-only seller history. Store the submitted revision, evidence, authority versions and the single terminal decision in the test database. Keep financial details outside general audit, draft copies and errors. A failed audit rolls the transaction back. The focused run passed 49 backend and 20 frontend tests. Counting successful submissions alone would miss failed probes. The final trial also charges blocked estimates once, with duplicate protection and a rolling limit across recreated drafts, sites and accounts.
+
+**Boundaries.** See the [operator walkthrough and approval gates](sales-review.md). The next decision is controlled confirmation only after tax, identity and lifecycle decisions. Keep withdrawals, fulfillment and actual costing separate. No stock issue, grant, live policy, Compact activation or release.
+
 ## TRD-2D warehouse availability
 
 **Published warehouse increment.** The release candidate and [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) advanced from `738763c` through `0b9b831` to [`2145530`](https://github.com/NdunguPaul16/Inventory-Management-System/commit/21455308c6a366919a029da89c9f895781c0e7d7). Remote comparison showed zero candidate commits ahead or behind. [push #137](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51421394008) and [PR #138](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/51421411311) both passed 718 workspace tests (111 shared, 404 backend, 203 frontend), five stock-index fixture checks and the build. Both preview statuses passed and anonymous requests to their roots redirected to authentication. The base stayed at `cd3670b`. No production deployment was recorded. Only this journal entry follows those checks. See the [PR checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) for the resulting documentation head. Financial policy, review storage and confirmation remain separate decisions.
