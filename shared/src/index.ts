@@ -19,3 +19,5 @@ export * from './purchasing-access.js';
 export * from './receiving.js';
 export * from './purchasing-policy.js';
 export * from './pricing.js';
+export * from './commercial-review.js';
+export { commercialRights } from './permission-catalogue.js';

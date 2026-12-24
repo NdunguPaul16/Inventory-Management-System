@@ -18,6 +18,8 @@ export function canAccess(user: AuthUser, permission?: string): boolean {
     permission === 'inventory.balances.export'
   )
     return user.permissions.includes(permission);
+  if (permission?.startsWith('sales.reviews.') || permission === 'sales.orders.confirm')
+    return user.permissions.includes(permission);
   if (permission?.startsWith('sales.pricing.'))
     return (
       user.permissions.includes(permission) &&

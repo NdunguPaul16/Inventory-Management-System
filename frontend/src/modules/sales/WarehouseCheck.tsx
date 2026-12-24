@@ -1,3 +1,5 @@
+import { RequestReview } from './CommercialReview';
+import { commercialRights } from '@ims/shared';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { salesWarehouseResult, salesAvailabilityResult, type SaleSnapshot } from '@ims/shared';
@@ -50,6 +52,11 @@ export function WarehouseCheck({ draft }: { draft: SaleSnapshot }) {
             </select>
           </label>
           {id && <Availability key={id} warehouseId={id} draft={draft} />}
+          {id &&
+            user?.permissions.includes(commercialRights.request) &&
+            user.permissions.includes('sales.pricing.resolve') && (
+              <RequestReview key={'review' + id} draft={draft} warehouseId={id} />
+            )}
         </>
       )}
     </section>

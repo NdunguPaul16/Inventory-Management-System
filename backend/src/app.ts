@@ -1,3 +1,5 @@
+import { commercialRoutes } from './modules/sales/commercial-routes.js';
+import type { CommercialTrial } from './modules/sales/review-access.js';
 import type { StockAssignment } from './modules/inventory/visibility.js';
 import { randomUUID } from 'node:crypto';
 import express, { Router, type Express, type RequestHandler } from 'express';
@@ -25,6 +27,7 @@ import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
   stockAssignment?: StockAssignment;
+  commercialReview?: CommercialTrial;
   purchasingReview?: Verification;
   logger: Logger;
   environment: 'development' | 'test' | 'production';
@@ -111,6 +114,11 @@ export function createApp(options: AppOptions): Express {
   api.use('/customers', customerRoutes);
   api.use('/sales/drafts', salesRoutes);
   api.use('/sales/pricing', pricingRoutes);
+  if (options.commercialReview) {
+    if (options.environment !== 'test' || !options.stockAssignment)
+      throw new Error('Commercial review requires an isolated trial.');
+    api.use('/sales/reviews', commercialRoutes(options.commercialReview, options.stockAssignment));
+  }
   const review = options.purchasingReview;
   if (review) {
     if (options.environment !== 'test') throw new Error('Purchasing review is unavailable.');

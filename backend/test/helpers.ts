@@ -1,3 +1,4 @@
+import type { CommercialTrial } from '../src/modules/sales/review-access.js';
 import type { StockAssignment } from '../src/modules/inventory/visibility.js';
 import { randomBytes } from 'node:crypto';
 import { Session } from '../src/modules/auth/model.js';
@@ -44,10 +45,12 @@ export function expiredTestBearer(bearer: string) {
 export function createTestApp(
   databaseReady: () => boolean = () => mongoose.connection.readyState === 1,
   stockAssignment: StockAssignment = () => 'all',
+  commercialReview?: CommercialTrial,
 ) {
   return createApp({
     databaseReady,
     stockAssignment,
+    ...(commercialReview && { commercialReview }),
     logger: silentLogger,
     environment: 'test',
     corsOrigins: ['http://localhost:5173'],

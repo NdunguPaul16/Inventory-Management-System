@@ -1,3 +1,5 @@
+import { ReviewDirectory } from './CommercialReview';
+import { commercialRights } from '@ims/shared';
 import { WarehouseCheck } from './WarehouseCheck';
 import { useCallback, useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -185,6 +187,13 @@ export default function DraftSalesPage() {
   const [id, setId] = useState<string | null>(null);
   const [form, setForm] = useState<{ original: SaleSnapshot | null } | null>(null);
   const [notice, setNotice] = useState('');
+  const [queue, showQueue] = useState(false);
+  const reviews = [
+    commercialRights.review,
+    commercialRights.evidence,
+    'inventory.costs.read',
+    'inventory.balances.read',
+  ].every((p) => user?.permissions.includes(p));
   const top = useRef<HTMLDivElement>(null);
   const focus = () => requestAnimationFrame(() => top.current?.focus());
   const write = !!user && canAccess(user, draftRights.price);
@@ -201,12 +210,18 @@ export default function DraftSalesPage() {
     setNotice('');
     focus();
   }
+  if (reviews && queue) return <ReviewDirectory close={() => showQueue(false)} />;
   return (
     <div ref={top} tabIndex={-1}>
       <PageHeader
         title="Draft sales"
         description="Prepare and review a sale before any order, invoice or stock issue."
       />
+      {reviews && !form && !id && (
+        <button className={secondary + ' mb-4'} onClick={() => showQueue(true)}>
+          Commercial reviews
+        </button>
+      )}
       {notice && (
         <p role="status" className="mb-4 text-green-800">
           {notice}

@@ -2,6 +2,7 @@ import mongoose, { type ClientSession, type Types } from 'mongoose';
 import {
   isPurchasingGrant,
   KNOWN_PERMISSIONS,
+  commercialRights,
   delegationSchema,
   z,
   type UpdateUserInput,
@@ -20,7 +21,8 @@ function requireAuthority(ok: unknown): asserts ok {
 const exact = new Set<string>(
   KNOWN_PERMISSIONS.filter((p) => !p.includes('*') && !isPurchasingGrant(p)),
 );
-const restricted = new Set([
+const restricted = new Set<string>([
+  ...Object.values(commercialRights),
   'inventory.costs.read',
   'inventory.valuation.read',
   'inventory.balances.export',

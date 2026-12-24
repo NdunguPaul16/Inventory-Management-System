@@ -1,3 +1,12 @@
+export const commercialRights = {
+  request: 'sales.reviews.request',
+  review: 'sales.reviews.review',
+  price: 'sales.reviews.price',
+  margin: 'sales.reviews.margin',
+  belowCost: 'sales.reviews.belowCost',
+  evidence: 'sales.reviews.evidence',
+  confirm: 'sales.orders.confirm',
+} as const;
 /** Known permissions from current routes and seeded roles; backend remains authoritative. */
 export const KNOWN_PERMISSIONS = [
   '*',
@@ -55,6 +64,7 @@ export const KNOWN_PERMISSIONS = [
   'customers.update',
   'customers.deactivate',
   'sales.read',
+  ...Object.values(commercialRights),
   'sales.pricing.resolve',
   'sales.pricing.read',
   'sales.pricing.manage',

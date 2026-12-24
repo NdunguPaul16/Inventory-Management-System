@@ -9,7 +9,7 @@ import {
   sessionBody,
   testUser,
 } from './utils';
-import { draftRights } from '@ims/shared';
+import { commercialRights as rights, draftRights } from '@ims/shared';
 import { example } from './sales-fixture';
 const full = ['customers.read', 'inventory.items.read', ...Object.values(draftRights)];
 const { lines, priceSource, priceReason, ...summary } = example;
@@ -192,3 +192,93 @@ it.each([1, 2])(
     expect(screen.queryByText(/Available 19 PCS/)).toBeNull();
   },
 );
+const site = { id: 'a'.repeat(24), name: 'North', code: 'N' };
+const submission = { warehouseId: site.id, draftId: example.id, version: example.version };
+const row = {
+  ...submission,
+  id: 'b'.repeat(24),
+  number: example.number,
+  warehouse: site.name,
+  submittedAt: example.updatedAt,
+};
+it('requests a warehouse review and displays an outcome without exposing financial evidence', async () => {
+  const data = {
+    ...row,
+    status: 'Pending',
+    confirmation: 'blocked',
+    decidedAt: null,
+    expiresAt: null,
+  };
+  let count = 0;
+  start(
+    [...full, 'inventory.balances.read', rights.request, 'sales.pricing.resolve'],
+    (url, body) => {
+      if (url.endsWith('/search')) return list();
+      if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+      if (url.endsWith('/reviews/history')) return jsonResponse(200, { data: count ? [data] : [] });
+      if (url.endsWith('/reviews')) {
+        expect(body).toEqual(submission);
+        count++;
+        return jsonResponse(200, { data });
+      }
+      return ok();
+    },
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByText('Request commercial review'));
+  expect(await screen.findByText('Review · Pending')).toBeVisible();
+  expect(
+    screen.queryByText(
+      /estimated cost|margin exception|approve commercial review|minimum gross margin/i,
+    ),
+  ).toBeNull();
+  expect(screen.getByText(/Provisional, tax-exclusive estimate/)).toBeVisible();
+  expect(count).toBe(1);
+});
+it('explains the limit without displaying server diagnostics or a false success', async () => {
+  start([...full, 'inventory.balances.read', rights.request, 'sales.pricing.resolve'], (url) => {
+    if (url.endsWith('/search')) return list();
+    if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+    if (url.endsWith('/reviews/history')) return jsonResponse(200, { data: [] });
+    if (url.endsWith('/reviews'))
+      return jsonResponse(429, { error: { code: 'RATE_LIMITED', message: 'Private diagnostics' } });
+    return ok();
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByText('Request commercial review'));
+  expect(await screen.findByText(/Review limit reached/)).toBeVisible();
+  expect(screen.queryByText(/Private diagnostics|Review · Pending/)).toBeNull();
+});
+it('requires explicit financial and review access before showing the queue', async () => {
+  const mock = start(
+    [...full, '*', rights.review, rights.evidence, 'inventory.balances.read'],
+    () => list(),
+  );
+  await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait);
+  expect(screen.queryByText('Commercial reviews')).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.includes('/reviews'))).toBe(false);
+});
+it('hides a previously visible review list on access withdrawal', async () => {
+  let revoked = false;
+  start(
+    [...full, rights.review, rights.evidence, 'inventory.balances.read', 'inventory.costs.read'],
+    (url) => {
+      if (!url.includes('/reviews')) return list();
+      if (revoked)
+        return jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Unavailable' } });
+      return jsonResponse(200, { data: [{ ...row, decided: false }], sites: [site], next: null });
+    },
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Commercial reviews' }, lazyRouteWait),
+  );
+  expect(await screen.findByText(/Check review/)).toBeVisible();
+  revoked = true;
+  await userEvent.click(button('Refresh reviews'));
+  expect(await screen.findByText(/Review access unavailable/)).toBeVisible();
+  expect(screen.queryByText(/Check review/)).toBeNull();
+});

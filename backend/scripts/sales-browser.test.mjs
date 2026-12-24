@@ -16,9 +16,9 @@ import {
   pricingValidator,
 } from '../src/modules/pricing/model.ts';
 import { pricedDraftValidator } from '../src/modules/sales/model.ts';
-import { pricingRights, draftRights } from '@ims/shared';
+import { commercialRights, pricingRights, draftRights } from '@ims/shared';
 import { Location } from '../src/modules/inventory/locations/model.ts';
-import { StockBalance } from '../src/modules/inventory/engine/models.ts';
+import { StockBalance, StockMovement, CostLayer } from '../src/modules/inventory/engine/models.ts';
 import { Item } from '../src/modules/inventory/items/model.ts';
 import { draftCollection, draftValidator, draftIndexes } from '../src/modules/sales/model.ts';
 import { createCustomer } from '../src/modules/customers/service.ts';
@@ -129,8 +129,46 @@ for (const priced of [false, true])
             });
             sites.push(String(site._id));
           }
+        const reviewerEmail = randomUUID() + '@example.test',
+          reviewerPassword = key();
+        const identities = new Map([[String(operator._id), { person: randomUUID(), revision: 1 }]]);
+        if (priced) {
+          const reviewRole = await Role.create({
+            name: 'Sample reviewer',
+            permissions: [
+              'customers.read',
+              'inventory.items.read',
+              'inventory.balances.read',
+              'inventory.costs.read',
+              draftRights.read,
+              commercialRights.review,
+              commercialRights.evidence,
+              commercialRights.price,
+              commercialRights.margin,
+              commercialRights.belowCost,
+            ],
+          });
+          const reviewer = await User.create({
+            name: 'Example reviewer',
+            email: reviewerEmail,
+            passwordHash: await hashPassword(reviewerPassword),
+            roleIds: [reviewRole._id],
+          });
+          identities.set(String(reviewer._id), { person: randomUUID(), revision: 1 });
+          await db.collection('sales_review_events').insertOne({ _id: 'trial', sequence: 0 });
+        }
         host.use(
-          createTestApp(undefined, (id) => (id === String(operator._id) ? sites : undefined)),
+          createTestApp(
+            undefined,
+            (id) => (identities.has(id) ? sites : undefined),
+            priced
+              ? {
+                  db,
+                  identify: (id) => identities.get(id),
+                  policy: () => ({ version: 1, floorBps: 0 }),
+                }
+              : undefined,
+          ),
         );
         server = host.listen(0, '127.0.0.1');
         await once(server, 'listening');
@@ -427,6 +465,131 @@ for (const priced of [false, true])
             t.diagnostic('Balance visibility, withdrawal and quantity workbook passed at ' + width);
           }
           assert.deepEqual(await StockBalance.findById(record._id).lean(), record.toObject());
+          // Independent, fictional history after verifying the draft-only and withdrawal paths.
+          const sourceDoc = { type: 'fixture', id: randomUUID(), number: 'F1' };
+          const stock = { itemId: item._id, locationId: sites[0] };
+          const layer = await CostLayer.create({
+            ...stock,
+            sourceDoc,
+            receivedAt: new Date(),
+            originalQty: '50',
+            remainingQty: '50',
+            originalValue: 20000,
+            remainingValue: 20000,
+            unitCost: 400,
+          });
+          await StockMovement.create({
+            ...stock,
+            movementNo: randomUUID(),
+            direction: 'IN',
+            quantity: '50',
+            movementType: 'OPENING',
+            unitCost: 400,
+            totalCost: 20000,
+            sourceDoc,
+            layerCreated: layer._id,
+            idempotencyKey: randomUUID(),
+            postedAt: layer.receivedAt,
+            postedBy: operator._id,
+          });
+          await StockBalance.create({ ...stock, onHand: '50', value: 20000 });
+          await Role.updateOne(
+            { _id: role._id },
+            {
+              $set: {
+                permissions: [
+                  'customers.read',
+                  'inventory.items.read',
+                  'inventory.balances.read',
+                  ...Object.values(draftRights),
+                  ...Object.values(pricingRights),
+                  commercialRights.request,
+                ],
+              },
+            },
+          );
+          const drafts = await draftCollection().find({ version: 2 }).toArray();
+          assert.equal(drafts.length, 3);
+          const protectedData = () =>
+            Promise.all(
+              [
+                'cost_layers',
+                'stock_balances',
+                'stock_movements',
+                'stock_reservations',
+                'sales_orders',
+                'customer_balances',
+                'invoices',
+                'payments',
+                'journal_entries',
+                draftCollection().collectionName,
+              ].map((name) => db.collection(name).find().sort({ _id: 1 }).toArray()),
+            );
+          const before = await protectedData();
+          for (const [i, width] of [1366, 390, 320].entries()) {
+            const draft = drafts[i];
+            const activate = async (control) =>
+              width < 600 ? control.tap() : control.press('Enter');
+            const login = async (account, secret) => {
+              const page = await browser.newPage({
+                viewport: { width, height: 800 },
+                isMobile: width < 600,
+                hasTouch: width < 600,
+              });
+              await page.route('**/*', (route) =>
+                new globalThis.URL(route.request().url()).origin === origin
+                  ? route.continue()
+                  : route.abort(),
+              );
+              await page.goto(origin + '/sales/drafts');
+              await page.locator('input[type=email]').fill(account);
+              await page.locator('input[type=password]').fill(secret);
+              await activate(page.getByRole('button', { name: 'Sign in', exact: true }));
+              return page;
+            };
+            const fits = async (page) =>
+              assert.ok(
+                await page.evaluate(
+                  () =>
+                    globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth + 1,
+                ),
+                'review overflow at ' + width,
+              );
+            const seller = await login(email, password);
+            await activate(
+              seller.getByRole('button', { name: 'View ' + draft.number, exact: true }),
+            );
+            await seller.getByLabel('Fulfillment warehouse').selectOption(sites[0]);
+            await activate(seller.getByRole('button', { name: 'Request commercial review' }));
+            await seller.getByText('Review · Pending', { exact: true }).waitFor();
+            assert.equal(
+              await seller
+                .getByText(/Estimated cost|Minimum gross margin|Below-cost approval required/i)
+                .count(),
+              0,
+            );
+            await fits(seller);
+            const reviewer = await login(reviewerEmail, reviewerPassword);
+            await activate(reviewer.getByRole('button', { name: 'Commercial reviews' }));
+            await activate(reviewer.getByRole('button', { name: new RegExp(draft.number) }));
+            await reviewer.getByText('Below-cost approval required').waitFor();
+            await reviewer.getByText(/Net KES 72.00 · Estimated cost KES 80.00/).waitFor();
+            await activate(reviewer.getByText('Price and FIFO evidence'));
+            await reviewer.getByText(/20 PCS · KES 80.00 · Layer/).waitFor();
+            await fits(reviewer);
+            await activate(reviewer.getByRole('button', { name: 'Approve commercial review' }));
+            await reviewer.getByText(/Review · Approved/).waitFor();
+            await activate(seller.getByRole('button', { name: 'Refresh review' }));
+            await seller.getByText(/Review · Approved/).waitFor();
+            await fits(seller);
+            await reviewer.close();
+            await seller.close();
+            t.diagnostic(
+              'Separate commercial decisions, protected outcome and estimated FIFO passed at ' +
+                width,
+            );
+          }
+          assert.deepEqual(await protectedData(), before);
         }
       } finally {
         await browser?.close();
