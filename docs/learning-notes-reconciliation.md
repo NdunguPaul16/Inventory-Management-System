@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 25 December 2026 · One shelf, two lines
+
+Suppose a fictional order contains two boxes of two pieces. Five pieces are on hand and 2.125 are reserved. The warehouse has 2.875 available. After the first line uses two in the preview, the second can cover only 0.875. The shortage is 1.125 pieces. Showing 2.875 as usable again would promise the same stock twice. The [preview](../backend/src/modules/sales/picking.ts) keeps a temporary remainder per item. It never saves a reservation and makes no promise about other orders. The calculation describes base quantities even when only whole selling packs may be ordered. Pack splitting at dispatch is a separate decision.
+
+An empty delivery history and an unavailable history mean different things. Until there is an authorized delivery ledger, Inventory displays the full requirement provisionally. A posted zero can only come from checked evidence. A database snapshot lets the order, identity and stock checks agree at a single point in time. Refresh to check again when availability changes.
+
 ## 24 December 2026 · Why one number and two checks matter
 
 A repeated click with the same request key should return the existing answer. Two tabs may instead send different keys; a unique draft constraint still allows only one order. If the audit fails after number allocation, both are undone by the transaction. Another check just before commit catches changes during evaluation, but cannot control arbitrary external writers. That is why this exercise assumes one isolated application.

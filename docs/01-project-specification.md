@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 25 December 2026 · TRD-2E.1 picking preview
+
+Assigned operators can find confirmed sales across sellers at explicitly assigned active warehouses in the authenticated disposable trial. [Sales deliveries](sales-review.md#outstanding-sales-deliveries) exposes operational lines, shortages and tracking requirements only. Keep the original creator's commercial history protected. The confirmed quantities remain provisional picking requirements until a separately authorized reader can prove net posted deliveries. No posting authority, reservation, delivery note, accounting, stock or live schema change.
+
 ## 24 December 2026 · TRD-2D.7E–F assessed commercial order trial
 
 [Confirmation and history](sales-review.md) run only in the test application with a trusted identity provider, warehouse assignments, effective-dated tax evidence and matching preinstalled storage. One verified seller and a different authorized reviewer use the existing services. Preserve the original draft as an immutable version reference, current pricing and tax decision, conversion, quantities, independent approval and estimated cost evidence. The number, order and redacted audit are atomic. No promise of physical availability. One code path across presentation experiences and business configurations. Issuing goods, cancelling, replacing orders and fiscal processing remain gated.
