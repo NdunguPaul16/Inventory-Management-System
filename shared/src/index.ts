@@ -24,3 +24,4 @@ export { commercialRights } from './permission-catalogue.js';
 export * from './sale-tax.js';
 export * from './sales-orders.js';
 export * from './picking.js';
+export * from './delivery.js';

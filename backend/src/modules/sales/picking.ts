@@ -165,68 +165,77 @@ const projection = {
 export async function previewPicking(ctx: ReviewContext, id: string) {
   const orders = await requireOrders(ctx.trial.db);
   return transaction(ctx, false, async (session) => {
-    const { filter } = await scope(ctx, session);
-    const row = await orders.findOne({ ...filter, _id: id }, { session, projection });
-    if (!row) throw AppError.notFound();
-    const { review, document: doc } = row;
-    const { draft } = review;
-    check(
-      doc.reviewId === review._id &&
-        doc.warehouseId === review.warehouseId &&
-        draft.id === doc.draftId &&
-        draft.version === doc.version &&
-        doc.lines.length === draft.lines.length,
-    );
-    const { summary, quantities } = describe(row);
-    const original = draft.lines.map((raw, i) => {
-      const line = historicalLine.parse(raw);
-      const confirmed = doc.lines[i]!;
-      check(
-        (Object.keys(fields) as (keyof typeof fields)[]).every((k) => line[k] === confirmed[k]),
-      );
-      check(new SaleQuantity(line.quantity).times(line.factor).equals(line.baseQuantity));
-      return line;
-    });
-    const ids = [...new Set(original.map((l) => l.itemId))];
-    const items = await Item.find({ _id: { $in: ids } })
-      .select('baseUnit trackSerial trackBatch isActive')
-      .session(session)
-      .lean();
-    const balances = await StockBalance.find({ locationId: doc.warehouseId, itemId: { $in: ids } })
-      .select('itemId onHand reserved')
-      .session(session)
-      .lean();
-    const remaining = new Map<string, InstanceType<typeof SaleQuantity>>();
-    const lines = original.map(({ itemId, ...line }, i) => {
-      const item = items.find((v) => String(v._id) === itemId);
-      check(
-        item?.isActive &&
-          item.baseUnit === line.baseUnit &&
-          item.trackSerial === line.trackSerial &&
-          item.trackBatch === line.trackBatch,
-      );
-      const balance = balances.find((b) => String(b.itemId) === itemId);
-      const onHand = new SaleQuantity(balance?.onHand.toString() ?? '0');
-      const reserved = new SaleQuantity(balance?.reserved.toString() ?? '0');
-      const available = availableQuantity({ onHand, reserved });
-      const left = remaining.get(itemId) ?? available;
-      const qty = quantities[i]!;
-      const need = new SaleQuantity(qty.outstanding);
-      check(!line.trackSerial || (need.isInteger() && onHand.isInteger() && reserved.isInteger()));
-      const covered = SaleQuantity.min(left, need);
-      remaining.set(itemId, left.minus(covered));
-      return {
-        ...line,
-        ...qty,
-        onHand: onHand.toFixed(),
-        reserved: reserved.toFixed(),
-        available: available.toFixed(),
-        covered: covered.toFixed(),
-        shortage: need.minus(covered).toFixed(),
-      };
-    });
-    return pickingPreview.parse({
-      data: { ...summary, draftNumber: doc.draftNumber, version: doc.version, lines },
-    });
+    return (await pickingSnapshot(ctx, id, session, orders)).preview;
   });
+}
+
+// The internal IDs are only for server-side tracking checks. Preserve the public projection.
+export async function pickingSnapshot(
+  ctx: ReviewContext,
+  id: string,
+  session: ClientSession,
+  orders: Awaited<ReturnType<typeof requireOrders>>,
+) {
+  const { filter } = await scope(ctx, session);
+  const row = await orders.findOne({ ...filter, _id: id }, { session, projection });
+  if (!row) throw AppError.notFound();
+  const { review, document: doc } = row;
+  const { draft } = review;
+  check(
+    doc.reviewId === review._id &&
+      doc.warehouseId === review.warehouseId &&
+      draft.id === doc.draftId &&
+      draft.version === doc.version &&
+      doc.lines.length === draft.lines.length,
+  );
+  const { summary, quantities } = describe(row);
+  const original = draft.lines.map((raw, i) => {
+    const line = historicalLine.parse(raw);
+    const confirmed = doc.lines[i]!;
+    check((Object.keys(fields) as (keyof typeof fields)[]).every((k) => line[k] === confirmed[k]));
+    check(new SaleQuantity(line.quantity).times(line.factor).equals(line.baseQuantity));
+    return line;
+  });
+  const ids = [...new Set(original.map((l) => l.itemId))];
+  const items = await Item.find({ _id: { $in: ids } })
+    .select('baseUnit trackSerial trackBatch isActive')
+    .session(session)
+    .lean();
+  const balances = await StockBalance.find({ locationId: doc.warehouseId, itemId: { $in: ids } })
+    .select('itemId onHand reserved')
+    .session(session)
+    .lean();
+  const remaining = new Map<string, InstanceType<typeof SaleQuantity>>();
+  const lines = original.map(({ itemId, ...line }, i) => {
+    const item = items.find((v) => String(v._id) === itemId);
+    check(
+      item?.isActive &&
+        item.baseUnit === line.baseUnit &&
+        item.trackSerial === line.trackSerial &&
+        item.trackBatch === line.trackBatch,
+    );
+    const balance = balances.find((b) => String(b.itemId) === itemId);
+    const onHand = new SaleQuantity(balance?.onHand.toString() ?? '0');
+    const reserved = new SaleQuantity(balance?.reserved.toString() ?? '0');
+    const available = availableQuantity({ onHand, reserved });
+    const left = remaining.get(itemId) ?? available;
+    const qty = quantities[i]!;
+    const need = new SaleQuantity(qty.outstanding);
+    check(!line.trackSerial || (need.isInteger() && onHand.isInteger() && reserved.isInteger()));
+    const covered = SaleQuantity.min(left, need);
+    remaining.set(itemId, left.minus(covered));
+    return {
+      ...line,
+      ...qty,
+      onHand: onHand.toFixed(),
+      reserved: reserved.toFixed(),
+      available: available.toFixed(),
+      covered: covered.toFixed(),
+      shortage: need.minus(covered).toFixed(),
+    };
+  });
+  const preview = pickingPreview.parse({
+    data: { ...summary, draftNumber: doc.draftNumber, version: doc.version, lines },
+  });
+  return { preview, warehouseId: doc.warehouseId, itemIds: original.map((l) => l.itemId) };
 }

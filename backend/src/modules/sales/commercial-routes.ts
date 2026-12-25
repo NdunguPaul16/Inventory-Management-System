@@ -23,6 +23,7 @@ import { AppError } from '../../lib/errors.js';
 import type { StockAssignment } from '../inventory/visibility.js';
 import { confirm, history, readOrder, preview } from './sales-orders.js';
 import { searchPicking, previewPicking } from './picking.js';
+import { deliveryRoutes } from './delivery-routes.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -40,6 +41,7 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    router.use('/deliveries', deliveryRoutes(context));
     router.post('/picking/search', async (req, res) => {
       res.json(await searchPicking(context(res), pickingQuery.parse(req.body)));
     });
