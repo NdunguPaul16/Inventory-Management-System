@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { pickingPermissions } from '@ims/shared';
+import { pickingPermissions, commercialRights as rights, type DeliveryNote } from '@ims/shared';
+import { deliveryWorkbook } from '../src/modules/sales/delivery-workbook';
+import { unzipSync, strFromU8 } from 'fflate';
 import {
   healthBody,
   jsonResponse,
@@ -155,6 +157,108 @@ it('applies filters before paging, retains criteria after a preview and clears t
   await user.click(button('Clear filters'));
   await screen.findByRole('button', { name: preview });
   expect(sent.at(-1)).toEqual(sent[0]);
+});
+const note: DeliveryNote = {
+  number: 'DN-2026-00001',
+  status: 'Draft',
+  version: 1,
+  savedAt: row.confirmedAt,
+  content: {
+    ...row,
+    progress: 'Awaiting delivery',
+    evidence: 'unavailable',
+    draftNumber: 'SD-2026-00001',
+    version: 2,
+    lines: [
+      {
+        line: 1,
+        name: '=1+1',
+        sku: 'AB',
+        quantity: '2',
+        factor: '10',
+        unit: 'ROLL',
+        baseUnit: 'M',
+        baseQuantity: '20',
+        trackBatch: true,
+        trackSerial: false,
+        delivered: null,
+        outstanding: '20',
+        planned: '1',
+        plannedBase: '10',
+        remaining: '10',
+        serials: [],
+        batches: [{ batch: 'Sample lot', quantity: '10' }],
+      },
+    ],
+  },
+};
+it('keeps draft formulas editable and isolates text and excessive precision', () => {
+  const xml = strFromU8(unzipSync(deliveryWorkbook(note))['xl/worksheets/sheet1.xml']!);
+  expect(xml).toContain('<f>D7*E7</f>');
+  expect(xml).toContain('<f>H7-F7</f>');
+  expect(xml).toContain('>=1+1</t>');
+  expect(xml).not.toContain('<f>1+1');
+  expect(xml).toContain('DRAFT DELIVERY NOTE');
+  expect(xml).toContain('Saved remainder');
+  const tooPrecise = structuredClone(note);
+  tooPrecise.content.lines[0]!.planned = '0.1234567890123456';
+  expect(() => deliveryWorkbook(tooPrecise)).toThrow(RangeError);
+});
+it('shows revision history without giving a draft reader edit, check or copy rights', async () => {
+  const actor = userEvent.setup();
+  start(
+    (url) =>
+      url.endsWith('/search')
+        ? page()
+        : url.includes('/deliveries/')
+          ? jsonResponse(200, { data: url.endsWith('/1') ? note : { ...note, version: 2 } })
+          : detail(),
+    [...pickingPermissions, rights.deliveryRead],
+  );
+  await actor.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await screen.findByText(/Draft delivery note/);
+  expect(screen.getByText(/Do not dispatch/)).toBeVisible();
+  expect(
+    screen.queryByRole('button', {
+      name: /Edit delivery|Export draft|Print draft|Check readiness|Prepare delivery/,
+    }),
+  ).toBeNull();
+  await actor.click(button('Previous revision'));
+  await screen.findByText(/Historical revision/);
+  expect(screen.getByText(/Revision 1 ·/)).toBeVisible();
+});
+it('guides whole-pack entry, preserves input on validation failure and clears the editor on access loss', async () => {
+  const actor = userEvent.setup();
+  let calls = 0;
+  start(
+    (url) => {
+      if (url.endsWith('/search')) return page();
+      if (url.endsWith('/preview'))
+        return ++calls === 1
+          ? jsonResponse(409, {
+              error: { code: 'CONFLICT', message: 'Line 1 exceeds the outstanding quantity.' },
+            })
+          : jsonResponse(403, {});
+      return url.includes('/deliveries/') ? jsonResponse(200, { data: null }) : detail();
+    },
+    [...pickingPermissions, rights.deliveryRead, rights.deliveryCreate],
+  );
+  await actor.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await actor.click(await screen.findByRole('button', { name: 'Prepare delivery' }));
+  const input = screen.getByLabelText('Plan line 1 (ROLL)');
+  await actor.clear(input);
+  await actor.type(input, '0.5');
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  await actor.clear(input);
+  await actor.type(input, '2');
+  expect(screen.getByText('Planned base quantity 20 M')).toBeVisible();
+  expect(screen.getByLabelText(/Serial numbers for line 2/)).toBeVisible();
+  await actor.click(button('Review quantities'));
+  await screen.findByText('Line 1 exceeds the outstanding quantity.');
+  expect(input).toHaveValue('2');
+  await actor.click(button('Review quantities'));
+  await screen.findByText(/Draft unavailable/);
+  expect(screen.queryByLabelText('Plan line 1 (ROLL)')).toBeNull();
 });
 it('distinguishes loading, error, retry and an empty queue', async () => {
   let finish!: (r: Response) => void;

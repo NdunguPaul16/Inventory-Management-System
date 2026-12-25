@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  commercialRights,
   pickingPage,
   pickingPreview,
   pickingQuery,
@@ -11,6 +12,7 @@ import { Card, PageHeader } from '../../components/Card';
 import { ApiRequestError } from '../../lib/api';
 import { useAuth } from '../auth/auth-context';
 import { field, primary, secondary } from './display';
+import { DeliveryPanel } from './DeliveryPanel';
 
 const path = '/sales/reviews/picking';
 const defaults = pickingQuery.parse({});
@@ -156,6 +158,9 @@ function Preview({ id, close }: { id: string; close: () => void }) {
           Refresh stock
         </button>
       </div>
+      {user?.permissions.includes(commercialRights.deliveryRead) && !result.isError && (
+        <DeliveryPanel key={id} id={id} order={!result.isError ? result.data?.data : undefined} />
+      )}
       {result.isFetching ? (
         <p role="status">Checking warehouse stock…</p>
       ) : result.isError ? (

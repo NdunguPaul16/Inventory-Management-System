@@ -1,5 +1,6 @@
 // Run separately with the built frontend and the operator's existing Playwright Core runner.
 import { orderIndexes, orderValidator, orderTable } from '../src/modules/sales/order-store.ts';
+import { noteTable, noteIndexes, noteValidator } from '../src/modules/sales/delivery-store.ts';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,6 +82,8 @@ for (const priced of [false, true, 'orders'])
         if (priced === 'orders') {
           await db.createCollection('sales_orders', { validator: orderValidator });
           await orderTable(db).createIndexes(orderIndexes);
+          await db.createCollection('delivery_draft_revisions', { validator: noteValidator });
+          await noteTable(db).createIndexes(noteIndexes);
         }
         if (priced) {
           await db.createCollection(pricingCollection().collectionName, {
@@ -160,6 +163,13 @@ for (const priced of [false, true, 'orders'])
               commercialRights.price,
               commercialRights.margin,
               commercialRights.belowCost,
+              ...(priced === 'orders'
+                ? [
+                    commercialRights.picking,
+                    commercialRights.deliveryRead,
+                    commercialRights.deliveryCheck,
+                  ]
+                : []),
             ],
           });
           const reviewer = await User.create({
@@ -545,6 +555,11 @@ for (const priced of [false, true, 'orders'])
                         commercialRights.print,
                         commercialRights.export,
                         commercialRights.picking,
+                        commercialRights.deliveryRead,
+                        commercialRights.deliveryCreate,
+                        commercialRights.deliveryEdit,
+                        commercialRights.deliveryPrint,
+                        commercialRights.deliveryExport,
                       ]
                     : []),
                 ],
@@ -718,6 +733,79 @@ for (const priced of [false, true, 'orders'])
               assert.equal(await seller.getByLabel('Order number').inputValue(), order.number);
               t.diagnostic(
                 'Delivery filters, quantity-only preview, references and return passed at ' + width,
+              );
+              await activate(pick);
+              const action = (name) => seller.getByRole('button', { name, exact: true });
+              await activate(action('Prepare delivery'));
+              const amount = seller.getByLabel('Plan line 1 (BOX)');
+              await amount.fill('1');
+              await seller.getByText('Planned base quantity 10 PCS').waitFor();
+              await fits(seller);
+              await activate(action('Review quantities'));
+              await seller.getByText(/Left if issued 10 PCS/).waitFor();
+              await activate(action('Save delivery draft'));
+              await seller.getByText(/Saved DN-.*Revision 1/).waitFor();
+              await activate(action('Edit delivery draft'));
+              await amount.fill('2');
+              await activate(action('Review quantities'));
+              await seller.getByText(/Left if issued 0 PCS/).waitFor();
+              await activate(action('Save delivery draft'));
+              await seller.getByText(/Saved DN-.*Revision 2/).waitFor();
+              await activate(action('Previous revision'));
+              await seller.getByText(/Historical revision/).waitFor();
+              await seller.getByText(/Left if issued 10 PCS/).waitFor();
+              await activate(action('Latest revision'));
+              await seller.getByText(/Left if issued 0 PCS/).waitFor();
+              await seller.evaluate(() => {
+                globalThis.window.print = () => {
+                  globalThis.document.body.dataset.copy = globalThis.document.querySelector(
+                    '#draft-sale-print article',
+                  ).textContent;
+                };
+              });
+              await activate(action('Print draft'));
+              await seller.waitForFunction(() =>
+                globalThis.document.body.dataset.copy?.includes('Draft delivery note'),
+              );
+              const printed = await seller.evaluate(() => globalThis.document.body.dataset.copy);
+              assert.match(printed, /Revision 2.*Do not dispatch.*Planned 2 BOX/);
+              assert.doesNotMatch(printed, /KES|margin|profit|cost/i);
+              const exportReady = seller.waitForEvent('download');
+              await activate(action('Export draft Excel'));
+              const draftFile = await exportReady;
+              const sheet = strFromU8(
+                unzipSync(await readFile(await draftFile.path()))['xl/worksheets/sheet1.xml'],
+              );
+              assert.match(draftFile.suggestedFilename(), /^DN-\d{4}-\d{5}-draft-v2\.xlsx$/);
+              assert.ok(
+                sheet.includes('<f>D7*E7</f>') &&
+                  sheet.includes('<f>H7-F7</f>') &&
+                  sheet.includes('<v>20</v>'),
+              );
+              assert.doesNotMatch(
+                sheet.replaceAll('<pageMargins ', '<'),
+                /KES|margin|profit|cost|fingerprint/i,
+              );
+              await seller.getByText('Outstanding 20 PCS').waitFor();
+              await fits(seller);
+              await reviewer.goto(origin + '/sales/picking');
+              await activate(
+                reviewer.getByRole('button', { name: 'Preview picking for ' + order.number }),
+              );
+              await activate(
+                reviewer.getByRole('button', { name: 'Check readiness independently' }),
+              );
+              await reviewer
+                .getByText(/Independent check passed for revision 2.*Posting remains disabled/)
+                .waitFor();
+              assert.equal(
+                await reviewer.getByRole('button', { name: 'Edit delivery draft' }).count(),
+                0,
+              );
+              await fits(reviewer);
+              t.diagnostic(
+                'Partial and full delivery drafts, revisions, print, editable formulas and independent validation passed at ' +
+                  width,
               );
             } else {
               await seller

@@ -65,7 +65,13 @@ function relationships(links: string[][]) {
 export function singleSheet(
   rows: string[],
   widths: number[],
-  title: 'Balances' | 'Purchase order' | 'Goods received' | 'Draft sale' | 'Sales order',
+  title:
+    | 'Balances'
+    | 'Purchase order'
+    | 'Goods received'
+    | 'Draft sale'
+    | 'Sales order'
+    | 'Delivery draft',
   pane = 'D7',
 ) {
   const sheet = `<worksheet xmlns="${main}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
