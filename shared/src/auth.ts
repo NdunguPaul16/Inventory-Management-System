@@ -5,6 +5,16 @@ export const permissionSchema = z
   .string()
   .regex(/^(?:\*|[a-z]+(?:\.(?:[a-z][a-zA-Z]*|\*))+)$/, 'invalid permission');
 
+export { KNOWN_PERMISSIONS } from './permission-catalogue.js';
+
+export const delegationSchema = z.strictObject({
+  // An empty list explicitly withdraws delegation. No implicit wildcard expansion.
+  permissions: z
+    .array(permissionSchema)
+    .max(250)
+    .refine((xs) => new Set(xs).size === xs.length),
+});
+
 export const roleSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -78,6 +88,14 @@ export const authUserSchema = userSchema.pick({
 });
 export const authUserResponseSchema = apiSuccessSchema(authUserSchema);
 export type AuthUser = z.infer<typeof authUserSchema>;
+
+/** Stock approvals are reserved for the protected system Manager and Admin roles. */
+export function isSystemStockApprover(user: Pick<AuthUser, 'roles'>): boolean {
+  return user.roles.some(
+    (role) => role.isSystem && (role.name === 'Admin' || role.name === 'Owner / Manager'),
+  );
+}
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type BootstrapAdminInput = z.infer<typeof bootstrapAdminSchema>;

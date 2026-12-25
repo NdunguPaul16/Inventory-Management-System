@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '@ims/shared';
 import type { RoleRecord } from '../src/modules/roles/api/roles';
 import type { UserRecord } from '../src/modules/users/api/users';
-import { healthBody, jsonResponse, renderRoute, sessionBody, testUser } from './utils';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
 
 const ADMIN_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const STOREKEEPER_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -144,7 +151,7 @@ describe('users and roles administration', () => {
   it('creates a user with selected roles and edits name, status and assignment', async () => {
     const fetchMock = mockAdminApi({ users: [userRecord()] });
     renderRoute('/settings/users');
-    await screen.findByRole('heading', { level: 1, name: 'Users' });
+    await screen.findByRole('heading', { level: 1, name: 'Users' }, lazyRouteWait);
     await userEvent.click(screen.getByRole('button', { name: 'Create user' }));
     const createForm = screen.getByRole('form', { name: 'Create user form' });
     fireEvent.change(within(createForm).getByLabelText('Full name'), {
@@ -227,7 +234,9 @@ describe('users and roles administration', () => {
       target: { value: 'Warehouse Reader' },
     });
     await userEvent.click(
-      within(createForm).getByRole('checkbox', { name: 'inventory.balances.read' }),
+      within(createForm).getByRole('checkbox', {
+        name: 'View stock balances inventory.balances.read',
+      }),
     );
     expect(within(createForm).getByRole('heading', { name: 'Inventory' })).toBeInTheDocument();
     await userEvent.click(within(createForm).getByRole('button', { name: 'Create role' }));
@@ -243,7 +252,9 @@ describe('users and roles administration', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit Warehouse Reader' }));
     const editForm = screen.getByRole('form', { name: 'Edit role form' });
     await userEvent.click(
-      within(editForm).getByRole('checkbox', { name: 'inventory.layers.read' }),
+      within(editForm).getByRole('checkbox', {
+        name: 'View FIFO cost layers inventory.layers.read',
+      }),
     );
     await userEvent.click(within(editForm).getByRole('button', { name: 'Save changes' }));
     const updateCall = fetchMock.mock.calls.find(
@@ -293,7 +304,9 @@ describe('users and roles administration', () => {
     fireEvent.change(within(form).getByLabelText('Role name'), {
       target: { value: 'Stock Reader' },
     });
-    await userEvent.click(within(form).getByRole('checkbox', { name: 'inventory.balances.read' }));
+    await userEvent.click(
+      within(form).getByRole('checkbox', { name: 'View stock balances inventory.balances.read' }),
+    );
     await userEvent.click(within(form).getByRole('button', { name: 'Create role' }));
     expect(await screen.findByText('Stock Reader')).toBeInTheDocument();
     const writes = fetchMock.mock.calls.filter(

@@ -2,6 +2,7 @@ import { Schema, model, type Types } from 'mongoose';
 import type { StockMovementType } from './types.js';
 
 export interface LayerSlice {
+  batch?: string;
   layerId: Types.ObjectId;
   quantity: Types.Decimal128;
   unitCost: number;
@@ -10,6 +11,7 @@ export interface LayerSlice {
 
 const layerSliceSchema = new Schema<LayerSlice>(
   {
+    batch: String,
     layerId: { type: Schema.Types.ObjectId, required: true },
     quantity: { type: Schema.Types.Decimal128, required: true },
     unitCost: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
@@ -19,6 +21,7 @@ const layerSliceSchema = new Schema<LayerSlice>(
 );
 
 export interface StockMovementDoc {
+  batch?: string;
   _id: Types.ObjectId;
   movementNo: string;
   itemId: Types.ObjectId;
@@ -41,6 +44,7 @@ export interface StockMovementDoc {
 
 const movementSchema = new Schema<StockMovementDoc>(
   {
+    batch: String,
     movementNo: { type: String, required: true, unique: true },
     itemId: { type: Schema.Types.ObjectId, required: true, ref: 'Item' },
     locationId: { type: Schema.Types.ObjectId, required: true, ref: 'Location' },
@@ -91,6 +95,7 @@ const movementSchema = new Schema<StockMovementDoc>(
 );
 movementSchema.index({ idempotencyKey: 1, itemId: 1, locationId: 1 });
 movementSchema.index({ itemId: 1, locationId: 1, postedAt: -1, _id: -1 });
+movementSchema.index({ postedAt: 1, itemId: 1, locationId: 1 });
 movementSchema.index({ 'sourceDoc.type': 1, 'sourceDoc.id': 1 });
 
 export interface CostHistoryEntry {
@@ -102,6 +107,8 @@ export interface CostHistoryEntry {
 }
 
 export interface CostLayerDoc {
+  valuation?: 'extended';
+  batch?: string;
   _id: Types.ObjectId;
   itemId: Types.ObjectId;
   locationId: Types.ObjectId;
@@ -128,6 +135,8 @@ const costHistorySchema = new Schema<CostHistoryEntry>(
 );
 const costLayerSchema = new Schema<CostLayerDoc>(
   {
+    valuation: { type: String, enum: ['extended'] },
+    batch: String,
     itemId: { type: Schema.Types.ObjectId, required: true, ref: 'Item' },
     locationId: { type: Schema.Types.ObjectId, required: true, ref: 'Location' },
     sourceDoc: {

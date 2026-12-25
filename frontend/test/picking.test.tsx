@@ -1,0 +1,281 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { pickingPermissions, commercialRights as rights, type DeliveryNote } from '@ims/shared';
+import { deliveryWorkbook } from '../src/modules/sales/delivery-workbook';
+import { unzipSync, strFromU8 } from 'fflate';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
+
+const site = { id: 'a'.repeat(24), code: 'WEST', name: 'West store' };
+const row = {
+  id: 'b'.repeat(24),
+  number: 'SO-2026-00001',
+  warehouse: site.name,
+  confirmedAt: '2026-12-20T08:00:00.000Z',
+  customer: { name: 'Sample shop', customerNo: 'CUS-2026-00001' },
+  progress: 'Awaiting delivery',
+  evidence: 'unavailable',
+};
+const line = {
+  name: 'Cable',
+  sku: 'AB',
+  unit: 'ROLL',
+  quantity: '1',
+  baseQuantity: '10',
+  baseUnit: 'M',
+  factor: '10',
+  delivered: null,
+  outstanding: '10',
+  onHand: '10',
+  reserved: '0.125',
+  available: '9.875',
+  covered: '9.875',
+  shortage: '0.125',
+  trackBatch: true,
+  trackSerial: false,
+};
+const page = (data = [row], next: string | null = null) =>
+  jsonResponse(200, { data, sites: [site], next });
+const detail = () =>
+  jsonResponse(200, {
+    data: {
+      ...row,
+      draftNumber: 'SD-2026-00001',
+      version: 2,
+      lines: [
+        line,
+        {
+          ...line,
+          name: 'Tools',
+          sku: 'TW',
+          trackBatch: false,
+          trackSerial: true,
+          unit: 'PCS',
+          baseUnit: 'PCS',
+          factor: '1',
+          baseQuantity: '1',
+          outstanding: '1',
+          reserved: '0',
+          available: '10',
+          covered: '1',
+          shortage: '0',
+        },
+      ],
+    },
+  });
+function start(
+  respond: (url: string, body: Record<string, string>) => Response | Promise<Response>,
+  permissions: string[] = [...pickingPermissions],
+) {
+  const user = testUser(permissions);
+  const mock = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
+    if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
+    if (url === '/api/v1/health') return jsonResponse(200, healthBody());
+    return respond(url, JSON.parse(String(options?.body ?? '{}')));
+  });
+  vi.stubGlobal('fetch', mock);
+  renderRoute('/sales/picking', 60000);
+  return mock;
+}
+const button = (name: string) => screen.getByRole('button', { name });
+const preview = 'Preview picking for ' + row.number;
+it.each(
+  [['*'], ['sales.orders.read'], ['sales.*'], pickingPermissions.slice(0, 3)].map((p) => [p]),
+)('denies navigation and requests without all exact grants %j', async (permissions) => {
+  const mock = start(() => page(), permissions!);
+  await screen.findByRole('heading', { name: 'Access denied' }, lazyRouteWait);
+  expect(screen.queryByRole('link', { name: 'Sales deliveries' })).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.includes('/picking'))).toBe(false);
+});
+it('keeps shortages and tracking visible, expands details and discards stale results on denial', async () => {
+  let denied = false;
+  start((url) => (url.endsWith('/search') ? page() : denied ? jsonResponse(403, {}) : detail()));
+  const user = userEvent.setup();
+  const open = await screen.findByRole('button', { name: preview }, lazyRouteWait);
+  open.focus();
+  expect(screen.getByRole('link', { name: 'Sales deliveries' })).toHaveAttribute(
+    'href',
+    '/sales/picking',
+  );
+  await user.keyboard('{Enter}');
+  await screen.findByText('Short by 0.125 M');
+  expect(screen.getByText('Batch reference required')).toBeVisible();
+  expect(screen.getByText('Serial number required for each unit')).toBeVisible();
+  expect(screen.getByText(/does not reserve stock/)).toBeVisible();
+  expect(screen.getAllByText(/Delivered unavailable/, { selector: 'p' })[0]!.textContent).toContain(
+    '1 ROLL',
+  );
+  await user.click(screen.getAllByText('Stock and conversion details')[0]!);
+  expect(screen.getByText('1 ROLL = 10 M at confirmation')).toBeVisible();
+  expect(screen.getByText(/On hand 10 M/)).toBeVisible();
+  denied = true;
+  await user.click(button('Refresh stock'));
+  await screen.findByText(/Access denied/);
+  expect(screen.queryByText('Short by 0.125 M')).toBeNull();
+});
+it('applies filters before paging, retains criteria after a preview and clears the cursor', async () => {
+  const sent: Record<string, string>[] = [];
+  start((url, body) => {
+    if (!url.endsWith('/search')) return detail();
+    sent.push(body);
+    return body.progress === 'Fully delivered'
+      ? page([])
+      : page([row], body.cursor ? null : row.id);
+  });
+  const user = userEvent.setup();
+  await screen.findByRole('button', { name: preview }, lazyRouteWait);
+  expect(sent[0]?.progress).toBe('Outstanding');
+  await user.type(screen.getByLabelText('Customer name or reference'), 'Sam');
+  await user.type(screen.getByLabelText('Order number'), 'SO-');
+  await user.selectOptions(screen.getByLabelText('Warehouse'), site.id);
+  await user.click(button('Search deliveries'));
+  await user.click(await screen.findByRole('button', { name: 'More orders' }));
+  await screen.findByRole('button', { name: 'Previous orders' });
+  expect(sent.at(-1)).toMatchObject({
+    customer: 'Sam',
+    order: 'SO-',
+    warehouseId: site.id,
+    cursor: row.id,
+  });
+  await user.click(button(preview));
+  await screen.findByText(/Short by/);
+  await user.click(button('Back to deliveries'));
+  await screen.findByRole('button', { name: 'Previous orders' });
+  expect(screen.getByLabelText('Order number')).toHaveValue('SO-');
+  await user.selectOptions(screen.getByLabelText('Delivery status'), 'Fully delivered');
+  await user.click(button('Search deliveries'));
+  await screen.findByText(/No matching deliveries/);
+  expect(sent.at(-1)?.cursor).toBeUndefined();
+  await user.click(button('Clear filters'));
+  await screen.findByRole('button', { name: preview });
+  expect(sent.at(-1)).toEqual(sent[0]);
+});
+const note: DeliveryNote = {
+  number: 'DN-2026-00001',
+  status: 'Draft',
+  version: 1,
+  savedAt: row.confirmedAt,
+  content: {
+    ...row,
+    progress: 'Awaiting delivery',
+    evidence: 'unavailable',
+    draftNumber: 'SD-2026-00001',
+    version: 2,
+    lines: [
+      {
+        line: 1,
+        name: '=1+1',
+        sku: 'AB',
+        quantity: '2',
+        factor: '10',
+        unit: 'ROLL',
+        baseUnit: 'M',
+        baseQuantity: '20',
+        trackBatch: true,
+        trackSerial: false,
+        delivered: null,
+        outstanding: '20',
+        planned: '1',
+        plannedBase: '10',
+        remaining: '10',
+        serials: [],
+        batches: [{ batch: 'Sample lot', quantity: '10' }],
+      },
+    ],
+  },
+};
+it('keeps draft formulas editable and isolates text and excessive precision', () => {
+  const xml = strFromU8(unzipSync(deliveryWorkbook(note))['xl/worksheets/sheet1.xml']!);
+  expect(xml).toContain('<f>D7*E7</f>');
+  expect(xml).toContain('<f>H7-F7</f>');
+  expect(xml).toContain('>=1+1</t>');
+  expect(xml).not.toContain('<f>1+1');
+  expect(xml).toContain('DRAFT DELIVERY NOTE');
+  expect(xml).toContain('Saved remainder');
+  const tooPrecise = structuredClone(note);
+  tooPrecise.content.lines[0]!.planned = '0.1234567890123456';
+  expect(() => deliveryWorkbook(tooPrecise)).toThrow(RangeError);
+});
+it('shows revision history without giving a draft reader edit, check or copy rights', async () => {
+  const actor = userEvent.setup();
+  start(
+    (url) =>
+      url.endsWith('/search')
+        ? page()
+        : url.includes('/deliveries/')
+          ? jsonResponse(200, { data: url.endsWith('/1') ? note : { ...note, version: 2 } })
+          : detail(),
+    [...pickingPermissions, rights.deliveryRead],
+  );
+  await actor.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await screen.findByText(/Draft delivery note/);
+  expect(screen.getByText(/Do not dispatch/)).toBeVisible();
+  expect(
+    screen.queryByRole('button', {
+      name: /Edit delivery|Export draft|Print draft|Check readiness|Prepare delivery/,
+    }),
+  ).toBeNull();
+  await actor.click(button('Previous revision'));
+  await screen.findByText(/Historical revision/);
+  expect(screen.getByText(/Revision 1 ·/)).toBeVisible();
+});
+it('guides whole-pack entry, preserves input on validation failure and clears the editor on access loss', async () => {
+  const actor = userEvent.setup();
+  let calls = 0;
+  start(
+    (url) => {
+      if (url.endsWith('/search')) return page();
+      if (url.endsWith('/preview'))
+        return ++calls === 1
+          ? jsonResponse(409, {
+              error: { code: 'CONFLICT', message: 'Line 1 exceeds the outstanding quantity.' },
+            })
+          : jsonResponse(403, {});
+      return url.includes('/deliveries/') ? jsonResponse(200, { data: null }) : detail();
+    },
+    [...pickingPermissions, rights.deliveryRead, rights.deliveryCreate],
+  );
+  await actor.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await actor.click(await screen.findByRole('button', { name: 'Prepare delivery' }));
+  const input = screen.getByLabelText('Plan line 1 (ROLL)');
+  await actor.clear(input);
+  await actor.type(input, '0.5');
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  await actor.clear(input);
+  await actor.type(input, '2');
+  expect(screen.getByText('Planned base quantity 20 M')).toBeVisible();
+  expect(screen.getByLabelText(/Serial numbers for line 2/)).toBeVisible();
+  await actor.click(button('Review quantities'));
+  await screen.findByText('Line 1 exceeds the outstanding quantity.');
+  expect(input).toHaveValue('2');
+  await actor.click(button('Review quantities'));
+  await screen.findByText(/Draft unavailable/);
+  expect(screen.queryByLabelText('Plan line 1 (ROLL)')).toBeNull();
+});
+it('distinguishes loading, error, retry and an empty queue', async () => {
+  let finish!: (r: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  let first = true;
+  start(() => {
+    if (first) {
+      first = false;
+      return pending;
+    }
+    return page([]);
+  });
+  await screen.findByText('Loading deliveries…', {}, lazyRouteWait);
+  finish(jsonResponse(500, {}));
+  await screen.findByText(/Could not load delivery/);
+  await userEvent.click(button('Retry'));
+  await screen.findByText(/No outstanding sales orders/);
+});

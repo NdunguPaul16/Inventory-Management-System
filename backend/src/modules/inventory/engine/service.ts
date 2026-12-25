@@ -1,10 +1,13 @@
+import { siteFilter, type StockSites } from '../visibility.js';
 import { createHash } from 'node:crypto';
 import { Decimal } from 'decimal.js';
+import { cumulativeCents, type Receipt } from '@ims/shared';
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import { AppError } from '../../../lib/errors.js';
 import { writeAuditLog } from '../../audit/service.js';
 import { Item } from '../items/model.js';
 import { Location } from '../locations/model.js';
+import { stockDecimal128 as decimal128 } from '../quantity.js';
 import { nextDocumentNumber } from '../../counters/service.js';
 import {
   CostLayer,
@@ -19,12 +22,15 @@ import {
 import type {
   MovementResult,
   PostInput,
+  SerialCountVarianceInput,
   SourceDocument,
   StockMovementType,
   TransferInput,
 } from './types.js';
 
-const Quantity = Decimal.clone({ precision: 60, rounding: Decimal.ROUND_HALF_UP });
+// Retain every place across the two 80-character quantity inputs before
+// Decimal128 rejects an inexact sum. A tiny delivery must never disappear.
+const Quantity = Decimal.clone({ precision: 180, rounding: Decimal.ROUND_HALF_UP });
 const IN_TYPES = new Set<StockMovementType>([
   'OPENING',
   'GRN',
@@ -55,6 +61,7 @@ function parseQuantity(value: string): Decimal {
   if (!quantity.isFinite() || !quantity.greaterThan(0)) {
     throw AppError.badRequest('Quantity must be greater than zero');
   }
+  decimal128(quantity);
   return quantity;
 }
 
@@ -96,10 +103,6 @@ function fingerprint(value: unknown): string {
   return createHash('sha256')
     .update(JSON.stringify(stableValue(value)))
     .digest('hex');
-}
-
-function decimal128(value: Decimal): Types.Decimal128 {
-  return Types.Decimal128.fromString(value.toString());
 }
 
 function cents(value: Decimal): number {
@@ -236,6 +239,49 @@ async function lockBalance(
   return balance;
 }
 
+/** A count with no variance still needs a balance write to exclude concurrent postings. */
+export async function lockUnchangedCountBalance(
+  itemId: string,
+  locationId: string,
+  bookVersion: number,
+  bookQuantity: string,
+  session: ClientSession,
+): Promise<void> {
+  const balance = await lockBalance(
+    objectId(itemId, 'itemId'),
+    objectId(locationId, 'locationId'),
+    session,
+  );
+  if (
+    balance.version !== bookVersion + 1 ||
+    !asDecimal(balance.onHand).equals(new Quantity(bookQuantity))
+  ) {
+    throw AppError.conflict('Stock changed after the count was frozen; start a new count');
+  }
+}
+
+/** Called inside the posting transaction after the count variance movement. */
+export async function assertCountPostingBalance(
+  itemId: string,
+  locationId: string,
+  bookVersion: number,
+  countedQuantity: string,
+  session: ClientSession,
+  movementCount = 1,
+): Promise<void> {
+  const balance = await StockBalance.findOne({
+    itemId: objectId(itemId, 'itemId'),
+    locationId: objectId(locationId, 'locationId'),
+  }).session(session);
+  if (
+    !balance ||
+    balance.version !== bookVersion + movementCount ||
+    !asDecimal(balance.onHand).equals(new Quantity(countedQuantity))
+  ) {
+    throw AppError.conflict('Stock changed after the count was frozen; start a new count');
+  }
+}
+
 async function validateContext(
   itemId: Types.ObjectId,
   locationId: Types.ObjectId,
@@ -248,6 +294,34 @@ async function validateContext(
   const location = await Location.findById(locationId).session(session);
   if (!location || !location.isActive) throw AppError.notFound('Active stock location not found');
   return item;
+}
+
+/** Serialize the first stock use with master-data identity or status edits.
+ * Later postings do not write these documents, so normal FIFO throughput is unaffected.
+ */
+async function lockFirstStockUse(
+  itemId: Types.ObjectId,
+  locationId: Types.ObjectId,
+  session: ClientSession,
+) {
+  if (!(await StockMovement.exists({ itemId }).session(session))) {
+    const result = await Item.updateOne(
+      { _id: itemId, isActive: true },
+      { $inc: { __v: 1 } },
+      { session },
+    );
+    if (result.matchedCount !== 1)
+      throw AppError.conflict('Item changed before its first stock posting');
+  }
+  if (!(await StockMovement.exists({ locationId }).session(session))) {
+    const result = await Location.updateOne(
+      { _id: locationId, isActive: true },
+      { $inc: { __v: 1 } },
+      { session },
+    );
+    if (result.matchedCount !== 1)
+      throw AppError.conflict('Location changed before its first stock posting');
+  }
 }
 
 function serialList(
@@ -291,6 +365,8 @@ async function createInbound(
     reversalOf?: Types.ObjectId;
     receivedAt?: Date;
     recordedTotalCost?: number;
+    extended?: boolean;
+    batch?: string;
   } = {},
 ): Promise<StockMovementDoc> {
   if (!IN_TYPES.has(input.movementType))
@@ -309,6 +385,7 @@ async function createInbound(
   if (!Number.isFinite(receivedAt.getTime()))
     throw AppError.badRequest('receivedAt must be a valid date');
   const item = await validateContext(itemId, locationId, session);
+  await lockFirstStockUse(itemId, locationId, session);
   const serialNumbers = serialList(item.trackSerial, quantity, input.serialNumbers);
   const balance = await lockBalance(itemId, locationId, session);
   const postedAt = new Date();
@@ -333,6 +410,8 @@ async function createInbound(
         remainingValue: totalCost,
         unitCost: input.unitCost as number,
         costHistory: [],
+        ...(options.extended ? { valuation: 'extended' } : {}),
+        ...(options.batch ? { batch: options.batch } : {}),
         ...(options.createdFromLayerId ? { createdFromLayerId: options.createdFromLayerId } : {}),
       },
     ],
@@ -350,6 +429,7 @@ async function createInbound(
       unitCost: input.unitCost as number,
       totalCost,
       layerCreated: createdLayer._id,
+      ...(options.batch ? { batch: options.batch } : {}),
       sourceDoc: input.sourceDoc,
       serialNumbers,
       ...(input.reason ? { reason: input.reason } : {}),
@@ -389,7 +469,7 @@ async function createInbound(
           status: 'IN_STOCK',
           lastMovementId: movement._id,
         })),
-        { session },
+        { session, ordered: true },
       );
     }
   }
@@ -411,6 +491,33 @@ async function createInbound(
     session,
   });
   return movement;
+}
+
+// Pure arithmetic shared by the posting engine and the read-only sales estimator.
+// The caller owns the remaining quantity and any persistence.
+export function fifoSlice(layer: CostLayerDoc, take: Decimal) {
+  const layerRemaining = asDecimal(layer.remainingQty);
+  const nextRemaining = layerRemaining.minus(take);
+  // The recorded remaining value is authoritative. A transferred/reversed slice can
+  // have a different rounded cost from quantity * unitCost by one cent.
+  const beforeValue = remainingLayerValue(layer);
+  let nextValue: number;
+  if (layer.valuation === 'extended') {
+    const q = asDecimal(layer.originalQty),
+      value = layer.originalValue;
+    if (value === undefined || layer.remainingValue === undefined || layerRemaining.gt(q))
+      throw AppError.conflict('Missing extended cost basis.');
+    const remainingAt = (left: Decimal) =>
+      value - cumulativeCents(value, q.toFixed(), q.minus(left).toFixed());
+    if (remainingAt(layerRemaining) !== beforeValue)
+      throw AppError.conflict('Extended layer value requires reconciliation.');
+    nextValue = remainingAt(nextRemaining);
+  } else
+    nextValue = nextRemaining.isZero()
+      ? 0
+      : Math.min(beforeValue, cents(nextRemaining.times(layer.unitCost)));
+  const sliceCost = beforeValue - nextValue;
+  return { nextRemaining, nextValue, sliceCost };
 }
 
 async function consumeFifo(input: PostInput, session: ClientSession): Promise<StockMovementDoc> {
@@ -463,14 +570,7 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
     const layerRemaining = asDecimal(layer.remainingQty);
     const take = Quantity.min(layerRemaining, remaining);
     if (!take.greaterThan(0)) continue;
-    const nextRemaining = layerRemaining.minus(take);
-    // The recorded remaining value is authoritative. A transferred/reversed slice can
-    // have a different rounded cost from quantity * unitCost by one cent.
-    const beforeValue = remainingLayerValue(layer);
-    const nextValue = nextRemaining.isZero()
-      ? 0
-      : Math.min(beforeValue, cents(nextRemaining.times(layer.unitCost)));
-    const sliceCost = beforeValue - nextValue;
+    const { nextRemaining, nextValue, sliceCost } = fifoSlice(layer, take);
     const write = await CostLayer.updateOne(
       { _id: layer._id, remainingQty: layer.remainingQty },
       { $set: { remainingQty: decimal128(nextRemaining), remainingValue: nextValue } },
@@ -483,6 +583,7 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
       quantity: decimal128(take),
       unitCost: layer.unitCost,
       totalCost: sliceCost,
+      ...(layer.batch ? { batch: layer.batch } : {}),
     });
     totalCost = addCents(totalCost, sliceCost);
     remaining = remaining.minus(take);
@@ -558,12 +659,141 @@ export async function postIn(input: PostInput, onPosted?: PostingHook): Promise<
   );
 }
 
+/** Post a reviewed opening sheet as one idempotent, all-or-nothing ledger operation. */
+export async function postOpeningStockBatch(
+  lines: Omit<PostInput, 'movementType' | 'idempotencyKey'>[],
+  idempotencyKey: string,
+  onPosted?: PostingHook,
+): Promise<MovementResult> {
+  if (lines.length < 1 || lines.length > 100) {
+    throw AppError.badRequest('Opening-stock batch must contain 1 to 100 lines');
+  }
+  const normalized = lines.map((line) => ({
+    ...line,
+    quantity: parseQuantity(line.quantity).toString(),
+  }));
+  return idempotentTransaction(
+    idempotencyKey,
+    fingerprint({ direction: 'IN', movementType: 'OPENING', lines: normalized }),
+    async (session) => {
+      const movements: StockMovementDoc[] = [];
+      for (const line of lines) {
+        movements.push(
+          await createInbound({ ...line, movementType: 'OPENING', idempotencyKey }, session),
+        );
+      }
+      return movements;
+    },
+    onPosted,
+  );
+}
+
 export async function postOut(input: PostInput, onPosted?: PostingHook): Promise<MovementResult> {
   const normalized = { ...input, quantity: parseQuantity(input.quantity).toString() };
   return idempotentTransaction(
     input.idempotencyKey,
     fingerprint({ direction: 'OUT', ...normalized }),
     async (session) => [await consumeFifo(input, session)],
+    onPosted,
+  );
+}
+
+/** Apply a serial count's missing and unexpected sets in one FIFO transaction. */
+export async function postSerialCountVariance(
+  input: SerialCountVarianceInput,
+  onPosted?: PostingHook,
+): Promise<MovementResult> {
+  const missingSerials = serialList(
+    true,
+    new Quantity(input.missingSerials.length),
+    input.missingSerials,
+  ).sort();
+  const addedSerials = serialList(
+    true,
+    new Quantity(input.addedSerials.length),
+    input.addedSerials,
+  ).sort();
+  const addedSet = new Set(addedSerials);
+  if (
+    missingSerials.length + addedSerials.length === 0 ||
+    missingSerials.length > 10_000 ||
+    addedSerials.length > 10_000 ||
+    missingSerials.some((serial) => addedSet.has(serial))
+  ) {
+    throw AppError.badRequest('Serial count requires distinct missing or found serial numbers');
+  }
+  if (!input.reason.trim()) throw AppError.badRequest('Serial count variance reason is required');
+  if (
+    addedSerials.length > 0 &&
+    (!Number.isSafeInteger(input.inboundUnitCost) || (input.inboundUnitCost as number) < 0)
+  ) {
+    throw AppError.badRequest('Approved inbound unit cost is required for found serials');
+  }
+  if (addedSerials.length === 0 && input.inboundUnitCost !== undefined) {
+    throw AppError.badRequest('Inbound unit cost applies only to found serials');
+  }
+  validateSource(input.sourceDoc);
+  return idempotentTransaction(
+    input.idempotencyKey,
+    fingerprint({ ...input, missingSerials, addedSerials }),
+    async (session) => {
+      const itemId = objectId(input.itemId, 'itemId');
+      const locationId = objectId(input.locationId, 'locationId');
+      const item = await validateContext(itemId, locationId, session);
+      if (!item.trackSerial) throw AppError.badRequest('Item does not track serial numbers');
+      const movements: StockMovementDoc[] = [];
+      const base = {
+        itemId,
+        locationId,
+        sourceDoc: input.sourceDoc,
+        postedBy: input.postedBy,
+        idempotencyKey: input.idempotencyKey,
+        reason: input.reason,
+      };
+      if (missingSerials.length > 0) {
+        movements.push(
+          await consumeFifo(
+            {
+              ...base,
+              movementType: 'COUNT_VARIANCE',
+              quantity: String(missingSerials.length),
+              serialNumbers: missingSerials,
+            },
+            session,
+          ),
+        );
+      }
+      if (addedSerials.length > 0) {
+        const existing = await SerialNumber.find({ serialNo: { $in: addedSerials } })
+          .session(session)
+          .lean();
+        if (
+          existing.some((serial) => !serial.itemId.equals(itemId) || serial.status !== 'ISSUED')
+        ) {
+          throw AppError.conflict('One or more found serials already exist in stock');
+        }
+        const previouslyIssued = new Set(existing.map((serial) => serial.serialNo));
+        for (const group of [
+          addedSerials.filter((serial) => previouslyIssued.has(serial)),
+          addedSerials.filter((serial) => !previouslyIssued.has(serial)),
+        ]) {
+          if (group.length === 0) continue;
+          movements.push(
+            await createInbound(
+              {
+                ...base,
+                movementType: 'COUNT_VARIANCE',
+                quantity: String(group.length),
+                unitCost: input.inboundUnitCost,
+                serialNumbers: group,
+              },
+              session,
+            ),
+          );
+        }
+      }
+      return movements;
+    },
     onPosted,
   );
 }
@@ -623,6 +853,8 @@ export async function transfer(input: TransferInput): Promise<MovementResult> {
               createdFromLayerId: slice.layerId,
               receivedAt: origin.receivedAt,
               recordedTotalCost: slice.totalCost,
+              extended: origin.valuation === 'extended',
+              ...(origin.batch ? { batch: origin.batch } : {}),
             },
           ),
         );
@@ -693,6 +925,8 @@ async function reverseOne(
             receivedAt: origin.receivedAt,
             reversalOf: original._id,
             recordedTotalCost: slice.totalCost,
+            extended: origin.valuation === 'extended',
+            ...(origin.batch ? { batch: origin.batch } : {}),
           },
         ),
       );
@@ -733,6 +967,7 @@ async function reverseOne(
           quantity: original.quantity,
           unitCost: layer.unitCost,
           totalCost: beforeValue,
+          ...(layer.batch ? { batch: layer.batch } : {}),
         },
       ],
       sourceDoc: reversalSource,
@@ -774,6 +1009,116 @@ async function reverseOne(
   return [movement];
 }
 
+// These helpers share the caller's transaction. No intermediate line commits.
+export async function postReceiptLines(note: Receipt, actor: string, session: ClientSession) {
+  if (!session.inTransaction() || note.status !== 'Posted')
+    throw AppError.conflict('Receipt transaction required.');
+  const key = 'grn:' + note.id + ':post';
+  const movements: Types.ObjectId[] = [];
+  for (const line of note.lines) {
+    const quantity = parseQuantity(line.baseQuantity);
+    // Compatibility only. Extended layers always use originalValue and originalQty for valuation.
+    const unitCost = new Quantity(line.allocatedCents).div(quantity).toDecimalPlaces(0).toNumber();
+    if (!Number.isSafeInteger(unitCost))
+      throw AppError.badRequest('Unit cost exceeds the supported display range.');
+    if (
+      line.serials.length &&
+      (await SerialNumber.exists({ serialNo: { $in: line.serials } }).session(session))
+    )
+      throw AppError.conflict('Serial number already registered.');
+    const result = await createInbound(
+      {
+        itemId: line.itemId,
+        locationId: note.order.warehouseId,
+        quantity: line.baseQuantity,
+        unitCost,
+        movementType: 'GRN',
+        postedBy: actor,
+        idempotencyKey: key,
+        serialNumbers: line.serials,
+        sourceDoc: {
+          type: 'GOODS_RECEIPT',
+          number: note.number,
+          id: note.id,
+          lineId: String(line.lineIndex),
+        },
+      },
+      session,
+      {
+        recordedTotalCost: line.allocatedCents,
+        extended: true,
+        ...(line.batch ? { batch: line.batch } : {}),
+      },
+    );
+    movements.push(result._id);
+    line.movementId = String(result._id);
+    line.layerId = String(result.layerCreated!);
+  }
+  await PostingRequest.create(
+    [{ _id: key, requestHash: fingerprint(note), movementIds: movements, completedAt: new Date() }],
+    { session },
+  );
+}
+
+export async function undoReceiptLines(note: Receipt, actor: string, session: ClientSession) {
+  if (!session.inTransaction() || note.status !== 'Reversed')
+    throw AppError.conflict('Reversal transaction required.');
+  const key = 'grn:' + note.id + ':reverse';
+  const movements: Types.ObjectId[] = [];
+  for (const line of note.lines) {
+    const original = await StockMovement.findOne({
+      _id: line.movementId,
+      movementType: 'GRN',
+      direction: 'IN',
+      'sourceDoc.type': 'GOODS_RECEIPT',
+      'sourceDoc.id': note.id,
+      'sourceDoc.lineId': String(line.lineIndex),
+      itemId: line.itemId,
+      locationId: note.order.warehouseId,
+      layerCreated: line.layerId,
+      totalCost: line.allocatedCents,
+    }).session(session);
+    const layer = await CostLayer.findOne({
+      _id: line.layerId,
+      valuation: 'extended',
+      itemId: line.itemId,
+      locationId: note.order.warehouseId,
+      remainingValue: line.allocatedCents,
+      originalValue: line.allocatedCents,
+    }).session(session);
+    if (
+      !original ||
+      !layer ||
+      !asDecimal(layer.originalQty).eq(line.baseQuantity) ||
+      !asDecimal(original.quantity).eq(line.baseQuantity) ||
+      (layer.batch ?? null) !== line.batch ||
+      (await StockMovement.exists({
+        $or: [{ reversalOf: original._id }, { 'layersConsumed.layerId': layer._id }],
+      }).session(session))
+    )
+      throw AppError.conflict('Receipt stock was used, reversed or changed. Reconcile first.');
+    const [out] = await reverseOne(
+      original.toObject(),
+      objectId(actor, 'postedBy'),
+      key,
+      session,
+      {
+        type: 'GOODS_RECEIPT_REVERSAL',
+        number: note.number,
+        id: note.id,
+        lineId: String(line.lineIndex),
+      },
+      note.reason ?? undefined,
+    );
+    movements.push(out!._id);
+    line.reversalId = String(out!._id);
+  }
+  await PostingRequest.create(
+    [{ _id: key, requestHash: fingerprint(note), movementIds: movements, completedAt: new Date() }],
+    { session },
+  );
+}
+
 export async function reverse(
   input: {
     movementId: string | Types.ObjectId;
@@ -799,6 +1144,8 @@ export async function reverse(
     async (session) => {
       const original = await StockMovement.findById(movementId).session(session);
       if (!original) throw AppError.notFound('Stock movement not found');
+      if (['GOODS_RECEIPT', 'GOODS_RECEIPT_REVERSAL'].includes(original.sourceDoc.type))
+        throw AppError.conflict('Use the receipt reversal workflow to preserve order fulfillment.');
       const alreadyReversed = await StockMovement.exists({ reversalOf: original._id }).session(
         session,
       );
@@ -851,36 +1198,102 @@ export async function getStockBalance(itemId: string, locationId?: string) {
     ? { itemId: itemObjectId, locationId: objectId(locationId, 'locationId') }
     : { itemId: itemObjectId };
   return StockBalance.find(filter)
+    .select('itemId locationId onHand reserved value lastMovementAt version')
     .populate('locationId', 'code name type')
     .sort({ locationId: 1 })
     .lean();
 }
 
-export async function listStockBalances(options: { itemId?: string; locationId?: string } = {}) {
-  const filter: Record<string, Types.ObjectId> = {};
+export async function listStockBalances(
+  options: {
+    itemId?: string;
+    locationId?: string;
+    locationCode?: string;
+    q?: string;
+    before?: string;
+    limit?: number;
+  } = {},
+  sites: StockSites = 'all',
+) {
+  const filter: Record<string, unknown> = siteFilter(sites, options.locationId);
   if (options.itemId) filter.itemId = objectId(options.itemId, 'itemId');
   if (options.locationId) filter.locationId = objectId(options.locationId, 'locationId');
+  if (options.locationCode) {
+    const location = await Location.findOne({
+      code: options.locationCode.toUpperCase(),
+      ...(sites === 'all' ? {} : { _id: { $in: sites } }),
+    })
+      .select('_id')
+      .lean();
+    if (!location || (options.locationId && String(location._id) !== options.locationId)) return [];
+    filter.locationId = location._id;
+  }
+  if (options.before) filter._id = { $lt: objectId(options.before, 'before') };
+  if (options.q) {
+    const escaped = options.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(escaped, 'i');
+    const [items, locations] = await Promise.all([
+      Item.find({ $or: [{ sku: match }, { name: match }] })
+        .select('_id')
+        .lean(),
+      Location.find({ $or: [{ code: match }, { name: match }] })
+        .select('_id')
+        .lean(),
+    ]);
+    filter.$or = [
+      { itemId: { $in: items.map((item) => item._id) } },
+      { locationId: { $in: locations.map((location) => location._id) } },
+    ];
+  }
   return StockBalance.find(filter)
     .populate('itemId', 'sku name type baseUnit')
     .populate('locationId', 'code name type')
-    .sort({ itemId: 1, locationId: 1 })
+    .sort({ _id: -1 })
+    .limit(Math.max(1, Math.min(options.limit ?? 50, 200)))
     .lean();
 }
 
-export async function getFifoLayers(itemId: string, locationId: string) {
-  return CostLayer.find({
-    itemId: objectId(itemId, 'itemId'),
-    locationId: objectId(locationId, 'locationId'),
-  })
+export async function getFifoLayers(
+  itemId: string,
+  locationId: string,
+  options: { before?: string; limit?: number } = {},
+) {
+  const itemObjectId = objectId(itemId, 'itemId');
+  const locationObjectId = objectId(locationId, 'locationId');
+  const filter: Record<string, unknown> = {
+    itemId: itemObjectId,
+    locationId: locationObjectId,
+  };
+  if (options.before) {
+    const cursor = await CostLayer.findOne({
+      _id: objectId(options.before, 'before'),
+      itemId: itemObjectId,
+      locationId: locationObjectId,
+    })
+      .select('receivedAt')
+      .lean();
+    if (!cursor)
+      throw AppError.badRequest('before must refer to a layer at this item and location');
+    filter.$or = [
+      { receivedAt: { $gt: cursor.receivedAt } },
+      { receivedAt: cursor.receivedAt, _id: { $gt: cursor._id } },
+    ];
+  }
+  return CostLayer.find(filter)
     .sort({ receivedAt: 1, _id: 1 })
+    .limit(Math.max(1, Math.min(options.limit ?? 50, 200)))
     .lean();
 }
 
 export async function getMovementHistory(
   itemId: string,
   options: { locationId?: string; before?: string; limit?: number } = {},
+  sites: StockSites = 'all',
 ) {
-  const filter: Record<string, unknown> = { itemId: objectId(itemId, 'itemId') };
+  const filter: Record<string, unknown> = {
+    itemId: objectId(itemId, 'itemId'),
+    ...siteFilter(sites, options.locationId),
+  };
   if (options.locationId) filter.locationId = objectId(options.locationId, 'locationId');
   if (options.before) {
     if (!Types.ObjectId.isValid(options.before))
@@ -891,16 +1304,30 @@ export async function getMovementHistory(
   return StockMovement.find(filter).sort({ _id: -1 }).limit(limit).lean();
 }
 
-export async function reconcileBalances() {
-  const balances = await StockBalance.find().lean();
-  const layers = await CostLayer.find().lean();
-  const movements = await StockMovement.find().lean();
-  const balanceMap = new Map(
-    balances.map((balance) => [`${balance.itemId}:${balance.locationId}`, balance]),
-  );
+export async function reconcileBalancesInSession(
+  session: ClientSession,
+  scope?: { locationId: string; itemId: { $in: string[] } } | ReturnType<typeof siteFilter>,
+) {
+  const filter = scope ?? {};
+  // Count actual cursor rows inside this attempt. A transaction retry starts at zero.
+  const scanned = { balances: 0, layers: 0, movements: 0 };
+  const balanceMap = new Map<string, { onHand: Types.Decimal128; value: number }>();
+  for await (const balance of StockBalance.find(filter)
+    .select('itemId locationId onHand value -_id')
+    .session(session)
+    .lean()
+    .cursor()) {
+    scanned.balances++;
+    balanceMap.set(`${balance.itemId}:${balance.locationId}`, balance);
+  }
   const layerMap = new Map<string, { quantity: Decimal; value: number }>();
   const movementMap = new Map<string, { quantity: Decimal; value: number }>();
-  for (const layer of layers) {
+  for await (const layer of CostLayer.find(filter)
+    .select('itemId locationId remainingQty remainingValue unitCost -_id')
+    .session(session)
+    .lean()
+    .cursor()) {
+    scanned.layers++;
     const key = `${layer.itemId}:${layer.locationId}`;
     const aggregate = layerMap.get(key) ?? { quantity: new Quantity(0), value: 0 };
     const quantity = asDecimal(layer.remainingQty);
@@ -908,7 +1335,12 @@ export async function reconcileBalances() {
     aggregate.value = addCents(aggregate.value, remainingLayerValue(layer));
     layerMap.set(key, aggregate);
   }
-  for (const movement of movements) {
+  for await (const movement of StockMovement.find(filter)
+    .select('itemId locationId quantity direction totalCost -_id')
+    .session(session)
+    .lean()
+    .cursor()) {
+    scanned.movements++;
     const key = `${movement.itemId}:${movement.locationId}`;
     const aggregate = movementMap.get(key) ?? { quantity: new Quantity(0), value: 0 };
     const quantity = asDecimal(movement.quantity);
@@ -955,7 +1387,29 @@ export async function reconcileBalances() {
       });
     }
   }
-  return { checked: allKeys.size, differences };
+  return { scanned, result: { checked: allKeys.size, differences } };
+}
+
+/** Compare all three ledger views at one committed MongoDB snapshot. */
+export async function reconcileWithScanCounts(sites: StockSites = 'all') {
+  const session = await mongoose.startSession();
+  try {
+    const result = await session.withTransaction(
+      () => reconcileBalancesInSession(session, siteFilter(sites)),
+      {
+        readConcern: { level: 'snapshot' },
+      },
+    );
+    if (!result) throw new Error('Stock reconciliation did not complete');
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
+
+/** Keep job diagnostics out of the ordinary reconciliation API. */
+export async function reconcileBalances(sites: StockSites = 'all') {
+  return (await reconcileWithScanCounts(sites)).result;
 }
 
 export async function postOpeningStock(

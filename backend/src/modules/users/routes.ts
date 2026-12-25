@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { createUserSchema, updateUserSchema, z } from '@ims/shared';
+import { createUserSchema, updateUserSchema, delegationSchema, z } from '@ims/shared';
+import { setDelegation } from './delegation.js';
 import { AppError } from '../../lib/errors.js';
 import { requirePermission } from '../../middleware/require-permission.js';
 import { validate } from '../../middleware/validate.js';
@@ -26,6 +27,20 @@ userRoutes.post(
       actorId(res.locals.auth?.userId),
     );
     res.status(201).json({ data: result, meta: {} });
+  },
+);
+userRoutes.put(
+  '/:id/delegation',
+  requirePermission('users.update'),
+  validate({ params: userParams, body: delegationSchema }),
+  async (_req, res) => {
+    const { id } = res.locals.validated!.params as z.infer<typeof userParams>;
+    const data = await setDelegation(
+      id,
+      res.locals.validated!.body,
+      actorId(res.locals.auth?.userId),
+    );
+    res.json({ data, meta: {} });
   },
 );
 userRoutes.patch(

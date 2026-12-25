@@ -1,52 +1,5 @@
 import type { RoleRecord } from './api/roles';
-
-/** Known permissions from current routes and seeded roles; backend remains authoritative. */
-const KNOWN_PERMISSIONS = [
-  '*',
-  'users.read',
-  'users.create',
-  'users.update',
-  'roles.read',
-  'roles.create',
-  'roles.update',
-  'dashboard.read',
-  'reports.read',
-  'reports.*',
-  'inventory.balances.read',
-  'inventory.layers.read',
-  'inventory.movements.read',
-  'inventory.reconciliation.read',
-  'inventory.requests.read',
-  'inventory.opening.request',
-  'inventory.opening.approve',
-  'inventory.opening.post',
-  'inventory.adjustments.request',
-  'inventory.adjustments.approve',
-  'inventory.adjustments.post',
-  'inventory.movements.reverse.request',
-  'inventory.movements.reverse.approve',
-  'inventory.movements.reverse.post',
-  'inventory.transfers.post',
-  'inventory.valuation.read',
-  'suppliers.*',
-  'purchasing.*',
-  'purchasing.approve',
-  'boms.*',
-  'production.*',
-  'customers.read',
-  'customers.create',
-  'sales.read',
-  'sales.quotes.create',
-  'sales.orders.create',
-  'sales.invoices.create',
-  'sales.approve',
-  'deliveries.create',
-  'deliveries.read',
-  'receipts.create',
-  'finance.*',
-  'settings.read',
-  'audit.read',
-] as const;
+import { isPurchasingGrant, KNOWN_PERMISSIONS } from '@ims/shared';
 
 const MODULE_NAMES: Record<string, string> = {
   '*': 'Full access',
@@ -73,6 +26,107 @@ export interface PermissionGroup {
   permissions: string[];
 }
 
+const verbs: Record<string, string> = {
+  read: 'View',
+  create: 'Create',
+  update: 'Edit',
+  request: 'Request',
+  approve: 'Approve',
+  post: 'Post',
+  freeze: 'Freeze',
+  enter: 'Enter',
+};
+const subjects: Record<string, string> = {
+  'inventory.balances': 'stock balances',
+  'inventory.layers': 'FIFO cost layers',
+  'inventory.movements': 'stock movements',
+  'inventory.movements.reverse': 'stock reversals',
+  'inventory.counts': 'stock counts',
+  'inventory.requests': 'stock requests',
+  'inventory.categories': 'product categories',
+  'inventory.items': 'items',
+  'inventory.locations': 'locations',
+  'inventory.valuation': 'stock valuation',
+  'inventory.opening': 'opening stock',
+  'inventory.transfers': 'stock transfers',
+  'inventory.adjustments': 'stock adjustments',
+  'inventory.reconciliation': 'stock reconciliation',
+  'suppliers.activity': 'supplier activity',
+  audit: 'audit history',
+  roles: 'roles',
+  users: 'users',
+  suppliers: 'suppliers',
+  customers: 'customers',
+  purchasing: 'purchases',
+};
+
+const descriptions = new Map([
+  ['inventory.costs.read', 'View FIFO and recorded stock costs'],
+  ['purchasing.receipts.costs.read', 'View approved order and receipt amounts'],
+  ['inventory.balances.export', 'Export stock balances within existing viewing rights'],
+  ['sales.reviews.request', 'Request a commercial review of own draft'],
+  ['sales.reviews.review', 'Review another seller’s submitted draft'],
+  ['sales.reviews.price', 'Review manual and overridden selling prices'],
+  ['sales.reviews.margin', 'Approve a margin exception'],
+  ['sales.reviews.belowCost', 'Approve a below-cost exception'],
+  ['sales.reviews.evidence', 'Inspect commercial review evidence'],
+  ['sales.orders.confirm', 'Confirm independently approved sales at assigned warehouses'],
+  ['sales.orders.read', 'View own confirmed sales orders'],
+  ['sales.orders.picking', 'Preview outstanding sales and stock at assigned warehouses'],
+  ['sales.orders.delivery.read', 'Read draft delivery notes and revisions at assigned warehouses'],
+  ['sales.orders.delivery.create', 'Prepare draft delivery notes'],
+  ['sales.orders.delivery.edit', 'Revise draft delivery notes'],
+  ['sales.orders.delivery.check', 'Independently check delivery readiness without posting'],
+  ['sales.orders.delivery.print', 'Print draft delivery notes'],
+  ['sales.orders.delivery.export', 'Export draft delivery notes to Excel'],
+  ['sales.orders.copy', 'Print confirmed sales orders'],
+  ['sales.orders.export', 'Export confirmed sales orders'],
+  ['sales.reviews.withdraw', 'Withdraw own commercial approval before confirmation'],
+  ['sales.drafts.read', 'View own draft sales and selling prices'],
+  ['sales.drafts.create', 'Create draft sales'],
+  ['sales.drafts.edit', 'Revise own draft sales'],
+  ['sales.drafts.price', 'Enter and change draft selling prices'],
+  ['sales.drafts.copy', 'Print and export own draft sales'],
+  ['sales.pricing.read', 'View selling prices and customer lists'],
+  ['sales.pricing.manage', 'Manage prices, lists and customer assignments'],
+  ['sales.pricing.history', 'Review earlier selling prices and assignments'],
+  ['sales.pricing.resolve', 'Look up the applicable selling price'],
+  ['sales.pricing.override', 'Override a draft selling price with a reason'],
+  ['customers.read', 'View customers and profile contacts'],
+  ['customers.update', 'Edit customer names and contact details'],
+  ['customers.deactivate', 'Deactivate or reactivate customers'],
+  ['purchasing.access.request', 'Request or withdraw purchasing access'],
+  ['purchasing.access.review', 'Review or withdraw purchasing access'],
+  ['purchasing.orders.read', 'View orders at the approved warehouse'],
+  ['purchasing.receipts.read', 'View deliveries at the approved warehouse'],
+  ['purchasing.receipts.prepare', 'Record and correct deliveries'],
+  ['purchasing.receipts.submit', 'Submit deliveries for review'],
+  ['purchasing.receipts.review', 'Check deliveries and return for correction'],
+  ['purchasing.receipts.post', 'Post independently reviewed deliveries to stock'],
+  ['purchasing.receipts.reverse', 'Reverse independent unused deliveries'],
+  ['purchasing.receipts.export', 'Print and export goods received notes'],
+  ['purchasing.receipts.audit', 'Review goods received note history'],
+  ['purchasing.receipts.reconcile', 'Check received quantities and values against stock'],
+  ['purchasing.drafts.create', 'Create purchase order drafts'],
+  ['purchasing.drafts.edit', 'Edit purchase order drafts'],
+  ['purchasing.orders.submit', 'Submit purchase orders'],
+  ['purchasing.orders.approve', 'Approve independent purchase orders'],
+  ['purchasing.orders.reject', 'Reject independent purchase orders'],
+]);
+export function permissionLabel(code: string) {
+  if (descriptions.has(code)) return descriptions.get(code)!;
+  if (code === '*')
+    return 'General access except purchase orders and purchasing access management. Excludes goods received.';
+  if (code.startsWith('purchasing.') && code.endsWith('.*'))
+    return 'Excludes purchase orders and purchasing access management. Excludes goods received.';
+  const parts = code.split('.');
+  const action = parts.pop()!;
+  const scope = parts.join('.');
+  if (action === '*') return 'All actions in ' + (MODULE_NAMES[scope] ?? scope);
+  if (!Object.hasOwn(verbs, action)) return 'Custom permission';
+  return verbs[action] + ' ' + (subjects[scope] ?? scope.replaceAll('.', ' '));
+}
+
 export function groupPermissions(permissions: readonly string[]): PermissionGroup[] {
   const groups = new Map<string, string[]>();
   for (const permission of [...new Set(permissions)].sort()) {
@@ -89,9 +143,9 @@ export function permissionChoices(
   roles: readonly RoleRecord[],
   additional: readonly string[] = [],
 ): PermissionGroup[] {
-  return groupPermissions([
-    ...KNOWN_PERMISSIONS,
-    ...roles.flatMap((role) => role.permissions),
-    ...additional,
-  ]);
+  return groupPermissions(
+    [...KNOWN_PERMISSIONS, ...roles.flatMap((role) => role.permissions), ...additional].filter(
+      (k) => !isPurchasingGrant(k),
+    ),
+  );
 }

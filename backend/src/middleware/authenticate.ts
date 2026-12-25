@@ -11,7 +11,11 @@ export function authenticate(config: AuthConfig): RequestHandler {
     if (!match?.[1]) return next(AppError.unauthenticated('Authorization must use a Bearer token'));
     try {
       const context = await authContextForAccessToken(match[1], config);
-      res.locals.auth = { userId: context.userId, permissions: context.permissions };
+      res.locals.auth = {
+        userId: context.userId,
+        permissions: context.permissions,
+        sessionId: context.sessionId,
+      };
       res.locals.authUser = context.user;
       return next();
     } catch (error) {

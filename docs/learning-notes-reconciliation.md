@@ -1,0 +1,200 @@
+# Learning notes — repository and scope reconciliation
+
+## 25 December 2026 · Preparing, checking and issuing
+
+A confirmed order for two boxes at ten pieces each has a provisional requirement of twenty pieces. Preparing one box models ten pieces remaining after a future issue. Revising that plan to two boxes models zero remaining. Neither action moves stock. The order still has twenty outstanding. A second operator checks the latest plan independently. Stock might change a moment later, so any future posting must check again.
+
+An expected version protects two people editing together. Only one can create revision two from revision one. A separate request key handles a different problem. If a successful save loses its reply, the same request returns the original record instead of creating another. A failed audit rolls back the new revision and document counter together. These checks protect different kinds of mistakes.
+
+## 25 December 2026 · One shelf, two lines
+
+Suppose a fictional order contains two boxes of two pieces. Five pieces are on hand and 2.125 are reserved. The warehouse has 2.875 available. After the first line uses two in the preview, the second can cover only 0.875. The shortage is 1.125 pieces. Showing 2.875 as usable again would promise the same stock twice. The [preview](../backend/src/modules/sales/picking.ts) keeps a temporary remainder per item. It never saves a reservation and makes no promise about other orders. The calculation describes base quantities even when only whole selling packs may be ordered. Pack splitting at dispatch is a separate decision.
+
+An empty delivery history and an unavailable history mean different things. Until there is an authorized delivery ledger, Inventory displays the full requirement provisionally. A posted zero can only come from checked evidence. A database snapshot lets the order, identity and stock checks agree at a single point in time. Refresh to check again when availability changes.
+
+## 24 December 2026 · Why one number and two checks matter
+
+A repeated click with the same request key should return the existing answer. Two tabs may instead send different keys; a unique draft constraint still allows only one order. If the audit fails after number allocation, both are undone by the transaction. Another check just before commit catches changes during evaluation, but cannot control arbitrary external writers. That is why this exercise assumes one isolated application.
+
+A tax amount belongs to the transaction, not to trading profit. The fictional KES 72 sale with KES 11.52 tax still loses KES 8 against KES 80 estimated cost. Rounding each line before adding preserves the reviewed totals. Editable formulas and separate historical values make the difference visible. A CSS print margin also explains why document privacy tests should inspect printable content rather than stylesheet code.
+
+## 24 December 2026 · Why a green check cannot issue an order
+
+A seller may have enough stock at 10:00 and lose access at 10:01. A readiness check records what was true at a moment. A future save needs fresh checks and cooperation from the processes that change those facts. Otherwise two requests can each see an earlier picture and both succeed. An idempotency key recognizes a repeated click; a unique draft reference also stops a second order under a different key.
+
+Unknown tax, a documented zero rate and an exemption carry different meanings even if no tax is displayed. Keep the basis with the accepted figures. A commercial reference cannot stand in for a fiscal document. See the [worked cent example](sales-review.md#confirmation-readiness).
+
+## 24 December 2026 · Why an approved estimate can expire
+
+An estimate is a practice run using copies of warehouse layers. A carton and a loose piece on the same draft draw from the same simulated stock. The last piece carries any remaining cent. Another sale could use that stock first. Actual cost can be established only when an authorized issue occurs.
+
+At KES 100 in net sales and KES 80 in estimated cost, KES 20 is left. Divide by sales for 20% gross margin or by cost for 25% markup. A displayed percentage can look exactly on target even when a line misses by one cent. Compare before rounding. Never let a seller discover the cost by repeatedly varying prices.
+
+Two clicks can arrive together. A shared transaction record makes competing requests take turns, and a retry can recover the same decision. Count attempts by verified person, customer and item. A new account must not restart the count. Record who reviewed which facts. Keep the original evidence even when those facts no longer authorize use.
+
+## 23 December 2026 — Available stock is a snapshot
+
+Two lines of 20 pieces each can pass a naive check against 39 available pieces. The combined demand is 40. The [warehouse service](../backend/src/modules/sales/warehouses.ts) adds quantities for the same item in its base unit before comparing. A snapshot keeps those numbers consistent during the read. Another sale could change them immediately afterwards. A later fulfillment step must recheck stock independently.
+
+The warehouse dropdown sends a choice. Only an authenticated server assignment establishes access. Repeat authorization after a selection changes and clear the old answer. Keep cost and quantity independent, including for reports and downloaded copies.
+
+Margin and markup also answer different questions. On KES 100 net proceeds with KES 80 cost, profit is KES 20. Divide by 100 for a 20% gross margin or by 80 for a 25% markup. Agree on the denominator before writing a threshold rule.
+
+## 23 December 2026 — When a quantity reveals a price
+
+A warehouse clerk needs to see two units on hand. Giving them the total value of 10,420 cents also gives them an implied average of 5,210 cents each. Refusing the valuation report alone left that other path open. The [regression](../backend/test/authority-boundaries.test.ts) now asks both questions with the same fictional login. It checks for a missing field, because zero would mean something different.
+
+Treat an export as another request for permission. A workbook can disclose money through a cached formula even when a column is hidden. The balance copy asks the server again, checks row versions and builds just the permitted cells. A quantity operator keeps useful calculations. A user with the right to see a genuine zero can still see it.
+
+To review future changes, follow one record through search, detail, action, repeat submission, audit, print, download and permission withdrawal. Try a second warehouse and a mixed batch. Check what the server actually sent and inspect the resulting file. Never infer access from the navigation menu.
+
+## 23 December 2026 — A missing row can start with a lost keystroke
+
+Read the failure backwards. Did the row render, did the second search contain it, did the write finish and did the user actually enter the intended name? A page focus request scheduled for the next frame can interrupt somebody already typing. Transfer focus during the transition. Test a deliberately late frame and deliberately late network results separately. An empty directory after a prevented save and an old response after a successful save can look identical to an operator. More waiting cannot fix a missing submission.
+
+## 23 December 2026 — Prices change while a draft is open
+
+A shop sets KES 35.25 per box. Two boxes cost the customer KES 70.50. Ten pieces per box means twenty stock units, while the price still applies to two boxes. A permitted override to KES 36.00 produces KES 72.00 and a reason for review. Neither calculation tells us which FIFO layers a future warehouse will issue.
+
+A version is the saved edition of one definition. A request ID makes a retry safe. A unique sequence also coordinates two managers adding different definitions for the same dates. Only one claims the next position. The other must read the winner before checking for overlaps. The draft stores its own facts, so opening yesterday's draft never substitutes today's price.
+
+A fast cached list can look empty after a successful save. The connected browser exercise caught this even though isolated screen tests passed. Refresh the directory after writes and verify the next action, including History, with the production cache settings.
+
+## 23 December 2026 — When a selling unit differs from a stock unit
+
+Two boxes containing ten pieces each at KES 35.25 per box represent 20 pieces and KES 70.50. Multiplying those 20 pieces by the box price would overstate the draft tenfold. The saved unit and factor explain the stock quantity. The agreed price per box explains the amount.
+
+With 0.125 of a base unit at KES 8.00, the exact result is 100 cents. The same quantity at KES 0.01 produces one eighth of a cent. The trial rejects that line. Dividing as integers while retaining the remainder makes the problem visible. Excel recomputes a local estimate while Inventory preserves its exact saved record.
+
+A retry key answers whether this operation already succeeded. A version answers whether a colleague or another browser tab has changed the draft since it opened. A record scope answers whether the caller may see the draft at all. Each solves a different problem. Filtering by customer must happen after selecting the newest authorized version, otherwise an old customer name can produce a misleading result.
+
+## 23 December 2026 — One customer, two ways to repeat a request
+
+A family might share one phone. Only the customer number and retry key need uniqueness for this workflow. The phone prompts a comparison. Explicit review says the operator checked these particular versions. When an edit changes one of those versions, an old acknowledgement cannot silently approve a changed match.
+
+The same safeguard applies to two clerks editing the same customer. If both open version 1, the first successful save produces version 2. The other clerk must reload and check the correction. A status change uses the same version and a different permission.
+
+Suppose a clerk saves a customer and the response is lost. A retry with the same request ID should recover the original profile. It must never consume a second customer number. Change the details on that same request and the server asks the clerk to check what was already saved.
+
+Two clerks entering a similar name have different request IDs. Retry protection alone cannot help them. The customer number write coordinates competing creations and the service checks likely matches again in the transaction. An aborted write also rolls back its number. The directory shows only enough information to compare records. A matching name alone cannot prove identity.
+
+A search result may be stale. The selection endpoint checks the record again. A later sales transaction will have to repeat that check inside its own protected write. Otherwise a customer could be retired between selection and confirmation. The frontend cannot confer that authority.
+
+A user without read access gets no record details. A user who can view records still needs permission to create one. A useful test verifies both refusals and a permitted success, using an authenticated fixture so the request reaches the intended permission check.
+
+## 22 December 2026 — Why signing out needs a server check
+
+A signature tells the API that it issued the token. The database answers whether the session still belongs to that user and is usable now. Previously the browser could clear its cookie while a copied access token kept working. The [access check](../backend/src/modules/auth/service.ts) now rejects that token on a new request. Rotation replaces the session, so the previous token also stops working. A second device has its own session.
+
+**A passing test can still leave work running.** Opening a database connection lets Mongoose begin building collections and indexes. A very short suite can finish before those operations do. On the disposable replica, await each registered model's initialization before handing control to tests. Keep the final emptiness assertion independent. Waiting for the specific work to finish is reliable even when different CI machines run at different speeds.
+
+The [regression tests](../backend/test/authority-boundaries.test.ts) try two refreshes together. Exactly one succeeds. They also race a reset or deactivation against refresh. Either request can finish first, but after the account change every old or racing session must be unusable. A simulated audit failure checks that the account and sessions roll back together. Follow the [approved session decisions](03-decisions-log.md#22-december-2026--session-withdrawal-and-development-publication).
+
+**Why a race needs two tests.** When logout wins, refresh cannot create a replacement. When refresh wins, the browser might still send the older cookie. The original code returned success and left the replacement usable. A simultaneous test can happen to exercise only the first order. The new deterministic case refreshes twice and then signs out using the first cookie. This proves the second order, that the audit names the actual withdrawal, and that a separate login still works.
+
+Tests of permissions must first sign in correctly. Otherwise a 401 for an invalid session prevents the test from ever reaching the intended 403 permission refusal. The shared fixture creates a real disposable session and keeps the existing permission assertions.
+
+Git counts commits by identity. A reviewed change on an older line may already be present under another hash. Check ancestry and equivalent patches before choosing what to publish. Pushing the reviewed SHA to the review branch leaves the local branch of the same name untouched. A successful preview confirms build status only. It cannot certify live permissions, API routing or recovery.
+
+## 22 December 2026 — What a balanced stock journey proves
+
+A fictional supplier first quotes KES 120 less KES 10. The reviewer rejects the price. The buyer corrects it to KES 110 less KES 10. Approval freezes one box of ten pieces at KES 100. A later catalogue change makes new boxes twelve pieces. The old agreement still delivers ten.
+
+**How a transfer preserves the evidence.** Receive four pieces worth KES 40 and six worth KES 60. Reverse the six before use and record the corrected six once. Then approve three found pieces at KES 12 each. There are thirteen pieces worth KES 136. Moving eleven consumes the oldest four, then six, then one of the newer three. One outbound movement carries KES 112. The receiving warehouse gets three linked entries worth KES 40, KES 60 and KES 12. Counting the movement rows as separate deliveries would double-count the transfer.
+
+The receiving warehouse counts ten pieces. The one-piece shortage consumes KES 10 from the oldest layer. The source has two pieces worth KES 24. The destination has ten worth KES 102. Total stock is twelve pieces worth KES 126. The independent check is KES 100 + KES 36 − KES 10 = KES 126. A transfer itself creates no company-wide value.
+
+**Why cents matter.** In a separate case, one hundred shillings divided among three pieces leaves a fraction of a cent. Checking the cumulative amounts gives 3,333 cents after one piece, 6,667 after two and 10,000 after three. The deliveries therefore receive 3,333, 3,334 and 3,333 cents. The final total agrees exactly with the order.
+
+**Why a green test is only part of acceptance.** A quantity-only observer could not open valuation, yet the balances response included value. Check the actual data returned on every permitted path. A Simple view can hide optional detail, but a hidden field may still be present in the response. See [the internal evidence](stage-11-operational-acceptance.md#stock-and-purchasing-exercise).
+
+## 22 December 2026 — Reading the remaining delivery
+
+**3.3F.** The old list told you the supplier had an approved order. You had to open each order to know what was still due. The same picker now answers both questions separately.
+
+Imagine an order for one box of 24 pieces and two packs of 0.5 kg. One posted delivery brings 24 pieces and 0.25 kg. The first line has zero pieces left. The second has 1 − 0.25 = 0.75 kg left. The picker shows Part received and puts the open line first. Posting the remaining 0.75 kg changes the label to Fully received. Reversing that second delivery restores the 0.75 kg. Reversing the first restores both full quantities and the Awaiting delivery label. Approval stays intact.
+
+Three practical lessons from the [tests](../backend/test/receiving.test.ts) help explain the design.
+
+1. The original order freezes how many pieces are in a box. A new pack size in the catalogue must never rewrite yesterday's agreement. Subtract decimal quantities exactly on the same line, in the same unit.
+2. A snapshot is a consistent reading at one instant. A concurrent post must show either the old or the new quantities together. The next search may show a newer result. Only the posting service can authorize a stock change.
+3. A page of 20 completed orders can hide work further down. Filter before counting matches. In the test, 24 completed orders precede 21 outstanding ones. The first filtered page contains 20 and the next contains one. Hiding rows on the phone after receiving the first page would miss all 21.
+
+A badge describes an observation. It cannot grant access. The server checks the person and warehouse before returning a result. Keyboard disclosure reveals more of that same authorized response. The shared Simple and Advanced switch remains a future presentation control.
+
+## 22 December 2026 — What makes a trading workflow complete
+
+Imagine ordering ten pieces. An approval records an agreement. Only independent receipt posting increases stock. If four arrive first, six are outstanding. A second receipt of six closes the quantity. A draft delivery changes nothing. An order can still say “Approved” throughout. That is why staff need a separate delivery progress indicator.
+
+This is where the internal Stock and Purchasing milestone helps. The commercial Trading MVP must go further. With ten accepted pieces, issuing three once leaves seven. If one of those pieces is authorized for return to saleable stock, eight remain. A credit document cannot add the piece a second time. Check the original document, movements, cost and approval separately. These are proposed tests, not posted examples.
+
+- **Scope and risk answer different questions.** Adding a delivery label can be useful to the first milestone and still require an impact review on an accepted screen. A security issue can remain paused for development and still prevent release.
+- **Two kinds of configuration.** Standard and Compact concern who may perform a duty. Simple and Advanced concern how much permitted detail they see. A simpler screen cannot grant a second approval or protect cost data already delivered to a browser.
+- **Evidence travels with the version.** A green published build and a later local build with four failing requirements can both be accurate. Always record the commit, environment and behavior exercised before deciding what is safe to reuse.
+
+## 22 December 2026 — Stage 2B · Proving that history survived
+
+Two entries can carry the same event number while referring to different stock documents. In the fictional [preservation exercise](stage-11-operational-acceptance.md), one carried `TEST-42` for 10,420 cents and the other `TEST-43` for 10,421 cents. Losing either would hide a disagreement the business needs to investigate.
+
+- A transaction makes several database operations succeed or fail together. It can still commit the wrong decision. Check the entire event before moving the source.
+- BSON is MongoDB's stored document format. Keeping its bytes preserves the original types and field order. A fingerprint helps verify each copy against its own original. To compare two different layouts, first apply only the agreed field mappings. A missing value and an explicit null remain different.
+- A lost reply can follow a successful commit. Repeating the operation must recognize the already committed result. We tested this by committing first and then raising a network error. The second attempt neither duplicated the event nor replaced the first conflict report.
+- A healthy database connection alone cannot establish that business history is complete. The API can report degraded readiness while an operator investigates. Automatic recovery would be dangerous if two valid originals disagree.
+
+## 22 December 2026 — Stage 2A · Editing and delegating are different decisions
+
+An employee may be allowed to update a colleague's profile. That permission must never make them the person who decides who runs the business. The server checks both the operation and the authority it would give someone.
+
+For example, a manager with permission to create users and personally read users and roles may have an allowance containing only `users.read`. They can assign an eligible role containing just `users.read`. A role containing both `users.read` and `roles.read` is refused. Giving the two permissions through separate roles is also refused. The recipient cannot appoint another manager.
+
+Three engineering lessons are worth retaining.
+
+1. **Check the affected people.** A change to one shared role affects everyone who holds it. Changing a privileged person's password can give someone control without any role change.
+2. **Recheck before committing.** An allowance may be withdrawn while another request is running. The requests write to shared version fields in a transaction, so a conflicting operation must recheck current authority before it can finish.
+3. **Verify the whole result.** A refused grant must leave both the target and successful-change history intact. A login can already have created an audit event. Compare the original events with the final events instead of assuming an empty history.
+
+## 22 December 2026 — Stage 1 · How to read a security test
+
+A useful test asks one precise question. For example, after logout, can the old refresh cookie start another session? Can the access token still open a protected page? A cookie can fail the first check while the access token succeeds on the second. A separate expiry test uses an older copy of a fictional token with the same lifetime. Advancing time for the whole test process can make a healthy database connection look stale.
+
+- **Authority.** An operator who can edit a user's name could also submit a role change if the server checks only the edit permission. Test the response, the saved role and the audit event.
+- **Audit.** Two delivery records can share a reference and disagree on the amount. A transaction can save the wrong result perfectly. Compare the content before removing either copy and inspect both after retry.
+- **Stock.** A balanced ledger answers how much stock and value remain. A batch label answers which delivery supplied it. A serial number identifies one physical piece. Verify all three independently.
+- **Money.** Half a box priced at KES 210.40 costs KES 105.20. Subtract KES 2 and add KES 1 to reach KES 104.20. Internally that is 10,420 cents. An import asking for cents expects 10420. A KES price box takes 104.20. Mixing those conventions creates a hundredfold error.
+- **Readiness.** The receiving service and the guarded launcher each have a checklist. One can recognize a schema while the other safely refuses to open it. Keep both checks strict and teach them to recognize exactly the same approved layout.
+
+## A Git branch is a line of work, not an approval
+
+A branch name points to a commit. A commit is a saved snapshot with a parent. Seeing a feature on a local branch does not mean it has been pushed, accepted or released. A pull request can pass automated CI and still lack real staging acceptance. PR #2 is published and remains draft; MDB and audit/security work remains separate.
+
+**Takeaway:** record branch, exact commit, remote status and acceptance evidence separately.
+
+## A worktree is another checkout of the same repository
+
+`git worktree` checks out multiple branches in separate folders. Commits and refs are shared, but uncommitted edits are local to each folder. That helps keep Phase 2, suppliers and staging security apart, but makes it easy to miss dirty files if only the root is checked.
+
+**Takeaway:** inspect `git worktree list` and each worktree's status before integrating or cleaning anything. Do not commit linked worktree folders as source.
+
+## A test needs its implementation
+
+An audit-history test proves behavior only when its API, serializer, permission checks and fixtures are present. Removing tests without replacement reduces evidence; copying tests without their implementation creates an incomplete feature. Keep implementation, tests and design notes in one reviewable slice.
+
+**Takeaway:** test results are meaningful only for the exact source tree and test set being reviewed.
+
+## Shared authentication state across API servers
+
+An in-memory login counter belongs to one process. With two API servers, a caller can reach another process and get a separate counter. Redis gives both servers one shared counter. Atomic check-and-increment logic prevents concurrent requests from slipping past limits. Fail-closed behavior temporarily blocks sign-in when the shared security service is unavailable rather than silently removing protection.
+
+**Takeaway:** production configuration is part of the feature. Each deployment needs its own private authenticated Redis endpoint, and the app must never log its credential.
+
+## Environment files describe different targets
+
+Render and a VPS are different deployment environments. A Render private-service URL cannot be assumed to work from a Docker network, and a Compose hostname cannot be resolved by Render. Keep development, staging and production endpoints in separate secret stores and templates. Committed examples should contain placeholders only.
+
+**Takeaway:** choose the deployment target, then validate its network, secrets, health checks, backups and rollback as a complete path.
+
+## Separate product code from hosting and neighboring products
+
+Supplier records and purchase orders are Inventory workflows. Backups and monitoring protect them, but are operational infrastructure. Bakery-specific API/web images belong to a Bakery application release even if a shared VPS hosts both. Separate change sets make it possible to review business rules without accidentally changing another application's deployment.
+
+**Takeaway:** shared infrastructure can support multiple products without bundling all product code into one feature release.

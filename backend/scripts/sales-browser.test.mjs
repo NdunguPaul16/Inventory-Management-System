@@ -1,0 +1,840 @@
+// Run separately with the built frontend and the operator's existing Playwright Core runner.
+import { orderIndexes, orderValidator, orderTable } from '../src/modules/sales/order-store.ts';
+import { noteTable, noteIndexes, noteValidator } from '../src/modules/sales/delivery-store.ts';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import express from 'express';
+import mongoose from 'mongoose';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { createTestApp } from '../test/helpers.ts';
+import {
+  pricingCollection,
+  pricingIndexes,
+  pricingValidator,
+} from '../src/modules/pricing/model.ts';
+import { pricedDraftValidator } from '../src/modules/sales/model.ts';
+import { commercialRights, pricingRights, draftRights } from '@ims/shared';
+import { Location } from '../src/modules/inventory/locations/model.ts';
+import { StockBalance, StockMovement, CostLayer } from '../src/modules/inventory/engine/models.ts';
+import { Item } from '../src/modules/inventory/items/model.ts';
+import { draftCollection, draftValidator, draftIndexes } from '../src/modules/sales/model.ts';
+import { createCustomer } from '../src/modules/customers/service.ts';
+import { User } from '../src/modules/users/model.ts';
+import { Role } from '../src/modules/roles/model.ts';
+import { hashPassword } from '../src/modules/users/service.ts';
+import {
+  customerCollection,
+  customerIndexes,
+  customerValidator,
+} from '../src/modules/customers/model.ts';
+
+for (const priced of [false, true, 'orders'])
+  test(
+    (priced === 'orders'
+      ? 'Confirmed sales and history'
+      : priced
+        ? 'Selling prices and overrides'
+        : 'Manual draft sales') + ' through the built application on an authenticated fixture',
+    async (t) => {
+      const { chromium } = createRequire(import.meta.url)('playwright-core');
+      const key = () => randomBytes(32).toString('hex');
+      const dbName = 'test_sales_' + randomUUID();
+      const user = 'fixture_sales';
+      const pass = key();
+      const repl = await MongoMemoryReplSet.create({
+        replSet: {
+          count: 1,
+          ip: '127.0.0.1',
+          auth: {
+            enable: true,
+            customRootPwd: key(),
+            keyfileContent: key(),
+            extraUsers: [
+              {
+                database: dbName,
+                createUser: user,
+                pwd: pass,
+                roles: [{ role: 'readWrite', db: dbName }],
+              },
+            ],
+          },
+        },
+      });
+      let server, browser;
+      try {
+        const endpoint = new globalThis.URL(repl.getUri());
+        assert.equal(endpoint.hostname, '127.0.0.1');
+        assert.ok(Number(endpoint.port) > 0 && !['27017', '27018'].includes(endpoint.port));
+        await mongoose.connect(endpoint.href, { dbName, user, pass, authSource: dbName });
+        const db = mongoose.connection.db;
+        assert.equal(db.databaseName, dbName);
+        assert.deepEqual((await db.command({ connectionStatus: 1 })).authInfo.authenticatedUsers, [
+          { user, db: dbName },
+        ]);
+        await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+        await db.createCollection('customers', { validator: customerValidator });
+        await customerCollection().createIndexes(customerIndexes);
+        if (priced === 'orders') {
+          await db.createCollection('sales_orders', { validator: orderValidator });
+          await orderTable(db).createIndexes(orderIndexes);
+          await db.createCollection('delivery_draft_revisions', { validator: noteValidator });
+          await noteTable(db).createIndexes(noteIndexes);
+        }
+        if (priced) {
+          await db.createCollection(pricingCollection().collectionName, {
+            validator: pricingValidator,
+          });
+          await pricingCollection().createIndexes(pricingIndexes);
+        }
+        await db.createCollection(draftCollection().collectionName, {
+          validator: priced ? pricedDraftValidator : draftValidator,
+        });
+        await draftCollection().createIndexes(draftIndexes);
+        const item = await Item.create({
+          sku: 'EX-01',
+          name: 'Training item',
+          baseUnit: 'PCS',
+          type: 'TRADING_GOOD',
+          unitConversions: [{ unit: 'BOX', baseQuantity: '10' }],
+        });
+        const role = await Role.create({
+          name: 'Example directory operator',
+          permissions: [
+            'customers.read',
+            'inventory.items.read',
+            ...Object.values(draftRights),
+            ...(priced ? [...Object.values(pricingRights), 'inventory.balances.read'] : []),
+          ],
+        });
+        const email = randomUUID() + '@example.test',
+          password = key();
+        const operator = await User.create({
+          name: 'Fictional operator',
+          email,
+          passwordHash: await hashPassword(password),
+          roleIds: [role._id],
+        });
+        const { data: customer } = await createCustomer(
+          { name: 'Training business', type: 'business', requestId: randomUUID() },
+          String(operator._id),
+        );
+        const host = express();
+        const dist = fileURLToPath(new globalThis.URL('../../frontend/dist/', import.meta.url));
+        host.use(express.static(dist));
+        host.get(
+          [
+            '/sales/drafts',
+            '/sales/picking',
+            '/sales/price-lists',
+            '/login',
+            '/inventory/balances',
+          ],
+          (_req, res) => res.sendFile('index.html', { root: dist }),
+        );
+        const sites = [];
+        if (priced)
+          for (const code of ['NORTH', 'SOUTH']) {
+            const site = await Location.create({
+              code,
+              name: code + ' sample store',
+              type: 'WAREHOUSE',
+            });
+            sites.push(String(site._id));
+          }
+        const reviewerEmail = randomUUID() + '@example.test',
+          reviewerPassword = key();
+        const identities = new Map([[String(operator._id), { person: randomUUID(), revision: 1 }]]);
+        if (priced) {
+          const reviewRole = await Role.create({
+            name: 'Sample reviewer',
+            permissions: [
+              'customers.read',
+              'inventory.items.read',
+              'inventory.balances.read',
+              'inventory.costs.read',
+              draftRights.read,
+              commercialRights.review,
+              commercialRights.evidence,
+              commercialRights.price,
+              commercialRights.margin,
+              commercialRights.belowCost,
+              ...(priced === 'orders'
+                ? [
+                    commercialRights.picking,
+                    commercialRights.deliveryRead,
+                    commercialRights.deliveryCheck,
+                  ]
+                : []),
+            ],
+          });
+          const reviewer = await User.create({
+            name: 'Example reviewer',
+            email: reviewerEmail,
+            passwordHash: await hashPassword(reviewerPassword),
+            roleIds: [reviewRole._id],
+          });
+          identities.set(String(reviewer._id), { person: randomUUID(), revision: 1 });
+          await db.collection('sales_review_events').insertOne({ _id: 'trial', sequence: 0 });
+        }
+        host.use(
+          createTestApp(
+            undefined,
+            (id) => (identities.has(id) ? sites : undefined),
+            priced
+              ? {
+                  db,
+                  identify: (id) => identities.get(id),
+                  policy: () => ({ version: 1, floorBps: 0 }),
+                  ...(priced === 'orders' && {
+                    tax: () => ({
+                      version: 1,
+                      pricing: 'exclusive',
+                      currency: 'KES',
+                      domestic: true,
+                      sellerVatVerified: true,
+                      buyerEvidence: 'verified',
+                      buyerId: customer.id,
+                      rules: [
+                        {
+                          itemId: String(item._id),
+                          start: '2020-01-01',
+                          end: null,
+                          basis: 'Training item policy',
+                          treatment: { classification: 'standard', rateBps: 1600 },
+                        },
+                      ],
+                    }),
+                  }),
+                }
+              : undefined,
+          ),
+        );
+        server = host.listen(0, '127.0.0.1');
+        await once(server, 'listening');
+        const origin = 'http://127.0.0.1:' + server.address().port;
+        browser = await chromium.launch({ channel: 'msedge', headless: true });
+        for (const width of [1366, 390, 320]) {
+          const page = await browser.newPage({
+            viewport: { width, height: 800 },
+            isMobile: width < 600,
+            hasTouch: width < 600,
+          });
+          await page.route('**/*', (route) =>
+            new globalThis.URL(route.request().url()).origin === origin
+              ? route.continue()
+              : route.abort(),
+          );
+          const fits = async () =>
+            assert.ok(
+              await page.evaluate(
+                () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth + 1,
+              ),
+              'overflow at ' + width,
+            );
+          const button = (name) => page.getByRole('button', { name, exact: true });
+          const activate = async (name) => {
+            if (width < 600) await button(name).tap();
+            else {
+              await button(name).focus();
+              await page.keyboard.press('Enter');
+            }
+          };
+          page.setDefaultTimeout(12000);
+          await page.addInitScript(() => {
+            globalThis.print = () => {
+              globalThis.document.body.dataset.printed = globalThis.document
+                .getElementById('draft-sale-print')
+                ?.textContent?.includes('DRAFT SALE')
+                ? 'yes'
+                : 'no';
+            };
+          });
+          const errors = [];
+          page.on('pageerror', () => errors.push('exception'));
+          await page.goto(origin + '/sales/drafts');
+          await page.locator('input[type=email]').fill(email);
+          await page.locator('input[type=password]').fill(password);
+          await activate('Sign in');
+
+          await button('Create draft sale').waitFor();
+          await fits();
+          if (priced) {
+            await page.goto(origin + '/sales/price-lists');
+            await activate('New price list');
+            await page.getByLabel('List name').fill('Retail ' + width);
+            await activate('Save price list');
+            await page.getByText(/Saved a new version/).waitFor();
+            await fits();
+            if (width === 1366) {
+              await activate('Edit');
+              await page.getByLabel('List type').selectOption('Wholesale');
+              await page.getByLabel('List name').fill('Trade rates');
+              await activate('Save price list');
+              await page.getByText('Trade rates · Wholesale', { exact: true }).waitFor();
+              await activate('Retire');
+              await activate('Confirm retire');
+              await activate('Activate');
+              await activate('Confirm activate');
+              await page.getByText(/Active · Version 4/).waitFor();
+              await activate('History');
+              await page.getByText(/Retired · Version 3/).waitFor();
+              await activate('Back to prices');
+              await activate('Assign customer');
+              await activate('Choose customer');
+              await activate(customer.name + ' · ' + customer.customerNo);
+              await activate('Choose price list');
+              await activate('Trade rates · Wholesale');
+              await activate('Save customer assignment');
+              await page.getByText(/Customer assignment · Active/).waitFor();
+              await activate('New selling price');
+              await activate('Choose item');
+              await activate('EX-01 · Training item · PCS');
+              await page.getByLabel('Selling unit').selectOption('BOX');
+              await page.getByLabel('Applies to').selectOption('list');
+              await activate('Choose price list');
+              await activate('Trade rates · Wholesale');
+              await page.getByLabel('Price in KES').fill('35.25');
+              await activate('Save selling price');
+              await page.getByText(/KES 35.25 per BOX/).waitFor();
+            } else {
+              await activate('New selling price');
+              await activate('Choose item');
+              await activate('EX-01 · Training item · PCS');
+              await fits();
+              await activate('Cancel');
+            }
+            await page.goto(origin + '/sales/drafts');
+          }
+          await activate('Create draft sale');
+          const find = async (label, term) => {
+            const search = page.getByLabel(label, { exact: true });
+            await search.fill(term);
+            await search.press('Enter');
+          };
+          await find('Search customers', 'Training');
+          await activate(customer.name + ' · ' + customer.customerNo);
+          await activate('Add item');
+          await find('Search items', 'EX-01');
+          await activate('EX-01 · Training item · PCS');
+          await page.getByLabel('Selling unit').selectOption('BOX');
+          await page.getByLabel('Quantity', { exact: true }).fill('2');
+          if (priced) await page.getByText(/Suggested KES 35.25/).waitFor();
+          else await page.getByLabel('Price per BOX (KES)').fill('35.25');
+          await page.getByText('Line total · KES 70.50', { exact: true }).waitFor();
+          await fits();
+          await activate('Add item');
+          await activate('EX-01 · Training item · PCS');
+          const remove = button('Remove line').last();
+          if (width < 600) await remove.tap();
+          else await remove.press('Enter');
+          await activate('Save draft');
+          await button('Edit draft').waitFor();
+          const record = await draftCollection().findOne({ version: 1 }, { sort: { _id: -1 } });
+          if (priced) assert.equal(record.pricing[0].source, 'list');
+          assert.equal(record.totalCents, 7050);
+          assert.equal(record.lines[0].baseQuantity, '20');
+          await fits();
+          await activate('Edit draft');
+          if (priced) await page.getByText(/Suggested KES 35.25/).waitFor();
+          await page.getByLabel('Price per BOX (KES)').fill('36');
+          if (priced) await page.getByLabel('Override reason').fill('Fictional override');
+          await page.getByLabel('Reason for price change').fill('Fictional price correction');
+          await activate('Save draft');
+          await button('View version 1').waitFor();
+          if (priced) {
+            const select = page.getByLabel('Fulfillment warehouse');
+            await select.waitFor();
+            assert.equal(await select.inputValue(), '');
+            if (width === 1366) {
+              await select.focus();
+              await page.keyboard.press('ArrowDown');
+              await page.keyboard.press('Enter');
+            } else await select.selectOption(sites[0]);
+            assert.equal(await select.inputValue(), sites[0]);
+            await activate('Check available stock');
+            await page.getByText(/Need 20 PCS · Available 0 PCS/).waitFor();
+            await fits();
+            await select.selectOption(sites[1]);
+            assert.equal(await page.getByText(/Need 20 PCS/).count(), 0);
+            t.diagnostic('Warehouse selection, short stock and changing site passed at ' + width);
+            await activate('Check readiness');
+            await page.getByText('Pricing · approval required').waitFor();
+            await fits();
+          }
+          await activate('View version 1');
+          await button('Latest version').waitFor();
+          assert.equal(await button('Edit draft').count(), 0);
+          await activate('Latest version');
+          await button('Edit draft').waitFor();
+          await activate('Print draft');
+          await page.waitForFunction(() => globalThis.document.body.dataset.printed === 'yes');
+          const download = page.waitForEvent('download');
+          await activate('Export Excel');
+          const file = await download;
+          assert.equal(file.suggestedFilename(), record.number + '-draft-v2.xlsx');
+          assert.equal(await file.failure(), null);
+          const { unzipSync, strFromU8 } = createRequire(
+            new globalThis.URL('../../frontend/package.json', import.meta.url),
+          )('fflate');
+          const files = unzipSync(await readFile(await file.path()));
+          assert.deepEqual(
+            Object.keys(files).filter((name) => name.startsWith('xl/worksheets/')),
+            ['xl/worksheets/sheet1.xml'],
+          );
+          const xml = strFromU8(files['xl/worksheets/sheet1.xml']);
+          assert.deepEqual(xml.match(/<f>[^<]*<\/f>/g), [
+            '<f>D7*E7</f>',
+            '<f>D7*H7</f>',
+            '<f>SUM(I7:I7)</f>',
+          ]);
+          assert.ok(
+            xml.includes('DRAFT SALE') &&
+              xml.includes('Tax unassessed') &&
+              xml.includes('r="M8" s="3"><v>72.00</v>'),
+          );
+          // The Excel pageMargins tag controls print layout. Scan its attributes and all cell content.
+          assert.doesNotMatch(
+            xml.replaceAll('<pageMargins ', '<'),
+            /fifo|cost|margin|override|profit|Trade rates|Fictional|requestDigest|originalCents/i,
+          );
+          await activate('Back to drafts');
+          await find('Search drafts', record.number);
+          await activate('View ' + record.number);
+          await button('View version 1').waitFor();
+          await fits();
+          assert.deepEqual(errors, []);
+          await page.close();
+          t.diagnostic('Draft sales, history, print and spreadsheet passed at ' + width);
+        }
+        assert.equal(await draftCollection().countDocuments(), 6);
+        for (const action of [
+          ...(priced ? ['pricing.override'] : []),
+          'sale_draft.create',
+          'sale_draft.edit',
+          'sale_draft.print',
+          'sale_draft.export',
+        ])
+          assert.equal(await db.collection('audit_logs').countDocuments({ action }), 3);
+        for (const name of [
+          'stock_movements',
+          'cost_layers',
+          'stock_balances',
+          'stock_reservations',
+          'sales_orders',
+          'invoices',
+          'payments',
+          'customer_balances',
+          'journal_entries',
+        ])
+          assert.equal(await db.collection(name).countDocuments(), 0);
+        if (priced) {
+          // After proving drafts had no side effects, seed a synthetic read-only balance.
+          const location = await Location.create({
+            code: 'FICTIONAL',
+            name: 'Sample store',
+            type: 'WAREHOUSE',
+          });
+          sites.push(String(location._id));
+          const record = await StockBalance.create({
+            itemId: item._id,
+            locationId: location._id,
+            onHand: '2',
+            value: 10420,
+          });
+          for (const width of [1366, 390, 320]) {
+            await Role.updateOne(
+              { _id: role._id },
+              {
+                $set: {
+                  permissions: [
+                    'inventory.balances.read',
+                    'inventory.balances.export',
+                    'inventory.valuation.read',
+                  ],
+                },
+              },
+            );
+            const page = await browser.newPage({
+              viewport: { width, height: 800 },
+              isMobile: width < 600,
+              hasTouch: width < 600,
+            });
+            await page.route('**/*', (route) =>
+              new globalThis.URL(route.request().url()).origin === origin
+                ? route.continue()
+                : route.abort(),
+            );
+            page.setDefaultTimeout(12000);
+            await page.goto(origin + '/inventory/balances');
+            await page.locator('input[type=email]').fill(email);
+            await page.locator('input[type=password]').fill(password);
+            await page.getByRole('button', { name: 'Sign in' }).press('Enter');
+            await page.getByRole('cell', { name: /104\.20/ }).waitFor();
+            await Role.updateOne(
+              { _id: role._id },
+              { $pull: { permissions: 'inventory.valuation.read' } },
+            );
+            const download = page.waitForEvent('download');
+            await page.getByRole('button', { name: 'Export this page to Excel' }).press('Enter');
+            const file = await download;
+            const { unzipSync, strFromU8 } = createRequire(
+              new globalThis.URL('../../frontend/package.json', import.meta.url),
+            )('fflate');
+            const files = unzipSync(await readFile(await file.path()));
+            const all = Object.values(files)
+              .map((b) => strFromU8(b))
+              .join('');
+            assert.match(all, /<f>F7-G7<\/f>/);
+            assert.doesNotMatch(all, /10420|FIFO|KES|cents|SUM\(/);
+            await page.getByRole('cell', { name: /104\.20/ }).waitFor({ state: 'detached' });
+            await Role.updateOne(
+              { _id: role._id },
+              { $pull: { permissions: 'inventory.balances.export' } },
+            );
+            await page.reload();
+            await page.getByText('2 PCS', { exact: true }).waitFor();
+            assert.equal(await page.getByRole('button', { name: /Export this page/ }).count(), 0);
+            assert.doesNotMatch(await page.locator('main').innerText(), /104\.20|FIFO value/);
+            assert.ok(
+              await page.evaluate(
+                () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth + 1,
+              ),
+            );
+            await page.close();
+            t.diagnostic('Balance visibility, withdrawal and quantity workbook passed at ' + width);
+          }
+          assert.deepEqual(await StockBalance.findById(record._id).lean(), record.toObject());
+          // Independent, fictional history after verifying the draft-only and withdrawal paths.
+          const sourceDoc = { type: 'fixture', id: randomUUID(), number: 'F1' };
+          const stock = { itemId: item._id, locationId: sites[0] };
+          const layer = await CostLayer.create({
+            ...stock,
+            sourceDoc,
+            receivedAt: new Date(),
+            originalQty: '50',
+            remainingQty: '50',
+            originalValue: 20000,
+            remainingValue: 20000,
+            unitCost: 400,
+          });
+          await StockMovement.create({
+            ...stock,
+            movementNo: randomUUID(),
+            direction: 'IN',
+            quantity: '50',
+            movementType: 'OPENING',
+            unitCost: 400,
+            totalCost: 20000,
+            sourceDoc,
+            layerCreated: layer._id,
+            idempotencyKey: randomUUID(),
+            postedAt: layer.receivedAt,
+            postedBy: operator._id,
+          });
+          await StockBalance.create({ ...stock, onHand: '50', value: 20000 });
+          await Role.updateOne(
+            { _id: role._id },
+            {
+              $set: {
+                permissions: [
+                  'customers.read',
+                  'inventory.items.read',
+                  'inventory.balances.read',
+                  ...Object.values(draftRights),
+                  ...Object.values(pricingRights),
+                  commercialRights.request,
+                  commercialRights.confirm,
+                  ...(priced === 'orders'
+                    ? [
+                        commercialRights.orders,
+                        commercialRights.print,
+                        commercialRights.export,
+                        commercialRights.picking,
+                        commercialRights.deliveryRead,
+                        commercialRights.deliveryCreate,
+                        commercialRights.deliveryEdit,
+                        commercialRights.deliveryPrint,
+                        commercialRights.deliveryExport,
+                      ]
+                    : []),
+                ],
+              },
+            },
+          );
+          const drafts = await draftCollection().find({ version: 2 }).toArray();
+          assert.equal(drafts.length, 3);
+          const protectedData = () =>
+            Promise.all(
+              [
+                'cost_layers',
+                'stock_balances',
+                'stock_movements',
+                'stock_reservations',
+                ...(priced === 'orders' ? [] : ['sales_orders']),
+                'customer_balances',
+                'invoices',
+                'payments',
+                'journal_entries',
+                draftCollection().collectionName,
+              ].map((name) => db.collection(name).find().sort({ _id: 1 }).toArray()),
+            );
+          const before = await protectedData();
+          for (const [i, width] of [1366, 390, 320].entries()) {
+            const draft = drafts[i];
+            const activate = async (control) =>
+              width < 600 ? control.tap() : control.press('Enter');
+            const login = async (account, secret) => {
+              const page = await browser.newPage({
+                viewport: { width, height: 800 },
+                isMobile: width < 600,
+                hasTouch: width < 600,
+              });
+              await page.route('**/*', (route) =>
+                new globalThis.URL(route.request().url()).origin === origin
+                  ? route.continue()
+                  : route.abort(),
+              );
+              await page.goto(origin + '/sales/drafts');
+              await page.locator('input[type=email]').fill(account);
+              await page.locator('input[type=password]').fill(secret);
+              await activate(page.getByRole('button', { name: 'Sign in', exact: true }));
+              return page;
+            };
+            const fits = async (page) =>
+              assert.ok(
+                await page.evaluate(
+                  () =>
+                    globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth + 1,
+                ),
+                'review overflow at ' + width,
+              );
+            const seller = await login(email, password);
+            await activate(
+              seller.getByRole('button', { name: 'View ' + draft.number, exact: true }),
+            );
+            await seller.getByLabel('Fulfillment warehouse').selectOption(sites[0]);
+            await activate(seller.getByRole('button', { name: 'Request commercial review' }));
+            await seller.getByText('Review · Pending', { exact: true }).waitFor();
+            assert.equal(
+              await seller
+                .getByText(/Estimated cost|Minimum gross margin|Below-cost approval required/i)
+                .count(),
+              0,
+            );
+            await fits(seller);
+            const reviewer = await login(reviewerEmail, reviewerPassword);
+            await activate(reviewer.getByRole('button', { name: 'Commercial reviews' }));
+            await activate(reviewer.getByRole('button', { name: new RegExp(draft.number) }));
+            await reviewer.getByText('Below-cost approval required').waitFor();
+            await reviewer.getByText(/Net KES 72.00 · Estimated cost KES 80.00/).waitFor();
+            await activate(reviewer.getByText('Price and FIFO evidence'));
+            await reviewer.getByText(/20 PCS · KES 80.00 · Layer/).waitFor();
+            await fits(reviewer);
+            await activate(reviewer.getByRole('button', { name: 'Approve commercial review' }));
+            await reviewer.getByText(/Review · Approved/).waitFor();
+            await activate(seller.getByRole('button', { name: 'Refresh review' }));
+            await seller.getByText(/Review · Approved/).waitFor();
+            await activate(seller.getByRole('button', { name: 'Check order readiness' }));
+            if (priced === 'orders') {
+              await seller.getByText('Review your order').waitFor();
+              await seller.getByText('Total KES 83.52', { exact: true }).first().waitFor();
+              await fits(seller);
+              await activate(seller.getByRole('button', { name: 'Confirm sales order' }));
+              await seller.getByText(/Confirmed SO-.*This saved draft is read only/).waitFor();
+              assert.equal(await seller.getByRole('button', { name: 'Edit draft' }).count(), 0);
+              await activate(seller.getByRole('button', { name: 'Sales orders', exact: true }));
+              await seller.getByLabel('Order, draft or customer').fill(draft.number);
+              await activate(seller.getByRole('button', { name: 'Search orders' }));
+              const match = seller.getByRole('button', { name: /^SO-/ });
+              await seller.getByText('Loading orders…').waitFor({ state: 'hidden' });
+              await match.first().waitFor();
+              await activate(match);
+              await seller.getByText(/Confirmed sales order · SO-/).waitFor();
+              await fits(seller);
+              await seller.evaluate(() => {
+                globalThis.window.print = () => {
+                  const content = globalThis.document
+                    .querySelector('#draft-sale-print')
+                    .cloneNode(true);
+                  content.querySelectorAll('style').forEach((s) => s.remove());
+                  globalThis.document.body.dataset.printed = content.textContent;
+                };
+              });
+              await activate(seller.getByRole('button', { name: 'Print order' }));
+              await seller.waitForFunction(() =>
+                globalThis.document.body.dataset.printed?.includes('Confirmed sales order'),
+              );
+              const copy = await seller.evaluate(() => globalThis.document.body.dataset.printed);
+              assert.match(copy, /Tax KES 11.52.*Total KES 83.52/);
+              assert.doesNotMatch(copy, /fifo|margin|cost|profit|override/i);
+              const pending = seller.waitForEvent('download');
+              await activate(seller.getByRole('button', { name: 'Export order Excel' }));
+              const download = await pending;
+              const { unzipSync, strFromU8 } = createRequire(
+                new globalThis.URL('../../frontend/package.json', import.meta.url),
+              )('fflate');
+              const xml = strFromU8(
+                unzipSync(await readFile(await download.path()))['xl/worksheets/sheet1.xml'],
+              );
+              assert.match(download.suggestedFilename(), /^SO-\d{4}-\d{5}\.xlsx$/);
+              assert.ok(
+                xml.includes('<f>ROUND(K7*J7/100,2)</f>') &&
+                  xml.includes('<f>K7+L7</f>') &&
+                  xml.includes('<v>83.52</v>'),
+              );
+              assert.doesNotMatch(
+                xml.replaceAll('<pageMargins ', '<'),
+                /fifo|margin|cost|profit|override|token|binding/i,
+              );
+              t.diagnostic(
+                'Confirmation, directory, print and editable tax formulas passed at ' + width,
+              );
+              const order = await orderTable(db).findOne({ draftId: draft.id });
+              assert.ok(order);
+              await seller.goto(origin + '/sales/picking');
+              await seller.getByLabel('Order number').fill(order.number);
+              const warehouse = seller.getByRole('combobox', { name: 'Warehouse', exact: true });
+              await warehouse.selectOption(sites[0]);
+              assert.equal(await warehouse.inputValue(), sites[0]);
+              const searched = seller.waitForResponse(
+                (response) =>
+                  response.url().endsWith('/picking/search') &&
+                  response.request().postDataJSON()?.order === order.number &&
+                  response.request().postDataJSON()?.warehouseId === sites[0],
+              );
+              await activate(seller.getByRole('button', { name: 'Search deliveries' }));
+              assert.equal((await searched).status(), 200);
+              const pick = seller.getByRole('button', {
+                name: 'Preview picking for ' + order.number,
+              });
+              await pick.waitFor();
+              await fits(seller);
+              await activate(pick);
+              await seller.getByText('Outstanding 20 PCS').waitFor();
+              await seller.getByText(/Warehouse available 50 PCS/).waitFor();
+              await seller.getByText(/does not reserve stock/).waitFor();
+              await activate(seller.getByText('Stock and conversion details'));
+              await seller.getByText('1 BOX = 10 PCS at confirmation').waitFor();
+              await seller.getByText(/On hand 50 PCS/).waitFor();
+              await activate(seller.getByText('Order references'));
+              await seller.getByText(new RegExp(draft.number)).waitFor();
+              assert.doesNotMatch(
+                await seller.locator('main').innerText(),
+                /KES|margin|cost|profit|layer/i,
+              );
+              await fits(seller);
+              await activate(seller.getByRole('button', { name: 'Back to deliveries' }));
+              await pick.waitFor();
+              assert.equal(await seller.getByLabel('Order number').inputValue(), order.number);
+              t.diagnostic(
+                'Delivery filters, quantity-only preview, references and return passed at ' + width,
+              );
+              await activate(pick);
+              const action = (name) => seller.getByRole('button', { name, exact: true });
+              await activate(action('Prepare delivery'));
+              const amount = seller.getByLabel('Plan line 1 (BOX)');
+              await amount.fill('1');
+              await seller.getByText('Planned base quantity 10 PCS').waitFor();
+              await fits(seller);
+              await activate(action('Review quantities'));
+              await seller.getByText(/Left if issued 10 PCS/).waitFor();
+              await activate(action('Save delivery draft'));
+              await seller.getByText(/Saved DN-.*Revision 1/).waitFor();
+              await activate(action('Edit delivery draft'));
+              await amount.fill('2');
+              await activate(action('Review quantities'));
+              await seller.getByText(/Left if issued 0 PCS/).waitFor();
+              await activate(action('Save delivery draft'));
+              await seller.getByText(/Saved DN-.*Revision 2/).waitFor();
+              await activate(action('Previous revision'));
+              await seller.getByText(/Historical revision/).waitFor();
+              await seller.getByText(/Left if issued 10 PCS/).waitFor();
+              await activate(action('Latest revision'));
+              await seller.getByText(/Left if issued 0 PCS/).waitFor();
+              await seller.evaluate(() => {
+                globalThis.window.print = () => {
+                  globalThis.document.body.dataset.copy = globalThis.document.querySelector(
+                    '#draft-sale-print article',
+                  ).textContent;
+                };
+              });
+              await activate(action('Print draft'));
+              await seller.waitForFunction(() =>
+                globalThis.document.body.dataset.copy?.includes('Draft delivery note'),
+              );
+              const printed = await seller.evaluate(() => globalThis.document.body.dataset.copy);
+              assert.match(printed, /Revision 2.*Do not dispatch.*Planned 2 BOX/);
+              assert.doesNotMatch(printed, /KES|margin|profit|cost/i);
+              const exportReady = seller.waitForEvent('download');
+              await activate(action('Export draft Excel'));
+              const draftFile = await exportReady;
+              const sheet = strFromU8(
+                unzipSync(await readFile(await draftFile.path()))['xl/worksheets/sheet1.xml'],
+              );
+              assert.match(draftFile.suggestedFilename(), /^DN-\d{4}-\d{5}-draft-v2\.xlsx$/);
+              assert.ok(
+                sheet.includes('<f>D7*E7</f>') &&
+                  sheet.includes('<f>H7-F7</f>') &&
+                  sheet.includes('<v>20</v>'),
+              );
+              assert.doesNotMatch(
+                sheet.replaceAll('<pageMargins ', '<'),
+                /KES|margin|profit|cost|fingerprint/i,
+              );
+              await seller.getByText('Outstanding 20 PCS').waitFor();
+              await fits(seller);
+              await reviewer.goto(origin + '/sales/picking');
+              await activate(
+                reviewer.getByRole('button', { name: 'Preview picking for ' + order.number }),
+              );
+              await activate(
+                reviewer.getByRole('button', { name: 'Check readiness independently' }),
+              );
+              await reviewer
+                .getByText(/Independent check passed for revision 2.*Posting remains disabled/)
+                .waitFor();
+              assert.equal(
+                await reviewer.getByRole('button', { name: 'Edit delivery draft' }).count(),
+                0,
+              );
+              await fits(reviewer);
+              t.diagnostic(
+                'Partial and full delivery drafts, revisions, print, editable formulas and independent validation passed at ' +
+                  width,
+              );
+            } else {
+              await seller
+                .getByText(/Commercial checks passed.*Order confirmation is blocked/)
+                .waitFor();
+              assert.equal(await seller.getByRole('button', { name: /confirm order/i }).count(), 0);
+            }
+            assert.equal(
+              await seller
+                .getByText(/Estimated cost|Minimum gross margin|Below-cost approval required/i)
+                .count(),
+              0,
+            );
+            await fits(seller);
+            await reviewer.close();
+            await seller.close();
+            t.diagnostic(
+              'Separate commercial decisions, protected outcome and estimated FIFO passed at ' +
+                width,
+            );
+          }
+          assert.deepEqual(await protectedData(), before);
+          if (priced === 'orders') assert.equal(await orderTable(db).countDocuments(), 3);
+        }
+      } finally {
+        await browser?.close();
+        server?.close();
+        await mongoose.disconnect();
+        await repl.stop();
+      }
+    },
+  );

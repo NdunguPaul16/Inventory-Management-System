@@ -1,0 +1,130 @@
+import { Router, type Response, type ErrorRequestHandler } from 'express';
+import {
+  commercialAction,
+  pickingQuery,
+  orderSelection,
+  orderCommand,
+  orderResponse,
+  orderQuery,
+  orderCopy,
+  withdrawReview,
+  confirmationCheck,
+  commercialSubmission,
+  commercialFilter,
+  commercialHistory,
+  commercialQueue,
+  commercialResult,
+  commercialEvidence,
+  saleParams,
+  z,
+} from '@ims/shared';
+import { requireAuthenticated } from '../../middleware/require-permission.js';
+import { AppError } from '../../lib/errors.js';
+import type { StockAssignment } from '../inventory/visibility.js';
+import { confirm, history, readOrder, preview } from './sales-orders.js';
+import { searchPicking, previewPicking } from './picking.js';
+import { deliveryRoutes } from './delivery-routes.js';
+import { isolated, type CommercialTrial } from './review-access.js';
+import {
+  submit,
+  withdrawApproval,
+  ownHistory,
+  directory,
+  inspect,
+  decideReview,
+  checkConfirmation,
+} from './commercial.js';
+
+export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment) {
+  isolated(trial);
+  const router = Router();
+  const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
+  router.use(requireAuthenticated);
+  if (trial.tax) {
+    router.use('/deliveries', deliveryRoutes(context));
+    router.post('/picking/search', async (req, res) => {
+      res.json(await searchPicking(context(res), pickingQuery.parse(req.body)));
+    });
+    router.get('/picking/:id', async (req, res) => {
+      res.json(await previewPicking(context(res), saleParams.parse(req.params).id));
+    });
+    router.post('/orders/preview', async (req, res) => {
+      res.json({ data: await preview(context(res), orderSelection.parse(req.body)) });
+    });
+    router.post('/orders/confirm', async (req, res) => {
+      const result = await confirm(context(res), orderCommand.parse(req.body));
+      res.status(result.created ? 201 : 200).json(orderResponse.parse({ data: result.data }));
+    });
+    router.post('/orders/search', async (req, res) => {
+      res.json(await history(context(res), orderQuery.parse(req.body)));
+    });
+    router.get('/orders/:id', async (req, res) => {
+      res.json({ data: await readOrder(context(res), saleParams.parse(req.params).id) });
+    });
+    router.post('/orders/:id/copy', async (req, res) => {
+      res.json({
+        data: await readOrder(
+          context(res),
+          saleParams.parse(req.params).id,
+          orderCopy.parse(req.body).format,
+        ),
+      });
+    });
+    router.post('/:id/withdraw', async (req, res) => {
+      res.json(
+        commercialResult.parse({
+          data: await withdrawApproval(
+            context(res),
+            saleParams.parse(req.params).id,
+            withdrawReview.parse(req.body),
+          ),
+        }),
+      );
+    });
+  }
+  router.post('/', async (req, res) => {
+    const data = await submit(context(res), commercialSubmission.parse(req.body));
+    res.json(commercialResult.parse({ data }));
+  });
+  router.post('/history', async (req, res) => {
+    const data = await ownHistory(context(res), commercialSubmission.parse(req.body));
+    res.json(commercialHistory.parse({ data }));
+  });
+  router.get('/', async (req, res) => {
+    const { warehouseId, before } = commercialFilter.parse(req.query);
+    res.json(commercialQueue.parse(await directory(context(res), warehouseId, before)));
+  });
+  router.get('/:id', async (req, res) => {
+    const data = await inspect(context(res), saleParams.parse(req.params).id);
+    res.json(commercialEvidence.parse({ data }));
+  });
+  router.post('/:id/confirmation-check', async (req, res) => {
+    const data = await checkConfirmation(
+      context(res),
+      saleParams.parse(req.params).id,
+      commercialSubmission.parse(req.body),
+    );
+    res.json(confirmationCheck.parse({ data }));
+  });
+  router.post('/:id/decision', async (req, res) => {
+    const data = await decideReview(
+      context(res),
+      saleParams.parse(req.params).id,
+      commercialAction.parse(req.body),
+    );
+    res.json(commercialResult.parse({ data }));
+  });
+  const safe: ErrorRequestHandler = (err, _req, _res, next) => {
+    if (err instanceof AppError) {
+      if (err.status === 429) return next(err);
+      if (err.status === 403) return next(AppError.forbidden());
+      if (err.status === 404) return next(AppError.notFound());
+      if (err.status === 409 || err.status === 400)
+        return next(AppError.conflict('Check the latest draft, stock and selling terms.'));
+    }
+    if (err instanceof z.ZodError) return next(AppError.badRequest('Check the review selection.'));
+    return next(new AppError(500, 'INTERNAL_ERROR', 'Commercial review unavailable.'));
+  };
+  router.use(safe);
+  return router;
+}

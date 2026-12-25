@@ -13,6 +13,57 @@ const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MS = 15 * 60 * 1_000;
+const INVALID_LOGIN_MESSAGE = 'Invalid email or password';
+// No account uses this hash. It has the same Argon2 parameters as real user hashes.
+const DUMMY_PASSWORD_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$VG9vrxtA/83AsXvXLMLl3Q$e2cfQ+CNQrR4aDuXrW/RKX4MH7UTtuh34UemqzbWG5E';
+
+type LoginFailureReason =
+  | 'unknown_account'
+  | 'inactive_account'
+  | 'locked_account'
+  | 'invalid_password'
+  | 'account_unavailable'
+  | 'credentials_changed';
+
+/** An unverified account is the target of an attempt, never its authenticated actor. */
+async function auditFailedLogin(
+  reason: LoginFailureReason,
+  accountId?: Types.ObjectId,
+  options?: { session?: ClientSession; failedLoginCount?: number; lockedUntil?: Date },
+): Promise<void> {
+  await writeAuditLog({
+    action: 'auth.login.failed',
+    entityType: accountId ? 'user' : 'authentication_attempt',
+    entityId: accountId ?? 'unidentified',
+    metadata: {
+      reason,
+      ...(options?.failedLoginCount !== undefined
+        ? { failedLoginCount: options.failedLoginCount }
+        : {}),
+      ...(options?.lockedUntil ? { lockedUntil: options.lockedUntil } : {}),
+    },
+    ...(options?.session ? { session: options.session } : {}),
+  });
+}
+
+async function rejectLogin(
+  reason: LoginFailureReason,
+  password: string,
+  accountId?: Types.ObjectId,
+): Promise<never> {
+  // Keep early rejection paths close to a normal password check and audit transaction.
+  await verifyPassword(DUMMY_PASSWORD_HASH, password);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await auditFailedLogin(reason, accountId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+  throw AppError.unauthenticated(INVALID_LOGIN_MESSAGE);
+}
 
 export interface AuthConfig {
   accessTokenSecret: string;
@@ -22,6 +73,7 @@ export interface AuthConfig {
 
 interface AccessPayload extends jwt.JwtPayload {
   type: 'access';
+  sid: string;
 }
 
 interface RefreshPayload extends jwt.JwtPayload {
@@ -39,8 +91,8 @@ function equalHashes(left: string, right: string): boolean {
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-function accessToken(userId: string, config: AuthConfig): string {
-  return jwt.sign({ type: 'access' }, config.accessTokenSecret, {
+function accessToken(userId: string, config: AuthConfig, sid: string): string {
+  return jwt.sign({ type: 'access', sid }, config.accessTokenSecret, {
     subject: userId,
     expiresIn: ACCESS_TOKEN_TTL_SECONDS,
   });
@@ -50,6 +102,7 @@ async function issueRefreshToken(
   userId: string,
   config: AuthConfig,
   session: ClientSession,
+  familyId?: Types.ObjectId,
 ): Promise<{ token: string; sessionId: Types.ObjectId }> {
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1_000);
   const sessionId = new Types.ObjectId();
@@ -57,55 +110,61 @@ async function issueRefreshToken(
     subject: userId,
     expiresIn: REFRESH_TOKEN_TTL_SECONDS,
   });
-  await Session.create([{ _id: sessionId, userId, tokenHash: tokenHash(token), expiresAt }], {
-    session,
-  });
+  await Session.create(
+    [{ _id: sessionId, userId, familyId, tokenHash: tokenHash(token), expiresAt }],
+    {
+      session,
+    },
+  );
   return { token, sessionId };
 }
 
 export async function authenticateCredentials(input: LoginInput, config: AuthConfig) {
   const user = await User.findOne({ email: input.email }).select('+passwordHash');
-  if (!user || !user.isActive) throw AppError.unauthenticated('Invalid email or password');
+  // Audit persistence is required for login. A failed audit write denies the attempt;
+  // counter changes and their audit event commit together in the transaction below.
+  if (!user) {
+    return rejectLogin('unknown_account', input.password);
+  }
+  if (!user.isActive) {
+    return rejectLogin('inactive_account', input.password, user._id);
+  }
   const now = new Date();
   if (user.lockedUntil && user.lockedUntil > now) {
-    throw AppError.unauthenticated('Too many failed login attempts; try again later');
+    return rejectLogin('locked_account', input.password, user._id);
   }
   const valid = await verifyPassword(user.passwordHash, input.password);
   const session = await mongoose.startSession();
   try {
-    if (!valid) {
-      await session.withTransaction(async () => {
-        const current = await User.findById(user._id).select('+passwordHash').session(session);
-        if (!current || !current.isActive || current.passwordHash !== user.passwordHash) return;
-        if (current.lockedUntil && current.lockedUntil > new Date()) return;
+    const result = await session.withTransaction(async () => {
+      const current = await User.findById(user._id).select('+passwordHash').session(session);
+      if (!current) {
+        await auditFailedLogin('account_unavailable', user._id, { session });
+        return false as const;
+      }
+      if (!current.isActive) {
+        await auditFailedLogin('inactive_account', current._id, { session });
+        return false as const;
+      }
+      if (current.passwordHash !== user.passwordHash) {
+        await auditFailedLogin('credentials_changed', current._id, { session });
+        return false as const;
+      }
+      if (current.lockedUntil && current.lockedUntil > new Date()) {
+        await auditFailedLogin('locked_account', current._id, { session });
+        return false as const;
+      }
+      if (!valid) {
         current.failedLoginCount += 1;
         if (current.failedLoginCount >= MAX_FAILED_LOGINS)
           current.lockedUntil = new Date(Date.now() + LOCKOUT_MS);
         await current.save({ session });
-        await writeAuditLog({
-          actorId: current._id,
-          action: 'auth.login.failed',
-          entityType: 'user',
-          entityId: current._id,
-          metadata: {
-            failedLoginCount: current.failedLoginCount,
-            lockedUntil: current.lockedUntil,
-          },
+        await auditFailedLogin('invalid_password', current._id, {
           session,
+          failedLoginCount: current.failedLoginCount,
+          ...(current.lockedUntil ? { lockedUntil: current.lockedUntil } : {}),
         });
-      });
-      throw AppError.unauthenticated('Invalid email or password');
-    }
-
-    const result = await session.withTransaction(async () => {
-      const current = await User.findById(user._id).select('+passwordHash').session(session);
-      if (
-        !current ||
-        !current.isActive ||
-        current.passwordHash !== user.passwordHash ||
-        (current.lockedUntil && current.lockedUntil > new Date())
-      ) {
-        throw AppError.unauthenticated('Invalid email or password');
+        return false as const;
       }
       current.failedLoginCount = 0;
       current.lockedUntil = undefined;
@@ -123,11 +182,12 @@ export async function authenticateCredentials(input: LoginInput, config: AuthCon
       });
       return {
         user: publicUser(current, roles),
-        accessToken: accessToken(String(current._id), config),
+        accessToken: accessToken(String(current._id), config, String(refresh.sessionId)),
         refreshToken: refresh.token,
       };
     });
-    if (!result) throw new Error('Login transaction completed without a result');
+    if (result === undefined) throw new Error('Login transaction completed without a result');
+    if (result === false) throw AppError.unauthenticated(INVALID_LOGIN_MESSAGE);
     return result;
   } finally {
     await session.endSession();
@@ -141,7 +201,7 @@ export async function refreshSession(refreshToken: string, config: AuthConfig) {
   } catch {
     throw AppError.unauthenticated('Refresh session has expired or is invalid');
   }
-  if (payload.type !== 'refresh' || !payload.sub || !Types.ObjectId.isValid(payload.sid)) {
+  if (payload.type !== 'refresh' || !payload.sub || !isSessionId(payload.sid)) {
     throw AppError.unauthenticated('Refresh session is invalid');
   }
   const transaction = await mongoose.startSession();
@@ -164,7 +224,12 @@ export async function refreshSession(refreshToken: string, config: AuthConfig) {
       const roles = await Role.find({ _id: { $in: user.roleIds } }).session(transaction);
       previous.revokedAt = new Date();
       await previous.save({ session: transaction });
-      const refresh = await issueRefreshToken(String(user._id), config, transaction);
+      const refresh = await issueRefreshToken(
+        String(user._id),
+        config,
+        transaction,
+        previous.familyId ?? previous._id,
+      );
       await writeAuditLog({
         actorId: user._id,
         action: 'auth.refresh',
@@ -175,7 +240,7 @@ export async function refreshSession(refreshToken: string, config: AuthConfig) {
       });
       return {
         user: publicUser(user, roles),
-        accessToken: accessToken(String(user._id), config),
+        accessToken: accessToken(String(user._id), config, String(refresh.sessionId)),
         refreshToken: refresh.token,
       };
     });
@@ -197,26 +262,46 @@ export async function revokeRefreshSession(
     // Logging out clears the cookie even when its token has already expired.
     return;
   }
-  if (payload.type !== 'refresh' || !Types.ObjectId.isValid(payload.sid)) return;
+  if (payload.type !== 'refresh' || !payload.sub || !isSessionId(payload.sid)) return;
   const transaction = await mongoose.startSession();
   try {
     await transaction.withTransaction(async () => {
       const session = await Session.findById(payload.sid).select('+tokenHash').session(transaction);
-      if (!session || session.revokedAt || !equalHashes(session.tokenHash, tokenHash(refreshToken)))
+      if (
+        !session ||
+        String(session.userId) !== payload.sub ||
+        session.expiresAt <= new Date() ||
+        !equalHashes(session.tokenHash, tokenHash(refreshToken))
+      )
         return;
-      session.revokedAt = new Date();
-      await session.save({ session: transaction });
+      // Rotation consumes one session and creates one successor atomically. When
+      // rotation wins a write conflict, the retried logout follows only that login.
+      const active = session.revokedAt
+        ? await Session.findOne({
+            userId: session.userId,
+            familyId: session.familyId ?? session._id,
+            revokedAt: null,
+            expiresAt: { $gt: new Date() },
+          }).session(transaction)
+        : session;
+      if (!active) return;
+      active.revokedAt = new Date();
+      await active.save({ session: transaction });
       await writeAuditLog({
-        actorId: session.userId,
+        actorId: active.userId,
         action: 'auth.logout',
         entityType: 'session',
-        entityId: session._id,
+        entityId: active._id,
         session: transaction,
       });
     });
   } finally {
     await transaction.endSession();
   }
+}
+
+function isSessionId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{24}$/.test(value);
 }
 
 export async function authContextForAccessToken(token: string, config: AuthConfig) {
@@ -226,14 +311,28 @@ export async function authContextForAccessToken(token: string, config: AuthConfi
   } catch {
     throw AppError.unauthenticated('Access token is invalid or expired');
   }
-  if (payload.type !== 'access' || !payload.sub || !Types.ObjectId.isValid(payload.sub)) {
-    throw AppError.unauthenticated('Access token is invalid');
+  // A valid signature proves issuance. Logout, rotation and administrative revocation
+  // take effect on the next request even while the signed token has time remaining.
+  if (
+    payload.type !== 'access' ||
+    !isSessionId(payload.sub) ||
+    !isSessionId(payload.sid) ||
+    !payload.exp ||
+    !(await Session.exists({
+      _id: payload.sid,
+      userId: payload.sub,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    }))
+  ) {
+    throw AppError.unauthenticated('Access token is invalid or expired');
   }
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) throw AppError.unauthenticated('Account is unavailable');
   const roles: RoleDoc[] = await Role.find({ _id: { $in: user.roleIds } });
   return {
     userId: user._id,
+    sessionId: payload.sid,
     permissions: permissionsForRoles(roles),
     user: publicUser(user, roles),
   };

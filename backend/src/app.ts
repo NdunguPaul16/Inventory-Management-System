@@ -1,5 +1,9 @@
+import { trialGate } from './modules/sales/trial-gate.js';
+import { commercialRoutes } from './modules/sales/commercial-routes.js';
+import type { CommercialTrial } from './modules/sales/review-access.js';
+import type { StockAssignment } from './modules/inventory/visibility.js';
 import { randomUUID } from 'node:crypto';
-import express, { Router, type Express } from 'express';
+import express, { Router, type Express, type RequestHandler } from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -11,20 +15,36 @@ import { inventoryRoutes } from './modules/inventory/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { roleRoutes } from './modules/roles/routes.js';
+import { customerRoutes } from './modules/customers/routes.js';
+import { pricingRoutes } from './modules/pricing/routes.js';
+import { salesRoutes } from './modules/sales/routes.js';
+import { supplierRoutes } from './modules/suppliers/routes.js';
+import { orderRoutes } from './modules/purchases/routes.js';
+import { receivingRoutes } from './modules/receiving/routes.js';
+import { isolatedReview, type Verification } from './modules/purchases/policy.js';
+import { auditRoutes } from './modules/audit/routes.js';
 import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
+  stockAssignment?: StockAssignment;
+  commercialReview?: CommercialTrial;
+  purchasingReview?: Verification;
   logger: Logger;
   environment: 'development' | 'test' | 'production';
   corsOrigins: string[];
   auth: AuthConfig;
+  loginLimiter: RequestHandler;
+  rateLimitReady: () => boolean;
+  databaseReady: () => boolean;
+  trustedProxyCidrs: string[];
 }
 
 const REQUEST_ID_HEADER = 'x-request-id';
 
 export function createApp(options: AppOptions): Express {
   const app = express();
+  app.set('trust proxy', options.trustedProxyCidrs.length ? options.trustedProxyCidrs : false);
 
   // Logging goes first so every later middleware (and the error handler) has req.log.
   app.use(
@@ -43,19 +63,75 @@ export function createApp(options: AppOptions): Express {
     }),
   );
 
-  // TODO(phase-10): set `trust proxy` once the production hosting is chosen.
   app.use(helmet());
   app.use(cors({ origin: options.corsOrigins, credentials: true }));
+  // Public health remains observable while startup is pending or has failed.
+  app.use(
+    '/api/v1/health',
+    healthRoutes(options.environment, options.rateLimitReady, options.databaseReady),
+  );
+  app.use((_req, res, next) => {
+    if (options.databaseReady()) return next();
+    res
+      .status(503)
+      .set('Cache-Control', 'no-store')
+      .set('Retry-After', '5')
+      .json({
+        error: { code: 'SERVICE_UNAVAILABLE', message: 'Inventory is temporarily unavailable.' },
+      });
+  });
+  app.use(
+    [
+      '/api/v1/inventory',
+      '/api/v1/audit-logs',
+      '/api/v1/purchase-orders',
+      '/api/v1/goods-received-notes',
+      '/api/v1/sales',
+    ],
+    (_req, res, next) => {
+      res.set('Cache-Control', 'private, no-store');
+      next();
+    },
+  );
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
+  if (options.commercialReview?.tax) app.use(trialGate(options.commercialReview));
   app.use(authenticate(options.auth));
 
   const api = Router();
-  api.use('/health', healthRoutes(options.environment));
-  api.use('/auth', authRoutes(options.auth));
+  api.use('/auth', authRoutes(options.auth, options.loginLimiter));
   api.use('/users', userRoutes);
   api.use('/roles', roleRoutes);
+  api.use(['/inventory', '/audit-logs', '/sales/drafts'], (_req, res, next) => {
+    const actor = res.locals.auth;
+    if (actor) {
+      const sites = options.stockAssignment?.(String(actor.userId));
+      if (sites !== undefined) actor.stockSites = sites;
+    }
+    next();
+  });
+  api.use('/audit-logs', auditRoutes);
   api.use('/inventory', inventoryRoutes);
+  api.use('/suppliers', supplierRoutes);
+  api.use('/customers', customerRoutes);
+  api.use('/sales/drafts', salesRoutes);
+  api.use('/sales/pricing', pricingRoutes);
+  if (options.commercialReview) {
+    if (options.environment !== 'test' || !options.stockAssignment)
+      throw new Error('Commercial review requires an isolated trial.');
+    api.use('/sales/reviews', commercialRoutes(options.commercialReview, options.stockAssignment));
+  }
+  const review = options.purchasingReview;
+  if (review) {
+    if (options.environment !== 'test') throw new Error('Purchasing review is unavailable.');
+    isolatedReview(review);
+    api.use('/purchase-orders', (_req, res, next) => {
+      if (res.locals.auth) res.locals.auth.review = review;
+      next();
+    });
+  }
+  api.use('/purchase-orders', orderRoutes);
+  api.use('/goods-received-notes', receivingRoutes);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

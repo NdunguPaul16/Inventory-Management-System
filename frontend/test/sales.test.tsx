@@ -1,0 +1,512 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import {
+  healthBody,
+  jsonResponse,
+  lazyRouteWait,
+  renderRoute,
+  sessionBody,
+  testUser,
+} from './utils';
+import { commercialRights as rights, draftRights } from '@ims/shared';
+import { example } from './sales-fixture';
+const full = ['customers.read', 'inventory.items.read', ...Object.values(draftRights)];
+const { lines, priceSource, priceReason, ...summary } = example;
+const item = {
+  id: lines[0]!.itemId,
+  sku: 'TEST',
+  name: 'Example',
+  baseUnit: 'PCS',
+  isActive: true,
+  trackSerial: false,
+  trackBatch: false,
+  updatedAt: example.updatedAt,
+  unitConversions: [{ unit: 'BOX', baseQuantity: '10' }],
+};
+const button = (name: string) => screen.getByRole('button', { name });
+function start(
+  permissions: string[],
+  respond: (url: string, body: Record<string, unknown>) => Response | Promise<Response>,
+) {
+  const user = testUser(permissions);
+  const mock = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
+    if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
+    if (url === '/api/v1/health') return jsonResponse(200, healthBody());
+    return respond(url.replace('/api/v1', ''), JSON.parse(String(options?.body ?? '{}')));
+  });
+  vi.stubGlobal('fetch', mock);
+  renderRoute('/sales/drafts');
+  return mock;
+}
+
+const list = () => jsonResponse(200, { data: [summary], meta: { next: null } });
+const ok = () => jsonResponse(200, { data: { ...example, priceSource, priceReason }, meta: {} });
+it.each(
+  [
+    ['*'],
+    ['sales.read'],
+    full.filter((p) => p !== 'inventory.items.read'),
+    full.filter((p) => p !== 'customers.read'),
+  ].map((p) => [p]),
+)('guards the draft route and navigation for incomplete access %j', async (permissions) => {
+  const mock = start(permissions!, () => list());
+  await screen.findByRole('heading', { name: 'Access denied' }, lazyRouteWait);
+  expect(screen.queryByRole('link', { name: 'Draft sales' })).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.includes('/sales/drafts'))).toBe(false);
+});
+it('keeps selling, edit and export actions unavailable to readers', async () => {
+  start(['customers.read', 'inventory.items.read', draftRights.read], (url) =>
+    url.endsWith('/search') ? list() : ok(),
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await screen.findByText(/Tax is unassessed/);
+  expect(screen.getByRole('link', { name: 'Draft sales' })).toHaveAttribute(
+    'href',
+    '/sales/drafts',
+  );
+  for (const name of ['Edit draft', 'Create draft sale', 'Export Excel', 'Print draft'])
+    expect(screen.queryByRole('button', { name })).toBeNull();
+});
+it('preserves one request ID and a complete draft after a lost response and sends no client totals', async () => {
+  const attempts: Record<string, unknown>[] = [];
+  start(full, (url, body) => {
+    if (url === '/customers/search')
+      return jsonResponse(200, {
+        data: [{ ...example.customer, isActive: true }],
+        meta: { nextCursor: null },
+      });
+    if (url.endsWith('/search')) return list();
+    if (url.endsWith('/items')) return jsonResponse(200, { data: [item], meta: { next: null } });
+    if (url === '/sales/drafts') {
+      attempts.push(body);
+      if (attempts.length === 1) throw new Error('lost response');
+    }
+    return ok();
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Create draft sale' }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: /Fictional Studio/ }));
+  await userEvent.click(button('Add item'));
+  await userEvent.click(await screen.findByRole('button', { name: /TEST · Example/ }));
+  await userEvent.selectOptions(screen.getByLabelText('Selling unit'), 'BOX');
+  await userEvent.clear(screen.getByLabelText('Quantity'));
+  await userEvent.type(screen.getByLabelText('Quantity'), '2');
+  await userEvent.type(screen.getByLabelText('Price per BOX (KES)'), '1.25');
+  expect(screen.getByText(/Line total · KES 2.50/)).toBeVisible();
+  await userEvent.click(button('Save draft'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/connection/);
+  await userEvent.click(button('Save draft'));
+  await screen.findByText('Draft saved.');
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0]).toEqual(attempts[1]);
+  expect(attempts[0]?.requestId).toBeTruthy();
+  expect(attempts[0]).not.toHaveProperty('totalCents');
+  expect(attempts[0]?.lines).toEqual([
+    {
+      itemId: item.id,
+      itemUpdatedAt: item.updatedAt,
+      unit: 'BOX',
+      quantity: '2',
+      unitPrice: '1.25',
+    },
+  ]);
+});
+it('requires a price reason and preserves the entered values when a revision is stale', async () => {
+  let sent: Record<string, unknown> | undefined;
+  start(full, (url, body) => {
+    if (url.endsWith('/search')) return list();
+    if (body.lines) {
+      sent = body;
+      return jsonResponse(409, { error: { code: 'CONFLICT', message: 'stale' } });
+    }
+    return ok();
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit draft' }));
+  const price = screen.getByLabelText('Price per BOX (KES)');
+  await userEvent.clear(price);
+  await userEvent.type(price, '3');
+  const reason = screen.getByLabelText('Reason for price change');
+  expect(reason).toBeRequired();
+  await userEvent.type(reason, 'Example change');
+  await userEvent.click(button('Save draft'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/changed/);
+  expect(price).toHaveValue('3');
+  expect(sent).toMatchObject({ priceReason: 'Example change', version: 1 });
+});
+it.each([1, 2])(
+  'requires an explicit choice unless only one warehouse is eligible (%i)',
+  async (n) => {
+    const sites = ['a', 'b'].slice(0, n).map((code) => ({ id: code.repeat(24), name: code, code }));
+    let withdrawn = false;
+    start([...full, 'inventory.balances.read'], (url, body) => {
+      if (url.endsWith('/search')) return list();
+      if (url.endsWith('/warehouses')) return jsonResponse(200, { data: sites });
+      if (url.endsWith('/availability')) {
+        expect(body).toEqual({ warehouseId: sites[0]!.id, version: example.version });
+        return withdrawn
+          ? jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Unavailable' } })
+          : jsonResponse(200, {
+              data: {
+                ...body,
+                rows: [
+                  {
+                    itemId: item.id,
+                    sku: item.sku,
+                    baseUnit: 'PCS',
+                    required: '20',
+                    available: '19',
+                    enough: false,
+                  },
+                ],
+              },
+            });
+      }
+      return ok();
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+    );
+    const menu = await screen.findByLabelText('Fulfillment warehouse');
+    if (n === 2) {
+      expect(menu).toHaveValue('');
+      expect(screen.queryByText('Check available stock')).toBeNull();
+      await userEvent.selectOptions(menu, sites[0]!.id);
+    }
+    expect(menu).toHaveValue(sites[0]!.id);
+    await userEvent.click(button('Check available stock'));
+    await screen.findByText(/Available 19 PCS/);
+    if (n === 2) await userEvent.selectOptions(menu, sites[1]!.id);
+    else {
+      withdrawn = true;
+      await userEvent.click(button('Check available stock'));
+      await screen.findByText(/Your access has changed/);
+    }
+    expect(screen.queryByText(/Available 19 PCS/)).toBeNull();
+  },
+);
+const site = { id: 'a'.repeat(24), name: 'North', code: 'N' };
+const submission = { warehouseId: site.id, draftId: example.id, version: example.version };
+const row = {
+  ...submission,
+  id: 'b'.repeat(24),
+  number: example.number,
+  warehouse: site.name,
+  submittedAt: example.updatedAt,
+};
+it('requests a warehouse review and displays an outcome without exposing financial evidence', async () => {
+  const data = {
+    ...row,
+    status: 'Pending',
+    confirmation: 'blocked',
+    decidedAt: null,
+    expiresAt: null,
+  };
+  let count = 0;
+  start(
+    [...full, 'inventory.balances.read', rights.request, 'sales.pricing.resolve'],
+    (url, body) => {
+      if (url.endsWith('/search')) return list();
+      if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+      if (url.endsWith('/reviews/history')) return jsonResponse(200, { data: count ? [data] : [] });
+      if (url.endsWith('/reviews')) {
+        expect(body).toEqual(submission);
+        count++;
+        return jsonResponse(200, { data });
+      }
+      return ok();
+    },
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByText('Request commercial review'));
+  expect(await screen.findByText('Review · Pending')).toBeVisible();
+  expect(
+    screen.queryByText(
+      /estimated cost|margin exception|approve commercial review|minimum gross margin/i,
+    ),
+  ).toBeNull();
+  expect(screen.getByText(/Provisional, tax-exclusive estimate/)).toBeVisible();
+  expect(count).toBe(1);
+});
+it('explains the limit without displaying server diagnostics or a false success', async () => {
+  start([...full, 'inventory.balances.read', rights.request, 'sales.pricing.resolve'], (url) => {
+    if (url.endsWith('/search')) return list();
+    if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+    if (url.endsWith('/reviews/history')) return jsonResponse(200, { data: [] });
+    if (url.endsWith('/reviews'))
+      return jsonResponse(429, { error: { code: 'RATE_LIMITED', message: 'Private diagnostics' } });
+    return ok();
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByText('Request commercial review'));
+  expect(await screen.findByText(/Review limit reached/)).toBeVisible();
+  expect(screen.queryByText(/Private diagnostics|Review · Pending/)).toBeNull();
+});
+it('requires explicit financial and review access before showing the queue', async () => {
+  const mock = start(
+    [...full, '*', rights.review, rights.evidence, 'inventory.balances.read'],
+    () => list(),
+  );
+  await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait);
+  expect(screen.queryByText('Commercial reviews')).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.includes('/reviews'))).toBe(false);
+});
+it('hides a previously visible review list on access withdrawal', async () => {
+  let revoked = false;
+  start(
+    [...full, rights.review, rights.evidence, 'inventory.balances.read', 'inventory.costs.read'],
+    (url) => {
+      if (!url.includes('/reviews')) return list();
+      if (revoked)
+        return jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Unavailable' } });
+      return jsonResponse(200, { data: [{ ...row, decided: false }], sites: [site], next: null });
+    },
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Commercial reviews' }, lazyRouteWait),
+  );
+  expect(await screen.findByText(/Check review/)).toBeVisible();
+  revoked = true;
+  await userEvent.click(button('Refresh reviews'));
+  expect(await screen.findByText(/Review access unavailable/)).toBeVisible();
+  expect(screen.queryByText(/Check review/)).toBeNull();
+});
+
+function checkRoute(grant: string, reply: () => Response, expireOnCheck = false) {
+  let expired = false;
+  return start(
+    [...full, 'inventory.balances.read', rights.request, 'sales.pricing.resolve', grant],
+    (url, body) => {
+      if (url.endsWith('/search')) return list();
+      if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+      if (url.endsWith('/reviews/history'))
+        return jsonResponse(200, {
+          data: [
+            {
+              ...row,
+              status: expired ? 'Expired' : 'Approved',
+              confirmation: 'blocked',
+              decidedAt: example.updatedAt,
+              expiresAt: '2030-01-01T00:00:00.000Z',
+            },
+          ],
+        });
+      if (url === '/sales/reviews/' + row.id + '/confirmation-check') {
+        expect(body).toEqual(submission);
+        const response = reply();
+        expired = expireOnCheck;
+        return response;
+      }
+      return ok();
+    },
+  );
+}
+const advisory = {
+  ...submission,
+  reviewId: row.id,
+  checkedAt: example.updatedAt,
+  status: 'Approved',
+  tax: 'unassessed',
+  confirmation: 'blocked',
+};
+it('reports an advisory check only and clears old results if access changes', async () => {
+  let calls = 0;
+  checkRoute(rights.confirm, () =>
+    ++calls === 1
+      ? jsonResponse(200, { data: advisory })
+      : jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Internal detail' } }),
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  const check = await screen.findByRole('button', { name: 'Check order readiness' });
+  check.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByText(/Commercial checks passed/)).toHaveTextContent(
+    'Order confirmation is blocked',
+  );
+  expect(screen.getByText(/Still a draft/)).toHaveTextContent('Tax is unassessed');
+  expect(screen.queryByRole('button', { name: /confirm order/i })).toBeNull();
+  await userEvent.click(check);
+  await screen.findByText(/Check failed/);
+  expect(screen.queryByText(/Commercial checks passed|Internal detail/)).toBeNull();
+  expect(calls).toBe(2);
+});
+it('checks expiry against the server and prompts for a new version', async () => {
+  checkRoute(
+    rights.confirm,
+    () => {
+      const response = jsonResponse(200, { data: { ...advisory, status: 'Expired' } });
+
+      return response;
+    },
+    true,
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Check order readiness' }));
+  await screen.findByText('Review · Expired');
+  expect(screen.getByText(/save a new draft version/)).toBeVisible();
+  expect(screen.queryByText('Check order readiness')).toBeNull();
+});
+it('does not turn a wildcard into an order check', async () => {
+  const mock = checkRoute('*', () => jsonResponse(200, { data: advisory }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await screen.findByText(/Review · Approved/);
+  expect(screen.queryByText('Check order readiness')).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.endsWith('/confirmation-check'))).toBe(false);
+});
+
+const assessment = {
+  currency: 'KES',
+  pricing: 'exclusive',
+  day: '2026-12-23',
+  version: 1,
+  rounding: 'line-half-up',
+  netCents: 250,
+  taxCents: 40,
+  grossCents: 290,
+  lines: [
+    {
+      netCents: 250,
+      taxCents: 40,
+      grossCents: 290,
+      treatment: { classification: 'standard', rateBps: 1600 },
+    },
+  ],
+};
+const acceptedTerms = {
+  ...submission,
+  reviewId: row.id,
+  draftNumber: example.number,
+  warehouse: site.name,
+  customer: example.customer,
+  approvedAt: example.updatedAt,
+  assessment,
+  lines: [
+    {
+      sku: 'TEST',
+      name: 'Example',
+      baseUnit: 'PCS',
+      factor: '10',
+      unit: 'BOX',
+      quantity: '2',
+      unitCents: 125,
+      totalCents: 250,
+      baseQuantity: '20',
+    },
+  ],
+};
+const order = {
+  ...acceptedTerms,
+  number: 'SO-2026-00001',
+  id: 'c'.repeat(24),
+  confirmedAt: example.updatedAt,
+  status: 'Confirmed',
+};
+const orderAccess = [
+  ...full,
+  'inventory.balances.read',
+  rights.orders,
+  rights.request,
+  'sales.pricing.resolve',
+];
+it('requires a deliberate second action and retries an uncertain confirmation with one key', async () => {
+  const commands: Record<string, unknown>[] = [];
+  const expiresAt = '2030-01-01T00:00:00.000Z';
+  start([...orderAccess, rights.confirm], (url, body) => {
+    if (url.endsWith('/orders/search'))
+      return jsonResponse(200, { data: [], sites: [site], next: null });
+    if (url.endsWith('/search')) return list();
+    if (url.endsWith('/warehouses')) return jsonResponse(200, { data: [site] });
+    if (url.endsWith('/reviews/history'))
+      return jsonResponse(200, {
+        data: [
+          {
+            ...row,
+            status: 'Approved',
+            decidedAt: example.updatedAt,
+            expiresAt,
+            confirmation: 'blocked',
+            assessment,
+          },
+        ],
+      });
+    if (url.endsWith('/orders/preview'))
+      return jsonResponse(200, { data: { ...acceptedTerms, expiresAt, binding: 'e'.repeat(64) } });
+    if (url.endsWith('/orders/confirm')) {
+      commands.push(body);
+      if (commands.length === 1) throw Error('lost response');
+      return jsonResponse(200, { data: order });
+    }
+    return ok();
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'View ' + example.number }, lazyRouteWait),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Check order readiness' }));
+  const confirm = await screen.findByRole('button', { name: 'Confirm sales order' });
+  expect(commands).toHaveLength(0);
+  expect(screen.getByText(/Commercial order only/)).toBeVisible();
+  confirm.focus();
+  await userEvent.keyboard('{Enter}');
+  await screen.findByText(/Could not verify the result/);
+  await userEvent.click(confirm);
+  await screen.findByText(/Confirmed SO-2026-00001/);
+  expect(commands[0]).toEqual(commands[1]);
+  expect(commands[0]).toEqual({
+    ...submission,
+    reviewId: row.id,
+    binding: 'e'.repeat(64),
+    requestId: expect.any(String),
+  });
+});
+it('keeps print and export separate and clears denied order history', async () => {
+  let unavailable = false;
+  start([...orderAccess, rights.export, '*'], (url) => {
+    if (url.endsWith('/orders/search'))
+      return jsonResponse(200, {
+        sites: [site],
+        next: null,
+        data: [
+          {
+            id: order.id,
+            number: order.number,
+            customer: order.customer,
+            warehouse: order.warehouse,
+            confirmedAt: order.confirmedAt,
+            draftNumber: order.draftNumber,
+          },
+        ],
+      });
+    if (url.endsWith(order.id))
+      return unavailable
+        ? jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'private' } })
+        : jsonResponse(200, { data: order });
+    return list();
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'Sales orders' }, lazyRouteWait));
+  await userEvent.click(await screen.findByRole('button', { name: /SO-2026/ }));
+  await screen.findByText('Total KES 2.90');
+  expect(button('Export order Excel')).toBeVisible();
+  expect(screen.queryByText('Print order')).toBeNull();
+  unavailable = true;
+  await userEvent.click(button('Back to orders'));
+  await userEvent.click(await screen.findByRole('button', { name: /SO-2026/ }));
+  await screen.findByRole('alert');
+  expect(screen.queryByText('Total KES 2.90')).toBeNull();
+});
