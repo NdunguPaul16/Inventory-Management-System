@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 25 December 2026 · TRD-2E.2 draft delivery
+
+The [disposable draft workflow](sales-review.md#draft-delivery-notes) adds one versioned preparation per confirmed order at its assigned active warehouse. Original units, outstanding evidence, proposed quantities and tracing data remain separate from posted results. Use annual DN numbering, independent read-only stock checks with restricted audit events, and draft-only copies. No posting, reservations, live change or stock reduction. The DRAFT → POSTED transition below remains future scope.
+
 ## 25 December 2026 · TRD-2E.1 picking preview
 
 Assigned operators can find confirmed sales across sellers at explicitly assigned active warehouses in the authenticated disposable trial. [Sales deliveries](sales-review.md#outstanding-sales-deliveries) exposes operational lines, shortages and tracking requirements only. Keep the original creator's commercial history protected. The confirmed quantities remain provisional picking requirements until a separately authorized reader can prove net posted deliveries. No posting authority, reservation, delivery note, accounting, stock or live schema change.

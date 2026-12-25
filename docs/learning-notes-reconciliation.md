@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 25 December 2026 · Preparing, checking and issuing
+
+A confirmed order for two boxes at ten pieces each has a provisional requirement of twenty pieces. Preparing one box models ten pieces remaining after a future issue. Revising that plan to two boxes models zero remaining. Neither action moves stock. The order still has twenty outstanding. A second operator checks the latest plan independently. Stock might change a moment later, so any future posting must check again.
+
+An expected version protects two people editing together. Only one can create revision two from revision one. A separate request key handles a different problem. If a successful save loses its reply, the same request returns the original record instead of creating another. A failed audit rolls back the new revision and document counter together. These checks protect different kinds of mistakes.
+
 ## 25 December 2026 · One shelf, two lines
 
 Suppose a fictional order contains two boxes of two pieces. Five pieces are on hand and 2.125 are reserved. The warehouse has 2.875 available. After the first line uses two in the preview, the second can cover only 0.875. The shortage is 1.125 pieces. Showing 2.875 as usable again would promise the same stock twice. The [preview](../backend/src/modules/sales/picking.ts) keeps a temporary remainder per item. It never saves a reservation and makes no promise about other orders. The calculation describes base quantities even when only whole selling packs may be ordered. Pack splitting at dispatch is a separate decision.

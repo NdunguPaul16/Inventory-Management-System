@@ -1,5 +1,15 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 25 December 2026 · TRD-2E.2 delivery preparation
+
+**Authenticated fictional trial.** [Operator procedure and limits](sales-review.md#draft-delivery-notes). Six delivery and tracking scenarios passed together after the decimal fixture correction. A later catalogue factor of 50 did not replace the confirmed factor of 2. A partial plan selected one line and left the second line outstanding. Repeated fractional demand used 1.125 from one batch, then 1.875 and 0.375 across two. Checked serial identity and availability, changed tracking, excess quantities, a reused request, conflicting revisions, unauthorized warehouses, revocation, replacement identity, wildcard denial, redacted copies and rollback on audit failure.
+
+**Preservation.** Compared orders, original drafts, stock balances, movements, FIFO layers, serials, stock requests, reservations, invoices, payments, customer balances and journal entries before and after preparation. Only the delivery revisions and expected audit and numbering records belong to this workflow. A second identity rechecked the latest draft. The order remained awaiting delivery. Failed, stale or self checks confer no authority.
+
+**Experience.** In the built application a fictional operator prepared one box and revised it to two. Verified history, independent readiness, draft print text, editable worksheet formulas and the unchanged 20 PCS provisional requirement. Desktop keyboard, mobile touch and narrow layout checks use browser emulation. No physical device, assistive technology, desktop Excel, live operator or hosted acceptance claimed. Reuse the guided path and existing details without separate permission or presentation logic.
+
+**Still gated.** Positive reservations with unclear layer allocation, missing tracking evidence and combined tracking block preparation. Production requires storage approval, commissioned identities, cross-process consistency, backup, recovery, posting and reversal design, and regulatory and deployment gates. Keep previews out of authenticated acceptance.
+
 ## 25 December 2026 · TRD-2E.1 fictional picking
 
 **Local outcome.** 810/810 workspace cases on final runs, up 15. The initial 217/219 frontend run exposed an outdated wildcard navigation expectation and a stock adjustment option lookup timeout during parallel verification. Added explicit picking denial and positive navigation assertions. The stock adjustment code and test stayed unchanged. Exact cause of the lookup delay remains unconfirmed. All 23 affected tests then passed together and all 219 frontend cases passed. No extended deadlines or weakened assertions. Type checks, lint, formatting, build, workspace dependency resolution, 4/4 release-content checks and isolated stock and supplier index regressions (5/5 each) passed. Both dependency audits reported zero known vulnerabilities. Existing Vite chunk warning and local extraneous dependency entries remain. No persistent migration or recovery action required.
