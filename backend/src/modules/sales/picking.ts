@@ -123,6 +123,7 @@ export async function searchPicking(ctx: ReviewContext, input: PickingQuery) {
       .batchSize(limit + 1);
     for await (const row of rows) {
       const { net, found } = await issuedQuantities(
+        ctx.trial.db,
         issues,
         session,
         row._id,
@@ -199,6 +200,7 @@ export async function pickingSnapshot(
       doc.lines.length === draft.lines.length,
   );
   const { net } = await issuedQuantities(
+    ctx.trial.db,
     await requireIssues(ctx.trial.db),
     session,
     row._id,

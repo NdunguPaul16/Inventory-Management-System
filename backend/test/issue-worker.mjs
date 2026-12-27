@@ -23,6 +23,7 @@ if (process.send && process.env.NODE_ENV === 'test') {
       const app = createTestApp(undefined, (id) => sites[id], {
         db: mongoose.connection.db,
         identify: (id) => people[id],
+        clearForCorrection: () => true,
         policy: () => ({ version: 1, floorBps: 0 }),
         now: () => new Date(now),
         tax: () => undefined,

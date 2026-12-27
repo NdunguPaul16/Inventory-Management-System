@@ -270,11 +270,13 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   enroll(maker);
   enroll(reviewer);
   const policy = { version: 1, floorBps: 0 };
+  const downstream = new Set<string>();
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
     ...(tax && { tax }),
     identify: (id) => verified.get(id),
+    clearForCorrection: (orderId) => !downstream.has(orderId),
     policy: () => policy,
     now: () => new Date(time),
   });
@@ -305,6 +307,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   };
   return {
     server,
+    downstream,
     reviewer,
     verified,
     sites,
@@ -1587,6 +1590,10 @@ it('stock issue verifies unique serials at the selected site and links issued pi
 it('stock issue restores an authenticated encrypted fictional BSON archive and reconciles FIFO evidence', async () => {
   const t = await issueTrial();
   await t.postNote(await t.release(await t.prepare(['1', '1']))).expect(201);
+  const target = await restoreArchive();
+  await verifyArchive(target, 70, '1');
+});
+async function restoreArchive() {
   const db = mongoose.connection.db!;
   const client = db.client;
   expect(process.env.NODE_ENV).toBe('test');
@@ -1641,6 +1648,13 @@ it('stock issue restores an authenticated encrypted fictional BSON archive and r
     expect(hash(bson.serialize({ recovered }))).toBe(hash(bson.serialize({ recovered: docs })));
   }
   await issueTable(target).createIndexes(issueIndexes);
+  return target;
+}
+async function verifyArchive(
+  target: Awaited<ReturnType<typeof restoreArchive>>,
+  expected: number,
+  qty: string,
+) {
   const row = await issueTable(target).findOne({ warehouseId });
   expect(row?.note.progress).toBe('Fully delivered');
   const moves = await target
@@ -1660,17 +1674,443 @@ it('stock issue restores an authenticated encrypted fictional BSON archive and r
       .map((m) => m.movementNo)
       .sort(),
   ).toEqual(row!.note.movements.map((m) => m.reference).sort());
-  expect(moves.reduce((n, m) => n + (m.direction === 'OUT' ? -1 : 1) * m.totalCost, 0)).toBe(70);
+  expect(moves.reduce((n, m) => n + (m.direction === 'OUT' ? -1 : 1) * m.totalCost, 0)).toBe(
+    expected,
+  );
   expect(layers.reduce((n, l) => n + l.remainingValue, 0)).toBe(balance!.value);
-  expect(balance!.value).toBe(70);
-  expect(balance!.onHand.toString()).toBe('1');
+  expect(balance!.value).toBe(expected);
+  expect(balance!.onHand.toString()).toBe(qty);
   expect(
     await target
       .collection('audit_logs')
       .countDocuments({ entityId: row!._id, action: 'sales_delivery.post' }),
   ).toBe(1);
   // The random restore lives only until the suite's temporary mongod shuts down.
+}
+const correctionGrants = [
+  ...pickingPermissions,
+  rights.issued,
+  rights.reversalRead,
+  rights.reversalReview,
+  rights.reversalPost,
+  rights.reversalPrint,
+  rights.reversalExport,
+  rights.reversalRequest,
+];
+async function correctionTrial(
+  qty = ['1', '1'],
+  unit = 'BOX',
+  batch?: string,
+  serial = false,
+  ordered = qty,
+) {
+  const t = await issueTrial(ordered, unit, batch, serial);
+  const proposal = t.plan(qty);
+  const pieces = await SerialNumber.find({ itemId });
+  if (serial) proposal.lines[0]!.serials = pieces.slice(0, Number(qty[0])).map((p) => p.serialNo);
+  const { number, version } = (await t.action('save', await t.command(proposal)).expect(201)).body
+    .data;
+  const note = { number, version };
+  await t.postNote(await t.release(note)).expect(201);
+  const requester = await person(correctionGrants),
+    checker = await person(correctionGrants);
+  t.enroll(requester);
+  t.enroll(checker);
+  const run = (command: object, who = requester) =>
+    t.action('corrections', { ...note, ...command }, who);
+  const input = (amounts = qty) => ({
+    action: 'preview',
+    lines: amounts.map((quantity, i) => ({ line: i + 1, quantity })),
+    reason: 'Scanned too many before dispatch',
+    beforeDispatch: true,
+  });
+  const requestFor = async (amounts = qty) => {
+    const preview = await run(input(amounts)).expect(200);
+    return {
+      ...input(amounts),
+      action: 'request',
+      requestId: randomUUID(),
+      binding: preview.body.binding,
+    };
+  };
+  const review = (reference: string, revision = 1, decision = 'Approved') => ({
+    action: 'review',
+    decision,
+    reason: 'Warehouse count verified',
+    requestId: randomUUID(),
+    reference,
+    revision,
+  });
+  const posting = (reference: string, revision = 2) => ({
+    action: 'post',
+    reference,
+    revision,
+    confirm: true,
+    requestId: randomUUID(),
+  });
+  const authorize = async (amounts = qty) => {
+    const pending = (await run(await requestFor(amounts)).expect(201)).body.data;
+    const approval = (await run(review(pending.reference), checker).expect(201)).body.data;
+    return posting(approval.reference);
+  };
+  return {
+    ...t,
+    note,
+    requester,
+    checker,
+    run,
+    input,
+    requestFor,
+    review,
+    posting,
+    authorize,
+    pieces,
+  };
+}
+it('delivery correction restores cumulative residual cents once per original slice, reopens fulfillment and allows a new checked issue', async () => {
+  const t = await correctionTrial(['3'], 'PCS');
+  const original = await StockMovement.findOne({ itemId, direction: 'OUT' }).lean();
+  const finance = await person([...correctionGrants, rights.issueCosts, 'inventory.costs.read']);
+  t.enroll(finance);
+  const values = [];
+  for (const [i, cents] of [33, 34, 33].entries()) {
+    const command = await t.authorize(['1']);
+    const [first, again] = await Promise.all([
+      t.run(command, t.checker),
+      t.run(command, t.checker),
+    ]);
+    expect([first.status, again.status].sort()).toEqual([200, 201]);
+    expect(first.body).toEqual(again.body);
+    expect(JSON.stringify(first.body)).not.toMatch(
+      /cost|profit|cents|price|margin|stamp|person|layer|binding/i,
+    );
+    const copy = { reference: command.reference, revision: 3 };
+    for (const action of ['print', 'excel'])
+      expect((await t.run({ ...copy, action }).expect(200)).body).toEqual(first.body);
+    await t.run({ ...copy, action: 'costs' }).expect(403);
+    const report = (await t.run({ ...copy, action: 'costs' }, finance).expect(200)).body.data;
+    expect(report).toMatchObject({
+      originalCents: 100,
+      restoredCents: cents,
+      netCents: [67, 33, 0][i],
+      reconciled: true,
+    });
+    values.push((await StockBalance.findOne({ itemId }).orFail()).value);
+    expect((await t.detail().expect(200)).body.data.progress).toBe(
+      i === 2 ? 'Awaiting delivery' : 'Partially delivered',
+    );
+    await t.run({ ...command, requestId: randomUUID() }, t.checker).expect(409);
+  }
+  expect(values).toEqual([173, 207, 240]);
+  expect(await StockMovement.findOne({ itemId, direction: 'OUT' }).lean()).toEqual(original);
+  const history = (await t.run({ action: 'history' }).expect(200)).body;
+  expect(history.data).toHaveLength(9);
+  expect(history.remaining[0].quantity).toBe('0');
+  await t.run(t.input(['1'])).expect(409);
+  const next = await t.prepare(['3']);
+  await t.postNote(await t.release(next)).expect(201);
+  expect((await t.detail()).body.data.progress).toBe('Fully delivered');
+  expect((await StockBalance.findOne({ itemId }).orFail()).value).toBe(140);
 });
+it('delivery correction preserves historical pack factors across repeated lines, lots and receipt ages', async () => {
+  await Item.updateOne({ _id: itemId }, { trackBatch: true });
+  const t = await correctionTrial(['1', '1'], 'BOX', 'First lot');
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '9' }] });
+  await t.run(t.input(['0', '1.5'])).expect(409);
+  await t.run(t.input(['0', '2'])).expect(409);
+  const command = await t.authorize(['0', '1']);
+  const result = (await t.run(command, t.checker).expect(201)).body.data;
+  expect(result.lines[0]).toMatchObject({
+    factor: '2',
+    restore: '2',
+    batches: [
+      { batch: 'Second lot', quantity: '1' },
+      { batch: 'First lot', quantity: '1' },
+    ],
+  });
+  const moves = await StockMovement.find({ itemId, movementType: 'SALE_REVERSAL' }).sort({
+    movementNo: 1,
+  });
+  expect(moves.map((m) => m.totalCost)).toEqual([70, 33]);
+  for (const m of moves) {
+    const layer = await CostLayer.findById(m.layerCreated).orFail();
+    const origin = await CostLayer.findById(layer.createdFromLayerId).orFail();
+    expect(layer.receivedAt).toEqual(origin.receivedAt);
+    expect(layer.batch).toBe(origin.batch);
+    await expect(
+      reverse({ movementId: m._id, postedBy: maker.id, idempotencyKey: randomUUID() }),
+    ).rejects.toThrow('Delivery reversal is disabled');
+  }
+  expect((await StockBalance.findOne({ itemId }).orFail()).value).toBe(173);
+  expect((await reconcileBalances([warehouseId])).differences).toEqual([]);
+});
+
+it('delivery correction rejects conflicting requests, self review, issuer aliases, wildcards, unassigned warehouses and unauthorized copies', async () => {
+  const t = await correctionTrial();
+  const before = (await snapshotStockState()).slice(2);
+  const command = await t.requestFor(),
+    other = { ...command, requestId: randomUUID() };
+  const replies = await Promise.all([t.run(command), t.run(other)]);
+  expect(replies.map((r) => r.status).sort()).toEqual([201, 409]);
+  const pending = replies.find((r) => r.status === 201)!.body.data;
+  expect(pending.reference).toMatch(/^DR-/);
+  expect((await t.run(replies[0]!.status === 201 ? command : other).expect(200)).body.data).toEqual(
+    pending,
+  );
+  await t.run({ ...command, reason: 'Different mistake' }).expect(409);
+  const alias = await person(correctionGrants),
+    admin = await person(['*']);
+  t.enroll(alias, t.verified.get(t.operator.id)!.person);
+  t.enroll(admin);
+  for (const a of [t.requester, t.operator, alias, admin])
+    await t.run(t.review(pending.reference), a).expect(403);
+  t.enroll(alias, t.verified.get(t.requester.id)!.person);
+  await t.run(t.review(pending.reference), alias).expect(403);
+  t.sites.set(t.checker.id, [String(new Types.ObjectId())]);
+  await t.run({ action: 'history' }, t.checker).expect(404);
+  t.sites.set(t.checker.id, [warehouseId]);
+  await t.run({ ...t.review(pending.reference), warehouseId }, t.checker).expect(400);
+  await t.run(t.posting(pending.reference, 1), t.checker).expect(409);
+  const rejected = (await t.run(t.review(pending.reference, 1, 'Rejected'), t.checker).expect(201))
+    .body.data;
+  expect(rejected.status).toBe('Rejected');
+  await t.run(t.posting(pending.reference), t.checker).expect(409);
+  expect((await snapshotStockState()).slice(2)).toEqual(before);
+  const post = await t.authorize();
+  expect(post.reference).not.toBe(pending.reference);
+  await t.run(post, t.requester).expect(403);
+  await t.run(post, t.checker).expect(201);
+  const reader = await person([...pickingPermissions, rights.issued, rights.reversalRead]);
+  t.enroll(reader);
+  for (const action of ['print', 'excel', 'costs'])
+    await t.run({ reference: post.reference, revision: 3, action }, reader).expect(403);
+});
+it('delivery correction requires fresh authorization, a valid requester session and unchanged grants', async () => {
+  const t = await correctionTrial();
+  const command = await t.authorize();
+  t.advance(900000);
+  await t.run(command, t.checker).expect(409);
+  await t.run(t.review(command.reference, 2), t.checker).expect(201);
+  const next = t.posting(command.reference, 3);
+  await t.run(command, t.checker).expect(409);
+  t.verified.get(t.requester.id)!.revision++;
+  await t.run(next, t.checker).expect(403);
+  t.verified.get(t.requester.id)!.revision--;
+  await Session.updateMany({ userId: t.requester.id }, { revokedAt: new Date() });
+  await t.run(next, t.checker).expect(403);
+  await Role.updateOne({ _id: t.checker.role }, { $pull: { permissions: rights.reversalPost } });
+  await t.run(next, t.checker).expect(403);
+  expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_REVERSAL' })).toBe(0);
+});
+it('delivery correction binds the last issued serials to their original site and movement', async () => {
+  const t = await correctionTrial(['2'], 'PCS', undefined, true);
+  const command = await t.authorize(['1']);
+  const last = t.pieces[1]!;
+  const issued = await SerialNumber.findById(last._id).orFail();
+  await SerialNumber.updateOne({ _id: last._id }, { lastMovementId: new Types.ObjectId() });
+  await t.run(command, t.checker).expect(409);
+  await SerialNumber.updateOne({ _id: last._id }, { lastMovementId: issued.lastMovementId });
+  const restored = (await t.run(command, t.checker).expect(201)).body.data;
+  expect(restored.lines[0].serials).toEqual([last.serialNo]);
+  const movement = await StockMovement.findOne({ itemId, movementType: 'SALE_REVERSAL' }).orFail();
+  expect(
+    await SerialNumber.countDocuments({
+      lastMovementId: movement._id,
+      status: 'IN_STOCK',
+      serialNo: last.serialNo,
+    }),
+  ).toBe(1);
+  expect(await SerialNumber.countDocuments({ itemId, status: 'ISSUED' })).toBe(1);
+});
+it.each(['transfer', 'adjustment', 'reservation', 'count', 'dispatch or financial link'] as const)(
+  'delivery correction refuses a later %s even after approval',
+  async (kind) => {
+    const t = await correctionTrial();
+    const command = await t.authorize();
+    const common = {
+      itemId,
+      quantity: '1',
+      postedBy: maker.id,
+      idempotencyKey: randomUUID(),
+      sourceDoc: { type: 'fixture', id: randomUUID(), number: 'F4' },
+    };
+    if (kind === 'transfer') {
+      const destination = await Location.create({
+        code: randomUUID().slice(0, 8),
+        name: 'Other site',
+        type: 'WAREHOUSE',
+      });
+      await transfer({
+        ...common,
+        fromLocationId: warehouseId,
+        toLocationId: String(destination._id),
+      });
+    } else if (kind === 'adjustment')
+      await postAdjustment({
+        ...common,
+        locationId: warehouseId,
+        direction: 'OUT',
+        reason: 'Fictional adjustment',
+      });
+    else if (kind === 'reservation') await StockBalance.updateOne({ itemId }, { reserved: '1' });
+    else if (kind === 'count') {
+      const { freezeStockCount } = await import('../src/modules/inventory/count-service.js');
+      await freezeStockCount({ itemId, locationId: warehouseId }, maker.id);
+    } else t.downstream.add(t.doc.id);
+    const before = await snapshotStockState();
+    await t.run(command, t.checker).expect(409);
+    expect(await snapshotStockState()).toEqual(before);
+    await t.run(t.review(command.reference, 2, 'Rejected'), t.checker).expect(201);
+  },
+);
+it('delivery correction blocks an earlier issue after a subsequent shipment', async () => {
+  const t = await issueTrial(),
+    first = await t.prepare();
+  await t.postNote(await t.release(first)).expect(201);
+  await t.postNote(await t.release(await t.prepare(['0', '1']))).expect(201);
+  const who = await person(correctionGrants);
+  t.enroll(who);
+  const res = await t
+    .action(
+      'corrections',
+      {
+        ...first,
+        action: 'preview',
+        beforeDispatch: true,
+        reason: 'Mistaken issue',
+        lines: [
+          { line: 1, quantity: '1' },
+          { line: 2, quantity: '0' },
+        ],
+      },
+      who,
+    )
+    .expect(409);
+  expect(res.body.error.message).toContain('later delivery');
+});
+
+it('delivery correction restores an encrypted fictional backup with complete posting and audit links after rollback', async () => {
+  const t = await correctionTrial();
+  const post = await t.authorize();
+  const before = await snapshotStockState();
+  const original = AuditLog.create.bind(AuditLog);
+  let seen = 0;
+  const failure = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    if (++seen === 4) throw new Error('Final audit interrupted');
+    return original(...args);
+  }) as typeof original);
+  try {
+    await t.run(post, t.checker).expect(500);
+  } finally {
+    failure.mockRestore();
+  }
+  expect(seen).toBe(4);
+  expect(await snapshotStockState()).toEqual(before);
+  expect((await t.detail()).body.data.progress).toBe('Fully delivered');
+  expect((await t.run({ action: 'history' })).body.data.at(-1).status).toBe('Approved');
+  const restored = (await t.run(post, t.checker).expect(201)).body.data;
+  const target = await restoreArchive();
+  await verifyArchive(target, 240, '5');
+  const events = await target
+    .collection('sales_review_events')
+    .find({ kind: 'delivery-correction', warehouseId })
+    .sort({ sequence: 1 })
+    .toArray();
+  expect(events.map((e) => e.record.status)).toEqual(['Pending', 'Approved', 'Posted']);
+  expect(events[2]!.record).toEqual(restored);
+  const source = events[2]!._id;
+  const records = await target
+    .collection('stock_movements')
+    .find({ 'sourceDoc.id': source })
+    .toArray();
+  expect(records).toHaveLength(3);
+  expect(records.reduce((n, m) => n + m.totalCost, 0)).toBe(170);
+  expect(
+    await target
+      .collection('posting_requests')
+      .countDocuments({ movementIds: { $all: records.map((m) => m._id) } }),
+  ).toBe(1);
+  expect(
+    await target
+      .collection('audit_logs')
+      .countDocuments({ entityId: source, action: 'delivery_reversal.posted' }),
+  ).toBe(1);
+});
+it('delivery correction serializes independent processes racing different commands for one approval', async () => {
+  const t = await correctionTrial();
+  const post = await t.authorize();
+  const now = (await t.run({ action: 'history' })).body.data.at(-1).at;
+  const worker = fork(new URL('./issue-worker.mjs', import.meta.url), [], {
+    execArgv: ['--import', 'tsx'],
+    silent: true,
+  });
+  const message = () =>
+    Promise.race([once(worker, 'message').then(([v]) => v), once(worker, 'exit').then(() => -1)]);
+  try {
+    const ready = message();
+    worker.send({
+      uri: inject('mongoUri'),
+      dbName: mongoose.connection.db!.databaseName,
+      people: Object.fromEntries(t.verified),
+      sites: Object.fromEntries(t.sites),
+      actor: t.checker.token,
+      path: url + '/deliveries/' + t.doc.id + '/corrections',
+      body: { ...t.note, ...post, requestId: randomUUID() },
+      now,
+    });
+    expect(await ready).toBe('ready');
+    const response = message();
+    worker.send('post');
+    const [local, remote] = await Promise.all([t.run(post, t.checker), response]);
+    expect([local.status, remote].sort()).toEqual([201, 409]);
+    expect((await StockBalance.findOne({ itemId }).orFail()).value).toBe(240);
+    expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_REVERSAL' })).toBe(3);
+    expect((await reconcileBalances([warehouseId])).differences).toEqual([]);
+  } finally {
+    if (worker.connected) worker.disconnect();
+  }
+});
+it('delivery correction verifies a fractional cross-lot tail and rejects altered evidence', async () => {
+  await Item.updateOne({ _id: itemId }, { trackBatch: true });
+  const t = await correctionTrial(['3.375'], 'PCS', 'First lot', false, ['4']);
+  const input = await t.authorize(['0.5']);
+  const first = (await t.run(input, t.checker).expect(201)).body.data;
+  expect(first.lines[0].batches).toEqual([
+    { batch: 'Second lot', quantity: '0.375' },
+    { batch: 'First lot', quantity: '0.125' },
+  ]);
+  expect((await StockBalance.findOne({ itemId }).orFail()).value).toBe(144);
+  const next = await t.authorize(['2.875']);
+  await CostLayer.updateMany({ itemId }, { batch: 'Changed' });
+  await t.run(next, t.checker).expect(409);
+  expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_REVERSAL' })).toBe(2);
+});
+
+it('delivery correction invalidates the reviewer login after rotation and refuses substituted display evidence', async () => {
+  const t = await correctionTrial();
+  const post = await t.authorize();
+  await Session.updateMany({ userId: t.checker.id }, { revokedAt: new Date() });
+  const replacement = {
+    ...t.checker,
+    token: 'Bearer ' + (await fixtureAccessToken(new Types.ObjectId(t.checker.id), 900)),
+  };
+  await t.run(post, replacement).expect(403);
+  t.advance(900000);
+  await t.run(t.review(post.reference, 2), replacement).expect(201);
+  const revised = t.posting(post.reference, 3);
+  const db = mongoose.connection.db!;
+  await db
+    .collection('sales_review_events')
+    .updateOne(
+      { 'record.reference': post.reference, 'record.revision': 3 },
+      { $set: { 'record.lines.0.restore': '100' } },
+    );
+  await t.run(revised, replacement).expect(409);
+  expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_REVERSAL' })).toBe(0);
+});
+
 it('keeps inconsistent historical evidence out of picking', async () => {
   const t = await pickingTrial();
   await orders().updateOne({ _id: t.doc.id }, { $set: { 'document.lines.0.factor': '99' } });

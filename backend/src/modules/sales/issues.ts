@@ -44,7 +44,7 @@ async function reconcileSite(session: ClientSession, warehouseId: string, ids: s
   });
   ensure(!result.differences.length, reconcile);
 }
-async function financialEvidence(row: Posted, session: ClientSession) {
+export async function financialEvidence(row: Posted, session: ClientSession) {
   const movements = await StockMovement.find({
     'sourceDoc.type': 'SALES_DELIVERY',
     'sourceDoc.id': row._id,

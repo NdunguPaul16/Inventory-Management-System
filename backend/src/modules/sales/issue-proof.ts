@@ -22,10 +22,16 @@ import { ensure, prepareDelivery } from './delivery-plan.js';
 import { orderTable } from './order-store.js';
 import { noteTable } from './delivery-store.js';
 import { issueTable } from './issue-store.js';
+import { postedCorrections, type Correction } from './correction-store.js';
 
 const review =
   'Stop and request a new commercial review. The confirmed decision no longer covers this delivery.';
-function projected(order: StoredOrder, data: DeliveryContent, prior: Posted[]) {
+function projected(
+  order: StoredOrder,
+  data: DeliveryContent,
+  prior: Posted[],
+  restored: Correction[],
+) {
   const { draft, basis } = order.review;
   const totals = new Map<string, bigint>();
   const add = (i: number, n: number, sign: bigint) => {
@@ -40,6 +46,13 @@ function projected(order: StoredOrder, data: DeliveryContent, prior: Posted[]) {
   }
   // Issue selected lines first. Simulate the rest of the commitment after this
   // shipment. Compare per item, so one item's cheaper layers cannot subsidize another.
+  for (const correction of restored) {
+    ensure(
+      correction.allocations.length && prior.some((p) => p._id === correction.deliveryId),
+      review,
+    );
+    for (const part of correction.allocations) add(part.line - 1, part.cents, -1n);
+  }
   const demand: SaleSnapshot['lines'] = [];
   const indexes: number[] = [];
   for (const key of ['plannedBase', 'remaining'] as const) {
@@ -110,7 +123,8 @@ export async function verifyIssue(
     .find({ orderId, warehouseId }, { session })
     .sort({ 'note.version': 1 })
     .toArray();
-  const forecast = projected(order, data, prior);
+  const restored = await postedCorrections(ctx.trial.db, session, orderId, warehouseId, true);
+  const forecast = projected(order, data, prior, restored);
   const stock = await estimateStock(forecast.draft, warehouseId, actor.sites, session);
   forecast.verify(stock.lines.map((l) => l.costCents));
   const selection = data.lines.flatMap((l, i) =>
@@ -128,6 +142,16 @@ export async function verifyIssue(
   return {
     selection,
     stock,
-    proof: digest([proof, authors, maker.stamp, revision._id, order, policy, prior, stock]),
+    proof: digest([
+      proof,
+      authors,
+      maker.stamp,
+      revision._id,
+      order,
+      policy,
+      prior,
+      restored,
+      stock,
+    ]),
   };
 }

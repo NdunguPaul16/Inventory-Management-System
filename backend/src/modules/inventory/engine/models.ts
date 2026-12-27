@@ -58,6 +58,7 @@ const movementSchema = new Schema<StockMovementDoc>(
         'PRODUCTION_ISSUE',
         'PRODUCTION_RECEIPT',
         'SALE',
+        'SALE_REVERSAL',
         'SALE_RETURN',
         'PURCHASE_RETURN',
         'ADJUSTMENT_IN',

@@ -369,7 +369,11 @@ async function createInbound(
     batch?: string;
   } = {},
 ): Promise<StockMovementDoc> {
-  if (!IN_TYPES.has(input.movementType))
+  const correction =
+    input.movementType === 'SALE_REVERSAL' &&
+    options.reversalOf &&
+    input.sourceDoc.type === 'DELIVERY_REVERSAL';
+  if (!IN_TYPES.has(input.movementType) && !correction)
     throw AppError.badRequest(`${input.movementType} cannot add stock`);
   if (!Number.isSafeInteger(input.unitCost) || (input.unitCost as number) < 0) {
     throw AppError.badRequest(
@@ -873,6 +877,7 @@ function inverseMovementType(type: StockMovementType, direction: 'IN' | 'OUT'): 
     PRODUCTION_ISSUE: { IN: 'PRODUCTION_RECEIPT', OUT: 'PRODUCTION_ISSUE' },
     PRODUCTION_RECEIPT: { IN: 'PRODUCTION_RECEIPT', OUT: 'PRODUCTION_ISSUE' },
     SALE: { IN: 'SALE_RETURN', OUT: 'SALE' },
+    SALE_REVERSAL: { IN: 'SALE_REVERSAL', OUT: 'SALE' },
     SALE_RETURN: { IN: 'SALE_RETURN', OUT: 'SALE' },
     PURCHASE_RETURN: { IN: 'GRN', OUT: 'PURCHASE_RETURN' },
     ADJUSTMENT_IN: { IN: 'ADJUSTMENT_IN', OUT: 'ADJUSTMENT_OUT' },
@@ -1012,6 +1017,88 @@ async function reverseOne(
 }
 
 // These helpers share the caller's transaction. No intermediate line commits.
+export interface Restoration {
+  original: StockMovementDoc;
+  slice: number;
+  quantity: string;
+  cents: number;
+  serials: string[];
+  receivedAt: Date;
+  extended: boolean;
+}
+
+// Internal transaction participant. Only verified issue slices supply quantity,
+// identity, age and value. Generic postIn cannot create a SALE_REVERSAL.
+export async function restoreDelivery(
+  reference: { id: string; number: string; warehouseId: string },
+  parts: Restoration[],
+  actor: string,
+  session: ClientSession,
+) {
+  if (!session.inTransaction() || !parts.length)
+    throw AppError.conflict('Correction transaction required.');
+  const key = 'dr:' + reference.id + ':post';
+  const movements: StockMovementDoc[] = [];
+  for (const part of parts) {
+    const m = part.original,
+      slice = m.layersConsumed?.[part.slice];
+    if (
+      !slice ||
+      m.sourceDoc.type !== 'SALES_DELIVERY' ||
+      m.direction !== 'OUT' ||
+      m.movementType !== 'SALE' ||
+      String(m.locationId) !== reference.warehouseId ||
+      parseQuantity(part.quantity).gt(asDecimal(slice.quantity)) ||
+      part.cents > slice.totalCost
+    )
+      throw AppError.conflict('Invalid delivery restoration.');
+    const movement = await createInbound(
+      {
+        itemId: m.itemId,
+        locationId: m.locationId,
+        movementType: 'SALE_REVERSAL',
+        quantity: part.quantity,
+        unitCost: slice.unitCost,
+        postedBy: actor,
+        serialNumbers: part.serials,
+        idempotencyKey: key,
+        sourceDoc: {
+          type: 'DELIVERY_REVERSAL',
+          id: reference.id,
+          number: reference.number,
+          lineId: String(m.sourceDoc.lineId),
+        },
+      },
+      session,
+      {
+        createdFromLayerId: slice.layerId,
+        reversalOf: m._id,
+        receivedAt: part.receivedAt,
+        recordedTotalCost: part.cents,
+        extended: part.extended,
+        ...(slice.batch ? { batch: slice.batch } : {}),
+      },
+    );
+    movements.push(movement);
+  }
+  await PostingRequest.create(
+    [
+      {
+        _id: key,
+        requestHash: fingerprint({
+          reference,
+          actor,
+          parts: parts.map((p) => [p.original.movementNo, p.slice, p.quantity, p.cents, p.serials]),
+        }),
+        movementIds: movements.map((m) => m._id),
+        completedAt: new Date(),
+      },
+    ],
+    { session },
+  );
+  return movements;
+}
+
 export async function postDeliveryLines(
   reference: { id: string; number: string; warehouseId: string },
   lines: { line: number; itemId: string; quantity: string; serialNumbers: string[] }[],
@@ -1198,7 +1285,10 @@ export async function reverse(
     async (session) => {
       const original = await StockMovement.findById(movementId).session(session);
       if (!original) throw AppError.notFound('Stock movement not found');
-      if (original.sourceDoc.type === 'SALES_DELIVERY')
+      if (
+        ['SALES_DELIVERY', 'DELIVERY_REVERSAL'].includes(original.sourceDoc.type) ||
+        original.movementType === 'SALE_REVERSAL'
+      )
         throw AppError.conflict('Delivery reversal is disabled.');
       if (['GOODS_RECEIPT', 'GOODS_RECEIPT_REVERSAL'].includes(original.sourceDoc.type))
         throw AppError.conflict('Use the receipt reversal workflow to preserve order fulfillment.');

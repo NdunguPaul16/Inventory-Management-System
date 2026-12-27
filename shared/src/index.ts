@@ -26,3 +26,4 @@ export * from './sales-orders.js';
 export * from './picking.js';
 export * from './delivery.js';
 export * from './issues.js';
+export * from './delivery-reversals.js';

@@ -30,6 +30,8 @@ export interface CommercialTrial {
   // Independent, verified account-to-person bindings. Revision changes on withdrawal/re-enrollment.
   identify: (account: string) => z.input<typeof proof> | undefined;
   policy: () => z.input<typeof policy>;
+  // Only a trusted fictional fixture can attest to absence of dispatch or financial links.
+  clearForCorrection?: (orderId: string, deliveryId: string) => boolean;
   now?: () => Date;
 }
 export interface ReviewContext {

@@ -3,6 +3,7 @@ import { type PostedDelivery, type issueCheck, type z } from '@ims/shared';
 import { requireExactCollection } from '../../lib/collection-readiness.js';
 import { AppError } from '../../lib/errors.js';
 import { SaleQuantity } from './warehouses.js';
+import { postedCorrections } from './correction-store.js';
 
 export interface Release {
   _id: string;
@@ -92,6 +93,7 @@ export const requireIssues = (db: mongo.Db) =>
 
 // Project only quantities, never layer values or actors, into the picking directory.
 export async function issuedQuantities(
+  db: mongo.Db,
   table: mongo.Collection<Posted>,
   session: ClientSession,
   orderId: string,
@@ -106,6 +108,7 @@ export async function issuedQuantities(
         session,
         projection: {
           'note.number': 1,
+          'note.version': 1,
           'note.content.lines.plannedBase': 1,
           'note.content.lines.line': 1,
         },
@@ -115,17 +118,33 @@ export async function issuedQuantities(
   let found = !search,
     posted = false;
   const totals = Array.from({ length: count }, () => new SaleQuantity(0));
+  const reversals = await postedCorrections(db, session, orderId, warehouseId);
+  let linked = 0;
   for await (const row of rows) {
     posted = true;
     if (search && row.note.number.startsWith(search.toUpperCase())) found = true;
     const lines = row.note.content.lines;
     if (lines.length !== count) throw AppError.conflict('Check posted delivery records.');
     lines.forEach((l, i) => {
-      const amount = new SaleQuantity(l.plannedBase);
+      let amount = new SaleQuantity(l.plannedBase);
+      for (const event of reversals) {
+        if (event.deliveryId !== row._id) continue;
+        if (event.record.number !== row.note.number || event.record.version !== row.note.version)
+          throw AppError.conflict('Check the corrected delivery reference.');
+        const correction = event.record.lines.find((c) => c.line === l.line);
+        if (!correction) continue;
+        const restored = new SaleQuantity(correction.restore);
+        if (!restored.isFinite() || !restored.gt(0))
+          throw AppError.conflict('Check the corrected delivery amount.');
+        amount = amount.minus(restored);
+        linked++;
+      }
       if (l.line !== i + 1 || !amount.isFinite() || amount.lt(0))
         throw AppError.conflict('Check delivery line history.');
       totals[i] = totals[i]!.plus(amount);
     });
   }
+  if (linked !== reversals.reduce((n, r) => n + r.record.lines.length, 0))
+    throw AppError.conflict('Check delivery correction history.');
   return { found, net: posted ? totals.map((q) => q.toFixed()) : null };
 }
