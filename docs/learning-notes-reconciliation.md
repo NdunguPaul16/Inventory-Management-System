@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 27 December 2026 · Stock issue, exact cents and retries
+
+Suppose the oldest three pieces together cost KES 1.00 and the next two cost KES 1.40. The first two pieces carry round(100 × 2 ÷ 3) = 67 cents. The third takes the remaining 33 cents. Delivering two more therefore costs 33 + 70 = 103 cents. There is one piece left at 70 cents. The original 240 cents equal 67 + 103 + 70. Repeatedly multiplying a rounded 33-cent unit price by three would lose a cent.
+
+A lost network reply is different from a failed transaction. Retry the original request to recover its result. A competing transaction may need to stop because stock changed. An independent check cannot reserve stock. The database makes all movements, costs and the delivery visible together. An invoice is a separate business event.
+
 ## 25 December 2026 · Preparing, checking and issuing
 
 A confirmed order for two boxes at ten pieces each has a provisional requirement of twenty pieces. Preparing one box models ten pieces remaining after a future issue. Revising that plan to two boxes models zero remaining. Neither action moves stock. The order still has twenty outstanding. A second operator checks the latest plan independently. Stock might change a moment later, so any future posting must check again.

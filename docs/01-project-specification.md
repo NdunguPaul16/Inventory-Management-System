@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 27 December 2026 · TRD-2E.3 controlled stock issue
+
+[Confirmed sales deliveries](sales-review.md#controlled-stock-issue) can post against a current independently checked draft on authenticated disposable databases. Preserve draft evidence, identity separation, original unit factors and exact FIFO cents. Only committed issues contribute to fulfillment. No draft or check reserves stock. Actual cost visibility, print and workbook permissions are separate. Do not enable persistent storage, single-owner exceptions, reversal execution, invoicing, payments or accounting through this trial.
+
 ## 25 December 2026 · TRD-2E.2 draft delivery
 
 The [disposable draft workflow](sales-review.md#draft-delivery-notes) adds one versioned preparation per confirmed order at its assigned active warehouse. Original units, outstanding evidence, proposed quantities and tracing data remain separate from posted results. Use annual DN numbering, independent read-only stock checks with restricted audit events, and draft-only copies. No posting, reservations, live change or stock reduction. The DRAFT → POSTED transition below remains future scope.
