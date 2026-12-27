@@ -57,7 +57,11 @@ function Summary({ content }: { content: DeliveryContent }) {
           </li>
         ))}
       </ol>
-      <p>Posted delivery history unavailable. The full order remains outstanding.</p>
+      {content.evidence === 'unavailable' ? (
+        <p>Posted delivery history unavailable. The full order remains outstanding.</p>
+      ) : (
+        <p>Earlier issues are included. This draft has no effect until posted.</p>
+      )}
     </div>
   );
 }
@@ -76,7 +80,15 @@ function Note({ note }: { note: DeliveryNote }) {
 
 function inputs(order: PickingPreview, note: DeliveryNote | null) {
   return order.lines.map((l, i) => ({
-    quantity: note?.content.lines[i]?.planned ?? l.quantity,
+    quantity:
+      note?.content.lines[i]?.planned ??
+      (l.delivered === null || l.delivered === '0'
+        ? l.quantity
+        : l.outstanding === '0'
+          ? '0'
+          : l.unit === l.baseUnit
+            ? l.outstanding
+            : ''),
     serials: note?.content.lines[i]?.serials.join('\n') ?? '',
   }));
 }
@@ -151,8 +163,8 @@ function Editor({
               {order.number} · {order.customer.name} · {order.warehouse}
             </p>
             <p>
-              Use the order quantities for a full draft. Reduce them for a partial delivery or enter
-              0 to skip a line. Use whole packs and whole serialized units.
+              Use the outstanding quantities for a full draft. Reduce them for a partial delivery or
+              enter 0 to skip a line. Use whole packs and whole serialized units.
             </p>
             {order.lines.map((l, i) => {
               const entry = entries[i]!;
@@ -165,7 +177,8 @@ function Editor({
                     {i + 1}. {l.name} · {l.sku}
                   </p>
                   <p>
-                    Ordered {l.quantity} {l.unit} · Warehouse available {l.available} {l.baseUnit}
+                    Ordered {l.quantity} {l.unit} · Still needed {l.outstanding} {l.baseUnit} ·
+                    Warehouse available {l.available} {l.baseUnit}
                   </p>
                   <label className="block max-w-sm">
                     Plan line {i + 1} ({l.unit})
@@ -343,20 +356,31 @@ export function DeliveryPanel({ id, order }: { id: string; order?: PickingPrevie
           />
         ) : (
           <>
-            {note ? <Note note={history ?? note} /> : <p>No draft prepared for this order.</p>}
+            {note ? (
+              <Note note={history ?? note} />
+            ) : (
+              <p>
+                {order?.progress === 'Fully delivered'
+                  ? 'All order lines have been delivered.'
+                  : 'No draft prepared for this order.'}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
-              {order && !history && can(note ? grant.deliveryEdit : grant.deliveryCreate) && (
-                <button
-                  disabled={busy}
-                  className={primary}
-                  onClick={() => {
-                    reset();
-                    edit(true);
-                  }}
-                >
-                  {note ? 'Edit delivery draft' : 'Prepare delivery'}
-                </button>
-              )}
+              {order &&
+                order.progress !== 'Fully delivered' &&
+                !history &&
+                can(note ? grant.deliveryEdit : grant.deliveryCreate) && (
+                  <button
+                    disabled={busy}
+                    className={primary}
+                    onClick={() => {
+                      reset();
+                      edit(true);
+                    }}
+                  >
+                    {note ? 'Edit delivery draft' : 'Prepare delivery'}
+                  </button>
+                )}
               {note && !history && (
                 <>
                   {can(grant.deliveryCheck) && (

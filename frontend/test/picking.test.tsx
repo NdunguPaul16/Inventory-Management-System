@@ -204,6 +204,83 @@ it('keeps draft formulas editable and isolates text and excessive precision', ()
   tooPrecise.content.lines[0]!.planned = '0.1234567890123456';
   expect(() => deliveryWorkbook(tooPrecise)).toThrow(RangeError);
 });
+const posted = {
+  ...note,
+  status: 'Posted' as const,
+  postedAt: note.savedAt,
+  checkedAt: note.savedAt,
+  progress: 'Partially delivered' as const,
+  movements: [{ line: 1, reference: 'STK-2026-00001', quantity: '10' }],
+};
+it('keeps posted Excel formulas separate from recorded amounts, costs and untrusted labels', () => {
+  const xml = strFromU8(unzipSync(deliveryWorkbook(posted))['xl/worksheets/sheet1.xml']!);
+  for (const value of [
+    'POSTED DELIVERY NOTE',
+    'STK-2026-00001',
+    '<f>D7*E7</f>',
+    '<f>H7-F7</f>',
+    'r="K7" s="3"><v>10</v>',
+    '>=1+1</t>',
+  ])
+    expect(xml).toContain(value);
+  expect(xml.replaceAll('<pageMargins ', '<')).not.toMatch(/<f>1\+1|cost|margin|profit|KES|draft/i);
+});
+it('allows scoped history alone without pricing, print, Excel, draft access or posting controls', async () => {
+  const user = userEvent.setup();
+  const calls: string[] = [];
+  start(
+    (url) => {
+      calls.push(url);
+      if (url.endsWith('/posted')) return jsonResponse(200, { data: [posted], check: null });
+      return url.endsWith('/search') ? page() : detail();
+    },
+    [...pickingPermissions, rights.issued],
+  );
+  await user.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await user.click(await screen.findByText(/Posted DN-/));
+  expect(screen.getByText(/Issued 1 ROLL/)).toBeVisible();
+  expect(
+    screen.queryByRole('button', {
+      name: /issue|Prepare delivery|Verify FIFO|Print posted|Export posted/i,
+    }),
+  ).toBeNull();
+  expect(calls.some((url) => url.endsWith('/deliveries/' + row.id))).toBe(false);
+});
+it('requires a separate confirmation and keeps uncertain retries on the same request', async () => {
+  const user = userEvent.setup(),
+    keys: string[] = [];
+  const check = {
+    number: note.number,
+    version: note.version,
+    checkId: crypto.randomUUID(),
+    checkedAt: note.savedAt,
+    expiresAt: '2099-01-01T00:00:00.000Z',
+  };
+  start(
+    (url, body) => {
+      if (url.endsWith('/posted')) return jsonResponse(200, { data: [], check });
+      if (url.endsWith('/issue')) {
+        keys.push(body.requestId!);
+        return jsonResponse(503, {});
+      }
+      if (url.includes('/deliveries/')) return jsonResponse(200, { data: note });
+      return url.endsWith('/search') ? page() : detail();
+    },
+    [...pickingPermissions, rights.issued, rights.issue, rights.deliveryRead],
+  );
+  await user.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await user.click(await screen.findByRole('button', { name: 'Review stock issue' }));
+  await user.click(button('Cancel issue'));
+  expect(keys).toHaveLength(0);
+  await user.click(button('Review stock issue'));
+  await user.click(button('Confirm stock issue'));
+  await screen.findByText(/Result uncertain/);
+  await user.click(button('Confirm stock issue'));
+  await screen.findByText(/Result uncertain/);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+});
 it('shows revision history without giving a draft reader edit, check or copy rights', async () => {
   const actor = userEvent.setup();
   start(

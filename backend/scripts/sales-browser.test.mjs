@@ -1,6 +1,7 @@
 // Run separately with the built frontend and the operator's existing Playwright Core runner.
 import { orderIndexes, orderValidator, orderTable } from '../src/modules/sales/order-store.ts';
 import { noteTable, noteIndexes, noteValidator } from '../src/modules/sales/delivery-store.ts';
+import { issueTable, issueIndexes, issueValidator } from '../src/modules/sales/issue-store.ts';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,6 +85,8 @@ for (const priced of [false, true, 'orders'])
           await orderTable(db).createIndexes(orderIndexes);
           await db.createCollection('delivery_draft_revisions', { validator: noteValidator });
           await noteTable(db).createIndexes(noteIndexes);
+          await db.createCollection('posted_deliveries', { validator: issueValidator });
+          await issueTable(db).createIndexes(issueIndexes);
         }
         if (priced) {
           await db.createCollection(pricingCollection().collectionName, {
@@ -168,6 +171,12 @@ for (const priced of [false, true, 'orders'])
                     commercialRights.picking,
                     commercialRights.deliveryRead,
                     commercialRights.deliveryCheck,
+                    commercialRights.issued,
+                    commercialRights.release,
+                    commercialRights.issue,
+                    commercialRights.issuePrint,
+                    commercialRights.issueExport,
+                    commercialRights.issueCosts,
                   ]
                 : []),
             ],
@@ -584,6 +593,7 @@ for (const priced of [false, true, 'orders'])
               ].map((name) => db.collection(name).find().sort({ _id: 1 }).toArray()),
             );
           const before = await protectedData();
+          const issuePages = [];
           for (const [i, width] of [1366, 390, 320].entries()) {
             const draft = drafts[i];
             const activate = async (control) =>
@@ -820,7 +830,8 @@ for (const priced of [false, true, 'orders'])
               0,
             );
             await fits(seller);
-            await reviewer.close();
+            if (priced === 'orders') issuePages.push({ reviewer, width, activate, fits });
+            else await reviewer.close();
             await seller.close();
             t.diagnostic(
               'Separate commercial decisions, protected outcome and estimated FIFO passed at ' +
@@ -829,6 +840,90 @@ for (const priced of [false, true, 'orders'])
           }
           assert.deepEqual(await protectedData(), before);
           if (priced === 'orders') assert.equal(await orderTable(db).countDocuments(), 3);
+          // Preserve the preceding no-stock assertions. Exercise the same checked
+          // note at three widths, committing only once after all cancellations.
+          if (priced === 'orders') {
+            const { unzipSync, strFromU8 } = createRequire(
+              new globalThis.URL('../../frontend/package.json', import.meta.url),
+            )('fflate');
+            const selected = await noteTable(db).findOne({ 'note.version': 2 });
+            const number = selected.note.number;
+            const open = async (page, activate) => {
+              await page.goto(origin + '/sales/picking');
+              await page.getByLabel('Order number').fill(selected.note.content.number);
+              await page.getByLabel('Delivery status').selectOption('All');
+              await activate(page.getByRole('button', { name: 'Search deliveries' }));
+              await activate(
+                page.getByRole('button', {
+                  name: 'Preview picking for ' + selected.note.content.number,
+                }),
+              );
+            };
+            for (const { reviewer, activate, fits } of issuePages) {
+              await open(reviewer, activate);
+              const choose = (name) =>
+                activate(reviewer.getByRole('button', { name, exact: true }));
+              await choose('Check for stock issue');
+              await reviewer.getByText(/Checked for issue until/).waitFor();
+              await choose('Review stock issue');
+              await fits(reviewer);
+              await choose('Cancel issue');
+            }
+            assert.deepEqual(await protectedData(), before);
+            const last = issuePages.at(-1);
+            for (const name of ['Review stock issue', 'Confirm stock issue'])
+              await last.activate(last.reviewer.getByRole('button', { name, exact: true }));
+            await last.reviewer.getByText(/Stock issued · DN-.*Fully delivered/).waitFor();
+            await last.reviewer.getByText('Outstanding 0 PCS').waitFor();
+            for (const { reviewer, activate, fits, width } of issuePages) {
+              await open(reviewer, activate);
+              await activate(reviewer.getByText('Posted ' + number, { exact: false }).first());
+              const choose = (name) =>
+                activate(reviewer.getByRole('button', { name, exact: true }));
+              await choose('Verify FIFO costs');
+              await reviewer.getByText(/Actual FIFO cost KES 80.00/).waitFor();
+              await fits(reviewer);
+              await reviewer.evaluate(() => {
+                globalThis.window.print = () => {
+                  globalThis.document.body.dataset.copy = globalThis.document.querySelector(
+                    '#draft-sale-print article',
+                  ).textContent;
+                };
+              });
+              await choose('Print posted note');
+              await reviewer.waitForFunction(() =>
+                globalThis.document.body.dataset.copy?.includes('Posted delivery note'),
+              );
+              const printed = await reviewer.evaluate(() => globalThis.document.body.dataset.copy);
+              assert.match(printed, /Issued 2 BOX.*20 PCS/);
+              assert.doesNotMatch(printed, /KES|margin|cost|profit/i);
+              const ready = reviewer.waitForEvent('download');
+              await choose('Export posted Excel');
+              const file = await ready;
+              const sheet = strFromU8(
+                unzipSync(await readFile(await file.path()))['xl/worksheets/sheet1.xml'],
+              );
+              assert.ok(
+                sheet.includes('POSTED DELIVERY NOTE') &&
+                  sheet.includes('<f>D7*E7</f>') &&
+                  sheet.includes('<f>H7-F7</f>') &&
+                  sheet.includes('STK-'),
+              );
+              assert.doesNotMatch(
+                sheet.replaceAll('<pageMargins ', '<'),
+                /KES|margin|cost|profit/i,
+              );
+              await reviewer.close();
+              t.diagnostic(
+                'Issue review, cancellation, posted evidence, restricted FIFO and copies passed at ' +
+                  width,
+              );
+            }
+            assert.equal(await issueTable(db).countDocuments(), 1);
+            assert.equal(await StockMovement.countDocuments({ movementType: 'SALE' }), 1);
+            assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '30');
+            assert.deepEqual((await protectedData()).slice(3), before.slice(3));
+          }
         }
       } finally {
         await browser?.close();

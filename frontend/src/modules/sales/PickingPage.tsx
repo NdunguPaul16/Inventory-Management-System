@@ -13,6 +13,7 @@ import { ApiRequestError } from '../../lib/api';
 import { useAuth } from '../auth/auth-context';
 import { field, primary, secondary } from './display';
 import { DeliveryPanel } from './DeliveryPanel';
+import { IssuePanel } from './IssuePanel';
 
 const path = '/sales/reviews/picking';
 const defaults = pickingQuery.parse({});
@@ -161,6 +162,9 @@ function Preview({ id, close }: { id: string; close: () => void }) {
       {user?.permissions.includes(commercialRights.deliveryRead) && !result.isError && (
         <DeliveryPanel key={id} id={id} order={!result.isError ? result.data?.data : undefined} />
       )}
+      {user?.permissions.includes(commercialRights.issued) && !result.isError && result.data && (
+        <IssuePanel key={'issues-' + id} order={result.data.data} />
+      )}
       {result.isFetching ? (
         <p role="status">Checking warehouse stock…</p>
       ) : result.isError ? (
@@ -200,6 +204,7 @@ export default function PickingPage() {
   const filtered = !!(
     query.customer ||
     query.order ||
+    query.delivery ||
     query.warehouseId ||
     query.progress !== 'Outstanding'
   );
@@ -247,6 +252,18 @@ export default function PickingPage() {
                   onChange={(e) => edit({ ...input, order: e.target.value })}
                 />
               </label>
+              {user?.permissions.includes(commercialRights.issued) && (
+                <label className="min-w-0">
+                  Posted delivery number
+                  <input
+                    className={field}
+                    placeholder="DN-"
+                    maxLength={40}
+                    value={input.delivery ?? ''}
+                    onChange={(e) => edit({ ...input, delivery: e.target.value, progress: 'All' })}
+                  />
+                </label>
+              )}
               <label className="min-w-0">
                 Warehouse
                 <select
@@ -301,7 +318,10 @@ export default function PickingPage() {
           ) : (
             list && (
               <>
-                <p className="text-slate-700">{historyNotice}</p>
+                <p className="text-slate-700">
+                  Only posted quantities count towards delivery. Choose All orders to include
+                  completed deliveries.
+                </p>
                 {!list.data.length && (
                   <p role="status">
                     {filtered
