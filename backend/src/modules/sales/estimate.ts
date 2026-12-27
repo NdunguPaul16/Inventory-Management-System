@@ -22,8 +22,19 @@ export async function estimate(
   sites: StockSites,
   session: ClientSession,
 ) {
-  const site = await requireWarehouse(sites, warehouseId, session);
   await revalidateDraft(draft, session);
+  return estimateStock(draft, warehouseId, sites, session);
+}
+
+// Confirmed orders have immutable unit and price snapshots. Reuse the same FIFO
+// simulation for their outstanding demand without repricing or editing the draft.
+export async function estimateStock(
+  draft: SaleSnapshot,
+  warehouseId: string,
+  sites: StockSites,
+  session: ClientSession,
+) {
+  const site = await requireWarehouse(sites, warehouseId, session);
   const required = demand(draft);
   const filter = { locationId: warehouseId, itemId: { $in: [...required.keys()] } };
   const { result } = await reconcileBalancesInSession(session, filter);

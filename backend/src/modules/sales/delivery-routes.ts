@@ -4,17 +4,52 @@ import {
   deliveryCopy,
   deliveryPlan,
   deliverySave,
+  issueSelection,
+  issueCommand,
+  issueCopy,
   saleParams,
   saleRevisionParams,
   z,
 } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import { delivery } from './delivery.js';
+import { issue } from './issues.js';
 import { DeliveryConflict } from './delivery-plan.js';
 import type { ReviewContext } from './review-access.js';
 
 export function deliveryRoutes(context: (res: Response) => ReviewContext) {
   const router = Router();
+  async function sendIssue(res: Response, id: string, command: Parameters<typeof issue>[2]) {
+    const result = await issue(context(res), id, command);
+    res.status(result.status).json(result.body);
+  }
+  router.get('/:id/posted', (req, res) =>
+    sendIssue(res, saleParams.parse(req.params).id, { kind: 'list' }),
+  );
+  router.post('/:id/release', (req, res) =>
+    sendIssue(res, saleParams.parse(req.params).id, {
+      kind: 'release',
+      input: issueSelection.parse(req.body),
+    }),
+  );
+  router.post('/:id/issue', (req, res) =>
+    sendIssue(res, saleParams.parse(req.params).id, {
+      kind: 'post',
+      input: issueCommand.parse(req.body),
+    }),
+  );
+  router.post('/:id/posted/copy', (req, res) =>
+    sendIssue(res, saleParams.parse(req.params).id, {
+      kind: 'copy',
+      input: issueCopy.parse(req.body),
+    }),
+  );
+  router.post('/:id/posted/costs', (req, res) =>
+    sendIssue(res, saleParams.parse(req.params).id, {
+      kind: 'costs',
+      input: issueSelection.parse(req.body),
+    }),
+  );
   async function send(res: Response, id: string, selection: Parameters<typeof delivery>[2]) {
     const result = await delivery(context(res), id, selection);
     res.status(result.status).json(result.body);

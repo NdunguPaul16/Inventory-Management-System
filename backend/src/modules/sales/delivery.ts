@@ -13,6 +13,7 @@ import { warehouseOptions } from './warehouses.js';
 import { type ReviewContext, allow, principal } from './review-access.js';
 import { clock, transaction } from './review-trial.js';
 import { requireOrders } from './order-store.js';
+import { requireIssues } from './issue-store.js';
 import { requireNotes, type Revision } from './delivery-store.js';
 import { ensure, prepareDelivery } from './delivery-plan.js';
 
@@ -39,6 +40,7 @@ function required(command: Selection) {
 export async function delivery(ctx: ReviewContext, id: string, command: Selection) {
   const orders = await requireOrders(ctx.trial.db);
   const notes = await requireNotes(ctx.trial.db);
+  const issues = await requireIssues(ctx.trial.db);
   async function access(session: ClientSession) {
     const who = await principal(ctx, 'picker', session);
     allow(
@@ -82,7 +84,11 @@ export async function delivery(ctx: ReviewContext, id: string, command: Selectio
       },
       { session, sort: { 'note.version': -1 } },
     );
-    const current = prior ? document(prior) : null;
+    const closed =
+      prior &&
+      (await issues.findOne({ _id: prior._id, ...scope }, { session, projection: { _id: 1 } }));
+    const current =
+      prior && (!closed || (command.kind === 'read' && command.version)) ? document(prior) : null;
     if (command.kind === 'read') {
       if (command.version && !current) throw AppError.notFound();
       return { status: 200, body: { data: current } };
@@ -113,7 +119,7 @@ export async function delivery(ctx: ReviewContext, id: string, command: Selectio
       const { input } = command;
       ensure((current?.version ?? 0) === input.version, stale);
       const { data, proof } = await prepareDelivery(ctx, session, orders, id, input);
-      const binding = digest([who.stamp, input.version, proof]);
+      const binding = digest([who.stamp, input.version, prior?._id, proof]);
       if (command.kind === 'preview') return { status: 200, body: { data, binding } };
       ensure(
         'binding' in input && input.binding === binding,
@@ -123,7 +129,8 @@ export async function delivery(ctx: ReviewContext, id: string, command: Selectio
       const note = deliveryNote.parse({
         number,
         status: 'Draft',
-        version: input.version + 1,
+        // Order-wide versions never repeat, including on the next partial shipment.
+        version: (prior?.note.version ?? 0) + 1,
         savedAt: now.toISOString(),
         content: data,
       });

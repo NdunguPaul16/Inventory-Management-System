@@ -153,6 +153,7 @@ export async function prepareDelivery(
   const data = deliveryContent.parse({ ...order, lines });
   return {
     data,
+    itemIds,
     proof: digest([data, itemIds, warehouseId, order.lines.map((l) => [l.onHand, l.reserved])]),
   };
 }

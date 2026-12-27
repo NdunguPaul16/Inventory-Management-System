@@ -1,5 +1,6 @@
 import type { ClientSession } from 'mongoose';
 import {
+  commercialRights,
   pickingPage,
   pickingPreview,
   saleLineSnapshot,
@@ -11,6 +12,7 @@ import { nameKey } from '../customers/directory.js';
 import { StockBalance } from '../inventory/engine/models.js';
 import { Item } from '../inventory/items/model.js';
 import { requireOrders, type StoredOrder } from './order-store.js';
+import { issuedQuantities, requireIssues } from './issue-store.js';
 import { allow, principal, type ReviewContext } from './review-access.js';
 import { transaction } from './review-trial.js';
 import { SaleQuantity, availableQuantity, warehouseOptions } from './warehouses.js';
@@ -19,8 +21,7 @@ function check(condition: unknown): asserts condition {
   if (!condition) throw AppError.conflict('Check delivery and stock evidence.');
 }
 
-// Only a future, authorized posting reader may provide net base quantities in immutable
-// order-line order. Unknown history is different from a verified zero.
+// Sum only issued base quantities in immutable order-line order.
 export function deliveryState(ordered: readonly string[], net: readonly string[] | null) {
   check(ordered.length && (!net || net.length === ordered.length));
   let started = false,
@@ -59,6 +60,7 @@ export function matchesProgress(
 
 // Project quantities only. Never read pricing, decision evidence or valuations into the view.
 const heading = {
+  'document.warehouseId': 1,
   'document.number': 1,
   'document.customer.name': 1,
   'document.customer.customerNo': 1,
@@ -66,7 +68,7 @@ const heading = {
   'document.confirmedAt': 1,
   'document.lines.baseQuantity': 1,
 };
-function describe(row: StoredOrder) {
+function describe(row: StoredOrder, net: string[] | null) {
   const { number, customer, warehouse, confirmedAt, lines } = row.document;
   const {
     progress,
@@ -74,7 +76,7 @@ function describe(row: StoredOrder) {
     lines: quantities,
   } = deliveryState(
     lines.map((l) => l.baseQuantity),
-    null,
+    net,
   );
   return {
     summary: { id: row._id, number, customer, warehouse, confirmedAt, progress, evidence },
@@ -89,20 +91,19 @@ async function scope(ctx: ReviewContext, session: ClientSession, warehouseId?: s
     'document.status': 'Confirmed',
     'document.warehouseId': { $in: warehouseId ? [warehouseId] : sites.map((s) => s.id) },
   };
-  return { sites, filter };
+  return { sites, filter, actor };
 }
 const prefix = (value: string) =>
   new RegExp('^' + nameKey(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 
 export async function searchPicking(ctx: ReviewContext, input: PickingQuery) {
   const orders = await requireOrders(ctx.trial.db);
+  const issues = await requireIssues(ctx.trial.db);
   return transaction(ctx, false, async (session) => {
     const { customer, order, cursor, limit, progress, warehouseId } = input;
-    const { sites, filter } = await scope(ctx, session, warehouseId);
+    const { sites, filter, actor } = await scope(ctx, session, warehouseId);
+    if (input.delivery) allow(actor.permissions.includes(commercialRights.issued));
     const data = [];
-    // This installation has no delivery writer. Avoid scanning all orders for impossible states.
-    if (!matchesProgress(progress, 'Awaiting delivery'))
-      return pickingPage.parse({ data: [], sites, next: null });
     const rows = await orders
       .find(
         {
@@ -121,7 +122,16 @@ export async function searchPicking(ctx: ReviewContext, input: PickingQuery) {
       .sort({ _id: -1 })
       .batchSize(limit + 1);
     for await (const row of rows) {
-      const { summary } = describe(row);
+      const { net, found } = await issuedQuantities(
+        issues,
+        session,
+        row._id,
+        row.document.warehouseId,
+        row.document.lines.length,
+        input.delivery,
+      );
+      if (!found) continue;
+      const { summary } = describe(row, net);
       if (!matchesProgress(progress, summary.progress)) continue;
       if (data.length === limit) return pickingPage.parse({ data, sites, next: data.at(-1)!.id });
       data.push(summary);
@@ -188,7 +198,14 @@ export async function pickingSnapshot(
       draft.version === doc.version &&
       doc.lines.length === draft.lines.length,
   );
-  const { summary, quantities } = describe(row);
+  const { net } = await issuedQuantities(
+    await requireIssues(ctx.trial.db),
+    session,
+    row._id,
+    doc.warehouseId,
+    doc.lines.length,
+  );
+  const { summary, quantities } = describe(row, net);
   const original = draft.lines.map((raw, i) => {
     const line = historicalLine.parse(raw);
     const confirmed = doc.lines[i]!;

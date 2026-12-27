@@ -20,6 +20,12 @@ export const salesDeliveryProgress = z.enum([
 export const pickingQuery = orderQuery.omit({ q: true }).extend({
   customer: z.string().trim().max(120).default(''),
   order: z.string().trim().max(30).default(''),
+  delivery: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[a-z0-9-]*$/i)
+    .optional(),
   progress: z.enum(['Outstanding', 'All', ...salesDeliveryProgress.options]).default('Outstanding'),
 });
 export type PickingQuery = z.infer<typeof pickingQuery>;

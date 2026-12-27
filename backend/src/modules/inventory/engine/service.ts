@@ -642,7 +642,9 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
       movementNo: movement.movementNo,
       sourceDoc: input.sourceDoc,
       reason: input.reason,
-      layersConsumed: consumed,
+      ...(input.sourceDoc.type === 'SALES_DELIVERY'
+        ? { lineId: input.sourceDoc.lineId }
+        : { layersConsumed: consumed }),
     },
     session,
   });
@@ -1010,6 +1012,58 @@ async function reverseOne(
 }
 
 // These helpers share the caller's transaction. No intermediate line commits.
+export async function postDeliveryLines(
+  reference: { id: string; number: string; warehouseId: string },
+  lines: { line: number; itemId: string; quantity: string; serialNumbers: string[] }[],
+  actor: string,
+  session: ClientSession,
+) {
+  if (!session.inTransaction() || !lines.length)
+    throw AppError.conflict('Delivery transaction required.');
+  const key = 'dn:' + reference.id + ':post';
+  const movements: StockMovementDoc[] = [];
+  for (const line of lines) {
+    const item = await StockBalance.findOne({
+      itemId: line.itemId,
+      locationId: reference.warehouseId,
+    }).session(session);
+    if (!item || !asDecimal(item.reserved).isZero())
+      throw AppError.conflict('Review current available stock.');
+    movements.push(
+      await consumeFifo(
+        {
+          postedBy: actor,
+          movementType: 'SALE',
+          itemId: line.itemId,
+          locationId: reference.warehouseId,
+          quantity: line.quantity,
+          serialNumbers: line.serialNumbers,
+          idempotencyKey: key,
+          sourceDoc: {
+            type: 'SALES_DELIVERY',
+            id: reference.id,
+            number: reference.number,
+            lineId: String(line.line),
+          },
+        },
+        session,
+      ),
+    );
+  }
+  await PostingRequest.create(
+    [
+      {
+        _id: key,
+        requestHash: fingerprint({ reference, lines, actor }),
+        movementIds: movements.map((m) => m._id),
+        completedAt: new Date(),
+      },
+    ],
+    { session },
+  );
+  return movements;
+}
+
 export async function postReceiptLines(note: Receipt, actor: string, session: ClientSession) {
   if (!session.inTransaction() || note.status !== 'Posted')
     throw AppError.conflict('Receipt transaction required.');
@@ -1144,6 +1198,8 @@ export async function reverse(
     async (session) => {
       const original = await StockMovement.findById(movementId).session(session);
       if (!original) throw AppError.notFound('Stock movement not found');
+      if (original.sourceDoc.type === 'SALES_DELIVERY')
+        throw AppError.conflict('Delivery reversal is disabled.');
       if (['GOODS_RECEIPT', 'GOODS_RECEIPT_REVERSAL'].includes(original.sourceDoc.type))
         throw AppError.conflict('Use the receipt reversal workflow to preserve order fulfillment.');
       const alreadyReversed = await StockMovement.exists({ reversalOf: original._id }).session(

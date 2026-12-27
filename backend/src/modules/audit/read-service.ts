@@ -75,7 +75,14 @@ export async function listAuditHistory(rawQuery: AuditHistoryQuery, actorId: str
   const conditions: Record<string, unknown>[] = [
     {
       entityType: {
-        $nin: ['purchase_order', 'goods_receipt', 'sale_review', 'sale_order', 'delivery_draft'],
+        $nin: [
+          'purchase_order',
+          'goods_receipt',
+          'sale_review',
+          'sale_order',
+          'delivery_draft',
+          'sales_delivery',
+        ],
       },
     },
     { at: { $gte: new Date(from), $lte: new Date(to) } },
@@ -126,7 +133,14 @@ export async function getAuditEvent(id: string, actorId: string, sites?: StockSi
   const record = await AuditLog.findOne({
     _id: id,
     entityType: {
-      $nin: ['purchase_order', 'goods_receipt', 'sale_review', 'sale_order', 'delivery_draft'],
+      $nin: [
+        'purchase_order',
+        'goods_receipt',
+        'sale_review',
+        'sale_order',
+        'delivery_draft',
+        'sales_delivery',
+      ],
     },
   }).lean();
   const data = record ? serializeAuditDetail(record) : null;
