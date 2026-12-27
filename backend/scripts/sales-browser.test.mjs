@@ -177,6 +177,8 @@ for (const priced of [false, true, 'orders'])
                     commercialRights.issuePrint,
                     commercialRights.issueExport,
                     commercialRights.issueCosts,
+                    commercialRights.reversalRead,
+                    commercialRights.reversalRequest,
                   ]
                 : []),
             ],
@@ -198,6 +200,7 @@ for (const priced of [false, true, 'orders'])
               ? {
                   db,
                   identify: (id) => identities.get(id),
+                  clearForCorrection: () => true,
                   policy: () => ({ version: 1, floorBps: 0 }),
                   ...(priced === 'orders' && {
                     tax: () => ({
@@ -569,6 +572,12 @@ for (const priced of [false, true, 'orders'])
                         commercialRights.deliveryEdit,
                         commercialRights.deliveryPrint,
                         commercialRights.deliveryExport,
+                        commercialRights.issued,
+                        commercialRights.reversalRead,
+                        commercialRights.reversalReview,
+                        commercialRights.reversalPost,
+                        commercialRights.reversalPrint,
+                        commercialRights.reversalExport,
                       ]
                     : []),
                 ],
@@ -830,9 +839,11 @@ for (const priced of [false, true, 'orders'])
               0,
             );
             await fits(seller);
-            if (priced === 'orders') issuePages.push({ reviewer, width, activate, fits });
-            else await reviewer.close();
-            await seller.close();
+            if (priced === 'orders') issuePages.push({ reviewer, seller, width, activate, fits });
+            else {
+              await reviewer.close();
+              await seller.close();
+            }
             t.diagnostic(
               'Separate commercial decisions, protected outcome and estimated FIFO passed at ' +
                 width,
@@ -913,7 +924,6 @@ for (const priced of [false, true, 'orders'])
                 sheet.replaceAll('<pageMargins ', '<'),
                 /KES|margin|cost|profit/i,
               );
-              await reviewer.close();
               t.diagnostic(
                 'Issue review, cancellation, posted evidence, restricted FIFO and copies passed at ' +
                   width,
@@ -922,6 +932,107 @@ for (const priced of [false, true, 'orders'])
             assert.equal(await issueTable(db).countDocuments(), 1);
             assert.equal(await StockMovement.countDocuments({ movementType: 'SALE' }), 1);
             assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '30');
+            assert.deepEqual((await protectedData()).slice(3), before.slice(3));
+            const showCorrections = async (page, activate) => {
+              await open(page, activate);
+              await activate(page.getByText('Posted ' + number, { exact: false }).first());
+              await activate(
+                page.getByRole('button', { name: 'Delivery corrections', exact: true }),
+              );
+            };
+            const choose = (page, activate, name) =>
+              activate(page.getByRole('button', { name, exact: true }));
+            for (const { reviewer, activate, fits } of issuePages) {
+              await showCorrections(reviewer, activate);
+              await reviewer.getByLabel('Correct line 1 (BOX)').fill('1');
+              await reviewer.getByLabel(/Correction reason/).fill('One box scanned twice');
+              await reviewer.getByRole('checkbox', { name: /not been dispatched/ }).check();
+              await choose(reviewer, activate, 'Review correction');
+              await reviewer.getByText(/Stock increase · 10 PCS/).waitFor();
+              await reviewer.getByRole('button', { name: 'Request reversal' }).waitFor();
+              await fits(reviewer);
+            }
+            await choose(last.reviewer, last.activate, 'Request reversal');
+            await last.reviewer.getByText(/DR-.*Pending.*No stock moved/).waitFor();
+            const first = issuePages[0];
+            await showCorrections(first.seller, first.activate);
+            await first.seller.getByLabel(/Review reason/).fill('Verified unused pack on shelf');
+            await choose(first.seller, first.activate, 'Approve reversal');
+            await first.seller.getByText(/DR-.*Approved.*No stock moved/).waitFor();
+            for (const { seller, activate, fits } of issuePages) {
+              // A full navigation rotates the login session. Keep the approving
+              // browser on its original session through final confirmation.
+              if (seller !== first.seller) await showCorrections(seller, activate);
+              await choose(seller, activate, 'Review restoration');
+              await fits(seller);
+              await choose(seller, activate, 'Cancel restoration');
+            }
+            assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '30');
+            const posting = first.seller.waitForResponse(
+              (response) =>
+                response.url().endsWith('/corrections') &&
+                response.request().postDataJSON()?.action === 'post',
+            );
+            for (const name of ['Review restoration', 'Confirm stock restoration'])
+              await choose(first.seller, first.activate, name);
+            assert.equal((await posting).status(), 201);
+            await first.seller.getByText(/DR-.*Posted.*Stock restored/).waitFor();
+            await first.seller.getByText('Outstanding 10 PCS').waitFor();
+            for (const { seller, reviewer, activate, fits, width } of issuePages) {
+              await showCorrections(seller, activate);
+              await activate(seller.getByText('Correction history (3)'));
+              await seller.getByLabel('Revision status').selectOption('Posted');
+              await seller.getByLabel('Reversal or movement reference').fill('DR-');
+              await seller.getByText(/Posted delivery reversal/).waitFor();
+              assert.equal(
+                await seller.getByRole('button', { name: 'Check restored FIFO value' }).count(),
+                0,
+              );
+              await fits(seller);
+              await seller.evaluate(() => {
+                globalThis.window.print = () => {
+                  globalThis.document.body.dataset.copy = globalThis.document.querySelector(
+                    '#draft-sale-print article',
+                  ).textContent;
+                };
+              });
+              await choose(seller, activate, 'Print reversal');
+              await seller.waitForFunction(() =>
+                globalThis.document.body.dataset.copy?.includes('Posted delivery reversal'),
+              );
+              const printed = await seller.evaluate(() => globalThis.document.body.dataset.copy);
+              assert.match(printed, /Stock increase · 10 PCS/);
+              assert.doesNotMatch(printed, /KES|profit|cost|margin/i);
+              const ready = seller.waitForEvent('download');
+              await choose(seller, activate, 'Export reversal Excel');
+              const file = await ready;
+              const xml = strFromU8(
+                unzipSync(await readFile(await file.path()))['xl/worksheets/sheet1.xml'],
+              );
+              for (const value of [
+                'POSTED DELIVERY REVERSAL',
+                '<f>D7*E7</f>',
+                '<f>H7-F7</f>',
+                'r="K7" s="3"><v>10</v>',
+                'STK-',
+              ])
+                assert.ok(xml.includes(value));
+              assert.doesNotMatch(xml.replaceAll('<pageMargins ', '<'), /KES|profit|cost|margin/i);
+              await showCorrections(reviewer, activate);
+              await activate(reviewer.getByText('Correction history (3)'));
+              await choose(reviewer, activate, 'Check restored FIFO value');
+              await reviewer.getByText(/Restored here KES 40.00/).waitFor();
+              assert.equal(await reviewer.getByText(/Restored here KES 40.00/).count(), 1);
+              await fits(reviewer);
+              await seller.close();
+              await reviewer.close();
+              t.diagnostic(
+                'Correction preview, independent approval, cancellation, restored cost, print and editable Excel passed at ' +
+                  width,
+              );
+            }
+            assert.equal(await StockMovement.countDocuments({ movementType: 'SALE_REVERSAL' }), 1);
+            assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '40');
             assert.deepEqual((await protectedData()).slice(3), before.slice(3));
           }
         }

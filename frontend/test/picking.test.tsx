@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { pickingPermissions, commercialRights as rights, type DeliveryNote } from '@ims/shared';
 import { deliveryWorkbook } from '../src/modules/sales/delivery-workbook';
+import { correctionWorkbook } from '../src/modules/sales/correction-workbook';
 import { unzipSync, strFromU8 } from 'fflate';
 import {
   healthBody,
@@ -239,12 +240,90 @@ it('allows scoped history alone without pricing, print, Excel, draft access or p
   await user.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
   await user.click(await screen.findByText(/Posted DN-/));
   expect(screen.getByText(/Issued 1 ROLL/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Delivery corrections' })).toBeNull();
   expect(
     screen.queryByRole('button', {
       name: /issue|Prepare delivery|Verify FIFO|Print posted|Export posted/i,
     }),
   ).toBeNull();
   expect(calls.some((url) => url.endsWith('/deliveries/' + row.id))).toBe(false);
+});
+it('exports original quantities and movement references separately from editable restoration formulas', () => {
+  const xml = strFromU8(
+    unzipSync(
+      correctionWorkbook({
+        number: note.number,
+        version: 1,
+        reference: 'DR-2026-00007',
+        revision: 3,
+        at: note.savedAt,
+        order: row.number,
+        warehouse: site.name,
+        status: 'Posted',
+        reason: '=1+1',
+        decisionReason: 'Checked',
+        expiresAt: note.savedAt,
+        beforeDispatch: true,
+        movements: [{ reference: 'STK-2026-00003', line: 1, quantity: '10' }],
+        lines: [
+          {
+            line: 1,
+            original: 'STK-2026-00001',
+            issued: '1',
+            before: '10',
+            quantity: '1',
+            restore: '10',
+            left: '0',
+            factor: '10',
+            sku: 'AB',
+            name: 'Cable',
+            unit: 'ROLL',
+            baseUnit: 'M',
+            serials: [],
+            batches: [{ batch: 'Example', quantity: '10' }],
+          },
+        ],
+      }),
+    )['xl/worksheets/sheet1.xml']!,
+  );
+  for (const value of [
+    '<f>D7*E7</f>',
+    '<f>H7-F7</f>',
+    'r="K7" s="3"><v>10</v>',
+    'STK-2026-00003',
+    'STK-2026-00001',
+    '>=1+1</t>',
+  ])
+    expect(xml).toContain(value);
+  expect(xml.replaceAll('<pageMargins ', '<')).not.toMatch(/<f>1\+1|cost|profit|margin|KES/i);
+});
+it('guides corrections with whole units, dispatch attestation and rechecks access before a request', async () => {
+  const user = userEvent.setup();
+  start(
+    (url, body) => {
+      if (url.endsWith('/posted')) return jsonResponse(200, { data: [posted], check: null });
+      if (url.endsWith('/corrections'))
+        return body.action === 'history'
+          ? jsonResponse(200, { data: [], remaining: [{ line: 1, quantity: '1', base: '10' }] })
+          : jsonResponse(403, {});
+      return url.endsWith('/search') ? page() : detail();
+    },
+    [...pickingPermissions, rights.issued, rights.reversalRead, rights.reversalRequest],
+  );
+  await user.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await user.click(await screen.findByText(/Posted DN-/));
+  await user.click(button('Delivery corrections'));
+  const input = await screen.findByLabelText('Correct line 1 (ROLL)');
+  await user.clear(input);
+  await user.type(input, '0.5');
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  await user.click(button('Use all remaining quantities'));
+  await user.type(screen.getByLabelText(/Correction reason/), 'Mistake');
+  expect(button('Review correction')).toBeDisabled();
+  await user.click(screen.getByRole('checkbox', { name: /not been dispatched/ }));
+  await user.click(button('Review correction'));
+  await screen.findByText(/Corrections unavailable/);
+  expect(screen.queryByLabelText(/Correction reason/)).toBeNull();
 });
 it('requires a separate confirmation and keeps uncertain retries on the same request', async () => {
   const user = userEvent.setup(),
