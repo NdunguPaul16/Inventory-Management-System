@@ -1,5 +1,7 @@
 # Development Phases
 
+**27 December 2026 · TRD-2E.4.** [Controlled delivery correction](sales-review.md#pre-dispatch-delivery-corrections) implemented for fictional pre-dispatch mistakes. Next proposal, TRD-2E.5, is controlled end-to-end outbound acceptance subject to separate approval. Preserve TRD-3 customer returns, reports and applicable invoicing in the Trading MVP, phases 0–10 and every commissioning, security and production gate. No new phase started.
+
 **27 December 2026 · TRD-2E.3.** [Controlled issue](sales-review.md#controlled-stock-issue) implemented with authenticated fictional stock. Posting, quantity history and actual costs complete the disposable outbound path. Keep TRD-2E.4 reversal design behind a separate approval, TRD-3 returns distinct, and essential reports, invoicing and all phases 0–10 on the roadmap. No live grant or release.
 
 **TRD-2E.2 · 25 December 2026.** [Draft delivery notes](sales-review.md#draft-delivery-notes) implemented in the authenticated disposable trial. Revisions, independent readiness, batch and serial checks, print and editable spreadsheet copies leave outstanding orders unchanged. TRD-2E.3 stock issuance requires separate approval. Preserve TRD-3 returns, the Trading MVP, Stock and Purchasing internal milestone, stages 0–10 and every commissioning, hosting, security, fiscal and release gate.

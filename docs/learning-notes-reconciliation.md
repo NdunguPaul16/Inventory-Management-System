@@ -1,5 +1,9 @@
 # Learning notes — repository and scope reconciliation
 
+**27 December 2026 · TRD-2E.4.** Undoing a posting needs a new document. If a shelf starts at five units worth 240 cents and three units worth 100 cents are issued, two remain worth 140 cents. Split that original 100 into three cumulative targets of 33, 67 and 100. The differences are 33, 34 and 33. Stock after each correction is 173, 207 and 240 cents. Rounding each third in isolation would lose a cent. This is why the original cost and the running total both matter.
+
+A transaction groups the ledger, layers, serials, references and audit. A retry key answers whether an identical command already committed. Independent authority answers a different question about who may act now. Both are necessary. The same user can hold a different session after a full browser reload. Keep an approval tied to its verified session. [Operator procedure](sales-review.md#pre-dispatch-delivery-corrections).
+
 ## 27 December 2026 · Stock issue, exact cents and retries
 
 Suppose the oldest three pieces together cost KES 1.00 and the next two cost KES 1.40. The first two pieces carry round(100 × 2 ÷ 3) = 67 cents. The third takes the remaining 33 cents. Delivering two more therefore costs 33 + 70 = 103 cents. There is one piece left at 70 cents. The original 240 cents equal 67 + 103 + 70. Repeatedly multiplying a rounded 33-cent unit price by three would lose a cent.

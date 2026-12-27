@@ -1,5 +1,18 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 27 December 2026 · TRD-2E.4 disposable trial and recovery evidence
+
+[Procedure and boundaries](sales-review.md#pre-dispatch-delivery-corrections). Offline readiness passed. Tests run with generated users on authenticated, non-default, loopback replica sets. No live grants, data, migration or private backup. The existing local acceptance and archived commissioning evidence remain separate.
+
+- Pending, Approved and Rejected do not move stock. Review targets an exact revision. Reused request IDs return the same result only with an identical command and corresponding verified actor. No wildcard grants. Block self-review, issuer aliases, other warehouses, expired approvals, withdrawn authorization, stale sessions and changing dependencies.
+- Repeated partial corrections on three pieces costed at 100 cents restore 33, 34 and 33 cents. Full restoration reopens a previously completed order, then a checked replacement issue can complete it. Historical pack sizing survives catalogue change. Restore the final serial and preserve its movement link. A fractional 3.375-piece shipment costs 126 cents out of 240. Restoring 0.5 pieces takes 26 cents from the second lot and 4 from the first. Final value 144 cents equals 240 minus 96 net issued. No current price lookup.
+- Cross-process competing commands, independent browser identities, blocked transfers, adjustments, reserved stock, count and later shipment cases exercise the trial. Inject a final audit failure after three compensations. Require unchanged records, retained approval and successful retry. Rehearse an in-memory authenticated encrypted BSON snapshot under a random key and a separate empty test database on the same disposable replica. Check ciphertext, restored bytes, record hashes, original outbound links, three inbound references, audit, posting receipt, five pieces and 240 cents. This does not establish disaster recovery on alternate production infrastructure.
+- Remaining gates include operating procedures, representative performance, assistive technology, owner acceptance, the future shared presentation switch, live downstream evidence and cross-service concurrency. Never use the trial as an operator command on persistent data.
+
+**Built application.** Edge at 1366 px with keyboard and at 390 and 320 px with touch passed the guided path and authorized history, search, status, preview, approval, cancellation, posting and both copies. The printed DOM was checked with a print interceptor. The downloaded workbook XML contained editable D × E and H − F formulas, an independent recorded base of 10, movement references and no system financial fields. No physical printer, desktop Excel recalculation, screen reader or separate preference switch was exercised.
+
+**Proposed TRD-2E.5, subject to owner approval.** Witness an authenticated fictional sale through confirmation, partial and complete issue, mistaken issue correction, checked reissue and reconciliation at two warehouses. Repeat with separate authorized people in Standard and Compact configurations. Verify denial, interrupted responses, restoration on a second replica, net quantity and value statements, responsive copies and an operator sign-off checklist. Capture clearance and commissioning gaps. No persistent activation, customer return or fiscal work.
+
 ## 27 December 2026 · Controlled sales deliveries
 
 [Trial procedure](sales-review.md#controlled-stock-issue) verified with authenticated fictional users on disposable replicas. Historical checks and earlier browser assertions remain. Explicit activation, real owner acceptance and commissioning remain open.

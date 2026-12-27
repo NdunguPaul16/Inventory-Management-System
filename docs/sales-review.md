@@ -1,5 +1,28 @@
 # Trading MVP · Warehouse readiness and commercial review
 
+## Pre-dispatch delivery corrections
+
+**27 December 2026 · TRD-2E.4 · authenticated disposable trial.** Supersedes the reversal design gate in the earlier issue milestone below for fictional transactions only. A DR corrects an erroneous issue while the goods remain at the original warehouse. A customer returning goods requires a separate returns process. No refund, credit note, payment, invoice or journal entry follows a DR.
+
+### Walkthrough
+
+1. In Sales deliveries choose All, find the order or DN, open the picking preview, expand the original posted delivery and choose **Delivery corrections**. Check the site and what physically remains. The original delivery always shows its original progress.
+2. Enter quantities in the confirmed selling units. Use zero for skipped lines or **Use all remaining quantities**. Keep packs and serialized units whole. Provide a plain operational reason, with no personal or financial information. Confirm pre-dispatch custody. Review the exact increase, original movement, conversion, batches and serials. Stop if the selected tail of the issue differs from the goods on the shelf.
+3. **Request reversal** creates a permanent pending DR. A different verified person from both issuer and requester checks physical custody, supplies a review reason and approves or rejects. Neither action moves stock. Keep both sessions active. Use **Reload corrections** inside the page. A full browser reload can rotate a login and invalidate evidence.
+4. The approving reviewer with separate posting authority chooses **Review restoration**, checks quantities again and either cancels or confirms. Approval lasts strictly less than 15 minutes. An expired approval needs a fresh independent decision. If evidence or the requester session changed, reject the obsolete request and start again after resolving the discrepancy. Never bypass a downstream block by using an adjustment.
+5. After an uncertain response retry the identical command or open history before doing anything else. Search by DR or movement and filter revisions. Only Posted restores stock and increases outstanding demand. Order confirmation remains intact. Recheck stock and commercial coverage before any replacement issue.
+6. Print and **Export reversal Excel** are authorized separately on posted records. D models selling units, F multiplies D by E, I subtracts F from H and J–L keep the posted values. Operational copies contain no system financial fields. Review restored FIFO evidence separately with both cost grants. Figures are as of the selected posting. Editing a workbook cannot change the ledger.
+
+### Evidence and gates
+
+The [correction service](../backend/src/modules/sales/corrections.ts) runs in the existing isolated sales trial. Explicit picking, delivery history and reversal read are prerequisites. Request, review, post, print and export each have an exact sales.orders.reversal permission. Cost inspection additionally needs sales.orders.delivery.costs and inventory.costs.read. The general audit directory excludes confidential correction events. Request, review, posting and authorized copies are audited. Neither a wildcard nor a presentation preference changes duties.
+
+The existing review event store holds immutable DR revisions, person and session stamps, retry fingerprints and the restricted allocation trail. A transaction fence serializes commands across processes. A [second calculation](../backend/src/modules/sales/restoration.ts) matches each original movement, slice, site, count, reservation, tracking and subsequent activity. Missing trusted clearance blocks dispatch or financial ambiguity. This trial uses a fictional clearance adapter. Real integrations, closed periods, linked fiscal records, count initiation races across independent services, identity commissioning and independent recovery remain release gates.
+
+The stock engine creates SALE_REVERSAL inbound movements and linked layers with the original receipt timestamp. It never replaces or edits the outbound movements. The picking directory subtracts only posted quantities. A future issue compares net historical cost plus projected demand with the original margin evidence. A difference requires commercial review. An old draft may require editing and checking again.
+
+If posting fails, retain the DN, DR and audit evidence. Pause writers, verify the retry result and compare balances, serials, postings, layer values, movement references and correction revisions on an isolated restored copy. Roll back code only with issue and correction writes disabled and a reader that understands net quantities. An older gross-only reader would overstate fulfillment. Never delete a movement to recover. No trial data is a migration source.
+
 ## Controlled stock issue
 
 **27 December 2026 · TRD-2E.3 · fictional replica only.** The issuing workflow extends the earlier draft and picking milestones below. Older descriptions of pending posting apply to those milestones. No live initialization, override, fiscal or accounting integration.

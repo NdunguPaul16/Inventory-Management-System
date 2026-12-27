@@ -1,5 +1,7 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+**27 December 2026 · Trading MVP · TRD-2E.4.** [Pre-dispatch corrections](sales-review.md#pre-dispatch-delivery-corrections) on authenticated fictional data only. Pending, Approved, Rejected and Posted DR revisions reference a posted DN. Independent authority, exact historical quantities and compensating movements preserve the original sale. Net fulfillment and commercial projections account for posted restorations only. No persistent provisioning, single-owner bypass, customer returns or accounting integration. Standard and Compact use one service. Essential warnings and quantities remain in the guided experience with optional authorized details.
+
 ## 27 December 2026 · TRD-2E.3 controlled stock issue
 
 [Confirmed sales deliveries](sales-review.md#controlled-stock-issue) can post against a current independently checked draft on authenticated disposable databases. Preserve draft evidence, identity separation, original unit factors and exact FIFO cents. Only committed issues contribute to fulfillment. No draft or check reserves stock. Actual cost visibility, print and workbook permissions are separate. Do not enable persistent storage, single-owner exceptions, reversal execution, invoicing, payments or accounting through this trial.
