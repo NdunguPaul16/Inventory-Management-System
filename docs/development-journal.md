@@ -12,6 +12,8 @@
 
 **Limits.** One active claim per delivery. Independent reviewer posts with a separate permission. Rejected physical goods remain held. The fictional handover feed is fixture-only. No live operational, fiscal, printer or owner sign-off. Keep PR #2 draft, production isolated and later work subject to approval.
 
+**Publication.** Fast-forward from `8a74466` through `94800eb` and `17ba4fb` to `7797e7316128201e06222d1ef926a5512e02161b` verified on integration/phase-3.1-release-candidate and [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). [Push #175](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52292607733) and [PR #176](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52292614119) passed. Both logs confirm 134 shared, 506 backend, 229 frontend and five separate stock-index checks. Both preview checks passed. Reused existing provider mapping with unchanged automation, base and deployment files. No authenticated preview acceptance, production change or merge. Final journal-only CI is tracked on the PR.
+
 ## 28 December 2026 · TRD-3A · Customer returns policy review
 
 **Before implementation · Class D.** Doctor passed offline in the clean authoritative `inventory-category-review` worktree on `work/stage-12-category-review`. Explicit fetch, candidate and open draft PR #2 matched `ec868f0`. No upstream configured. Preserve 857 checks, 11 worktrees and 36 unrelated local-only commits. The authenticated test harness restricts access to generated database names and a temporary loopback replica on a non-default port.
