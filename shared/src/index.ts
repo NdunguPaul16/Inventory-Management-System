@@ -27,3 +27,4 @@ export * from './picking.js';
 export * from './delivery.js';
 export * from './issues.js';
 export * from './delivery-reversals.js';
+export * from './customer-returns.js';

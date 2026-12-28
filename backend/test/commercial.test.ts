@@ -1,4 +1,6 @@
 import { orderTable } from '../src/modules/sales/order-store.js';
+import { attestHandover } from './return-handover.js';
+import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
 import { provisionSales } from './sales-storage.js';
 import { issueTable, issueIndexes, issueValidator } from '../src/modules/sales/issue-store.js';
@@ -2148,6 +2150,367 @@ it('delivery correction invalidates the reviewer login after rotation and refuse
   expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_REVERSAL' })).toBe(0);
 });
 
+const returnRights = [
+  ...pickingPermissions,
+  rights.issued,
+  rights.returnRead,
+  rights.returnRequest,
+  rights.returnReceive,
+  rights.returnInspect,
+  rights.returnReview,
+  rights.returnPost,
+  rights.returnPrint,
+  rights.returnExport,
+];
+async function returnTrial(...options: Parameters<typeof correctionTrial>) {
+  const t = await correctionTrial(...options),
+    clerk = await person(returnRights),
+    judge = await person([
+      ...returnRights,
+      rights.issueCosts,
+      rights.returnCosts,
+      'inventory.costs.read',
+    ]);
+  t.enroll(clerk);
+  t.enroll(judge);
+  const run = (command: object, who = clerk) => t.action('returns', { ...t.note, ...command }, who);
+  const history = async () => (await run({ action: 'history' }).expect(200)).body;
+  const handover = () => attestHandover(t.note.number);
+  const requestFor = async (quantity = '1', destination = warehouseId, row = 1) => ({
+    action: 'request',
+    destination,
+    reason: 'Goods returned intact',
+    lines: [{ row, quantity }],
+    binding: (await history()).binding,
+    requestId: randomUUID(),
+  });
+  const receive = (reference: string, quantity = '1', row = 1) => ({
+    action: 'receive',
+    reference,
+    revision: 1,
+    counts: [{ row, quantity }],
+    discrepancy: null,
+    requestId: randomUUID(),
+  });
+  const inspect = (reference: string, restock = '1', row = 1) => ({
+    action: 'inspect',
+    reference,
+    revision: 2,
+    lines: [{ row, restock, quarantine: '0', damaged: '0' }],
+    inspection: 'Seals checked',
+    requestId: randomUUID(),
+  });
+  const review = (reference: string, revision = 3) => ({
+    action: 'review',
+    reference,
+    revision,
+    decision: 'Approved',
+    reason: 'Physical inspection witnessed',
+    requestId: randomUUID(),
+  });
+  const post = (reference: string, revision = 4) => ({
+    action: 'post',
+    reference,
+    revision,
+    requestId: randomUUID(),
+  });
+  const prepareReturn = async (quantity = '1', destination = warehouseId, row = 1) => {
+    const { reference } = (await run(await requestFor(quantity, destination, row)).expect(201)).body
+      .data;
+    await run(receive(reference, quantity, row)).expect(201);
+    await run(inspect(reference, quantity, row)).expect(201);
+    await run(review(reference), judge).expect(201);
+    return post(reference);
+  };
+  return {
+    ...t,
+    clerk,
+    judge,
+    ret: run,
+    handover,
+    returnHistory: history,
+    claim: requestFor,
+    receive,
+    inspect,
+    decide: review,
+    returnPost: post,
+    prepareReturn,
+  };
+}
+it('customer return needs trusted corrected handover, locks competing claims and blocks further reversal', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  await t.ret(await t.claim()).expect(409);
+  await t.run(await t.authorize(['1']), t.checker).expect(201);
+  await t.handover();
+  await t.run(t.input(['1'])).expect(409);
+  expect((await t.returnHistory()).remaining[0].available).toBe('2');
+  await t.ret(await t.claim('2.001')).expect(409);
+  const cmd = await t.claim('2');
+  const results = await Promise.all([t.ret(cmd), t.ret({ ...cmd, requestId: randomUUID() })]);
+  expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+  expect((await t.returnHistory()).remaining).toEqual([]);
+  expect((await t.ret({ action: 'history' }).expect(200)).body.data).toHaveLength(1);
+});
+it('customer return restores exact cents once, preserves fulfillment, isolates costs and verifies posting links', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  await t.handover();
+  const before = await orders().findOne({ _id: t.doc.id });
+  for (const cents of [33, 34, 33]) {
+    const cmd = await t.prepareReturn();
+    const pair = await Promise.all([t.ret(cmd, t.judge), t.ret(cmd, t.judge)]);
+    expect(pair.map((x) => x.status).sort()).toEqual([200, 201]);
+    expect(pair[0]!.body).toEqual(pair[1]!.body);
+    expect(JSON.stringify(pair[0]!.body)).not.toMatch(
+      /cost|profit|cents|price|margin|stamp|person|layer|binding/i,
+    );
+    const target = { reference: cmd.reference, revision: 5 };
+    for (const action of ['print', 'excel'])
+      expect((await t.ret({ ...target, action }).expect(200)).body).toEqual(pair[0]!.body);
+    await t.ret({ ...target, action: 'costs' }).expect(403);
+    expect(
+      (await t.ret({ ...target, action: 'costs' }, t.judge).expect(200)).body.data.restoredCents,
+    ).toBe(cents);
+    await t.ret({ ...cmd, requestId: randomUUID() }, t.judge).expect(409);
+  }
+  expect((await t.returnHistory()).remaining).toEqual([]);
+  expect(await orders().findOne({ _id: t.doc.id })).toEqual(before);
+  expect((await t.detail()).body.data.progress).toBe('Fully delivered');
+  expect((await StockBalance.findOne({ itemId }).orFail()).value).toBe(240);
+  const moves = await StockMovement.find({ itemId, movementType: 'SALE_RETURN' }).sort({
+    movementNo: 1,
+  });
+  expect(moves.map((x) => x.totalCost)).toEqual([33, 34, 33]);
+  for (const move of moves) {
+    const layer = await CostLayer.findById(move.layerCreated).orFail();
+    expect(layer.receivedAt).toEqual(move.postedAt);
+    expect(layer.createdFromLayerId).toBeDefined();
+    expect(move.reversalOf).toBeUndefined();
+    await expect(
+      reverse({ movementId: move._id, postedBy: maker.id, idempotencyKey: randomUUID() }),
+    ).rejects.toThrow('Delivery reversal is disabled');
+  }
+  for (const name of [
+    'invoices',
+    'credit_notes',
+    'refunds',
+    'payments',
+    'journal_entries',
+    'customer_balances',
+    'receivables',
+    'stock_reservations',
+  ])
+    expect(await mongoose.connection.db!.collection(name).countDocuments()).toBe(0);
+  await CostLayer.updateOne({ _id: moves[0]!.layerCreated }, { originalValue: 99 });
+  await t.ret({ action: 'history' }).expect(409);
+});
+it('customer return distinguishes custody, discrepancies and held quantities from fractional saleable stock', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  await t.handover();
+  const { reference } = (await t.ret(await t.claim('3')).expect(201)).body.data;
+  const before = await snapshotStockState();
+  const receive = t.receive(reference, '2.5');
+  await t.ret(receive).expect(409);
+  await t.ret({ ...receive, discrepancy: 'Half unit missing' }).expect(201);
+  const inspect = t.inspect(reference, '0.125');
+  await t.ret(inspect).expect(409);
+  await t
+    .ret({ ...inspect, lines: [{ row: 1, restock: '0.125', quarantine: '1.375', damaged: '1' }] })
+    .expect(201);
+  await t.ret(t.decide(reference)).expect(403);
+  await t.ret(t.decide(reference), t.judge).expect(201);
+  expect((await snapshotStockState()).slice(1)).toEqual(before.slice(1));
+  expect(
+    (
+      await AuditLog.find({ entityType: 'customer_return', 'after.reference': reference }).sort({
+        _id: 1,
+      })
+    ).map((e) => e.action),
+  ).toEqual([
+    'customer_return.requested',
+    'customer_return.received',
+    'customer_return.inspected',
+    'customer_return.approved',
+  ]);
+  await t.ret(t.returnPost(reference), t.judge).expect(201);
+  const m = await StockMovement.findOne({ itemId, movementType: 'SALE_RETURN' }).orFail();
+  expect(m.quantity.toString()).toBe('0.125');
+  expect(m.totalCost).toBe(4);
+  expect((await t.returnHistory()).remaining[0].available).toBe('0.5');
+  await t.ret(await t.claim('0.51')).expect(409);
+});
+
+it('customer return authorizes both warehouses, keeps original pack and batch, and recovers encrypted stock evidence', async () => {
+  await Item.updateOne({ _id: itemId }, { trackBatch: true });
+  const t = await returnTrial(['1', '1'], 'BOX', 'First lot');
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '9' }] });
+  const other = String(
+    (await Location.create({ code: 'RT2', name: 'Returns site', type: 'WAREHOUSE' }))._id,
+  );
+  await t.handover();
+  const cmd = await t.claim('1', other, 3);
+  await t.ret(cmd).expect(403);
+  t.sites.set(t.clerk.id, [warehouseId, other]);
+  const { reference } = (await t.ret(cmd).expect(201)).body.data;
+  await t.ret({ action: 'history' }, t.judge).expect(403);
+  t.sites.set(t.judge.id, [other]);
+  await t.ret({ action: 'history' }, t.judge).expect(404);
+  t.sites.set(t.judge.id, [warehouseId, other]);
+  await t.ret(t.receive(reference, '1', 3)).expect(201);
+  await t.ret(t.inspect(reference, '1', 3)).expect(201);
+  await t.ret(t.decide(reference), t.judge).expect(201);
+  const result = (await t.ret(t.returnPost(reference), t.judge).expect(201)).body.data;
+  expect(result.lines[0]).toMatchObject({
+    row: 3,
+    line: 2,
+    batch: 'Second lot',
+    factor: '2',
+    baseUnit: 'PCS',
+  });
+  expect(
+    (await StockMovement.findOne({ itemId, movementType: 'SALE_RETURN' }).orFail()).batch,
+  ).toBe('Second lot');
+  await restoreSnapshot(mongoose.connection.db!, async (db) => {
+    await position(db, itemId, warehouseId)('1', 70);
+    await position(db, itemId, other)('1', 70);
+    const event = await db.collection('sales_review_events').findOne({
+      kind: 'customer-return',
+      'record.reference': reference,
+      'record.status': 'Posted',
+    });
+    expect(event?.record).toEqual(result);
+    expect(
+      await db
+        .collection('audit_logs')
+        .countDocuments({ action: 'customer_return.posted', 'after.reference': reference }),
+    ).toBe(1);
+    expect(
+      await db
+        .collection('stock_movements')
+        .countDocuments({ 'sourceDoc.id': event?._id, totalCost: 70 }),
+    ).toBe(1);
+  });
+}, 60000);
+it('customer return binds individual serials, rejects fractional or changed tracking and holds rejected goods', async () => {
+  const t = await returnTrial(['2'], 'PCS', undefined, true);
+  await t.handover();
+  await t.ret(await t.claim('0.5')).expect(409);
+  const cmd = await t.prepareReturn('1', warehouseId, 2);
+  const piece = await SerialNumber.findById(t.pieces[1]!._id).orFail();
+  await SerialNumber.updateOne({ _id: piece._id }, { lastMovementId: new Types.ObjectId() });
+  await t.ret(cmd, t.judge).expect(409);
+  await SerialNumber.updateOne({ _id: piece._id }, { lastMovementId: piece.lastMovementId });
+  await t.ret(cmd, t.judge).expect(201);
+  expect((await SerialNumber.findById(piece._id).orFail()).status).toBe('IN_STOCK');
+  const { reference } = (await t.ret(await t.claim()).expect(201)).body.data;
+  await t.ret(t.receive(reference)).expect(201);
+  await t.ret({ ...t.decide(reference, 2), decision: 'Rejected' }, t.judge).expect(201);
+  expect((await t.returnHistory()).remaining).toEqual([]);
+  expect((await SerialNumber.findById(t.pieces[0]!._id).orFail()).status).toBe('ISSUED');
+  await expect(
+    postAdjustment({
+      itemId,
+      locationId: warehouseId,
+      direction: 'IN',
+      quantity: '1',
+      unitCost: 10,
+      postedBy: maker.id,
+      reason: 'Fictional count',
+      idempotencyKey: randomUUID(),
+      serialNumbers: [t.pieces[0]!.serialNo],
+      sourceDoc: { type: 'fixture', id: randomUUID(), number: 'F3' },
+    }),
+  ).rejects.toThrow('authorized delivery or return');
+  expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_RETURN' })).toBe(1);
+});
+it('customer return rejects wildcard, duplicate person, expired approval, stale sessions and tampered custody', async () => {
+  const t = await returnTrial(['2'], 'PCS');
+  await t.handover();
+  const wildcard = await person(['*']),
+    alias = await person(returnRights);
+  t.enroll(wildcard);
+  t.enroll(alias, t.verified.get(t.clerk.id)!.person);
+  await t.ret({ action: 'history' }, wildcard).expect(403);
+  const { reference } = (await t.ret(await t.claim()).expect(201)).body.data;
+  await t.ret(t.receive(reference)).expect(201);
+  await t.ret(t.inspect(reference)).expect(201);
+  await t.ret(t.decide(reference), alias).expect(403);
+  await t.ret(t.decide(reference), t.judge).expect(201);
+  t.advance(900000);
+  await t.ret(t.returnPost(reference), t.judge).expect(409);
+  await t.ret(t.decide(reference, 4), t.judge).expect(201);
+  await t.ret(t.returnPost(reference, 5), t.clerk).expect(403);
+  await Session.updateMany({ userId: t.clerk.id }, { revokedAt: new Date() });
+  await t.ret(t.returnPost(reference, 5), t.judge).expect(403);
+  await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne(
+      { kind: 'customer-return', 'record.reference': reference, 'record.revision': 3 },
+      { $set: { 'record.lines.0.condition.restock': '20' } },
+    );
+  await t.ret(t.returnPost(reference, 5), t.judge).expect(409);
+  expect(await StockMovement.countDocuments({ itemId, movementType: 'SALE_RETURN' })).toBe(0);
+});
+it('customer return rolls back all writes on concurrent authority withdrawal at the final audit insert', async () => {
+  const t = await returnTrial(['2'], 'PCS');
+  await t.handover();
+  const cmd = await t.prepareReturn();
+  const snapshot = async () => [
+    ...(await snapshotStockState()),
+    await mongoose.connection
+      .db!.collection('sales_review_events')
+      .find()
+      .sort({ _id: 1 })
+      .toArray(),
+  ];
+  const before = await snapshot(),
+    original = AuditLog.create.bind(AuditLog);
+  let changed = 0;
+  const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    const saved = await original(...args);
+    const docs: unknown = args[0];
+    if (Array.isArray(docs) && docs[0]?.action === 'customer_return.posted')
+      changed += (
+        await Role.updateOne({ _id: t.judge.role }, { $pull: { permissions: rights.returnPost } })
+      ).modifiedCount;
+    return saved;
+  }) as typeof original);
+  try {
+    await t.ret(cmd, t.judge).expect(403);
+  } finally {
+    race.mockRestore();
+  }
+  expect(changed).toBe(1);
+  await t.ret(cmd, t.judge).expect(403);
+  expect(await snapshot()).toEqual(before);
+});
+it('customer return finalizes all-held goods with no valuation, even on replay', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  await t.handover();
+  const { reference } = (await t.ret(await t.claim('3')).expect(201)).body.data;
+  await t.ret(t.receive(reference, '3')).expect(201);
+  await t
+    .ret({
+      ...t.inspect(reference),
+      lines: [{ row: 1, restock: '0', quarantine: '1', damaged: '2' }],
+    })
+    .expect(201);
+  await t.ret(t.decide(reference), t.judge).expect(201);
+  const before = await snapshotStockState(),
+    cmd = t.returnPost(reference);
+  await t.ret(cmd, t.judge).expect(201);
+  await t.ret(cmd, t.judge).expect(200);
+  expect((await snapshotStockState()).slice(1)).toEqual(before.slice(1));
+  expect((await t.returnHistory()).remaining).toEqual([]);
+  await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne(
+      { kind: 'customer-return', 'record.reference': reference, 'record.revision': 5 },
+      { $set: { kind: 'missing-shape' } },
+    );
+  await t.ret({ action: 'history' }).expect(409);
+});
 it('keeps inconsistent historical evidence out of picking', async () => {
   const t = await pickingTrial();
   await orders().updateOne({ _id: t.doc.id }, { $set: { 'document.lines.0.factor': '99' } });

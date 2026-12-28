@@ -186,7 +186,13 @@ export async function planRestoration(
   const note = postedDelivery.parse(row.note),
     { warehouseId, orderId } = row;
   ensure(
-    ctx.trial.clearForCorrection?.(orderId, row._id) === true,
+    ctx.trial.clearForCorrection?.(orderId, row._id) === true &&
+      !(await ctx.trial.db
+        .collection('sales_review_events')
+        .findOne(
+          { deliveryId: row._id, kind: { $in: ['customer-handover', 'customer-return'] } },
+          { session: s, projection: { _id: 1 } },
+        )),
     'Dispatch or financial clearance is missing. Customer returns need a separate process.',
   );
   ensure(

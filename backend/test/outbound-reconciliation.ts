@@ -167,6 +167,9 @@ async function snapshot(db: mongo.Db) {
 }
 
 export async function restoreTradingDay(db: mongo.Db, itemId: string, locations: string[]) {
+  return restoreSnapshot(db, (target) => verifyClosing(target, itemId, locations));
+}
+export async function restoreSnapshot(db: mongo.Db, verify: (target: mongo.Db) => Promise<void>) {
   const raw = bson.serialize(await snapshot(db));
   const key = randomBytes(32),
     iv = randomBytes(12),
@@ -201,7 +204,7 @@ export async function restoreTradingDay(db: mongo.Db, itemId: string, locations:
       if (indexes.length) await c.createIndexes(indexes);
     }
     expect(hash(bson.serialize(await snapshot(target)))).toBe(hash(raw));
-    await verifyClosing(target, itemId, locations);
+    await verify(target);
     expect(hash(bson.serialize(await snapshot(db)))).toBe(hash(raw));
   } finally {
     key.fill(0);

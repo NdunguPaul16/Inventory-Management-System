@@ -393,6 +393,8 @@ async function createInbound(
   const serialNumbers = serialList(item.trackSerial, quantity, input.serialNumbers);
   const balance = await lockBalance(itemId, locationId, session);
   const postedAt = new Date();
+  if (input.sourceDoc.type === 'CUSTOMER_RETURN' && !options.createdFromLayerId)
+    throw AppError.conflict('Customer returns require verified issue evidence.');
   const totalCost = options.recordedTotalCost ?? cents(quantity.times(input.unitCost as number));
   if (!Number.isSafeInteger(totalCost) || totalCost < 0) {
     throw AppError.badRequest('Recorded inbound cost must be non-negative whole cents');
@@ -407,7 +409,7 @@ async function createInbound(
           id: input.sourceDoc.id,
           number: input.sourceDoc.number,
         },
-        receivedAt,
+        receivedAt: input.sourceDoc.type === 'CUSTOMER_RETURN' ? postedAt : receivedAt,
         originalQty: decimal128(quantity),
         remainingQty: decimal128(quantity),
         originalValue: totalCost,
@@ -457,6 +459,17 @@ async function createInbound(
       ) {
         throw AppError.conflict('One or more serial numbers already exist or are not issued');
       }
+      if (
+        !correction &&
+        input.sourceDoc.type !== 'CUSTOMER_RETURN' &&
+        (await StockMovement.exists({
+          _id: { $in: existingSerials.map((x) => x.lastMovementId) },
+          'sourceDoc.type': 'SALES_DELIVERY',
+        }).session(session))
+      )
+        throw AppError.conflict(
+          'Use the authorized delivery or return workflow for issued serials.',
+        );
       const returned = await SerialNumber.updateMany(
         { serialNo: { $in: serialNumbers }, itemId, status: 'ISSUED' },
         { $set: { locationId, status: 'IN_STOCK', lastMovementId: movement._id } },
@@ -656,6 +669,8 @@ async function consumeFifo(input: PostInput, session: ClientSession): Promise<St
 }
 
 export async function postIn(input: PostInput, onPosted?: PostingHook): Promise<MovementResult> {
+  if (input.movementType === 'SALE_RETURN')
+    throw AppError.conflict('Use the authorized return workflow.');
   const normalized = { ...input, quantity: parseQuantity(input.quantity).toString() };
   return idempotentTransaction(
     input.idempotencyKey,
@@ -1030,14 +1045,15 @@ export interface Restoration {
 // Internal transaction participant. Only verified issue slices supply quantity,
 // identity, age and value. Generic postIn cannot create a SALE_REVERSAL.
 export async function restoreDelivery(
-  reference: { id: string; number: string; warehouseId: string },
+  reference: { id: string; number: string; warehouseId: string; customerReturn?: true },
   parts: Restoration[],
   actor: string,
   session: ClientSession,
 ) {
   if (!session.inTransaction() || !parts.length)
     throw AppError.conflict('Correction transaction required.');
-  const key = 'dr:' + reference.id + ':post';
+  const inbound = reference.customerReturn;
+  const key = (inbound ? 'rt:' : 'dr:') + reference.id + ':post';
   const movements: StockMovementDoc[] = [];
   for (const part of parts) {
     const m = part.original,
@@ -1047,7 +1063,7 @@ export async function restoreDelivery(
       m.sourceDoc.type !== 'SALES_DELIVERY' ||
       m.direction !== 'OUT' ||
       m.movementType !== 'SALE' ||
-      String(m.locationId) !== reference.warehouseId ||
+      (!inbound && String(m.locationId) !== reference.warehouseId) ||
       parseQuantity(part.quantity).gt(asDecimal(slice.quantity)) ||
       part.cents > slice.totalCost
     )
@@ -1055,15 +1071,15 @@ export async function restoreDelivery(
     const movement = await createInbound(
       {
         itemId: m.itemId,
-        locationId: m.locationId,
-        movementType: 'SALE_REVERSAL',
+        locationId: reference.warehouseId,
+        movementType: inbound ? 'SALE_RETURN' : 'SALE_REVERSAL',
         quantity: part.quantity,
         unitCost: slice.unitCost,
         postedBy: actor,
         serialNumbers: part.serials,
         idempotencyKey: key,
         sourceDoc: {
-          type: 'DELIVERY_REVERSAL',
+          type: inbound ? 'CUSTOMER_RETURN' : 'DELIVERY_REVERSAL',
           id: reference.id,
           number: reference.number,
           lineId: String(m.sourceDoc.lineId),
@@ -1072,8 +1088,7 @@ export async function restoreDelivery(
       session,
       {
         createdFromLayerId: slice.layerId,
-        reversalOf: m._id,
-        receivedAt: part.receivedAt,
+        ...(inbound ? {} : { reversalOf: m._id, receivedAt: part.receivedAt }),
         recordedTotalCost: part.cents,
         extended: part.extended,
         ...(slice.batch ? { batch: slice.batch } : {}),
@@ -1286,7 +1301,9 @@ export async function reverse(
       const original = await StockMovement.findById(movementId).session(session);
       if (!original) throw AppError.notFound('Stock movement not found');
       if (
-        ['SALES_DELIVERY', 'DELIVERY_REVERSAL'].includes(original.sourceDoc.type) ||
+        ['SALES_DELIVERY', 'DELIVERY_REVERSAL', 'CUSTOMER_RETURN'].includes(
+          original.sourceDoc.type,
+        ) ||
         original.movementType === 'SALE_REVERSAL'
       )
         throw AppError.conflict('Delivery reversal is disabled.');

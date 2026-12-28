@@ -8,6 +8,7 @@ import {
   issueCommand,
   issueCopy,
   correctionAction,
+  returnCommand,
   saleParams,
   saleRevisionParams,
   z,
@@ -16,11 +17,20 @@ import { AppError } from '../../lib/errors.js';
 import { delivery } from './delivery.js';
 import { issue } from './issues.js';
 import { correctDelivery } from './corrections.js';
+import { customerReturn } from './customer-returns.js';
 import { DeliveryConflict } from './delivery-plan.js';
 import type { ReviewContext } from './review-access.js';
 
 export function deliveryRoutes(context: (res: Response) => ReviewContext) {
   const router = Router();
+  router.post('/:id/returns', async (req, res) => {
+    const result = await customerReturn(
+      context(res),
+      saleParams.parse(req.params).id,
+      returnCommand.parse(req.body),
+    );
+    res.status(result.status).json(result.body);
+  });
   router.post('/:id/corrections', async (req, res) => {
     const result = await correctDelivery(
       context(res),
