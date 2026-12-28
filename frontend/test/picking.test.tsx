@@ -75,8 +75,9 @@ const detail = () =>
 function start(
   respond: (url: string, body: Record<string, string>) => Response | Promise<Response>,
   permissions: string[] = [...pickingPermissions],
+  eligible = false,
 ) {
-  const user = testUser(permissions);
+  const user = { ...testUser(permissions), ...(eligible && { advancedExperience: true as const }) };
   const mock = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
@@ -89,6 +90,74 @@ function start(
 }
 const button = (name: string) => screen.getByRole('button', { name });
 const preview = 'Preview picking for ' + row.number;
+it('retains stock warnings, unsaved quantities and serials through both experiences with no submission', async () => {
+  const actor = userEvent.setup();
+  const mock = start(
+    (url) =>
+      url.endsWith('/search')
+        ? page()
+        : url.includes('/deliveries/')
+          ? jsonResponse(200, { data: null })
+          : detail(),
+    [...pickingPermissions, rights.deliveryRead, rights.deliveryCreate],
+    true,
+  );
+  await actor.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await actor.click(await screen.findByRole('button', { name: 'Prepare delivery' }));
+  const amount = screen.getByLabelText('Plan line 1 (ROLL)');
+  const serial = screen.getByLabelText(/Serial numbers for line 2/);
+  await actor.type(serial, 'S001');
+  await actor.clear(amount);
+  await actor.type(amount, '0.5');
+  const before = mock.mock.calls.length;
+  for (const mode of ['Advanced', 'Simple']) {
+    await actor.click(screen.getByRole('radio', { name: mode }));
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+    expect(amount).toHaveValue('0.5');
+    expect(serial).toHaveValue('S001');
+    expect(screen.getByText('Short by 0.125 M')).toBeVisible();
+    expect(screen.getByText('Batch reference required')).toBeVisible();
+    expect(screen.getByText('Serial number required for each unit')).toBeVisible();
+    expect(screen.getByText('Order references').closest('details')?.open).toBe(mode === 'Advanced');
+    expect(screen.getByText('Quantity breakdown · AB').closest('details')?.open).toBe(
+      mode === 'Advanced',
+    );
+    expect(screen.getByRole('main')).not.toHaveTextContent(/KES|margin|cost|profit/i);
+  }
+  await actor.clear(amount);
+  await actor.type(amount, '1');
+  for (const mode of ['Advanced', 'Simple']) {
+    await actor.click(screen.getByRole('radio', { name: mode }));
+    expect(screen.getByText('Planned base quantity 10 M')).toBeVisible();
+    expect(serial).toBeVisible();
+    expect(serial).toHaveValue('S001');
+  }
+  expect(mock).toHaveBeenCalledTimes(before);
+});
+it('retains delivery search, warehouse and cursor and cannot turn a preview grant into draft access', async () => {
+  const actor = userEvent.setup();
+  const mock = start(
+    (url, body) => (url.endsWith('/search') ? page([row], body.cursor ? null : row.id) : detail()),
+    undefined,
+    true,
+  );
+  await screen.findByRole('button', { name: preview }, lazyRouteWait);
+  await actor.selectOptions(screen.getByLabelText('Warehouse'), site.id);
+  await actor.type(screen.getByLabelText('Order number'), 'SO-');
+  await actor.click(button('Search deliveries'));
+  await actor.click(await screen.findByRole('button', { name: 'More orders' }));
+  await screen.findByRole('button', { name: 'Previous orders' });
+  const before = mock.mock.calls.length;
+  await actor.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(/Confirmed .* EAT/)).toBeVisible();
+  expect(button('Previous orders')).toBeVisible();
+  expect(screen.getByLabelText('Warehouse')).toHaveValue(site.id);
+  expect(screen.getByLabelText('Order number')).toHaveValue('SO-');
+  expect(mock).toHaveBeenCalledTimes(before);
+  await actor.click(button(preview));
+  expect(await screen.findByText('1 ROLL = 10 M at confirmation')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Prepare delivery|Post issue/ })).toBeNull();
+});
 it.each(
   [['*'], ['sales.orders.read'], ['sales.*'], pickingPermissions.slice(0, 3)].map((p) => [p]),
 )('denies navigation and requests without all exact grants %j', async (permissions) => {

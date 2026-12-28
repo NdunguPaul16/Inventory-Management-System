@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ExperienceDetails } from '../../components/Experience';
+import { useExperience } from '../../components/experience-context';
 import {
   commercialRights,
   pickingPage,
@@ -64,10 +66,7 @@ function PickDetails({ order }: { order: PickingPreview }) {
         <p className="font-medium">{order.warehouse}</p>
         <p>Preview only. This does not reserve stock or guarantee availability.</p>
         {order.evidence === 'unavailable' && <p className="mt-2 text-amber-900">{historyNotice}</p>}
-        <details>
-          <summary className="cursor-pointer py-3 font-semibold text-blue-800">
-            Order references
-          </summary>
+        <ExperienceDetails title="Order references">
           <p>
             {order.customer.customerNo} · {order.draftNumber} · Revision {order.version}
           </p>
@@ -76,7 +75,7 @@ function PickDetails({ order }: { order: PickingPreview }) {
             {new Date(order.confirmedAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })}{' '}
             EAT
           </p>
-        </details>
+        </ExperienceDetails>
       </Card>
       <ol className="space-y-3">
         {order.lines.map((l, index) => {
@@ -108,10 +107,7 @@ function PickDetails({ order }: { order: PickingPreview }) {
                 {l.trackSerial && (
                   <p className="font-semibold">Serial number required for each unit</p>
                 )}
-                <details>
-                  <summary className="cursor-pointer py-3 font-semibold text-blue-800">
-                    Stock and conversion details
-                  </summary>
+                <ExperienceDetails title="Stock and conversion details">
                   <p>
                     1 {l.unit} = {qty(l.factor)} at confirmation
                   </p>
@@ -123,7 +119,7 @@ function PickDetails({ order }: { order: PickingPreview }) {
                     Repeated items share the same warehouse stock in line order. Other orders may
                     need this stock too.
                   </p>
-                </details>
+                </ExperienceDetails>
               </Card>
             </li>
           );
@@ -177,6 +173,7 @@ function Preview({ id, close }: { id: string; close: () => void }) {
 }
 
 export default function PickingPage() {
+  const { advanced } = useExperience();
   const { user, authorizedRequest } = useAuth();
   const [selection, open] = useState('');
   const [input, edit] = useState<PickingQuery>(defaults);
@@ -338,6 +335,15 @@ export default function PickingPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span>
                         {o.warehouse} · {o.customer.customerNo}
+                        {advanced && (
+                          <span className="block text-sm text-slate-600">
+                            Confirmed{' '}
+                            {new Date(o.confirmedAt).toLocaleString('en-KE', {
+                              timeZone: 'Africa/Nairobi',
+                            })}{' '}
+                            EAT
+                          </span>
+                        )}
                       </span>
                       <button
                         className={secondary}

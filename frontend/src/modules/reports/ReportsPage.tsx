@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ExperienceDetails } from '../../components/Experience';
 import {
   reportOptions,
   reportQuery,
@@ -313,16 +314,16 @@ function Report({ option, site, only }: { option: Options[number]; site: string;
               Outstanding quantities only
             </label>
           )}
-          <details>
-            <summary className="cursor-pointer py-3 font-medium text-blue-800">
-              More filters
-            </summary>
+          <ExperienceDetails
+            title="More filters"
+            keepOpen={Boolean(draft.item || draft.status || draft.party)}
+          >
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {input('SKU or item', 'item')}
               {party && input(party, 'party')}
               {input('Exact status', 'status')}
             </div>
-          </details>
+          </ExperienceDetails>
           <div className="flex flex-wrap gap-2">
             <button disabled={!valid} className={primary}>
               Run report

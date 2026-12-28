@@ -28,8 +28,10 @@ function setup(
   state: 'pending' | 'prepared' | 'active' | 'standard' | 'revoked',
   permissions: string[] = [state === 'pending' ? accessControls.review : accessControls.request],
   conflict = false,
+  eligible = false,
 ) {
   const user = testUser(permissions);
+  if (eligible) user.advancedExperience = true;
   user.roles[0]!.isSystem = false;
   const posts: unknown[] = [];
   const data: PolicyBoard =
@@ -102,6 +104,28 @@ function setup(
     },
   };
 }
+it.each(['standard', 'active'] as const)(
+  'keeps the %s purchasing configuration independent of the experience',
+  async (state) => {
+    const { fetcher, posts } = setup(state, undefined, false, true);
+    if (state === 'standard')
+      await screen.findByRole('link', { name: 'Manage purchasing access' }, lazyRouteWait);
+    else await screen.findByText(/Awaiting review · Sample buyer/, {}, lazyRouteWait);
+    const main = screen.getByRole('main');
+    const original = main.innerHTML;
+    const count = fetcher.mock.calls.length;
+    expect(screen.getByRole('radio', { name: 'Simple' })).toBeChecked();
+    for (const name of ['Advanced', 'Simple']) {
+      const choice = screen.getByRole('radio', { name });
+      await userEvent.click(choice);
+      expect(choice).toBeChecked();
+      expect(main.innerHTML).toBe(original);
+      expect(main).toBeInTheDocument();
+      expect(fetcher).toHaveBeenCalledTimes(count);
+      expect(posts).toEqual([]);
+    }
+  },
+);
 it('refreshes enrollment changes even when the policy version is unchanged', async () => {
   const { withdraw } = setup('active');
   await screen.findByText(/Awaiting review · Sample buyer/, {}, lazyRouteWait);

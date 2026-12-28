@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Icon } from '../components/Icon';
+import { ExperienceSelector } from '../components/Experience';
 import { StatusBadge } from '../components/StatusBadge';
 import { useHealth } from '../modules/dashboard/hooks/useHealth';
 import { useAuth } from '../modules/auth/auth-context';
@@ -171,7 +172,7 @@ export function AppLayout() {
       </aside>
 
       <div className="lg:pl-64" inert={open}>
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center gap-x-3 border-b border-slate-200 bg-white px-4 sm:px-6">
           <button
             ref={trigger}
             type="button"
@@ -183,13 +184,14 @@ export function AppLayout() {
           >
             <Icon name={open ? 'close' : 'menu'} />
           </button>
-          <p className="truncate text-sm text-slate-500" title={title}>
+          <p className="min-w-0 flex-1 truncate text-sm text-slate-500" title={title}>
             {title}
           </p>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex min-h-16 items-center gap-3">
             <ApiStatusPill health={health} />
             <ProfileMenu />
           </div>
+          <ExperienceSelector />
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ExperienceDetails } from '../../components/Experience';
 import {
   commercialRights as grant,
   deliveryLatest,
@@ -180,6 +181,15 @@ function Editor({
                     Ordered {l.quantity} {l.unit} · Still needed {l.outstanding} {l.baseUnit} ·
                     Warehouse available {l.available} {l.baseUnit}
                   </p>
+                  <ExperienceDetails title={'Quantity breakdown · ' + l.sku}>
+                    <p>
+                      At confirmation, 1 {l.unit} = {l.factor} {l.baseUnit}
+                    </p>
+                    <p>
+                      Warehouse stock {l.onHand} {l.baseUnit} · Already reserved {l.reserved}{' '}
+                      {l.baseUnit}
+                    </p>
+                  </ExperienceDetails>
                   <label className="block max-w-sm">
                     Plan line {i + 1} ({l.unit})
                     <input

@@ -8,6 +8,8 @@ import {
   type TradingReport,
 } from '@ims/shared';
 import { filters, guidance, kes, localTime, range, scope } from './metrics';
+import { ExperienceDetails } from '../../components/Experience';
+import { useExperience } from '../../components/experience-context';
 
 function Measures({
   amounts,
@@ -62,8 +64,16 @@ export function Presentation({
   query: ReportQuery;
   drill?: (sku: string) => void;
 }) {
+  const { advanced } = useExperience();
   return (
-    <article className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
+    <article
+      className={
+        'min-w-0 space-y-4 [overflow-wrap:anywhere]' +
+        (advanced && drill
+          ? ' [&_dl]:grid [&_dl]:grid-cols-2 sm:[&_dl]:grid-cols-3 xl:[&_dl]:grid-cols-4'
+          : '')
+      }
+    >
       <header className="space-y-1">
         <h2 className="text-lg font-semibold">
           {reportTitles[r.kind]} · {r.warehouse.name} ({r.warehouse.code})
@@ -133,12 +143,9 @@ export function Presentation({
                   </p>
                   <Measures {...x} />
                   {drill ? (
-                    <details>
-                      <summary className="cursor-pointer py-3 text-sm font-medium text-blue-800">
-                        Details and tracking · {x.ref}
-                      </summary>
+                    <ExperienceDetails title={'Details and tracking · ' + x.ref}>
                       {extra}
-                    </details>
+                    </ExperienceDetails>
                   ) : (
                     extra
                   )}

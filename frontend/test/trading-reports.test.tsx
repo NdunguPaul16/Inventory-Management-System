@@ -42,8 +42,9 @@ function start(
   respond: (q: ReportQuery) => Response | Promise<Response>,
   permissions = ['reports.read', 'inventory.balances.read', 'inventory.items.read'],
   environment = 'test',
+  eligible = false,
 ) {
-  const user = testUser(permissions);
+  const user = { ...testUser(permissions), ...(eligible && { advancedExperience: true as const }) };
   const mock = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
@@ -77,6 +78,40 @@ it('protects report navigation from wildcard users', async () => {
   start(() => jsonResponse(200, data), ['*']);
   await screen.findByRole('heading', { name: 'Access denied' }, lazyRouteWait);
   expect(screen.queryByRole('link', { name: 'Trading reports' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'Advanced' })).toBeNull();
+});
+it('preserves report evidence, paging, warehouse and unsent filters without financial disclosure or new reads', async () => {
+  const user = start(
+    (q) => jsonResponse(200, { ...data, page: q.page, total: { ...total, count: 21 } }),
+    undefined,
+    'test',
+    true,
+  );
+  await user.selectOptions(
+    await screen.findByLabelText('Choose report', {}, lazyRouteWait),
+    'stock',
+  );
+  await user.click(await screen.findByRole('button', { name: 'Next' }));
+  await screen.findByText(/Page 2 · 1 of 21/);
+  const reads = vi.mocked(fetch).mock.calls.length;
+  const field = screen.getByLabelText('SKU or item');
+  expect(field).not.toBeVisible();
+  await user.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText('Tracking · Batch K')).toBeVisible();
+  expect(field).toBeVisible();
+  await user.type(field, 'A0');
+  await user.click(screen.getByRole('radio', { name: 'Simple' }));
+  expect(screen.getByText('Tracking · Batch K')).not.toBeVisible();
+  expect(field).toBeVisible();
+  expect(field).toHaveValue('A0');
+  await user.clear(field);
+  expect(field).toHaveFocus();
+  expect(field).toBeVisible();
+  expect(screen.getByLabelText('Warehouse')).toHaveValue(site);
+  expect(screen.getByText(/Page 2 · 1 of 21/)).toBeVisible();
+  expect(screen.getAllByText('1.5 KG')).toHaveLength(3);
+  expect(screen.getByRole('article')).not.toHaveTextContent(/KES|margin|cost/i);
+  expect(fetch).toHaveBeenCalledTimes(reads);
 });
 it('keeps the trial entry out of the operational sidebar', async () => {
   start(() => jsonResponse(404, {}), undefined, 'production');

@@ -5,6 +5,7 @@ import { authUserResponseSchema } from '@ims/shared';
 import { ApiRequestError, apiRequest, type ApiRequestOptions } from '../../lib/api';
 import { currentUser, login, logout, refresh } from './api/auth';
 import { AuthContext, type AuthStatus } from './auth-context';
+import { ExperienceContext } from '../../components/experience-context';
 
 function authorityKey(user: AuthUser) {
   return JSON.stringify([
@@ -26,10 +27,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const bootstrapStarted = useRef(false);
 
   const [accessRevision, setAccessRevision] = useState(0);
+  const [advanced, select] = useState(false);
+  const eligible = session.user?.advancedExperience === true;
+  const experience = useMemo(
+    () => (eligible ? { advanced, select } : { advanced: false }),
+    [advanced, eligible],
+  );
   const authority = useRef<string | null>(null);
   const applyUser = useCallback(
     (user: AuthUser) => {
       const key = authorityKey(user);
+      if (user.advancedExperience !== true || authority.current !== key) select(false);
       if (authority.current !== null && authority.current !== key) {
         sessionVersion.current += 1;
         queryClient.clear();
@@ -45,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionVersion.current += 1;
     accessToken.current = null;
     authority.current = null;
+    select(false);
     queryClient.clear();
     setSession({ status: 'anonymous', user: null });
   }, [queryClient]);
@@ -86,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await currentUser(response.data.accessToken);
       if (version !== sessionVersion.current) return;
       accessToken.current = response.data.accessToken;
+      select(false);
       applyUser(user);
     },
     [applyUser],
@@ -162,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A change of identity or grants must also discard component-local snapshots.
   return (
     <AuthContext.Provider key={accessRevision} value={value}>
-      {children}
+      <ExperienceContext.Provider value={experience}>{children}</ExperienceContext.Provider>
     </AuthContext.Provider>
   );
 }

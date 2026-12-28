@@ -237,6 +237,7 @@ for (const priced of [false, true, 'orders'])
                   }),
                 }
               : undefined,
+            priced === 'orders' ? new Set(identities.keys()) : undefined,
           ),
         );
         server = host.listen(0, '127.0.0.1');
@@ -651,6 +652,51 @@ for (const priced of [false, true, 'orders'])
                 'review overflow at ' + width,
               );
             const seller = await login(email, password);
+            const switchView = async (page, advanced) => {
+              const group = page.getByRole('group', { name: 'Experience', exact: true });
+              const from = group.getByRole('radio', { name: advanced ? 'Simple' : 'Advanced' });
+              const to = group.getByRole('radio', { name: advanced ? 'Advanced' : 'Simple' });
+              assert.ok(await from.isChecked());
+              const calls = [];
+              const count = (request) => {
+                if (/\/api\/v1\/(sales|reports|inventory)\//.test(request.url()))
+                  calls.push(request.method());
+              };
+              page.on('request', count);
+              try {
+                if (width < 600) await to.locator('..').tap();
+                else {
+                  await page.getByRole('button', { name: /^Profile menu for / }).press('Tab');
+                  assert.ok(
+                    await from.evaluate((input) => globalThis.document.activeElement === input),
+                  );
+                  await page.keyboard.press(advanced ? 'ArrowRight' : 'ArrowLeft');
+                }
+                assert.ok(await to.isChecked());
+                const style = await to.evaluate((input) => {
+                  const target = input.nextElementSibling;
+                  const css = globalThis.getComputedStyle(target);
+                  return {
+                    height: target.getBoundingClientRect().height,
+                    focused: globalThis.document.activeElement === input,
+                    outline: css.outlineStyle,
+                    color: css.color,
+                    background: css.backgroundColor,
+                  };
+                });
+                assert.ok(style.height >= 44);
+                assert.equal(style.background, 'rgb(33, 58, 107)');
+                assert.equal(style.color, 'rgb(255, 255, 255)');
+                if (width >= 600) {
+                  assert.ok(style.focused);
+                  assert.notEqual(style.outline, 'none');
+                }
+                await fits(page);
+                assert.deepEqual(calls, []);
+              } finally {
+                page.off('request', count);
+              }
+            };
             await activate(
               seller.getByRole('button', { name: 'View ' + draft.number, exact: true }),
             );
@@ -752,6 +798,9 @@ for (const priced of [false, true, 'orders'])
               await seller.getByLabel('Order number').fill(order.number);
               const warehouse = seller.getByRole('combobox', { name: 'Warehouse', exact: true });
               await warehouse.selectOption(sites[0]);
+              await switchView(seller, true);
+              assert.equal(await seller.getByLabel('Order number').inputValue(), order.number);
+              await switchView(seller, false);
               assert.equal(await warehouse.inputValue(), sites[0]);
               const searched = seller.waitForResponse(
                 (response) =>
@@ -792,6 +841,16 @@ for (const priced of [false, true, 'orders'])
               const amount = seller.getByLabel('Plan line 1 (BOX)');
               await amount.fill('1');
               await seller.getByText('Planned base quantity 10 PCS').waitFor();
+              await switchView(seller, true);
+              await seller.getByText('At confirmation, 1 BOX = 10 PCS').waitFor();
+              await seller.getByText('1 BOX = 10 PCS at confirmation').waitFor();
+              assert.equal(await amount.inputValue(), '1');
+              assert.doesNotMatch(
+                await seller.locator('main').innerText(),
+                /KES|margin|cost|profit|layer/i,
+              );
+              if (width === 390) await switchView(seller, false);
+              await seller.getByText('Planned base quantity 10 PCS').waitFor();
               await fits(seller);
               await activate(action('Review quantities'));
               await seller.getByText(/Left if issued 10 PCS/).waitFor();
@@ -805,6 +864,9 @@ for (const priced of [false, true, 'orders'])
               await seller.getByText(/Saved DN-.*Revision 2/).waitFor();
               await activate(action('Previous revision'));
               await seller.getByText(/Historical revision/).waitFor();
+              await switchView(seller, width === 390);
+              await seller.getByText(/Historical revision/).waitFor();
+              if (width === 390) await switchView(seller, false);
               await seller.getByText(/Left if issued 10 PCS/).waitFor();
               await activate(action('Latest revision'));
               await seller.getByText(/Left if issued 0 PCS/).waitFor();
@@ -872,7 +934,8 @@ for (const priced of [false, true, 'orders'])
               0,
             );
             await fits(seller);
-            if (priced === 'orders') issuePages.push({ reviewer, seller, width, activate, fits });
+            if (priced === 'orders')
+              issuePages.push({ reviewer, seller, width, activate, fits, switchView });
             else {
               await reviewer.close();
               await seller.close();
@@ -1095,7 +1158,7 @@ for (const priced of [false, true, 'orders'])
             await choose(judge, first.activate, 'Review return posting');
             await choose(judge, first.activate, 'Confirm return posting');
             await judge.getByText(/RT-.*Posted.*Saleable stock restored/).waitFor();
-            for (const { seller, reviewer, activate, fits, width } of issuePages) {
+            for (const { seller, reviewer, activate, fits, width, switchView } of issuePages) {
               if (seller !== judge) await choose(seller, activate, 'Customer returns');
               await activate(seller.getByText('Return history (5)'));
               await seller.getByLabel('Find return or movement').fill('STK-');
@@ -1138,16 +1201,35 @@ for (const priced of [false, true, 'orders'])
               await reviewer.goto(origin + '/reports/trading');
               assert.equal((await options).status(), 200);
               const list = reviewer.getByRole('combobox', { name: 'Choose report', exact: true });
-              await reviewer
-                .getByRole('combobox', { name: 'Warehouse', exact: true })
-                .selectOption(sites[0]);
+              const reportWarehouse = reviewer.getByRole('combobox', {
+                name: 'Warehouse',
+                exact: true,
+              });
+              await reportWarehouse.selectOption(sites[0]);
               await list.selectOption('stock');
               await reviewer.getByText('50 PCS', { exact: true }).first().waitFor();
               await activate(reviewer.getByText('More filters'));
               await reviewer.getByLabel('SKU or item').fill(item.sku);
+              await switchView(reviewer, true);
+              await switchView(reviewer, false);
+              assert.equal(await reviewer.getByLabel('SKU or item').inputValue(), item.sku);
+              assert.ok(await reviewer.getByLabel('SKU or item').isVisible());
+              assert.equal(await reportWarehouse.inputValue(), sites[0]);
               await choose(reviewer, activate, 'Run report');
               await reviewer.getByText('Item ' + item.sku, { exact: true }).waitFor();
               await activate(reviewer.getByText(/Details and tracking/).first());
+              await switchView(reviewer, true);
+              assert.ok(
+                await reviewer
+                  .getByRole('button', { name: 'Filter to ' + item.sku })
+                  .first()
+                  .isVisible(),
+              );
+              assert.doesNotMatch(
+                await reviewer.getByRole('article').innerText(),
+                /KES|margin|cost|profit/i,
+              );
+              if (width === 390) await switchView(reviewer, false);
               await fits(reviewer);
               await reviewer.evaluate(() => {
                 globalThis.window.print = () => {
@@ -1176,6 +1258,12 @@ for (const priced of [false, true, 'orders'])
               );
               await list.selectOption('valuation');
               await reviewer.getByText('KES 200.00', { exact: true }).first().waitFor();
+              await switchView(reviewer, width === 390);
+              await reviewer.getByText('KES 200.00', { exact: true }).first().waitFor();
+              t.diagnostic(
+                'Shared experience, unchanged drafts, history, filters, financial visibility and selector interaction passed at ' +
+                  width,
+              );
               await fits(reviewer);
               assert.deepEqual(await protectedData(), ledger);
               t.diagnostic(
