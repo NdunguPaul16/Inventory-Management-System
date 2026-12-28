@@ -85,7 +85,10 @@ type Line = {
 };
 export async function receivingFixture(
   origin?: string,
-  options: { reviewerCopies?: boolean } = {},
+  options: { reviewerCopies?: boolean } & Pick<
+    Parameters<typeof createApp>[0],
+    'stockAssignment' | 'commercialReview'
+  > = {},
 ) {
   const db = mongoose.connection.db!;
   disposable(db);
@@ -106,7 +109,8 @@ export async function receivingFixture(
     supportedCurrencies: ['KES'],
   });
   const app = createApp({
-    stockAssignment: () => 'all',
+    stockAssignment: options.stockAssignment ?? (() => 'all'),
+    ...(options.commercialReview && { commercialReview: options.commercialReview }),
     logger: silentLogger,
     environment: 'test',
     corsOrigins: origin ? [origin] : [],

@@ -25,11 +25,11 @@ export const inv = '/inventory';
 const record = z.object({ id: z.string(), updatedAt: z.string() });
 
 // Use real logins and routes after the existing disposable fixture provisions separate duties.
-export async function stockBusiness() {
+export async function stockBusiness(options: Parameters<typeof receivingFixture>[1] = {}) {
   const db = mongoose.connection.db!;
   disposable(db);
   expect((await db.command({ connectionStatus: 1 })).authInfo.authenticatedUsers).toHaveLength(1);
-  const f = await receivingFixture(undefined, { reviewerCopies: true });
+  const f = await receivingFixture(undefined, { ...options, reviewerCopies: true });
   await Promise.all([Category.init(), Supplier.init(), StockAction.init(), StockCount.init()]);
   const catalogue = await f.identity('Catalogue clerk', [
     'inventory.categories.read',

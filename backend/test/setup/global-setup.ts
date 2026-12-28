@@ -13,6 +13,12 @@ declare module 'vitest' {
  * not a standalone mongod: multi-document transactions require one.
  */
 export default async function setup(project: TestProject) {
+  const { endpoint, stop } = await isolatedReplica();
+  project.provide('mongoUri', endpoint.href);
+  return stop;
+}
+
+export async function isolatedReplica() {
   const secret = () => randomBytes(32).toString('hex');
   const password = secret();
   const replSet = await MongoMemoryReplSet.create({
@@ -53,8 +59,10 @@ export default async function setup(project: TestProject) {
   endpoint.username = 'fixture_runner';
   endpoint.password = password;
   endpoint.searchParams.set('authSource', 'admin');
-  project.provide('mongoUri', endpoint.href);
-  return async () => {
-    await replSet.stop();
+  return {
+    endpoint,
+    stop: async () => {
+      await replSet.stop();
+    },
   };
 }

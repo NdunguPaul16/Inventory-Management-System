@@ -1,5 +1,6 @@
-import { orderIndexes, orderTable, orderValidator } from '../src/modules/sales/order-store.js';
-import { noteTable, noteIndexes, noteValidator } from '../src/modules/sales/delivery-store.js';
+import { orderTable } from '../src/modules/sales/order-store.js';
+import { noteTable } from '../src/modules/sales/delivery-store.js';
+import { provisionSales } from './sales-storage.js';
 import { issueTable, issueIndexes, issueValidator } from '../src/modules/sales/issue-store.js';
 import { deliveryState, matchesProgress } from '../src/modules/sales/picking.js';
 import { Counter } from '../src/modules/counters/model.js';
@@ -26,18 +27,10 @@ import {
   type SaleSnapshot,
 } from '@ims/shared';
 import { createTestApp, fixtureAccessToken, snapshotStockState } from './helpers.js';
-import {
-  customerCollection,
-  customerIndexes,
-  customerValidator,
-} from '../src/modules/customers/model.js';
+import { customerCollection } from '../src/modules/customers/model.js';
 import { createCustomer } from '../src/modules/customers/service.js';
-import { draftCollection, draftIndexes, pricedDraftValidator } from '../src/modules/sales/model.js';
-import {
-  pricingCollection,
-  pricingIndexes,
-  pricingValidator,
-} from '../src/modules/pricing/model.js';
+import { draftCollection } from '../src/modules/sales/model.js';
+import { pricingCollection } from '../src/modules/pricing/model.js';
 import { Item } from '../src/modules/inventory/items/model.js';
 import { Location } from '../src/modules/inventory/locations/model.js';
 import {
@@ -80,24 +73,7 @@ async function person(permissions: string[]) {
 type Actor = Awaited<ReturnType<typeof person>>;
 const app = createTestApp();
 let maker: Actor, warehouseId: string, itemId: string, customerId: string;
-beforeAll(async () => {
-  const db = mongoose.connection.db!;
-  await db
-    .collection<{ _id: string; sequence: number }>('sales_review_events')
-    .insertOne({ _id: 'trial', sequence: 0 });
-  await db.createCollection('sales_orders', { validator: orderValidator });
-  await orderTable(db).createIndexes(orderIndexes);
-  await db.createCollection('delivery_draft_revisions', { validator: noteValidator });
-  await noteTable(db).createIndexes(noteIndexes);
-  await db.createCollection('posted_deliveries', { validator: issueValidator });
-  await issueTable(db).createIndexes(issueIndexes);
-  await db.createCollection('customers', { validator: customerValidator });
-  await customerCollection().createIndexes(customerIndexes);
-  await db.createCollection(draftCollection().collectionName, { validator: pricedDraftValidator });
-  await draftCollection().createIndexes(draftIndexes);
-  await db.createCollection(pricingCollection().collectionName, { validator: pricingValidator });
-  await pricingCollection().createIndexes(pricingIndexes);
-});
+beforeAll(provisionSales);
 beforeEach(async () => {
   maker = await person(author);
   const key = randomUUID().slice(0, 8).toUpperCase();
@@ -1988,6 +1964,67 @@ it('delivery correction blocks an earlier issue after a subsequent shipment', as
     .expect(409);
   expect(res.body.error.message).toContain('later delivery');
 });
+
+it.each(['issue', 'correction'] as const)(
+  'rolls back %s when a separate role update withdraws posting rights during the transaction',
+  async (kind) => {
+    // Interrupt just after the final audit insert, before the last authorization read.
+    const prepare = async () => {
+      if (kind === 'correction') {
+        const t = await correctionTrial();
+        const command = await t.authorize();
+        return {
+          role: t.checker.role,
+          grant: rights.reversalPost,
+          action: 'delivery_reversal.posted',
+          run: () => t.run(command, t.checker),
+        };
+      }
+      const t = await issueTrial();
+      const command = await t.release(await t.prepare());
+      return {
+        role: t.operator.role,
+        grant: rights.issue,
+        action: 'sales_delivery.post',
+        run: () => t.postNote(command),
+      };
+    };
+    const op = await prepare();
+    const snapshot = async () => [
+      ...(await snapshotStockState()),
+      ...(await Promise.all(
+        [
+          'sales_review_events',
+          'delivery_draft_revisions',
+          'posted_deliveries',
+          'sales_orders',
+        ].map((name) => mongoose.connection.db!.collection(name).find().sort({ _id: 1 }).toArray()),
+      )),
+    ];
+    const before = await snapshot();
+    const original = AuditLog.create.bind(AuditLog);
+    let withdrawals = 0;
+    const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+      ...args: Parameters<typeof original>
+    ) => {
+      const saved = await original(...args);
+      const docs: unknown = args[0];
+      if (Array.isArray(docs) && docs[0]?.action === op.action) {
+        const result = await Role.updateOne({ _id: op.role }, { $pull: { permissions: op.grant } });
+        withdrawals += result.modifiedCount;
+      }
+      return saved;
+    }) as typeof original);
+    try {
+      await op.run().expect(403);
+    } finally {
+      race.mockRestore();
+    }
+    expect(withdrawals).toBe(1);
+    await op.run().expect(403);
+    expect(await snapshot()).toEqual(before);
+  },
+);
 
 it('delivery correction restores an encrypted fictional backup with complete posting and audit links after rollback', async () => {
   const t = await correctionTrial();
