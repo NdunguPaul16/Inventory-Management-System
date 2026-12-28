@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { pickingPermissions, commercialRights as rights, type DeliveryNote } from '@ims/shared';
 import { deliveryWorkbook } from '../src/modules/sales/delivery-workbook';
 import { correctionWorkbook } from '../src/modules/sales/correction-workbook';
+import { returnWorkbook } from '../src/modules/sales/return-workbook';
 import { unzipSync, strFromU8 } from 'fflate';
 import {
   healthBody,
@@ -241,6 +242,7 @@ it('allows scoped history alone without pricing, print, Excel, draft access or p
   await user.click(await screen.findByText(/Posted DN-/));
   expect(screen.getByText(/Issued 1 ROLL/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Delivery corrections' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Customer returns' })).toBeNull();
   expect(
     screen.queryByRole('button', {
       name: /issue|Prepare delivery|Verify FIFO|Print posted|Export posted/i,
@@ -324,6 +326,95 @@ it('guides corrections with whole units, dispatch attestation and rechecks acces
   await user.click(button('Review correction'));
   await screen.findByText(/Corrections unavailable/);
   expect(screen.queryByLabelText(/Correction reason/)).toBeNull();
+});
+const returned = {
+  row: 1,
+  line: 1,
+  sku: line.sku,
+  name: '=1+1',
+  available: '10',
+  unit: line.unit,
+  baseUnit: line.baseUnit,
+  factor: line.factor,
+  batch: 'Original batch',
+  serial: null,
+};
+const handover = { at: note.savedAt, reference: 'HO-1' };
+it('keeps custody and held formulas editable while preserving original saleable amounts and safe text', () => {
+  const copy = {
+    ...{ number: posted.number, version: posted.version },
+    reference: 'RT-2026-00001',
+    revision: 5,
+    status: 'Posted' as const,
+    at: note.savedAt,
+    order: row.number,
+    customer: row.customer,
+    origin: site,
+    destination: site,
+    handover,
+    reason: 'Box exchanged',
+    discrepancy: null,
+    inspection: 'Part damaged',
+    decisionReason: 'Reviewed',
+    expiresAt: note.savedAt,
+    lines: [
+      {
+        ...returned,
+        requested: '10',
+        received: '10',
+        condition: { row: 1, restock: '7', quarantine: '1', damaged: '2' },
+      },
+    ],
+    movements: [{ ...posted.movements[0]!, quantity: '7' }],
+    settlement: 'Separate decision required' as const,
+  };
+  const xml = strFromU8(unzipSync(returnWorkbook(copy))['xl/worksheets/sheet1.xml']!);
+  for (const s of [
+    '<f>D7-SUM(E7:G7)</f>',
+    '<f>SUM(F7:G7)</f>',
+    'r="K7" s="3"><v>7</v>',
+    'Original batch',
+    '=1+1',
+  ])
+    expect(xml).toContain(s);
+  expect(xml.replaceAll('<pageMargins ', '<')).not.toMatch(/<f>1\+1|cost|profit|margin|KES/i);
+  expect(() =>
+    returnWorkbook({ ...copy, lines: [{ ...copy.lines[0]!, received: '1.1234567890123456' }] }),
+  ).toThrow(RangeError);
+});
+it('requires handover, guides a keyboard return in base units and clears access on denial', async () => {
+  const user = userEvent.setup();
+  let ready = false;
+  start(
+    (url, body) => {
+      if (url.endsWith('/posted')) return jsonResponse(200, { data: [posted], check: null });
+      if (url.endsWith('/returns'))
+        return body.action === 'history'
+          ? jsonResponse(200, {
+              data: [],
+              remaining: ready ? [returned] : [],
+              sites: [site],
+              handover: ready ? handover : null,
+              binding: 'a'.repeat(64),
+            })
+          : jsonResponse(403, {});
+      return url.endsWith('/search') ? page() : detail();
+    },
+    [...pickingPermissions, rights.issued, rights.returnRead, rights.returnRequest],
+  );
+  await user.click(await screen.findByRole('button', { name: preview }, lazyRouteWait));
+  await user.click(await screen.findByText(/Posted DN-/));
+  button('Customer returns').focus();
+  await user.keyboard('{Enter}');
+  await screen.findByText(/Waiting for verified customer handover/);
+  expect(screen.queryByLabelText(/Return quantity/)).toBeNull();
+  ready = true;
+  await user.click(button('Reload returns'));
+  await user.type(await screen.findByLabelText('Return quantity 1 (M)'), '1.5');
+  await user.type(screen.getByLabelText(/Return reason/), 'Broken seal');
+  await user.click(button('Request return'));
+  await screen.findByText(/Customer returns unavailable/);
+  expect(screen.queryByLabelText(/Return reason/)).toBeNull();
 });
 it('requires a separate confirmation and keeps uncertain retries on the same request', async () => {
   const user = userEvent.setup(),

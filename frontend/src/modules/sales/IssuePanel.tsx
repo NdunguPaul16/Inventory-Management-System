@@ -21,6 +21,7 @@ import { downloadSheet } from '../../lib/single-sheet';
 import { PrintCopy } from './DraftDocument';
 import { primary, secondary } from './display';
 import { CorrectionPanel } from './CorrectionPanel';
+import { ReturnPanel } from './ReturnPanel';
 
 function date(value: string) {
   return new Date(value).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' }) + ' EAT';
@@ -281,6 +282,7 @@ export function IssuePanel({ order }: { order: PickingPreview }) {
             </summary>
             <Evidence note={n} />
             {can(rights.reversalRead) && <CorrectionPanel path={path} note={n} />}
+            {can(rights.returnRead) && <ReturnPanel path={path} note={n} />}
             <div className="flex flex-wrap gap-2">
               {can(rights.issuePrint) && (
                 <button

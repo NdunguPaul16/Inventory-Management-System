@@ -73,6 +73,7 @@ export function singleSheet(
     | 'Sales order'
     | 'Posted delivery'
     | 'Delivery reversal'
+    | 'Customer return'
     | 'Delivery draft',
   pane = 'D7',
 ) {

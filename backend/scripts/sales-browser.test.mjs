@@ -13,6 +13,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { createTestApp } from '../test/helpers.ts';
+import { attestHandover } from '../test/return-handover.ts';
 import {
   pricingCollection,
   pricingIndexes,
@@ -179,6 +180,11 @@ for (const priced of [false, true, 'orders'])
                     commercialRights.issueCosts,
                     commercialRights.reversalRead,
                     commercialRights.reversalRequest,
+                    commercialRights.returnRead,
+                    commercialRights.returnRequest,
+                    commercialRights.returnReceive,
+                    commercialRights.returnInspect,
+                    commercialRights.returnCosts,
                   ]
                 : []),
             ],
@@ -578,6 +584,11 @@ for (const priced of [false, true, 'orders'])
                         commercialRights.reversalPost,
                         commercialRights.reversalPrint,
                         commercialRights.reversalExport,
+                        commercialRights.returnRead,
+                        commercialRights.returnReview,
+                        commercialRights.returnPost,
+                        commercialRights.returnPrint,
+                        commercialRights.returnExport,
                       ]
                     : []),
                 ],
@@ -668,8 +679,23 @@ for (const priced of [false, true, 'orders'])
               assert.equal(await seller.getByRole('button', { name: 'Edit draft' }).count(), 0);
               await activate(seller.getByRole('button', { name: 'Sales orders', exact: true }));
               await seller.getByLabel('Order, draft or customer').fill(draft.number);
+              const filtered = seller.waitForResponse(
+                (res) =>
+                  res.url().endsWith('/orders/search') &&
+                  res.request().postDataJSON()?.q === draft.number,
+              );
               await activate(seller.getByRole('button', { name: 'Search orders' }));
+              const response = await filtered;
+              assert.equal(response.status(), 200);
+              const hits = (await response.json()).data;
+              assert.equal(hits.length, 1);
               const match = seller.getByRole('button', { name: /^SO-/ });
+              await seller.waitForFunction((expected) => {
+                const rows = [...globalThis.document.querySelectorAll('button')].filter((b) =>
+                  b.textContent.startsWith('SO-'),
+                );
+                return rows.length === 1 && rows[0].textContent.startsWith(expected);
+              }, hits[0].number);
               await seller.getByText('Loading orders…').waitFor({ state: 'hidden' });
               await match.first().waitFor();
               await activate(match);
@@ -1024,8 +1050,6 @@ for (const priced of [false, true, 'orders'])
               await reviewer.getByText(/Restored here KES 40.00/).waitFor();
               assert.equal(await reviewer.getByText(/Restored here KES 40.00/).count(), 1);
               await fits(reviewer);
-              await seller.close();
-              await reviewer.close();
               t.diagnostic(
                 'Correction preview, independent approval, cancellation, restored cost, print and editable Excel passed at ' +
                   width,
@@ -1033,6 +1057,81 @@ for (const priced of [false, true, 'orders'])
             }
             assert.equal(await StockMovement.countDocuments({ movementType: 'SALE_REVERSAL' }), 1);
             assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '40');
+            assert.deepEqual((await protectedData()).slice(3), before.slice(3));
+            await attestHandover(number);
+            for (const { reviewer, activate, fits } of issuePages) {
+              await choose(reviewer, activate, 'Customer returns');
+              await reviewer.getByText(/Eligible 10 PCS/).waitFor();
+              await reviewer.getByLabel('Return quantity 1 (PCS)').fill('10');
+              await reviewer.getByLabel(/Return reason/).fill('Box returned intact');
+              await fits(reviewer);
+            }
+            const clerk = last.reviewer,
+              judge = first.seller;
+            await clerk.getByLabel('Receiving warehouse').selectOption(sites[0]);
+            await choose(clerk, last.activate, 'Request return');
+            await clerk.getByLabel('Received quantity 1 (PCS)').fill('10');
+            await choose(clerk, last.activate, 'Record custody');
+            await clerk.getByLabel('Saleable 1 (PCS)').fill('10');
+            await clerk.getByLabel('Quarantine 1 (PCS)').fill('0');
+            await clerk.getByLabel('Damaged 1 (PCS)').fill('0');
+            await clerk.getByLabel(/Inspection findings/).fill('Box and seals inspected');
+            await last.fits(clerk);
+            await choose(clerk, last.activate, 'Save inspection');
+            await clerk.getByText(/RT-.*Inspected.*No stock moved/).waitFor();
+            await choose(judge, first.activate, 'Customer returns');
+            await judge.getByLabel(/Independent review reason/).fill('Independently verified');
+            await choose(judge, first.activate, 'Approve return');
+            await choose(judge, first.activate, 'Review return posting');
+            await choose(judge, first.activate, 'Cancel posting');
+            assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '40');
+            await choose(judge, first.activate, 'Review return posting');
+            await choose(judge, first.activate, 'Confirm return posting');
+            await judge.getByText(/RT-.*Posted.*Saleable stock restored/).waitFor();
+            for (const { seller, reviewer, activate, fits, width } of issuePages) {
+              if (seller !== judge) await choose(seller, activate, 'Customer returns');
+              await activate(seller.getByText('Return history (5)'));
+              await seller.getByLabel('Find return or movement').fill('STK-');
+              await seller.getByText(/Restocked 10 PCS/).waitFor();
+              assert.equal(
+                await seller.getByRole('button', { name: 'Check return value' }).count(),
+                0,
+              );
+              await fits(seller);
+              await choose(seller, activate, 'Print return');
+              await seller.waitForFunction(() =>
+                globalThis.document.body.dataset.copy?.includes('Posted customer return'),
+              );
+              const printed = await seller.evaluate(() => globalThis.document.body.dataset.copy);
+              assert.match(printed, /Restocked 10 PCS/);
+              assert.doesNotMatch(printed, /KES|profit|cost|margin/i);
+              const ready = seller.waitForEvent('download');
+              await choose(seller, activate, 'Export return Excel');
+              const xml = strFromU8(
+                unzipSync(await readFile(await (await ready).path()))['xl/worksheets/sheet1.xml'],
+              );
+              for (const v of [
+                'POSTED CUSTOMER RETURN',
+                '<f>D7-SUM(E7:G7)</f>',
+                '<f>SUM(F7:G7)</f>',
+                'r="K7" s="3"><v>10</v>',
+                'STK-',
+              ])
+                assert.ok(xml.includes(v));
+              assert.doesNotMatch(xml.replaceAll('<pageMargins ', '<'), /KES|profit|cost|margin/i);
+              await choose(reviewer, activate, 'Reload returns');
+              await activate(reviewer.getByText('Return history (5)'));
+              await choose(reviewer, activate, 'Check return value');
+              await reviewer.getByText(/Restored saleable value KES 40.00/).waitFor();
+              await fits(reviewer);
+              await seller.close();
+              await reviewer.close();
+              t.diagnostic(
+                'Customer custody, return history, restricted value and copies passed at ' + width,
+              );
+            }
+            assert.equal(await StockMovement.countDocuments({ movementType: 'SALE_RETURN' }), 1);
+            assert.equal((await StockBalance.findOne(stock)).onHand.toString(), '50');
             assert.deepEqual((await protectedData()).slice(3), before.slice(3));
           }
         }
