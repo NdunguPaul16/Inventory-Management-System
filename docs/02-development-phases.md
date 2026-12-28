@@ -1,5 +1,7 @@
 # Development Phases
 
+**28 December 2026 · TRD-3B–F.** [Customer returns](sales-review.md#customer-returns-walkthrough) implemented for fictional use after owner approval of all three policies. Stock and Purchasing remains an internal milestone. Trading MVP now has a controlled sale, issue, correction and return path. Recommend essential read-only trading and stock reports next, subject to approval. Preserve applicable invoicing controls, protected cost access, live handover, custody, operational and regulatory gates. Keep every phase 0–10 module across Standard and Compact.
+
 **28 December 2026 · TRD-3A.** Owner authorized disposable customer returns development. [Policy review](sales-review.md#customer-return-control-boundary) is in progress. The earlier proposal below is historical. No live activation or approval for supplier returns, invoicing, refunds or the subsequent phase.
 
 **28 December 2026 · TRD-2E.5.** [Connected outbound exercise](sales-review.md#controlled-outbound-acceptance) covers fictional purchasing through reissue, warehouse boundaries and isolated recovery. Automated evidence only. Standard and Compact remain authorization configurations of one product. Stock and Purchasing remains an internal milestone. Trading MVP retains customers, sales, issues, returns, essential reports and applicable invoicing controls. Next proposed approval is [TRD-3 customer returns](sales-review.md#proposed-trd-3-decision). Preserve phases 0–10 and all security, operational, tax and release gates.

@@ -1,5 +1,7 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+**28 December 2026 · Trading MVP · TRD-3B–F.** [Customer returns](sales-review.md#customer-returns-walkthrough) run against authenticated disposable replicas only. Trusted handover of the corrected delivery, a customer-linked RT reference, custody at an authorized site, quantified inspection, independent approval and explicit posting protect original fulfillment. Only posted saleable goods enter inventory at attributable issue cost and new FIFO age. Retain withheld quantities outside saleable stock. No settlement, write-off, release from hold, live grants or provisioning.
+
 ## TRD-2E.5 · Outbound evidence boundary · 28 December 2026
 
 [Controlled outbound acceptance](sales-review.md#controlled-outbound-acceptance) connects existing modules on generated, authenticated test databases. Confirmed terms and stock history remain distinct. A pre-dispatch correction restores original cost and reopens demand. A replacement needs another independent check. Read the confirmed order against net posted quantities. Validate every site against movements, remaining layer quantities and values, and balances. Recheck exact authority before transaction completion. No new runtime endpoint, role, index, schema, invoice, return or workflow.

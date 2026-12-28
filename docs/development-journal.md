@@ -1,5 +1,17 @@
 # Development journal
 
+## 28 December 2026 · TRD-3B–F · Controlled customer returns
+
+**Before implementation · Class D.** Owner approved the three TRD-3A recommendations for authenticated fictional development only. Doctor passed offline on the clean authoritative worktree at `8a74466`. The fetched candidate and draft PR #2 matched. Preserve 857 checks, prior acceptance and all worktrees. Reuse the sales trial, reviewed issue slices, server-side assignments, exact grants and transaction fence. Add custody and inspection before independent authorization and stock posting. Protect original fulfillment, cost confidentiality and the existing correction path. No operational activation, financial settlement, damaged-stock disposal or release.
+
+**Implementation.** `94800eb` implements the TRD-3B handover and claim, C discrepancy and custody, D independent review and FIFO posting, and F settlement boundary in the existing trial. `17ba4fb` adds E guided preparation, detailed history and redacted print and Excel copies. [Operator instructions](sales-review.md#customer-returns-walkthrough) and [acceptance evidence](stage-11-operational-acceptance.md#28-december-2026--trd-3bf-controlled-returns). Staff can distinguish a physical hand-back from a dispatch mistake and restore only inspected saleable goods without reopening demand.
+
+**Local gates.** 869/869 workspace cases, comprising 134 shared, 506 backend with a single worker and coverage, and 229 frontend. Twelve additions preserve the 857 baseline. Overlapping subsets include 8 return cases and 17 picking cases. Engine line coverage 91.10%, service 90.72%. Encrypted recovery included in the return tests. Built application walkthrough passed at 1366/390/320. Stock and supplier index regressions 5/5 each, release content 4/4. Type checks, lint, formatting, workspace resolution and production builds passed. Both audits found zero known vulnerabilities. Existing local extraneous packages and 524.29 kB frontend entry warning remain.
+
+**Corrections during verification.** Initial new checks included expected audit inserts in the unchanged stock snapshot and read earlier fictional transactions. Verified audit transitions separately and scoped checks to item and reference. Added a missing-revision check against audit history and protected issued serials from generic inbound adjustments. Fixed the workbook title type, React callback declaration and formatting. The first built run saw two orders before the filter response. The fixture now waits for the exact draft query, asserts one response row and waits for that same unique row before selecting. Original assertions and time limits retained.
+
+**Limits.** One active claim per delivery. Independent reviewer posts with a separate permission. Rejected physical goods remain held. The fictional handover feed is fixture-only. No live operational, fiscal, printer or owner sign-off. Keep PR #2 draft, production isolated and later work subject to approval.
+
 ## 28 December 2026 · TRD-3A · Customer returns policy review
 
 **Before implementation · Class D.** Doctor passed offline in the clean authoritative `inventory-category-review` worktree on `work/stage-12-category-review`. Explicit fetch, candidate and open draft PR #2 matched `ec868f0`. No upstream configured. Preserve 857 checks, 11 worktrees and 36 unrelated local-only commits. The authenticated test harness restricts access to generated database names and a temporary loopback replica on a non-default port.

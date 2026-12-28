@@ -1,5 +1,21 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 28 December 2026 · TRD-3B–F controlled returns
+
+[Walkthrough and access model](sales-review.md#customer-returns-walkthrough). Existing 857 checks retained. All customer, handover, inspection, stock and approval records in this exercise were fictional. No privileges or operational data changed.
+
+| Control | Evidence |
+| --- | --- |
+| Eligibility | Missing handover refused. Three issued less one corrected leaves two. Overclaim refused. Exactly one of two simultaneous requests accepted. Post-handover pre-dispatch correction refused. |
+| Custody and inspection | Three requested, 2.5 received with explanation. 0.125 saleable, 1.375 quarantined and one damaged. Only 0.125 entered FIFO for four cents. Half a unit remained eligible. All-held retry produced no inventory changes. |
+| Traceability | Original pack of two retained after catalogue factor changed to nine. Second lot restored at the other authorized site. Wrong sites, changed serial links, fractional serials and an ordinary adjustment of a held serial refused. |
+| Financial integrity | Three independent partial postings returned 33, 34 and 33 cents. Concurrent identical retries returned the same document with one movement per posting. A modified layer or missing revision failed reconciliation. Original fulfillment and sale snapshots unchanged. No credit, reservation, invoice, payment, refund or journal entry. |
+| Security and failure | Denied wildcard and same-person aliases. Expiry exactly at 15 minutes, revoked session and changed inspection refused. Withdrawing the posting grant after the final audit insert rolled back the entire transaction. No existing regression was removed. |
+| Recovery | Encrypted fictional snapshot, corruption check, second authenticated replica and full data comparison passed. Independently checked both sites at one unit and 70 cents each, plus return, movement and audit references. No persistent recovery exercise. |
+| Interface | Built Edge walkthrough with 1366 desktop keyboard and 390/320 mobile touch. Custody and inspection on 320, independent review, cancellation and posting at 1366. History, redacted print content, downloaded editable formula XML, restricted value and width checks at all three sizes. One posted return raised the test balance from 40 to 50, with KES 40.00 restored. |
+
+Shared guided and detailed paths verified. The future preference switch, physical printer, interactive Excel recalculation, assistive technology and owner acceptance remain unverified. Retain hosting, proof-of-delivery, user commissioning, role and session recovery, legal, fiscal, performance and production recovery gates. The trial cannot certify a live deployment.
+
 ## 28 December 2026 · TRD-3A baseline
 
 At `ec868f0` the earlier 857 passes remain baseline evidence. Six targeted existing commercial tests passed on a generated authenticated replica. They cover fractional issue allocation, repeated corrections, original packs and lots, serial provenance, fractional restoration and the post-approval dispatch block. The name filter excluded 84 other cases in that file. This check establishes reusable outbound prerequisites only. No customer return has been accepted by this check. [New acceptance obligations](sales-review.md#customer-return-control-boundary) include held stock exclusion, original-cost restoration, cross-document races, recovery and separate commercial settlement.

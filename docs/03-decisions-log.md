@@ -1,5 +1,15 @@
 # Decisions Log
 
+## 28 December 2026 · TRD-3B–F · Authorized customer returns
+
+Owner approved all three policies. The TRD-3A proposal below is historical.
+
+- **B · Evidence.** A posted issue cannot establish handover. The trusted fictional feed records the corrected complete delivery under the same writer fence as corrections. Bind the confirmed customer, order, delivery revision and correction history. Accept only a reference to server-derived rows. One active request per delivery serializes claims. Sequential partial returns are supported. This conservative trial limit also requires access to every site in the linked history before showing it.
+- **C · Custody.** Use original base units, grouped by issue line and lot or individual serial. Record counted goods, explain shortages, then account for every received unit. Rejection after receipt leaves the goods held. Rejection before receipt releases the request. Keep unresolved goods out of the stock engine. No separate valuation for damage or quarantine.
+- **D · Approval and stock.** Reuse the trial fence, historical issue and reversal reconciliation, session and verified-person checks, stock engine and redacted audit. The reviewer must differ from every preparer. In this trial the same reviewer needs a separate grant to post. Require a fresh decision at 15 minutes and fail closed on changed evidence. Freeze the RT history with a linked digest and compare it to audit events, movement, posting and layer links. This detects drift within the trusted store. Independent tamper-resistant retention remains a release gate.
+- **E · Presentation.** Preserve the familiar delivery preview, accessible forms, detailed revisions, separately authorized copies and workbook precision checks. The common path keeps essential warnings visible. No competing mode switch.
+- **F · Settlement.** Preserve original order snapshots, customer and delivery linkage. No automatic credit, tax adjustment, account balance, stock reissue, invoice, payment, write-off or refund. Explicit approval and reconciliation are required before any future financial integration.
+
 ## 28 December 2026 · TRD-3A · Proposed return controls
 
 **Awaiting owner policy confirmation.** The [control boundary](sales-review.md#customer-return-control-boundary) separates pre-dispatch mistakes, customer custody, return inspection, inventory posting and future settlement. Keep the shared order, review, warehouse and FIFO services. Reuse the existing authenticated test-only route boundary and transaction fence. Preserve approved commercial terms and fulfillment. Keep S03 cost grants separate from operational history, print and Excel.

@@ -1,5 +1,14 @@
 # Learning notes — repository and scope reconciliation
 
+## 28 December 2026 · Customer returns
+
+A correction answers “Did stock leave by mistake?” A return answers “What came back from the customer?” Correcting an issue can reopen delivery demand. Returning a handed-over item keeps the original delivery complete.
+
+- A counted unit is in custody. It becomes available for sale only after inspection, independent approval and posting. If five arrive and two are damaged, at most three can re-enter FIFO.
+- FIFO age and cost answer different questions. Original issue slices say what the goods cost. Posting time says when returned stock became available again. Three equal partial restorations of a 100-cent slice use cumulative targets of 33, 67 and 100 cents, so the entries are 33, 34 and 33.
+- Separate accounting evidence from physical stock. An editable spreadsheet can help an operator check a split. It has no authority to post stock or to give credit.
+- A database shared by fictional tests still contains prior scenarios. Scope assertions by item, reference and site. Check expected audit changes separately from unchanged balances, counters and layers. A request ID protects repeated clicks. A version and the writer fence protect different requests racing for the same goods.
+
 ## 28 December 2026 · TRD-3A · Separate delivery, custody and money
 
 A posted delivery answers “What left stock?” The handover record answers “What reached the customer?” An inspection answers “Which pieces can be sold again?” A future credit note answers a different question about money. Each needs its own evidence. A customer return must leave the original delivery history intact. If a later credit note also receives stock, one physical piece appears twice.
