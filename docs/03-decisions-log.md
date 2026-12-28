@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 28 December 2026 · TRD-3A · Proposed return controls
+
+**Awaiting owner policy confirmation.** The [control boundary](sales-review.md#customer-return-control-boundary) separates pre-dispatch mistakes, customer custody, return inspection, inventory posting and future settlement. Keep the shared order, review, warehouse and FIFO services. Reuse the existing authenticated test-only route boundary and transaction fence. Preserve approved commercial terms and fulfillment. Keep S03 cost grants separate from operational history, print and Excel.
+
+1. Recommend independent server evidence of handover bound to the customer, date, delivery and corrected quantities. A client checkbox cannot establish custody. Alternative is a separate independent handover review for every claim.
+2. Recommend explicit access to both the originating and active receiving sites. Keep an original-site-only option for businesses that prohibit cross-site returns. Segregate physical custody, discrepancies and stock. Hold damaged goods without valuation, disposal, write-off or release pending separate approval.
+3. Recommend matching serials and lots, then the earliest eligible original issue slices, cumulative integer cents and new FIFO age on saleable posting. Retain original layer references. Original receipt age would advance returned goods ahead of stock received during the customer's custody. Require verified independent approval, separate posting authority and a 15-minute decision lifetime. Three-person posting remains an option.
+
 ## 28 December 2026 · TRD-2E.5 · Independent acceptance
 
 Reuse the authenticated purchasing scenario, commercial storage definitions and temporary replica factory. Pass explicit account-to-warehouse assignments through the existing test application. Use a separate verified person for checking, then test both a distinct issuer and an independently authorized checker who may also post. No role or runtime changes. Compact charter approval remains a separate regression at the common purchase boundary.

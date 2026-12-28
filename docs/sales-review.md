@@ -1,5 +1,20 @@
 # Trading MVP · Warehouse readiness and commercial review
 
+## Customer return control boundary
+
+**TRD-3A · 28 December 2026.** The owner approved fictional development and verification of customer returns. Consequential policy choices require separate confirmation. The existing posted DN proves stock left the ledger. It cannot prove physical handover. The correction clearance check only concerns errors before dispatch.
+
+| Evidence | Reusable source | Test obligation |
+| --- | --- | --- |
+| Customer and delivery | Confirmed order, posted DN and line snapshots | Bind the original customer, order, exact DN revision, warehouse, selling unit and factor. Never accept client-provided costs. |
+| Remaining claim | Posted correction history and original issue movements | Subtract prior dispositions once. Competing requests and corrections cannot restore the same quantity twice. |
+| Custody | Separate return history | Keep uninspected, quarantined and damaged units out of ordinary picking, transfers, available balances and FIFO. Explain discrepancies. |
+| Restock | Recorded outbound slices and linked inbound layers | Check serials, batches, original quantities and integer cents. Reconcile exact movement and posting links, even after a retry or restore. |
+| Security | Existing session, verified-person and exact-grant checks | Reject wildcard substitution and unauthorized sites. Repeat checks at posting. Keep financial evidence separate from operational copies. |
+| Future settlement | Permanent reference and preserved original terms | Maintain the original sale's fulfillment and commercial history. No fiscal document, customer credit, payment, refund or general-ledger transaction. |
+
+**Independent example for the trial.** Of ten pieces originally issued, two corrected before dispatch leave eight potentially handed over. If three have already been returned and one is held for inspection, at most four remain unclaimed. If a later partial return restores two saleable pieces, only those two may enter FIFO. A credit decision cannot restore either piece again.
+
 ## Controlled outbound acceptance
 
 **28 December 2026 · TRD-2E.5.** Run `npm run test -w backend -- outbound.test.ts` in the authoritative worktree. The scenario creates its own authenticated, disposable trading day. Keep all devices and owner sign-off separate. Do not point this exercise at an existing database.

@@ -1,5 +1,13 @@
 # Development journal
 
+## 28 December 2026 · TRD-3A · Customer returns policy review
+
+**Before implementation · Class D.** Doctor passed offline in the clean authoritative `inventory-category-review` worktree on `work/stage-12-category-review`. Explicit fetch, candidate and open draft PR #2 matched `ec868f0`. No upstream configured. Preserve 857 checks, 11 worktrees and 36 unrelated local-only commits. The authenticated test harness restricts access to generated database names and a temporary loopback replica on a non-default port.
+
+The owner authorized fictional returns only. A posted DN proves a stock issue. The current trial provides clearance for corrections but lacks positive handover evidence. Reuse the original sale slices, exact conversions, review transaction and assigned warehouse checks. Separate physical custody from available stock and financial settlement. Obtain the owner's decisions on proof, custody, allocation and approval before implementing these policies. No persistent work, credit notes, refunds or release.
+
+**Review outcome.** Six targeted commercial cases passed on the authenticated disposable replica, with 84 unrelated cases outside the filter. Earlier full-suite evidence remains unchanged. The roadmap now records the previously verified sales and correction capabilities. The specification distinguishes a future credit note from physical stock receipt to prevent duplicate restoration. No application code or data changed. [Control and verification matrix](sales-review.md#customer-return-control-boundary). Await the three policy decisions before TRD-3B.
+
 ## 28 December 2026 · TRD-2E.5 · Controlled outbound acceptance
 
 **Published and automatically verified.** Normal fast-forward from `e862eed` through `19fc39e` and `e100d0c` on `integration/phase-3.1-release-candidate`. The remote and [open draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) matched `e100d0c583e2f784aecd74ac44e21842adbd82fd`. Both [push #169](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52244308035) and [PR #170](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52244312263) passed with 132 shared, 498 backend, 227 frontend and five additional stock-index checks in each log. Both preview checks passed. Production mappings and deployment files were unchanged. No authenticated preview acceptance or production deployment. Owner and operational gates remain open.

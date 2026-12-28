@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 28 December 2026 · TRD-3A · Separate delivery, custody and money
+
+A posted delivery answers “What left stock?” The handover record answers “What reached the customer?” An inspection answers “Which pieces can be sold again?” A future credit note answers a different question about money. Each needs its own evidence. A customer return must leave the original delivery history intact. If a later credit note also receives stock, one physical piece appears twice.
+
+The engine already recognizes `SALE_RETURN`. That name alone cannot prove the original cost, item, serial, customer, physical receipt or business authorization. Test both the document chain and the stock movements.
+
 ## 28 December 2026 · TRD-2E.5 · Why three totals matter
 
 A box can legitimately mean ten when purchased and twelve when sold. Validate each document against its own saved factor. Add stock movements with their signs and compare that result with both the balance and the remaining FIFO layers. Repeating the same application total three times would miss a common error.

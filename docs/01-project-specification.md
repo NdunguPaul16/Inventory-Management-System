@@ -593,7 +593,8 @@ sales order, delivery and invoice in one step.
 | Sales Order | `DRAFT → CONFIRMED → IN_PRODUCTION → READY → PARTIALLY_DELIVERED → DELIVERED → CLOSED` | Reservation only |
 | Delivery Note | `DRAFT → POSTED` | OUT (FIFO), serials captured |
 | Invoice | `DRAFT → ISSUED (eTIMS) → PARTIALLY_PAID → PAID` / `CANCELLED via credit note` | None |
-| Credit Note | `DRAFT → ISSUED (eTIMS)` | IN if goods returned (`SALE_RETURN`) |
+| Customer return | TRD-3 disposable scope. Link the customer, confirmed sale and posted delivery. Preserve the original issue and correction history. | Only approved saleable quantities can add stock at original attributable FIFO cost. No automatic order reopening. |
+| Credit Note | Future fiscal process. Link any separately authorized physical return. | No second stock entry. No automatic credit, payment, refund or ledger posting from a physical return. |
 | Receipt / Payment | `POSTED` / `REVERSED` | None |
 
 ### 8.4 PDF invoice contents

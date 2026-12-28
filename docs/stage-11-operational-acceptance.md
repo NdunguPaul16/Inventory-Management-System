@@ -1,5 +1,9 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 28 December 2026 · TRD-3A baseline
+
+At `ec868f0` the earlier 857 passes remain baseline evidence. Six targeted existing commercial tests passed on a generated authenticated replica. They cover fractional issue allocation, repeated corrections, original packs and lots, serial provenance, fractional restoration and the post-approval dispatch block. The name filter excluded 84 other cases in that file. This check establishes reusable outbound prerequisites only. No customer return has been accepted by this check. [New acceptance obligations](sales-review.md#customer-return-control-boundary) include held stock exclusion, original-cost restoration, cross-document races, recovery and separate commercial settlement.
+
 ## 28 December 2026 · TRD-2E.5 controlled outbound acceptance
 
 [Exercise, independent expectations and operator checklist](sales-review.md#controlled-outbound-acceptance). Only authenticated, disposable data is in scope. The test storage and two-server rehearsal do not initialize persistent databases. Preserve all earlier owner evidence at its recorded scope.
