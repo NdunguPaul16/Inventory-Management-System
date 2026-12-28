@@ -13,7 +13,11 @@ import {
 
 const REFRESH_COOKIE = 'ims_refresh';
 
-export function authRoutes(config: AuthConfig, loginLimiter: RequestHandler): Router {
+export function authRoutes(
+  config: AuthConfig,
+  loginLimiter: RequestHandler,
+  eligible?: (id: string) => boolean,
+): Router {
   const router = Router();
 
   router.post('/login', validate({ body: loginSchema }), loginLimiter, async (_req, res) => {
@@ -41,7 +45,9 @@ export function authRoutes(config: AuthConfig, loginLimiter: RequestHandler): Ro
   router.get('/me', requireAuthenticated, (_req, res) => {
     const user = res.locals.authUser;
     if (!user) throw AppError.unauthenticated();
-    res.json(authUserResponseSchema.parse({ data: user, meta: {} }));
+    res.set('Cache-Control', 'private, no-store');
+    const data = eligible?.(user.id) ? { ...user, advancedExperience: true } : user;
+    res.json(authUserResponseSchema.parse({ data, meta: {} }));
   });
 
   return router;

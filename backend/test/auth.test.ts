@@ -16,7 +16,12 @@ import {
   bootstrapAdministrator,
   updateUser,
 } from '../src/modules/users/service.js';
-import { createTestApp, silentLogger, unlimitedTestLoginLimiter } from './helpers.js';
+import {
+  createTestApp,
+  fixtureAccessToken,
+  silentLogger,
+  unlimitedTestLoginLimiter,
+} from './helpers.js';
 
 const app = createTestApp();
 const productionApp = createApp({
@@ -75,6 +80,30 @@ async function createUser(roleName: string, email: string) {
 }
 
 describe('authentication and roles', () => {
+  it('scopes Advanced experience to explicit disposable accounts without changing grants', async () => {
+    const operator = await createUser('Storekeeper', 'operator@example.test');
+    const admin = await createUser('Admin', 'manager@example.test');
+    const accounts = new Set([String(operator._id)]);
+    const trial = createTestApp(undefined, undefined, undefined, accounts);
+    const token = await fixtureAccessToken(operator._id, 900);
+    const profile = (server: typeof app, bearer = token) =>
+      request(server)
+        .get('/api/v1/auth/me')
+        .set('Authorization', 'Bearer ' + bearer);
+    const original = (await profile(app).expect(200)).body.data;
+    expect(original).not.toHaveProperty('advancedExperience');
+    const enabled = await profile(trial).expect(200);
+    expect(enabled.headers['cache-control']).toBe('private, no-store');
+    expect(enabled.body.data).toEqual({ ...original, advancedExperience: true });
+    const wildcard = await profile(trial, await fixtureAccessToken(admin._id)).expect(200);
+    expect(wildcard.body.data.permissions).toEqual(['*']);
+    expect(wildcard.body.data).not.toHaveProperty('advancedExperience');
+    accounts.clear();
+    expect((await profile(trial).expect(200)).body.data).toEqual(original);
+    await Session.updateMany({ userId: operator._id }, { $set: { revokedAt: new Date() } });
+    await profile(trial).expect(401);
+  });
+
   it('seeds every documented default role', async () => {
     expect(await Role.countDocuments()).toBe(DEFAULT_ROLES.length);
     expect((await Role.findOne({ name: 'Admin' }).lean())?.permissions).toEqual(['*']);

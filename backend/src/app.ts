@@ -1,7 +1,7 @@
 import { trialGate } from './modules/sales/trial-gate.js';
 import { commercialRoutes } from './modules/sales/commercial-routes.js';
 import { reportRoutes } from './modules/reports/routes.js';
-import type { CommercialTrial } from './modules/sales/review-access.js';
+import { isolated, type CommercialTrial } from './modules/sales/review-access.js';
 import type { StockAssignment } from './modules/inventory/visibility.js';
 import { randomUUID } from 'node:crypto';
 import express, { Router, type Express, type RequestHandler } from 'express';
@@ -28,6 +28,7 @@ import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
+  experienceTrial?: Pick<CommercialTrial, 'db'> & { accounts: ReadonlySet<string> };
   reportTrialAccount?: string;
   stockAssignment?: StockAssignment;
   commercialReview?: CommercialTrial;
@@ -102,7 +103,20 @@ export function createApp(options: AppOptions): Express {
   app.use(authenticate(options.auth));
 
   const api = Router();
-  api.use('/auth', authRoutes(options.auth, options.loginLimiter));
+  const trial = options.experienceTrial;
+  api.use(
+    '/auth',
+    authRoutes(
+      options.auth,
+      options.loginLimiter,
+      options.environment === 'test' && trial
+        ? (id) => {
+            isolated(trial);
+            return trial.accounts.has(id);
+          }
+        : undefined,
+    ),
+  );
   api.use('/users', userRoutes);
   api.use('/roles', roleRoutes);
   api.use(['/inventory', '/audit-logs', '/sales/drafts'], (_req, res, next) => {

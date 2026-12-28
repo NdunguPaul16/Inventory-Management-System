@@ -46,8 +46,11 @@ export function createTestApp(
   databaseReady: () => boolean = () => mongoose.connection.readyState === 1,
   stockAssignment: StockAssignment = () => 'all',
   commercialReview?: CommercialTrial,
+  experienceAccounts?: ReadonlySet<string>,
 ) {
+  const db = mongoose.connection.db;
   return createApp({
+    ...(db && experienceAccounts && { experienceTrial: { db, accounts: experienceAccounts } }),
     reportTrialAccount: mongoose.connection.db?.databaseName.startsWith('test_sales_')
       ? 'fixture_sales'
       : 'fixture_runner',

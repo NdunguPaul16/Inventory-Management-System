@@ -42,7 +42,7 @@ export interface ReviewContext {
 export function allow(value: unknown): asserts value {
   if (!value) throw AppError.forbidden('Commercial review is unavailable for this account.');
 }
-export function isolated(trial: CommercialTrial) {
+export function isolated(trial: CommercialTrial | Pick<CommercialTrial, 'db'>) {
   const db = mongoose.connection.db,
     options = db?.client.options,
     host = options?.hosts[0];

@@ -79,13 +79,18 @@ export const updateRoleSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, 'at least one field is required');
 
-export const authUserSchema = userSchema.pick({
-  id: true,
-  name: true,
-  email: true,
-  roles: true,
-  permissions: true,
-});
+export const authUserSchema = userSchema
+  .pick({
+    id: true,
+    name: true,
+    email: true,
+    roles: true,
+    permissions: true,
+  })
+  .extend({
+    // Presentation only. Absent for accounts without explicit eligibility.
+    advancedExperience: z.literal(true).optional(),
+  });
 export const authUserResponseSchema = apiSuccessSchema(authUserSchema);
 export type AuthUser = z.infer<typeof authUserSchema>;
 
