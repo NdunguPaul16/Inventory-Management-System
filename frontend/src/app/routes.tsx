@@ -23,6 +23,7 @@ import {
   CustomersPage,
   DraftSalesPage,
   PickingPage,
+  ReportsPage,
   PricingPage,
   SuppliersPage,
   OrdersPage,
@@ -72,6 +73,16 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate permission="purchasing.orders.read">
                 <OrdersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/reports/trading',
+            element: (
+              <PermissionGate
+                anyOf={['reports.read', 'purchasing.orders.read', 'purchasing.receipts.read']}
+              >
+                <ReportsPage />
               </PermissionGate>
             ),
           },

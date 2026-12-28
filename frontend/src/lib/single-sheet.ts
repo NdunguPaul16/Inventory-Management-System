@@ -67,6 +67,7 @@ export function singleSheet(
   widths: number[],
   title:
     | 'Balances'
+    | 'Trading report'
     | 'Purchase order'
     | 'Goods received'
     | 'Draft sale'

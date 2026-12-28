@@ -223,6 +223,12 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: 'reports',
     items: [
       {
+        label: 'Trading reports',
+        path: '/reports/trading',
+        phase: 7,
+        anyOf: ['reports.read', 'purchasing.orders.read', 'purchasing.receipts.read'],
+      },
+      {
         label: 'Valuation',
         path: '/reports/valuation',
         phase: 7,
@@ -298,6 +304,7 @@ const ready = new Set([
   '/sales/customers',
   '/sales/drafts',
   '/sales/picking',
+  '/reports/trading',
   '/sales/price-lists',
   '/purchasing/suppliers',
   '/purchasing/orders',

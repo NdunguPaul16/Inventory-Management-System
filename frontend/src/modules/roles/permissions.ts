@@ -98,6 +98,7 @@ const descriptions = new Map([
   ['sales.orders.returns.print', 'Print posted customer returns'],
   ['sales.orders.returns.export', 'Export posted customer returns'],
   ['sales.orders.returns.costs', 'Reconcile customer return costs'],
+  ['sales.orders.reports.margin', 'Review provisional margins on your completed sales lines'],
   ['sales.orders.delivery.postedPrint', 'Print posted delivery notes'],
   ['sales.orders.delivery.postedExport', 'Export posted delivery quantities to Excel'],
   ['sales.orders.copy', 'Print confirmed sales orders'],

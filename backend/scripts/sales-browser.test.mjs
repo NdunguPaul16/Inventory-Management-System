@@ -134,6 +134,7 @@ for (const priced of [false, true, 'orders'])
           [
             '/sales/drafts',
             '/sales/picking',
+            '/reports/trading',
             '/sales/price-lists',
             '/login',
             '/inventory/balances',
@@ -185,6 +186,12 @@ for (const priced of [false, true, 'orders'])
                     commercialRights.returnReceive,
                     commercialRights.returnInspect,
                     commercialRights.returnCosts,
+                    'reports.read',
+                    'inventory.movements.read',
+                    'inventory.layers.read',
+                    'inventory.balances.export',
+                    'inventory.valuation.read',
+                    'inventory.reconciliation.read',
                   ]
                 : []),
             ],
@@ -1124,6 +1131,57 @@ for (const priced of [false, true, 'orders'])
               await choose(reviewer, activate, 'Check return value');
               await reviewer.getByText(/Restored saleable value KES 40.00/).waitFor();
               await fits(reviewer);
+              const ledger = await protectedData();
+              const options = reviewer.waitForResponse(
+                (response) => response.url() === origin + '/api/v1/reports/options',
+              );
+              await reviewer.goto(origin + '/reports/trading');
+              assert.equal((await options).status(), 200);
+              const list = reviewer.getByRole('combobox', { name: 'Choose report', exact: true });
+              await reviewer
+                .getByRole('combobox', { name: 'Warehouse', exact: true })
+                .selectOption(sites[0]);
+              await list.selectOption('stock');
+              await reviewer.getByText('50 PCS', { exact: true }).first().waitFor();
+              await activate(reviewer.getByText('More filters'));
+              await reviewer.getByLabel('SKU or item').fill(item.sku);
+              await choose(reviewer, activate, 'Run report');
+              await reviewer.getByText('Item ' + item.sku, { exact: true }).waitFor();
+              await activate(reviewer.getByText(/Details and tracking/).first());
+              await fits(reviewer);
+              await reviewer.evaluate(() => {
+                globalThis.window.print = () => {
+                  globalThis.document.body.dataset.copy = globalThis.document.querySelector(
+                    '#draft-sale-print article',
+                  ).textContent;
+                };
+              });
+              await choose(reviewer, activate, 'Print page');
+              await reviewer.waitForFunction(() =>
+                globalThis.document.body.dataset.copy?.includes('Stock availability'),
+              );
+              const copy = await reviewer.evaluate(() => globalThis.document.body.dataset.copy);
+              assert.match(copy, /50 PCS/);
+              assert.doesNotMatch(copy, /KES|profit|cost|margin/i);
+              const file = reviewer.waitForEvent('download');
+              await choose(reviewer, activate, 'Excel · full filtered report');
+              const sheet = strFromU8(
+                unzipSync(await readFile(await (await file).path()))['xl/worksheets/sheet1.xml'],
+              );
+              assert.match(sheet, /Full filtered report/);
+              assert.ok(sheet.includes('<f>J7-K7</f>') && sheet.includes('SUMPRODUCT('));
+              assert.doesNotMatch(
+                sheet.replaceAll('<pageMargins ', '<'),
+                /KES|profit|cost|margin/i,
+              );
+              await list.selectOption('valuation');
+              await reviewer.getByText('KES 200.00', { exact: true }).first().waitFor();
+              await fits(reviewer);
+              assert.deepEqual(await protectedData(), ledger);
+              t.diagnostic(
+                'Trading reports, stock, value, item filter, evidence, print markup and workbook passed at ' +
+                  width,
+              );
               await seller.close();
               await reviewer.close();
               t.diagnostic(

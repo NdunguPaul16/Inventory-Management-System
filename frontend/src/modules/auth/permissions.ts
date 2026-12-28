@@ -16,6 +16,7 @@ export function canAccess(user: AuthUser, permission?: string): boolean {
     return pickingPermissions.every((p) => user.permissions.includes(p));
   if (
     permission === 'inventory.costs.read' ||
+    permission === 'reports.read' ||
     permission === 'inventory.valuation.read' ||
     permission === 'inventory.balances.export'
   )

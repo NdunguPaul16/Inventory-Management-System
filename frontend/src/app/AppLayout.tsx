@@ -82,8 +82,8 @@ function Sidebar({ onNavigate, sections }: { onNavigate: () => void; sections: N
   );
 }
 
-function ApiStatusPill() {
-  const { data, error, isPending } = useHealth();
+function ApiStatusPill({ health }: { health: ReturnType<typeof useHealth> }) {
+  const { data, error, isPending } = health;
   let badge;
   if (isPending) badge = <StatusBadge tone="neutral">Checking</StatusBadge>;
   else if (error) badge = <StatusBadge tone="danger">API offline</StatusBadge>;
@@ -103,6 +103,7 @@ export function AppLayout() {
   const drawer = useRef<HTMLElement>(null);
   const location = useLocation();
   const { user } = useAuth();
+  const health = useHealth();
   const access = useOrderAccess();
   const receipts = useReceiptAccess();
   const sections = user
@@ -111,6 +112,14 @@ export function AppLayout() {
           ...section,
           items: section.items.filter(
             (item) =>
+              (item.path !== '/reports/trading' ||
+                (health.data?.app.environment === 'test' &&
+                  ((user.permissions.includes('reports.read') &&
+                    user.permissions.includes('inventory.items.read') &&
+                    (user.permissions.includes('inventory.balances.read') ||
+                      user.permissions.includes('inventory.movements.read'))) ||
+                    (access.isSuccess && access.data.includes('read')) ||
+                    (receipts.isSuccess && receipts.data.includes('read'))))) &&
               (item.path !== '/purchasing/orders' ||
                 (access.isSuccess && access.data.includes('read'))) &&
               (item.path !== '/purchasing/grns' ||
@@ -178,7 +187,7 @@ export function AppLayout() {
             {title}
           </p>
           <div className="ml-auto flex items-center gap-3">
-            <ApiStatusPill />
+            <ApiStatusPill health={health} />
             <ProfileMenu />
           </div>
         </header>
