@@ -48,6 +48,9 @@ export function createTestApp(
   commercialReview?: CommercialTrial,
 ) {
   return createApp({
+    reportTrialAccount: mongoose.connection.db?.databaseName.startsWith('test_sales_')
+      ? 'fixture_sales'
+      : 'fixture_runner',
     databaseReady,
     stockAssignment,
     ...(commercialReview && { commercialReview }),

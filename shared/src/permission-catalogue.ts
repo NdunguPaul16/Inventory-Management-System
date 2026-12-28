@@ -35,6 +35,7 @@ export const commercialRights = {
   returnPrint: 'sales.orders.returns.print',
   returnExport: 'sales.orders.returns.export',
   returnCosts: 'sales.orders.returns.costs',
+  reportMargin: 'sales.orders.reports.margin',
   print: 'sales.orders.copy',
   export: 'sales.orders.export',
   withdraw: 'sales.reviews.withdraw',

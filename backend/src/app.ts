@@ -1,5 +1,6 @@
 import { trialGate } from './modules/sales/trial-gate.js';
 import { commercialRoutes } from './modules/sales/commercial-routes.js';
+import { reportRoutes } from './modules/reports/routes.js';
 import type { CommercialTrial } from './modules/sales/review-access.js';
 import type { StockAssignment } from './modules/inventory/visibility.js';
 import { randomUUID } from 'node:crypto';
@@ -27,6 +28,7 @@ import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
+  reportTrialAccount?: string;
   stockAssignment?: StockAssignment;
   commercialReview?: CommercialTrial;
   purchasingReview?: Verification;
@@ -87,6 +89,7 @@ export function createApp(options: AppOptions): Express {
       '/api/v1/purchase-orders',
       '/api/v1/goods-received-notes',
       '/api/v1/sales',
+      '/api/v1/reports',
     ],
     (_req, res, next) => {
       res.set('Cache-Control', 'private, no-store');
@@ -125,12 +128,17 @@ export function createApp(options: AppOptions): Express {
   if (review) {
     if (options.environment !== 'test') throw new Error('Purchasing review is unavailable.');
     isolatedReview(review);
-    api.use('/purchase-orders', (_req, res, next) => {
+    api.use(['/purchase-orders', '/reports'], (_req, res, next) => {
       if (res.locals.auth) res.locals.auth.review = review;
       next();
     });
   }
   api.use('/purchase-orders', orderRoutes);
+  if (options.environment === 'test' && options.stockAssignment && options.reportTrialAccount)
+    api.use(
+      '/reports',
+      reportRoutes(options.stockAssignment, options.reportTrialAccount, options.commercialReview),
+    );
   api.use('/goods-received-notes', receivingRoutes);
   app.use('/api/v1', api);
 

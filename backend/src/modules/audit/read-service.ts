@@ -84,6 +84,7 @@ export async function listAuditHistory(rawQuery: AuditHistoryQuery, actorId: str
           'sales_delivery',
           'delivery_reversal',
           'customer_return',
+          'trading_report',
         ],
       },
     },
@@ -144,6 +145,7 @@ export async function getAuditEvent(id: string, actorId: string, sites?: StockSi
         'sales_delivery',
         'delivery_reversal',
         'customer_return',
+        'trading_report',
       ],
     },
   }).lean();

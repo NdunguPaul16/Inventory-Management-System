@@ -2237,6 +2237,130 @@ async function returnTrial(...options: Parameters<typeof correctionTrial>) {
     prepareReturn,
   };
 }
+const reportRights = [
+  ...returnRights,
+  'reports.read',
+  rights.issueCosts,
+  rights.returnCosts,
+  'inventory.costs.read',
+  'inventory.movements.read',
+  'inventory.reconciliation.read',
+  rights.orders,
+  rights.reportMargin,
+  rights.margin,
+  rights.evidence,
+  draftRights.read,
+  rights.reversalRead,
+];
+it('trading reports tie actual FIFO to fully delivered creator lines and remove returned lines from provisional margin', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  await t.handover();
+  const reader = await person(reportRights);
+  t.enroll(reader);
+  await Role.updateOne(
+    { _id: maker.role },
+    { $addToSet: { permissions: { $each: reportRights } } },
+  );
+  const run = (kind: string, actor = reader, site = warehouseId) =>
+    request(t.server)
+      .post('/api/v1/reports/run')
+      .set('Authorization', actor.token)
+      .send({ kind, site });
+  const read = async (kind: string, actor = reader) => {
+    const r = await run(kind, actor);
+    expect(r.status, kind + JSON.stringify(r.body.error)).toBe(200);
+    return r.body;
+  };
+  expect((await read('sales')).data[0].amounts).toEqual({
+    ordered: '3',
+    completed: '3',
+    outstanding: '0',
+  });
+  expect((await read('sales')).total).not.toHaveProperty('money');
+  expect((await read('deliveries')).data[0].amounts.issued).toBe('3');
+  expect((await read('orders')).data).toEqual([]);
+  expect((await read('margin')).data).toEqual([]);
+  const price = (await read('orders', maker)).total.money.net;
+  const before = await snapshotStockState();
+  const margin = await read('margin', maker);
+  expect(margin.total.money).toEqual({ net: price, cost: 100, profit: price - 100 });
+  expect(margin.data[0].margin).toMatch(/%$/);
+  expect(await snapshotStockState()).toEqual(before);
+  await t.ret(await t.prepareReturn(), t.judge).expect(201);
+  expect((await read('costs')).total.money).toEqual({ issuedCost: 100, restoredCost: 33 });
+  expect((await read('margin', maker)).data).toEqual([]);
+  expect((await read('sales')).data[0].amounts.outstanding).toBe('0');
+  expect((await read('returns')).data[0].amounts.restocked).toBe('1');
+  expect((await read('custody')).data).toEqual([]);
+  const { reference } = (await t.ret(await t.claim('2')).expect(201)).body.data;
+  await t.ret(t.receive(reference, '2')).expect(201);
+  expect((await read('custody')).data[0].amounts.held).toBe('2');
+  await t
+    .ret({
+      ...t.inspect(reference),
+      lines: [{ row: 1, restock: '0', quarantine: '1', damaged: '1' }],
+    })
+    .expect(201);
+  expect((await read('custody')).data[0].amounts).toMatchObject({
+    held: '2',
+    quarantine: '1',
+    damaged: '1',
+    restocked: '0',
+  });
+  await Role.updateOne({ _id: maker.role }, { $pull: { permissions: rights.reportMargin } });
+  await run('margin', maker).expect(403);
+}, 30000);
+it('trading reports keep corrections separate from posted dispatch and reconcile net delivery', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  await t.run(await t.authorize(['1']), t.checker).expect(201);
+  const reader = await person(reportRights);
+  t.enroll(reader);
+  const read = async (kind: string) =>
+    (
+      await request(t.server)
+        .post('/api/v1/reports/run')
+        .set('Authorization', reader.token)
+        .send({ kind, site: warehouseId })
+        .expect(200)
+    ).body;
+  expect((await read('sales')).data[0].amounts).toEqual({
+    ordered: '3',
+    completed: '2',
+    outstanding: '1',
+  });
+  expect((await read('corrections')).data[0].amounts.corrected).toBe('1');
+  expect((await read('costs')).total.money).toEqual({ issuedCost: 100, restoredCost: 33 });
+}, 30000);
+it('trading reports require both sites before counting held goods and protect changed batches and packing factors', async () => {
+  await Item.updateOne({ _id: itemId }, { trackBatch: true });
+  const t = await returnTrial(['1', '1'], 'BOX', 'First lot');
+  const other = String(
+    (await Location.create({ code: 'REVIEW', name: 'Returns site', type: 'WAREHOUSE' }))._id,
+  );
+  await t.handover();
+  for (const who of [t.clerk, t.judge]) t.sites.set(who.id, [warehouseId, other]);
+  const cmd = await t.prepareReturn('1', other, 3);
+  const reader = await person(reportRights);
+  t.enroll(reader);
+  const run = (kind: string) =>
+    request(t.server)
+      .post('/api/v1/reports/run')
+      .set('Authorization', reader.token)
+      .send({ kind, site: other });
+  await run('returns').expect(403);
+  t.sites.set(reader.id, [other]);
+  expect((await run('custody').expect(200)).body.total.count).toBe(0);
+  t.sites.set(reader.id, [warehouseId, other]);
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '9' }] });
+  expect((await run('custody').expect(200)).body.data[0]).toMatchObject({
+    tracking: 'Second lot',
+    detail: expect.stringContaining('1 BOX = 2 PCS'),
+  });
+  await t.ret(cmd, t.judge).expect(201);
+  expect((await run('costs').expect(200)).body.total.money).toEqual({ restoredCost: 70 });
+  t.sites.set(reader.id, [other]);
+  expect((await run('costs').expect(200)).body.total).toEqual({ count: 0, units: [] });
+}, 30000);
 it('customer return needs trusted corrected handover, locks competing claims and blocks further reversal', async () => {
   const t = await returnTrial(['3'], 'PCS');
   await t.ret(await t.claim()).expect(409);

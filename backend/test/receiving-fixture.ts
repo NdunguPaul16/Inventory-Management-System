@@ -109,6 +109,7 @@ export async function receivingFixture(
     supportedCurrencies: ['KES'],
   });
   const app = createApp({
+    reportTrialAccount: 'fixture_runner',
     stockAssignment: options.stockAssignment ?? (() => 'all'),
     ...(options.commercialReview && { commercialReview: options.commercialReview }),
     logger: silentLogger,

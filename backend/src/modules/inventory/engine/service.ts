@@ -124,7 +124,7 @@ function asDecimal(value: Types.Decimal128): Decimal {
   return new Quantity(value.toString());
 }
 
-function remainingLayerValue(layer: CostLayerDoc): number {
+export function remainingLayerValue(layer: CostLayerDoc): number {
   // Local pre-migration layers did not persist their rounded remaining cents.
   return layer.remainingValue ?? cents(asDecimal(layer.remainingQty).times(layer.unitCost));
 }

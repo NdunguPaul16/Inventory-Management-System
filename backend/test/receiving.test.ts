@@ -83,6 +83,36 @@ beforeAll(async () => {
   f = await receivingFixture();
 }, 60000);
 
+it('trading reports tie authorized PO quantities to net receipts, protected prices and reversals', async () => {
+  const o = await f.approve();
+  const run = (a: { bearer: string }, kind = 'purchases', extra = {}) =>
+    request(f.app)
+      .post('/api/v1/reports/run')
+      .set('Authorization', a.bearer)
+      .send({ kind, site: f.warehouseId, search: o.number, ...extra });
+  const first = await run(f.buyer);
+  expect(first.status, JSON.stringify(first.body.error)).toBe(200);
+  expect(first.body.total.money.purchase).toBe(30000);
+  expect(first.body.data[0].amounts.outstanding).toBe('72');
+  const n = await settle(draft(o));
+  const quantity = await f.actor('Report operator', []);
+  const partial = (await run(quantity).expect(200)).body;
+  expect(partial.data[0].amounts).toEqual({ ordered: '72', completed: '24', outstanding: '48' });
+  expect(JSON.stringify(partial)).not.toMatch(/money|cents|price/i);
+  expect((await run(quantity, 'receipts').expect(200)).body.total).not.toHaveProperty('money');
+  expect((await run(f.maker, 'receipts').expect(200)).body.total.money).toEqual({ receipt: 10000 });
+  await run(f.buyer, 'receipts').expect(403);
+  await undo(n).expect(200);
+  expect((await run(f.poster, 'receipts').expect(200)).body.total.money).toEqual({
+    reversal: 10000,
+  });
+  expect((await run(f.buyer).expect(200)).body.data[0].amounts.outstanding).toBe('72');
+  await settle(draft(o, '3', 2));
+  expect(
+    (await run(f.buyer, 'purchases', { outstanding: true }).expect(200)).body.total.count,
+  ).toBe(0);
+  expect((await run(f.buyer).expect(200)).body.data[0].amounts.completed).toBe('72');
+}, 30000);
 it('receives 24 then 48 against frozen 72, reserves supplier references and keeps drafts off stock', async () => {
   const o = await f.approve(),
     itemId = o.lines[0]!.itemId;
