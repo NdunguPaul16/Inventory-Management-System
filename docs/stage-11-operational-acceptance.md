@@ -1,5 +1,22 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 28 December 2026 · TRD-4 reporting
+
+[Operator steps, calculations, source records and limits](trading-reports.md). Fictional authenticated replicas only. Existing roles, persistent records and hosting untouched. Measurements are local samples including authorization, reads, reconciliation where required and response construction. They are not production targets.
+
+| Control | Observed result |
+| --- | --- |
+| A · Contract | Invalid dates, invented permission fields and unbound copies refused. Nairobi day starting 27 December at 21:00 UTC selected 598 of 600 site movements. The last millisecond before and next midnight were excluded. |
+| B · Availability | 600 balances, 300 per unit. Per group, 900 on hand − 600 reserved = 300 available. All matched the threshold of one per line. Separate PCS and KG. One additional active catalogue item without a site balance listed separately. |
+| C · Purchases | 72 PCS, approved KES 300.00. Receiving 24 allocated KES 100.00 and left 48 outstanding. Reversal restored 72 outstanding. A fresh receipt completed all 72. The quantity receiver saw no amounts. |
+| D · Sales | Three issued, one corrected, two net fulfilled, one outstanding. Separate test with a physical return preserved fulfillment. One quarantined and one damaged remained held. Cross-site custody and restored cost required both sites. Original factor two remained visible after a change to nine. |
+| E · Financial | 600 three-unit layers with 100 cents each reconciled to KES 600.00. A one-cent balance discrepancy stopped valuation. Actual issue cost 100 cents, separate restoration 33 cents. Creator-only margin disappeared after return. Wildcard, missing right and withdrawn grant rejected. |
+| F–G · Presentation | Built Edge desktop keyboard at 1366 and mobile touch at 390 and 320. Item filter, details, print markup, workbook download, quantity-only redaction, 50 PCS and authorized KES 200.00 after restocking. No overflow in tested views. No change to protected balances, FIFO, movements, reservations, drafts, invoices, payments, customer balances or journal entries. Workbook XML retained values, editable arithmetic, literal unsafe-looking text and isolated unit subtotals. |
+| H · Scale | Focused runs on 600 site balances, movements and layers took 248/281 ms for low stock and 226/204 ms for valuation. A busy full run took 764/437 ms. Index scan verified for exact site plus item. Site history joins and wildcard-free substring searches need larger workload tests before commissioning. |
+| H · Consistency | 20-row pages, stable second page, original filtered total 600, full copy refused above 500, 100-row filtered print accepted. Concurrent reservation update left one snapshot consistent. Stale second page and copy refused. A fresh read showed 300.875 available for the affected unit. Security audit writes are limited to copy preparation. |
+
+**Outstanding.** No live trial, physical printer, desktop Excel recalculation, owner or screen reader sign-off. Navigation and disclosures share a path. The proposed shared preference is still unimplemented. Keep Compact activation, identity verification, data recovery, S03 live grants, hosting isolation, legal and fiscal commissioning as independent release gates.
+
 ## 28 December 2026 · TRD-3B–F controlled returns
 
 [Walkthrough and access model](sales-review.md#customer-returns-walkthrough). Existing 857 checks retained. All customer, handover, inspection, stock and approval records in this exercise were fictional. No privileges or operational data changed.

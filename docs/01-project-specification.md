@@ -1,5 +1,7 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+**28 December 2026 · TRD-4.** [Essential trading reports](trading-reports.md) use the existing ledger, site assignments and immutable trading documents. Permit quantity-only work, separate restricted evidence and creator-bound commercial reports, and keep current stock, historical transactions and custody distinct. A physical handover, return or order has no inferred accounting effect. Reports are available on authenticated disposable fixtures only. No operational provisioning.
+
 **28 December 2026 · Trading MVP · TRD-3B–F.** [Customer returns](sales-review.md#customer-returns-walkthrough) run against authenticated disposable replicas only. Trusted handover of the corrected delivery, a customer-linked RT reference, custody at an authorized site, quantified inspection, independent approval and explicit posting protect original fulfillment. Only posted saleable goods enter inventory at attributable issue cost and new FIFO age. Retain withheld quantities outside saleable stock. No settlement, write-off, release from hold, live grants or provisioning.
 
 ## TRD-2E.5 · Outbound evidence boundary · 28 December 2026

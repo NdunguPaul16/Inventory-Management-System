@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 28 December 2026 · TRD-4 reporting
+
+- **A–B.** Owner chose availability at or below the configured level for active items with site balances only. List catalogue omissions separately. Use Nairobi calendar boundaries and a consistent ledger snapshot. Group by explicit base unit. A page is a sample of the filtered results.
+- **C–D.** Apply approved order or receipt authority and verified sales identity before totals. Require both sites to read a returned claim. Use the latest state of each claim to avoid counting the same unit again at every inspection. Separate corrections, custody and posted restorations.
+- **E.** Owner approved provisional margins for the creator's fully delivered assessed lines only. Exclude claims until settlement policy is established. Require explicit commercial, cost and margin permissions. Reconcile actual movement slices and linked restorations. No estimate, replacement price or recognition of revenue.
+- **F–H.** [One guided workspace](trading-reports.md) with authorized details, no local mode switch. Revalidate sessions and projected results on copies. Keep original values and editable Excel expressions distinct. Cap source batches and full copies before considering new infrastructure. Document the work as disposable evidence. To withdraw, remove the test route and reporting entry in a reviewed follow-up. Preserve audit evidence. No database rollback required.
+
 ## 28 December 2026 · TRD-3B–F · Authorized customer returns
 
 Owner approved all three policies. The TRD-3A proposal below is historical.

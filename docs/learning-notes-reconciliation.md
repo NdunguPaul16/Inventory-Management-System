@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 28 December 2026 · Reading reports safely
+
+On hand answers “How much is here in stock?” Available subtracts quantities already reserved. A parcel held for inspection is outside saleable stock. A missing balance does not tell us whether that store should carry an item.
+
+A snapshot keeps all the reads in one report consistent. A later page or copy checks the original selection and values again. When they change, reload page one so the totals describe the same records as the page. A report can have 600 rows while a page contains only 20. Three hundred pieces plus three hundred kilograms cannot become a stock total of 600 units.
+
+A delivery correction restores original cost and can reopen demand. A customer return keeps the sale delivered. Holding it for review cannot by itself create a refund or change profits. [Examples, metrics and practice steps](trading-reports.md).
+
 ## 28 December 2026 · Customer returns
 
 A correction answers “Did stock leave by mistake?” A return answers “What came back from the customer?” Correcting an issue can reopen delivery demand. Returning a handed-over item keeps the original delivery complete.
