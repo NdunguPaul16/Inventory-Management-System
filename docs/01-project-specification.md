@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 28 December 2026 · Shared experience trial
+
+One Experience group in the signed-in header serves the whole application. Default to Simple. Only the current authenticated profile can advertise Advanced in the isolated trial. Remember selection in memory for this signed-in tab through route navigation and same-authority token rotation. Start Simple on explicit login, full page reload, sign-out, invalidation, changed account or changed grants. Recheck eligibility on the next successful profile read. Withdrawal resets the choice even when access is later restored. Live enrollment and persistent preferences require separate decisions.
+
+Use the same controls, warnings, calculations, permissions, warehouse scope, validation, posting, print and spreadsheet paths. No mode field in transactions, exports, tokens, role definitions or stored records. Advanced expands permitted detail. Both presentations allow native disclosure. Business authorization changes take precedence over preserving drafts. See [examples and acceptance](trading-reports.md#shared-experience-examples). Retain both Standard and Compact and all phases 0–10.
+
 **28 December 2026 · TRD-4.** [Essential trading reports](trading-reports.md) use the existing ledger, site assignments and immutable trading documents. Permit quantity-only work, separate restricted evidence and creator-bound commercial reports, and keep current stock, historical transactions and custody distinct. A physical handover, return or order has no inferred accounting effect. Reports are available on authenticated disposable fixtures only. No operational provisioning.
 
 **28 December 2026 · Trading MVP · TRD-3B–F.** [Customer returns](sales-review.md#customer-returns-walkthrough) run against authenticated disposable replicas only. Trusted handover of the corrected delivery, a customer-linked RT reference, custody at an authorized site, quantified inspection, independent approval and explicit posting protect original fulfillment. Only posted saleable goods enter inventory at attributable issue cost and new FIFO age. Retain withheld quantities outside saleable stock. No settlement, write-off, release from hold, live grants or provisioning.

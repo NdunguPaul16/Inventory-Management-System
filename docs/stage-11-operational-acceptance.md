@@ -1,5 +1,25 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 28 December 2026 · TRD-4I shared experience
+
+Authenticated disposable API and browser trials, fictional identities and data. Frontend component tests use simulated responses. [Operator walkthrough and examples](trading-reports.md#shared-experience-examples). Baseline `bc0c256` with 885 retained tests. No live eligibility settings.
+
+| Control | Local result |
+| --- | --- |
+| Session and identity | An explicitly listed operator receives the optional signal without any grant change. A wildcard administrator receives none. Removed eligibility disappears on the next profile read. A revoked session gets 401. Default Simple, navigation, rotation, withdrawal, re-entry, account change, logout and expiry tested. |
+| Business configuration | Standard and active Compact responsibility fixtures kept their rendered actions, access evidence and request counts on both switches. The existing permission, S03, independent review, site, session and FIFO regressions passed. |
+| Reports | Retained warehouse, page two, snapshot and unsubmitted filter with no new requests. The quantity-only example showed 1.5 KG available in both views. Clearing the last typed character retained focus. |
+| Deliveries | Retained order search, site, cursor, pack errors, serial input, required tracking, shortage and original conversion. Preview-only users never gained draft access. Switching caused no submitted request. |
+| Engineering | 136 shared, 514 backend and 243 frontend passed, 893 total. All workspace type checks, lint, formatting and production builds passed. Five isolated index checks and four build-content checks passed. Both npm audits reported zero vulnerabilities. Vite still flags the 529.58 kB entry. |
+
+The first frontend run passed 242 of 243. The existing purchase-unit keyboard test exceeded five seconds under concurrent workload. No business assertion failed. The untouched file passed all 14 cases with that test at 2.815 seconds. A subsequent standalone full run passed 243 of 243. Resource contention is plausible and unproven. No test limit or assertion changed.
+
+**Built Edge · H.** The first run passed delivery checks then stopped on a new exact label-text lookup for a warehouse select. The accessible combobox used to choose the site was also the correct control to read back. Reused it and verified the same ID. Added Tab from the profile control before checking arrow-key navigation. The complete authenticated scenario then passed at 1366, 390 and 320 pixels. Keyboard focus, accessible names, checked state, touch selection, 44-pixel minimum height, selected white on navy (11.16 to 1 contrast) and horizontal fit passed. This covers the selector and tested screens only.
+
+One BOX still planned 10 PCS. The same review and save produced a partial then complete draft across views, including historical revision access, independent validation and restricted cost. The reporting exercise retained filters and site, 50 PCS, authorized KES 200.00 valuation, restricted print markup and editable workbook formulas. Switching triggered no observed sales, inventory or report calls. The report ledger comparison passed after the fictional issue, correction and return workflows. No existing business records were used.
+
+**Manual gate.** In the isolated environment, repeat the examples with an eligible and an ineligible account. Check keyboard focus, screen-reader announcement of group, selected state, summaries, errors and status, and usable touch controls at zoom. Verify both configurations with real operators before commissioning. Inspect physical print and open calculated exports in desktop Excel. Owner acceptance, live eligibility, security commissioning, recovery, hosting isolation, fiscal review and release remain separate.
+
 ## 28 December 2026 · TRD-4 reporting
 
 [Operator steps, calculations, source records and limits](trading-reports.md). Fictional authenticated replicas only. Existing roles, persistent records and hosting untouched. Measurements are local samples including authorization, reads, reconciliation where required and response construction. They are not production targets.

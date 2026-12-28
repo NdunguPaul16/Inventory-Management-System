@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 28 December 2026 · TRD-4I
+
+- Use one optional affirmative flag on the authenticated profile. The test host supplies a set of fictional account IDs bound to the authenticated isolated database. Check the binding on each profile read. No inference from administrator, job title, business configuration or client input. Ordinary profiles omit the flag. Live identity policy is undecided.
+- Store the choice in the authentication provider and expose it through a separate view context. Keep it outside the authority key, query keys and request payloads. This preserves work on a presentation change while retaining the existing security reset for changed grants. Same-tab navigation and token rotation retain the choice. A browser reload starts Simple.
+- Use a native radio group and optional disclosures. Keep required fields outside collapsed sections. Opening evidence uses already authorized values. Keep filters with values open on return to Simple. Clearing the last character must preserve focus. No additional fetch or second calculation.
+- Roll back by withdrawing the fictional selection list and refreshing profiles. A source rollback would revert the pilot commits through normal review. No schema, data repair or business reversal required. Keep live rollout, assistive technology and fiscal controls gated.
+
 ## 28 December 2026 · TRD-4 reporting
 
 - **A–B.** Owner chose availability at or below the configured level for active items with site balances only. List catalogue omissions separately. Use Nairobi calendar boundaries and a consistent ledger snapshot. Group by explicit base unit. A page is a sample of the filtered results.

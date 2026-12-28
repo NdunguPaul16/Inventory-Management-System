@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 28 December 2026 · TRD-4I
+
+A view preference answers “How much detail should I start with?” The server still decides which information may reach the browser. For example, a person can expand warehouse evidence and still have no access to valuation. A hidden price is already disclosed if the server sent it.
+
+React preserves an input when the same component remains mounted. Replacing a whole screen to change how it looks can lose a half-written form, trigger fresh reads or reset pagination. Here a context changes a disclosure's open state. The old form and its validation stay in place. Changing who is signed in remains a separate security event.
+
+Test changes where mistakes would matter. Enter a partial quantity, change the view, verify the quantity, required tracking and result, and count requests before saving. Clear a typed filter and check focus. A passing keyboard and accessibility-tree test still needs a person to confirm actual screen-reader announcements.
+
 ## 28 December 2026 · Reading reports safely
 
 On hand answers “How much is here in stock?” Available subtracts quantities already reserved. A parcel held for inspection is outside saleable stock. A missing balance does not tell us whether that store should carry an item.

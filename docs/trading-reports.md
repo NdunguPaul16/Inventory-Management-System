@@ -1,5 +1,17 @@
 # Trading reports · TRD-4
 
+## Shared experience examples
+
+TRD-4I implements the isolated pilot proposed below. On an eligible session choose Simple or Advanced in the header. Tab to the selected radio and use the arrow keys, or tap a label. Tab to a disclosure and press Enter or Space to inspect it in either view.
+
+| Task | Before and default Simple | Advanced | What remains unchanged |
+| --- | --- | --- | --- |
+| Check a stock report | Choose the warehouse and report. Open More filters and row details when needed. | Item, status and relevant party filters open immediately. Authorized measures align in columns. Row evidence and tracking start open. | Page, snapshot, authorized totals, printed data and editable Excel formulas. A partly typed optional filter stays visible on switching back. |
+| Pick a confirmed order | Search by customer, order or warehouse. Preview shortages, available quantities, batch and serial warnings. | See the confirmation time in the list and expanded references, reserved and on-hand quantities and historical conversion in the preview. | Search, cursor, order and warning visibility. No reservation or posting. |
+| Prepare a delivery | Enter 1 BOX and see 10 PCS planned in the fictional example. | Inspect the 1 BOX = 10 PCS snapshot and warehouse breakdown beside the same input. | Unsaved quantities and serials, pack validation, draft revision, review, grants and dispatch restrictions. |
+
+The older proposal below records the starting point. Eligibility remains restricted to the authenticated test composition. A live user cannot enable the trial by setting a browser preference.
+
 **28 December 2026 · Authenticated disposable trial only.** Start in Reports → Trading reports. Choose a warehouse, then a task or a report. The overview counts matching lines, so two open lines on one document count twice. Cards run independently and show the time each was read. Use one report for a consistent snapshot. No cross-site grand total, currency conversion, recognized revenue, amount collected or settlement is inferred.
 
 ## Operator walkthrough
