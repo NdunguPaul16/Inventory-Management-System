@@ -1,5 +1,21 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 28 December 2026 · TRD-2E.5 controlled outbound acceptance
+
+[Exercise, independent expectations and operator checklist](sales-review.md#controlled-outbound-acceptance). Only authenticated, disposable data is in scope. The test storage and two-server rehearsal do not initialize persistent databases. Preserve all earlier owner evidence at its recorded scope.
+
+| Check | Proof and limit |
+| --- | --- |
+| B–C · connected order path | `outbound.test.ts` uses authenticated requests from catalogue through two receipts, explicit transfers to two more sites, two customer orders, four delivery postings and three corrections. Compare the third site's movements, layers and balance before and after sales. Reconcile every site and retain the confirmed documents. |
+| D · authorization | Separate Standard buyer and reviewer. Compact independently verifies enrollment, separation, revisions and withdrawal through the purchasing service. The same downstream sales policy requires distinct people. Exercise both two-person and three-person issues. A third-site operator cannot see the order or approve its correction. No cross-site access via headers. No persistent Compact or single-owner exception. |
+| E · financial integrity | `outbound-reconciliation.ts` compares predetermined amounts to order snapshots, movements, layer residue and balance. Each issue and restoration has one posting record and one final audit event. No automatic invoice, payment, refund or journal. Separate fictional revenue, tax and cost. No real accounting entry. |
+| F–G · usability and documents | Existing component tests cover authorized PO and GRN print views, saved amounts and editable workbook formulas, quantity-only redaction, current-page stock export, guided delivery, errors, keyboard, tracking and history. The correction workbook multiplies D by E in F and subtracts F from H in I. Keep recorded quantities separate. Verify operational downloads exclude system costs. |
+| H · races and recovery | `commercial.test.ts` covers competing processes, duplicates, correction dependencies, changed identity, approval expiry, session and audit rollback. Two new checks withdraw a real fictional role grant after the final in-transaction audit insertion, require 403 twice and compare records including the audit and sequence counters. Encrypted recovery compares sorted BSON records, validators and selected index definitions before and after a second process restores and reconciles them. Tampered bytes must fail authentication. |
+
+**Open gates.** Desktop Excel required Office activation. No sign-in or desktop recalculation. Print interception does not establish physical-device output. Real operator, screen reader, device, shared preference switch, live identity and site scope, commercial, downstream custody, stock-count coordination, disaster recovery, scale, regulatory, hosting and release reviews remain separate. The temporary key and test database disappear after this rehearsal. No live use or owner sign-off implied.
+
+**Local result · 19fc39e.** Shared 132, backend 498 and frontend 227 passed. Both withdrawal cases and the connected day with separate-process restoration passed. A first run timed out during concurrent checks. The isolated single-worker run passed the entire backend with unchanged limits. A built Edge exercise passed keyboard interaction at 1366 px and touch at 390 and 320 px, including cancellation, protected balance exports, order, delivery and correction documents, quantity checks and separate FIFO evidence. See the [journal](development-journal.md) for verification details.
+
 ## 27 December 2026 · TRD-2E.4 disposable trial and recovery evidence
 
 [Procedure and boundaries](sales-review.md#pre-dispatch-delivery-corrections). Offline readiness passed. Tests run with generated users on authenticated, non-default, loopback replica sets. No live grants, data, migration or private backup. The existing local acceptance and archived commissioning evidence remain separate.

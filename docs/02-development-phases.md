@@ -1,5 +1,7 @@
 # Development Phases
 
+**28 December 2026 · TRD-2E.5.** [Connected outbound exercise](sales-review.md#controlled-outbound-acceptance) covers fictional purchasing through reissue, warehouse boundaries and isolated recovery. Automated evidence only. Standard and Compact remain authorization configurations of one product. Stock and Purchasing remains an internal milestone. Trading MVP retains customers, sales, issues, returns, essential reports and applicable invoicing controls. Next proposed approval is [TRD-3 customer returns](sales-review.md#proposed-trd-3-decision). Preserve phases 0–10 and all security, operational, tax and release gates.
+
 **27 December 2026 · TRD-2E.4.** [Controlled delivery correction](sales-review.md#pre-dispatch-delivery-corrections) implemented for fictional pre-dispatch mistakes. Next proposal, TRD-2E.5, is controlled end-to-end outbound acceptance subject to separate approval. Preserve TRD-3 customer returns, reports and applicable invoicing in the Trading MVP, phases 0–10 and every commissioning, security and production gate. No new phase started.
 
 **27 December 2026 · TRD-2E.3.** [Controlled issue](sales-review.md#controlled-stock-issue) implemented with authenticated fictional stock. Posting, quantity history and actual costs complete the disposable outbound path. Keep TRD-2E.4 reversal design behind a separate approval, TRD-3 returns distinct, and essential reports, invoicing and all phases 0–10 on the roadmap. No live grant or release.

@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 28 December 2026 · TRD-2E.5 · Why three totals matter
+
+A box can legitimately mean ten when purchased and twelve when sold. Validate each document against its own saved factor. Add stock movements with their signs and compare that result with both the balance and the remaining FIFO layers. Repeating the same application total three times would miss a common error.
+
+Half of 801 cents is 400.5 cents. Restoring 401 cents twice invents one cent. Restore the rounded cumulative value less what was already restored, or 801 − 401 = 400 cents for the last half. See the [complete arithmetic](sales-review.md#independently-calculated-expectations).
+
+A role can change during a request. Writing an audit event inside a transaction still leaves time to refuse the posting and roll back every related change. The independently committed permission withdrawal survives. A backup checksum detects differences, authenticated encryption rejects tampering, and opening the restored records on a second server checks that the business can reconstruct the original transactions. Each check answers a different question.
+
 **27 December 2026 · TRD-2E.4.** Undoing a posting needs a new document. If a shelf starts at five units worth 240 cents and three units worth 100 cents are issued, two remain worth 140 cents. Split that original 100 into three cumulative targets of 33, 67 and 100. The differences are 33, 34 and 33. Stock after each correction is 173, 207 and 240 cents. Rounding each third in isolation would lose a cent. This is why the original cost and the running total both matter.
 
 A transaction groups the ledger, layers, serials, references and audit. A retry key answers whether an identical command already committed. Independent authority answers a different question about who may act now. Both are necessary. The same user can hold a different session after a full browser reload. Keep an approval tied to its verified session. [Operator procedure](sales-review.md#pre-dispatch-delivery-corrections).

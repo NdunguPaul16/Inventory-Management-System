@@ -1,5 +1,48 @@
 # Trading MVP · Warehouse readiness and commercial review
 
+## Controlled outbound acceptance
+
+**28 December 2026 · TRD-2E.5.** Run `npm run test -w backend -- outbound.test.ts` in the authoritative worktree. The scenario creates its own authenticated, disposable trading day. Keep all devices and owner sign-off separate. Do not point this exercise at an existing database.
+
+### Independently calculated expectations
+
+The fictional business sells brass latches. The buyer corrects a rejected quote. An independent reviewer approves one ten-piece box at KES 110 less 10. The product now sells in boxes of twelve. Receiving uses the approved ten-piece conversion, so 0.4 of that box adds four pieces. A second receipt adds six pieces. The seller registers a business customer, uses two effective default prices and submits each sale for independent commercial review. All money below is KES. Tax is a fictional exclusive 16% schedule.
+
+| Event | Main pieces / value | Riverside pieces / value | Hill pieces / value |
+| --- | ---: | ---: | ---: |
+| Approved opening at 8.01 each | 5 / 40.05 | 0 / 0 | 0 / 0 |
+| First receipt at 10 each | 9 / 80.05 | 0 / 0 | 0 / 0 |
+| Second receipt | 15 / 140.05 | 0 / 0 | 0 / 0 |
+| Transfer oldest pieces | 12 / 116.02 | 2 / 16.02 | 1 / 8.01 |
+| Issue one sales box | 0 / 0 | 2 / 16.02 | 1 / 8.01 |
+| Correct full box before dispatch | 12 / 116.02 | 2 / 16.02 | 1 / 8.01 |
+| Recheck and reissue box | 0 / 0 | 2 / 16.02 | 1 / 8.01 |
+| Partial issue of one piece | 0 / 0 | 1 / 8.01 | 1 / 8.01 |
+| Correct first half | 0 / 0 | 1.5 / 12.02 | 1 / 8.01 |
+| Correct second half | 0 / 0 | 2 / 16.02 | 1 / 8.01 |
+| Recheck and issue both pieces | 0 / 0 | 0 / 0 | 1 / 8.01 |
+
+- Main order net 180.00, estimated FIFO 2 × 8.01 + 10 × 10 = 116.02, gross profit 63.98, tax 28.80 and gross order 208.80.
+- Riverside order net 2 × 14 = 28.00, estimated FIFO 16.02, gross profit 11.98, tax 4.48 and gross order 32.48.
+- Gross issues 27 pieces costing 256.07 less three corrections totaling 13 pieces costing 124.03 leave 14 issued at 132.04. Closing inventory is 140.05 − 132.04 = 8.01. Combined provisional order profit is 208.00 − 132.04 = 75.96. The two confirmed orders total 241.28 including 33.28 tax. No fiscal sale, settlement, refund or accounting recognition follows.
+
+### Operator and reviewer checks
+
+| Perspective | Essential task and evidence |
+| --- | --- |
+| Owner | Compare closing stock with actual remaining layers. Investigate any discrepancy before reissue. |
+| Administrator | Check exact grants and assigned warehouses. A check-only operator needs posted history and release, but must be denied posting. No implicit owner or wildcard override. |
+| Sales | Preserve the original customer, agreed price and selling pack. Review outstanding base quantities and confirmed terms after each correction. |
+| Warehouse | Filter and open the assigned order. Confirm site, shortage, unit, tracking and draft warning. A checked draft leaves stock unchanged. Confirm posting once and consult history after a lost response. |
+| Independent reviewer | Verify the physical goods are still on site. Identify the original issue, check the proposed restoration, record a reason and approve separately. Reject downstream activity or changed evidence. |
+| Finance | Compare authorized original, restored and net costs with physical quantities, posting references and audit records. Operational views and downloads exclude costs. |
+
+The common guided path keeps required warnings visible. Expand details for conversions, stock, history, tracking, search and financial evidence when authorized. Simple and Advanced use the same services. No new switch, grant or alternate calculation. Standard uses independent purchasing duties in the connected scenario. The separate Compact charter tests exercise the same purchase decision with verified people. The sales path has no edition branch. Preserve the disabled single-owner exception.
+
+### Proposed TRD-3 decision
+
+Seek approval for a fictional post-dispatch return against a specific net issued line. Define proof of dispatch and customer custody, who can request, inspect, approve and post, and which warehouse may accept the goods. Limit cumulative returns to delivered units after corrections and earlier returns. Preserve original conversions, serial identity, batch, condition, quantity and original cost evidence. Decide quarantine, restock, damage and valuation policies before any movement. Require idempotency, independent authorization, audit, reconciliation, concurrent claim tests, readable documents and editable formulas with recorded values. Keep fiscal credit notes, refunds and accounting separately gated. No TRD-3 implementation.
+
 ## Pre-dispatch delivery corrections
 
 **27 December 2026 · TRD-2E.4 · authenticated disposable trial.** Supersedes the reversal design gate in the earlier issue milestone below for fictional transactions only. A DR corrects an erroneous issue while the goods remain at the original warehouse. A customer returning goods requires a separate returns process. No refund, credit note, payment, invoice or journal entry follows a DR.

@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## TRD-2E.5 · Outbound evidence boundary · 28 December 2026
+
+[Controlled outbound acceptance](sales-review.md#controlled-outbound-acceptance) connects existing modules on generated, authenticated test databases. Confirmed terms and stock history remain distinct. A pre-dispatch correction restores original cost and reopens demand. A replacement needs another independent check. Read the confirmed order against net posted quantities. Validate every site against movements, remaining layer quantities and values, and balances. Recheck exact authority before transaction completion. No new runtime endpoint, role, index, schema, invoice, return or workflow.
+
 **27 December 2026 · Trading MVP · TRD-2E.4.** [Pre-dispatch corrections](sales-review.md#pre-dispatch-delivery-corrections) on authenticated fictional data only. Pending, Approved, Rejected and Posted DR revisions reference a posted DN. Independent authority, exact historical quantities and compensating movements preserve the original sale. Net fulfillment and commercial projections account for posted restorations only. No persistent provisioning, single-owner bypass, customer returns or accounting integration. Standard and Compact use one service. Essential warnings and quantities remain in the guided experience with optional authorized details.
 
 ## 27 December 2026 · TRD-2E.3 controlled stock issue
