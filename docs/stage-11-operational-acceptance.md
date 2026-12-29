@@ -1,5 +1,21 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## 29 December 2026 · TRD-5A invoice assessment
+
+Baseline `c15c884`. [Scope, decisions and walkthrough](invoice-readiness.md). Fictional orders and authenticated disposable API only. Frontend tests use controlled responses. No live KRA, official sandbox, certification, owner acceptance or full outbound rerun.
+
+| Control | Local evidence |
+| --- | --- |
+| Contract | One new shared case rejects permission to issue, extra financial fields, negative quantities, empty and unknown reasons. |
+| Earlier events | Seven new backend tests across no net issue, earlier payment and invoice, repeated normalized claim, uncertain fiscal acceptance, mismatched customer, concurrent reads and draft-only delivery. Confirmed missing evidence stays unknown and no prior reference leaks. |
+| Business records | Compared all documents across collections before and after successful, concurrent and rejected reads, including a posted return. No stock, FIFO, sales, customer, session or audit edits by the check. Tested repeated lines, changed current conversion and rate, 0.25 units, 25 + 4 = 29 cents, and inconsistent saved tax and factors. |
+| Operational chain | Partial fulfillment, pending correction, posted correction, trusted handover, corrupted proof, missing delivery behind retained audit, return and complete fulfillment checked. Even fully delivered with empty prior claims remains on hold. |
+| Security | Exact grants, creator and person, active explicit warehouses including return site, denied wildcard, changed identity, inactive site, session revocation, strict query and private projection. No raw internal references or costs. |
+| Views | Two new screen tests plus extended existing checks. Sales file 20 passed. Real built frontend with simulated responses in headless Edge, keyboard Enter and radio arrows, 1280 and 360 CSS pixels, visible warnings, details opening and closing without a second request and no horizontal page overflow. Recheck clears stale results on denial and conflict. Human assistive technology, usability sign-off and production scale remain open. |
+| Regression | 137 shared, 521 backend and 245 frontend passed, 903 total including 893 retained. Final wording also checked in the focused rerun. Doctor, lint, typecheck, production build and 4 release-content checks passed. 5 isolated stock index checks passed. Both npm audits reported zero known vulnerabilities. Entry bundle warning 531.05 kB. |
+
+Future tests must verify atomic allocations, partial residuals, authenticated external evidence, legal timing, channel conformance and definitive vs uncertain retries under independent approval. No invoice issuance or processing capability was exercised.
+
 ## 28 December 2026 · TRD-4I shared experience
 
 Authenticated disposable API and browser trials, fictional identities and data. Frontend component tests use simulated responses. [Operator walkthrough and examples](trading-reports.md#shared-experience-examples). Baseline `bc0c256` with 885 retained tests. No live eligibility settings.

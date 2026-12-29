@@ -9,7 +9,7 @@ import {
   sessionBody,
   testUser,
 } from './utils';
-import { commercialRights as rights, draftRights } from '@ims/shared';
+import { commercialRights as rights, draftRights, invoiceCheckAccess } from '@ims/shared';
 import { example } from './sales-fixture';
 const full = ['customers.read', 'inventory.items.read', ...Object.values(draftRights)];
 const { lines, priceSource, priceReason, ...summary } = example;
@@ -28,8 +28,11 @@ const button = (name: string) => screen.getByRole('button', { name });
 function start(
   permissions: string[],
   respond: (url: string, body: Record<string, unknown>) => Response | Promise<Response>,
+  eligible = false,
 ) {
-  const user = testUser(permissions);
+  const user = eligible
+    ? { ...testUser(permissions), advancedExperience: true as const }
+    : testUser(permissions);
   const mock = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(user));
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: user, meta: {} });
@@ -475,6 +478,93 @@ it('requires a deliberate second action and retries an uncertain confirmation wi
     requestId: expect.any(String),
   });
 });
+async function openEvidence(respond: () => Response) {
+  const mock = start(
+    [...new Set([...orderAccess, ...invoiceCheckAccess])],
+    (url) => {
+      if (url.endsWith('/orders/search'))
+        return jsonResponse(200, {
+          sites: [site],
+          next: null,
+          data: [
+            {
+              id: order.id,
+              number: order.number,
+              customer: order.customer,
+              warehouse: order.warehouse,
+              confirmedAt: order.confirmedAt,
+              draftNumber: order.draftNumber,
+            },
+          ],
+        });
+      if (url.endsWith(order.id)) return jsonResponse(200, { data: order });
+      if (url.endsWith('/orders/' + order.id + '/invoice-check')) return respond();
+      return list();
+    },
+    true,
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Sales orders' }, lazyRouteWait));
+  await userEvent.click(await screen.findByRole('button', { name: /SO-2026/ }));
+  await screen.findByRole('button', { name: 'Check invoice evidence' });
+  return mock;
+}
+const assessmentResult = {
+  canIssue: false,
+  order: order.number,
+  checkedAt: order.confirmedAt,
+  progress: 'Partially delivered',
+  reasons: ['timing', 'partial', 'payment', 'uncertain'],
+  external: { firstPaymentAt: order.confirmedAt, firstInvoiceAt: null, claims: 1 },
+  deliveries: [
+    { number: 'DN-2026-00001', postedAt: order.confirmedAt, handedOverAt: order.confirmedAt },
+  ],
+  lines: [{ issued: '10', corrected: '0', handedOver: '10', outstanding: '10' }],
+};
+it('keeps invoice holds visible, opens authorized details with one keyboard check and clears stale evidence on conflict', async () => {
+  let stale = false;
+  const mock = await openEvidence(() =>
+    stale
+      ? jsonResponse(409, { error: { code: 'CONFLICT', message: 'private' } })
+      : jsonResponse(200, { data: assessmentResult }),
+  );
+  const calls = () => mock.mock.calls.filter(([url]) => url.endsWith('/invoice-check'));
+  expect(calls()).toHaveLength(0);
+  button('Check invoice evidence').focus();
+  await userEvent.keyboard('{Enter}');
+  await screen.findByText(/On hold/);
+  expect(screen.getByText(/Fulfillment tracked separately/)).toBeVisible();
+  expect(screen.getByText(/Confirmation does not reserve or issue stock/)).toBeVisible();
+  expect(screen.getByText(/Payment recorded/)).toBeVisible();
+  expect(screen.getByText(/Fiscal acceptance is unknown/)).toBeVisible();
+  expect(screen.getByText(/Handed over 10 PCS/)).not.toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(/Handed over 10 PCS · Still to issue 10 PCS/)).toBeVisible();
+  expect(screen.getByText(/KES 2.50 net \+ 0.40 tax = 2.90/)).toBeVisible();
+  expect(screen.getByText(/DN-2026-00001/)).toBeVisible();
+  expect(screen.getByText(/Confirm the legal supply date/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /issue invoice/i })).toBeNull();
+  expect(calls()).toHaveLength(1);
+  expect(calls()[0]![1]?.method ?? 'GET').toBe('GET');
+  stale = true;
+  await userEvent.click(button('Check invoice evidence'));
+  await screen.findByText(/Ask a reviewer to reconcile/);
+  expect(screen.queryByText(/DN-2026|Payment recorded|private/)).toBeNull();
+});
+it('withholds invoice evidence after denial and never displays server details', async () => {
+  let revoked = false;
+  await openEvidence(() =>
+    revoked
+      ? jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'private' } })
+      : jsonResponse(200, { data: assessmentResult }),
+  );
+  await userEvent.click(button('Check invoice evidence'));
+  await screen.findByText(/Payment recorded/);
+  revoked = true;
+  await userEvent.click(button('Check invoice evidence'));
+  await screen.findByText(/Check your account and warehouse access/);
+  expect(screen.queryByText(/DN-2026|Payment recorded|private/)).toBeNull();
+});
+
 it('keeps print and export separate and clears denied order history', async () => {
   let unavailable = false;
   start([...orderAccess, rights.export, '*'], (url) => {
@@ -503,6 +593,7 @@ it('keeps print and export separate and clears denied order history', async () =
   await userEvent.click(await screen.findByRole('button', { name: /SO-2026/ }));
   await screen.findByText('Total KES 2.90');
   expect(button('Export order Excel')).toBeVisible();
+  expect(screen.queryByText('Check invoice evidence')).toBeNull();
   expect(screen.queryByText('Print order')).toBeNull();
   unavailable = true;
   await userEvent.click(button('Back to orders'));

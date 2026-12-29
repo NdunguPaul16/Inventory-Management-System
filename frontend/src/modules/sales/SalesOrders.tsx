@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import {
   commercialRights as grant,
+  invoiceCheckAccess,
   orderResponse,
   orderPage,
   orderPreview,
@@ -17,13 +18,14 @@ import { downloadSheet } from '../../lib/single-sheet';
 import { PageHeader } from '../../components/Card';
 import { field, primary, secondary, problem } from './display';
 import { PrintCopy } from './DraftDocument';
+import { InvoiceCheckPanel } from './InvoiceCheckPanel';
 
 export const ordersPath = '/sales/reviews/orders';
 const money = (n: number) => 'KES ' + kesText(n);
 const date = (value: string) =>
   new Date(value).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' }) + ' EAT';
 const warning =
-  'Commercial order only. No stock reserved or issued. Not a delivery note or tax invoice.';
+  'Commercial order only. Confirmation does not reserve or issue stock. This is neither a delivery note nor a tax invoice.';
 export function TaxTotals({ value }: { value: SaleTax }) {
   return (
     <section className="rounded-lg bg-slate-50 p-3 text-slate-900">
@@ -62,7 +64,7 @@ function Terms({ order }: { order: Preview | OrderDocument }) {
         {order.draftNumber} · Version {order.version} · Approved {date(order.approvedAt)}
       </p>
       {'confirmedAt' in order ? (
-        <p>Confirmed {date(order.confirmedAt)} · Awaiting fulfillment</p>
+        <p>Confirmed {date(order.confirmedAt)} · Fulfillment tracked separately</p>
       ) : (
         <p>Approval expires {date(order.expiresAt)}. Confirm only if these terms are correct.</p>
       )}
@@ -218,6 +220,14 @@ function Document({ id }: { id: string }) {
   return (
     <div className="space-y-3">
       <Terms order={result.data.data} />
+      {user && invoiceCheckAccess.every((g) => user.permissions.includes(g)) && (
+        <InvoiceCheckPanel
+          key={user.id + ':' + id}
+          path={path + '/invoice-check'}
+          order={result.data.data}
+          refreshOrder={() => void result.refetch()}
+        />
+      )}
       <div className="flex flex-wrap gap-2">
         {user?.permissions.includes(grant.print) && (
           <button className={secondary} disabled={busy} onClick={() => void copy('print')}>
