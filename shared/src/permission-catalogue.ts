@@ -45,6 +45,8 @@ export const commercialRights = {
   document: 'sales.orders.simulations.document',
   documentPrint: 'sales.orders.simulations.print',
   documentExport: 'sales.orders.simulations.export',
+  reconciliation: 'sales.orders.reconciliation.read',
+  reconciliationExport: 'sales.orders.reconciliation.export',
   print: 'sales.orders.copy',
   export: 'sales.orders.export',
   withdraw: 'sales.reviews.withdraw',
