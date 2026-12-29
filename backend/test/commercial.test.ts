@@ -2848,6 +2848,143 @@ it('fictional document rolls back number and evidence on failed audit or simulta
   await t.read(t.judge.token, t.inspect(t.ref)).expect(409);
 }, 30000);
 
+const exportRights = [...sealRights, rights.document, rights.documentExport, rights.export];
+it('commercial workbook requires an independent site reviewer, both export rights and a current matched record', async () => {
+  const t = await documentTrial();
+  const operator = await person(exportRights);
+  t.enroll(operator);
+  const view = await t.send();
+  await t.seal(t.command(view, 'excel')).expect(403);
+  const request = async () => t.command(await t.readFinal(operator), 'excel');
+  await t.seal(await request(), operator).expect(409);
+  await t.send(view, 'mock');
+  for (const rightsToTry of [
+    [...sealRights, ...docRights, rights.export, '*'],
+    [...sealRights, ...docRights, rights.documentExport],
+  ]) {
+    const limited = await person(rightsToTry);
+    t.enroll(limited);
+    const info = await t.readFinal(limited);
+    expect(info.document?.canExport).toBe(false);
+    await t.seal(t.command(info, 'excel'), limited).expect(403);
+  }
+  const ready = await t.readFinal(operator);
+  expect(ready.document).toMatchObject({ canExport: true, canPrint: false });
+  const cmd = t.command(ready, 'excel');
+  await t.seal({ ...cmd, unitCents: 1 }, operator).expect(400);
+  await t.seal({ ...cmd, revision: 1 }, operator).expect(409);
+  await t.seal(t.command(ready, 'preview'), operator).expect(403);
+  t.sites.set(operator.id, []);
+  await t.seal(cmd, operator).expect(403);
+  t.sites.set(operator.id, [String(new Types.ObjectId())]);
+  await t.seal(cmd, operator).expect(404);
+  t.sites.set(operator.id, [warehouseId]);
+  const fail = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(Error('interrupted'));
+  try {
+    await t.seal(cmd, operator).expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect((await t.journal()).map((e) => e.action)).toEqual(['document', 'mock']);
+  const first = await t.seal(cmd, operator).expect(201);
+  expect((await t.seal(cmd, operator).expect(200)).body).toEqual(first.body);
+  expect((await t.journal()).map((e) => e.action)).toEqual(['document', 'mock', 'excel']);
+  expect(JSON.stringify(first.body)).not.toMatch(
+    /margin|cost|profit|person|sessionId|privateKey|fingerprint|auditId|threshold/i,
+  );
+  await Role.updateOne({ _id: operator.role }, { $pull: { permissions: rights.documentExport } });
+  await t.seal(cmd, operator).expect(403);
+  expect((await t.readFinal(operator)).document?.canExport).toBe(false);
+}, 30000);
+
+it('commercial workbook reconciles two deliveries and two private copies to one approved sale and unchanged FIFO', async () => {
+  const t = await draftTrial(['1'], 'PCS', ['2']);
+  const siteReviewer = await person([...exportRights, rights.print, rights.documentPrint]);
+  t.enroll(siteReviewer);
+  expect(t.doc).toMatchObject({
+    status: 'Confirmed',
+    warehouseId,
+    customer: { id: customerId },
+    lines: [{ sku: t.draft.lines[0]!.sku, quantity: '2', unitCents: 100 }],
+    assessment: { netCents: 200, taxCents: 32, grossCents: 232 },
+  });
+  const eligible = await invoiceRead(t);
+  expect((await eligible().expect(200)).body.data).toMatchObject({
+    progress: 'Partially delivered',
+    lines: [{ outstanding: '1', handedOver: '1' }],
+  });
+  const next = await t.prepare(['1']);
+  await t.postNote(await t.release(next)).expect(201);
+  expect((await eligible().expect(200)).body.data.reasons).toContain('custody');
+  await attestHandover(next.number);
+  t.supplies.set(t.doc.id, { ...t.supply, deliveries: [t.note.number, next.number] });
+  expect((await eligible().expect(200)).body.data).toMatchObject({
+    progress: 'Fully delivered',
+    lines: [{ outstanding: '0', handedOver: '2' }],
+  });
+  t.parties.set(t.doc.id, {
+    orderId: t.doc.id,
+    warehouseId,
+    customerId,
+    version: 1,
+    seller: { name: 'Training seller', address: 'Training Road', marker: 'MOCK-SELLER-111' },
+    buyer: { name: t.doc.customer.name, address: 'Example Street', marker: 'MOCK-BUYER-222' },
+  });
+  const business = async () =>
+    (await allRecords()).filter(
+      ([name]) => !['sales_review_events', 'audit_logs'].includes(String(name)),
+    );
+  const before = await business();
+  const issued = await StockMovement.find({ itemId, direction: 'OUT' }).sort({ movementNo: 1 });
+  expect(issued.map((m) => m.totalCost)).toEqual([33, 34]);
+  const copies = [];
+  for (const amount of ['0.5', '1.5']) {
+    const draft = await t.create([amount]);
+    await t.approve(draft);
+    const path = t.inspect(draft.current!.reference);
+    const read = async (): Promise<Simulation> =>
+      (await t.read(siteReviewer.token, path).expect(200)).body.data;
+    const seal = await t.post(siteReviewer, path, t.act(await read(), 'prepare')).expect(201);
+    let view = seal.body.data as Simulation;
+    const prep = view.readiness!.records[0]!.preparation;
+    for (const action of ['document', 'mock', 'excel', 'preview']) {
+      const cmd = {
+        action,
+        requestId: randomUUID(),
+        binding: view.binding,
+        preparation: prep,
+        revision: view.current!.revision,
+        reference: view.current!.reference,
+      };
+      view = (await t.post(siteReviewer, path, cmd).expect(201)).body.data;
+    }
+    expect(view.canIssue).toBe(false);
+    expect(view.document!.history.at(-1)?.state).toBe('matched');
+    expect(view.document!.record!.deliveries).toEqual([t.note.number, next.number]);
+    copies.push({ read, record: view.document!.record! });
+  }
+  expect(copies.map((c) => c.record.grossCents)).toEqual([58, 174]);
+  expect(copies.reduce((sum, c) => sum + c.record.grossCents, 0)).toBe(t.doc.assessment.grossCents);
+  expect((await t.view()).lines[0]!.remaining).toMatchObject({
+    base: '0',
+    netCents: 0,
+    taxCents: 0,
+    grossCents: 0,
+  });
+  expect(await business()).toEqual(before);
+  expect((await reconcileBalances([warehouseId])).differences).toEqual([]);
+  t.advance(900000);
+  for (const copy of copies) {
+    const old = await copy.read();
+    expect(old.document).toMatchObject({
+      record: copy.record,
+      hold: 'approval',
+      canPrint: false,
+      canExport: false,
+    });
+  }
+}, 30000);
+
 const packets = (orderId: string) =>
   mongoose.connection
     .db!.collection('sales_review_events')

@@ -65,6 +65,7 @@ const permissions = {
   document: grant.document,
   mock: grant.document,
   preview: grant.documentPrint,
+  excel: grant.documentExport,
 };
 export type Witness = { id: string; person: string; stamp: string; sessionId: string };
 export type SimulationEvent = {
@@ -73,7 +74,10 @@ export type SimulationEvent = {
   orderId: string;
   sequence: number;
   fingerprint: string;
-  action: Exclude<SimulationCommand['action'], 'prepare' | 'document' | 'mock' | 'preview'>;
+  action: Exclude<
+    SimulationCommand['action'],
+    'prepare' | 'document' | 'mock' | 'preview' | 'excel'
+  >;
   actor: Witness;
   prepared: Witness;
   proof: string;
@@ -256,12 +260,16 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
     if (review) allow(has(grant.simulationReview));
     const documents = review && has(grant.finalReview) && has(grant.document);
     const print = has(grant.print) && has(grant.documentPrint);
-    if (cmd && 'preparation' in cmd) allow(documents && (cmd.action !== 'preview' || print));
+    const excel = has(grant.export) && has(grant.documentExport);
+    if (cmd && 'preparation' in cmd)
+      allow(documents && (cmd.action !== 'preview' || print) && (cmd.action !== 'excel' || excel));
     if (cmd)
       allow(
         has(permissions[cmd.action]) &&
           review ===
-            ['approve', 'reject', 'prepare', 'document', 'mock', 'preview'].includes(cmd.action),
+            ['approve', 'reject', 'prepare', 'document', 'mock', 'preview', 'excel'].includes(
+              cmd.action,
+            ),
       );
     const sites = (await warehouseOptions(actor.sites, s)).map((l) => l.id);
     const id = review
@@ -371,6 +379,7 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
             active,
             readiness,
             print,
+            excel,
             currentWitness: (w) => witnessCurrent(ctx, s, w, site),
           })
         : null;

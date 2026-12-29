@@ -105,12 +105,14 @@ export async function inspectDocument({
   active,
   readiness,
   print,
+  excel,
   currentWitness,
 }: Context & {
   selected: SimulationEvent;
   active: SimulationEvent[];
   readiness: PreparationCheck;
   print: boolean;
+  excel: boolean;
   currentWitness: (actor: Witness) => Promise<boolean>;
 }) {
   const {
@@ -217,6 +219,7 @@ export async function inspectDocument({
     payload: payload?.identity ?? null,
     history,
     canPrint: !!payload && !hold && print,
+    canExport: !!payload && !hold && excel && state === 'matched',
     canCheck:
       !hold &&
       (state === 'pending' ||
@@ -304,7 +307,7 @@ export async function recordDocument({
       outcome.receipt &&
       (await table.findOne({ kind, 'result.receipt': outcome.receipt }, { session }));
     result = duplicate ? { state: 'conflict', at, receipt: null } : { at, ...outcome };
-  } else check(status.canPrint);
+  } else check(cmd.action === 'excel' ? status.canExport : status.canPrint);
   check(payload);
   const event: Entry = {
     _id: replayId,
