@@ -107,7 +107,8 @@ it('trading reports tie authorized PO quantities to net receipts, protected pric
     reversal: 10000,
   });
   expect((await run(f.buyer).expect(200)).body.data[0].amounts.outstanding).toBe('72');
-  await settle(draft(o, '3', 2));
+  // Posted notes share the warehouse search below. A random UUID can contain "00a".
+  await settle({ ...draft(o, '3', 2), deliveryNote: 'Report shipment' });
   expect(
     (await run(f.buyer, 'purchases', { outstanding: true }).expect(200)).body.total.count,
   ).toBe(0);
@@ -142,7 +143,7 @@ it('receives 24 then 48 against frozen 72, reserves supplier references and keep
   await post({ ...n, version: 1 }, key).expect(409);
   await post(n).expect(409);
   await create(draft(o)).expect(409);
-  const second = await settle(draft(o, '2', 1));
+  const second = await settle({ ...draft(o, '2', 1), deliveryNote: '00B Box' });
   expect(second.lines[0]).toMatchObject({
     baseQuantity: '48',
     prior: { quantity: '24', cents: 10000 },
@@ -155,7 +156,12 @@ it('receives 24 then 48 against frozen 72, reserves supplier references and keep
     ok: true,
     issues: [],
   });
-  expect((await get(f.poster, '?status=Posted&q=00A').expect(200)).body.data).toHaveLength(1);
+  const matches = (await get(f.poster, '?status=Posted&q=00A').expect(200)).body.data;
+  expect(matches).toHaveLength(1);
+  expect(matches[0]).toMatchObject({ id: first.id, deliveryNote: first.deliveryNote });
+  expect((await get(f.poster, '?status=Posted&q=00b').expect(200)).body.data).toMatchObject([
+    { id: second.id, deliveryNote: second.deliveryNote },
+  ]);
   await assertStockInvariants();
 }, 30000);
 
