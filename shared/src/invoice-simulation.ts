@@ -19,6 +19,13 @@ export const simulationHolds = {
   changed: 'Material evidence changed. Withdraw affected drafts newest first and review again.',
   other: 'This supply is linked to another order. Reconcile the original allocation.',
   preparer: 'The preparer must reopen and save the draft with current access before review.',
+  allocation:
+    'An allocation differs from the approved price or tax calculation. Leave amounts unchanged and request a rounding decision.',
+  staleReview:
+    'An earlier draft needs a current independent review. Its quantity is still allocated.',
+  expiredReview:
+    'This review expired. Its quantity remains allocated until an authorized revision or withdrawal.',
+  reviewPolicy: 'Check the current policy and approval evidence with an independent reviewer.',
 };
 const amount = z.number().int().nonnegative();
 const money = z.strictObject({ netCents: amount, taxCents: amount, grossCents: amount });

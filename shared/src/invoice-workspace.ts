@@ -43,21 +43,24 @@ const search = z
   .max(120)
   .regex(/^[^\p{Cc}\p{Cf}]*$/u);
 const count = z.number().int().nonnegative();
-export const workspaceQuery = z
-  .strictObject({
-    customer: search.default(''),
-    warehouseId: salesWarehouse.shape.id.optional(),
-    reference: search.default(''),
-    task: flag.optional(),
-    page: count.min(1).max(100).default(1),
-    limit: count.min(1).max(20).default(8),
-    format: z.enum(['screen', 'excel']).default('screen'),
-    snapshot: proof.optional(),
-  })
-  .refine(
-    (q) =>
-      (q.page === 1 || !!q.snapshot) && (q.format === 'screen' || (q.page === 1 && !!q.snapshot)),
-  );
+export function directoryQuery<T extends string>(task: z.ZodType<T>) {
+  return z
+    .strictObject({
+      customer: search.default(''),
+      warehouseId: salesWarehouse.shape.id.optional(),
+      reference: search.default(''),
+      task: task.optional(),
+      page: count.min(1).max(100).default(1),
+      limit: count.min(1).max(20).default(8),
+      format: z.enum(['screen', 'excel']).default('screen'),
+      snapshot: proof.optional(),
+    })
+    .refine(
+      (q) =>
+        (q.page === 1 || !!q.snapshot) && (q.format === 'screen' || (q.page === 1 && !!q.snapshot)),
+    );
+}
+export const workspaceQuery = directoryQuery(flag);
 export type WorkspaceQuery = z.infer<typeof workspaceQuery>;
 const money = simulationRevision.shape.totals;
 const status = simulationResponse.shape.data.shape;

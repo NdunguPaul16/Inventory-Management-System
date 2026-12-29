@@ -27,6 +27,7 @@ export * from './invoice-check.js';
 export * from './invoice-simulation.js';
 export * from './invoice-reconciliation.js';
 export * from './invoice-workspace.js';
+export * from './billing-readiness.js';
 export * from './invoice-document.js';
 export * from './picking.js';
 export * from './delivery.js';
