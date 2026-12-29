@@ -1,5 +1,24 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-5G disposable verification
+
+**29 December 2026 · D.** Baseline `e2e9f57`. Authenticated temporary loopback replica, random per-file database, fictional identities and trusted trial assignments. No shared storage, real commercial records, taxpayer data or external service.
+
+| Scenario | Observed result |
+| --- | --- |
+| One item on two lines, one note then two | Missing handover held the order. Verified partial supply gave 116 eligible cents. The second handover gave 232 cents. Changing the catalogue factor to 99 did not change the original factor of 2. A changed tax source removed the ready amount. |
+| Simultaneous saves and changed history | Two identical submissions and a competing key created one allocation. The seller could not approve. Withdrawal released it. Two reviewed halves filled the handover once. At 15 minutes the claim remained held. |
+| Tax discrepancy and duplicates | Guided preparation rejected a stale request and an incompatible second 0.33 portion. Existing private allocations of 0.66 left 0.34 and 39 gross cents under review. A repeated external claim blocked the total. |
+| Correction and return | Deduct posted corrections once. Withhold an order when the return destination is outside scope. Recheck pending versus received evidence before export. Show custody without a credit or second stock posting. |
+| Scope and history | Filter authorized results before paging and export the entire match. Withdrawing the second site invalidated continuation. Missing customer assignment, replacement account, wildcard and revoked session gave no protected data. Recheck direct order, copy and draft paths. |
+| Records and audit | A read preserved the complete stored snapshot. Export preserved business collections and added a restricted audit entry with private transaction coordination. Revocation during export rolled back that audit. No issued document, stock, FIFO, payment, receivable or accounting transition. |
+| User experience | 47 focused tests in sales and administration. Production build in headless Edge at 1280 and 360 px with responses captured from the fictional API. Keyboard, task selection, detail switch, unsaved quantity, return path, viewport fit, download and denial passed. Browser responses were intercepted. Authorization and persistence were exercised separately against the API. |
+| Desktop verification | Microsoft Excel 16 recalculated both downloaded files. 2 − 0.5 = 1.5, gross KES 1.74. Changing allocation to 0.75 yielded 1.25 and a −0.25 difference. Equal offsets still warned. Excess allocation, excess precision and a changed calculation failed the input check. Locked originals remained intact. Closed without saving. Direct links and typography also passed on the desktop copy. |
+
+This evidence covers the fictional host and two viewport sizes. Owner, assistive technology, sustained load, hosted and fiscal acceptance remain separate. [Release dependencies](02-development-phases.md#shortest-responsible-path-after-trd-5g) apply.
+
+**Local regression.** Shared 154, backend 559 and frontend 266 passed (979, up from 965). Type checks, lint, formatting, production builds, 4 release-content tests, 5 isolated index tests, full and production audits passed. No reported dependency vulnerabilities. The 544.15 kB main bundle exceeds the existing 500 kB warning. Monitor representative devices. No tests removed or timeouts extended.
+
 ## TRD-5F disposable verification
 
 29 December 2026 · D · [Operator steps and limits](invoice-readiness.md#trd-5f-reconciliation-workspace). Baseline `da55075`. Keep TRD-5E's owner-inspected print, native workbook and PDF evidence. The new export is a separate report.

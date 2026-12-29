@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5G decisions (D)
+
+- Start the seller list from authorized confirmed orders, since a draft-based directory cannot find an order with no allocation. Reuse the existing evidence and allocation replay. Multiple deliveries can support one order, and a draft has no manufactured one-to-one link to a delivery. Present quantities at original line position. Never spread them arbitrarily across notes.
+- Net posted quantity already reflects corrections. Compare verified handover with current active shares. Pending is included once, expiry preserves the claim, and a released draft remains historical. Report physical returns separately and hold settlement. Use historical unit factors and cumulative cents. Do not change a price, tax or review policy to resolve a discrepancy.
+- Use explicit billing read and export grants in addition to existing grants. Restrict assigned customers on related order history and direct reads when the trial supplies an assignment. Require it for billing. Verify actor, customer, sites, evidence and time in a fresh snapshot. Include return evidence in freshness checks. A workbook is a point-in-time local comparison. Access withdrawal prevents new server access but cannot recall an existing download.
+- Reuse the directory, preparation form and shared experience control. Distinct tasks preserve seller and reviewer separation. Bound results to 100 matching orders. This bounds output only. Measure the order scan and evidence checks before raising the limit. Roll back by withholding the new trial grants and reverting the linked code in reverse dependency order after review. Preserve existing private history and audit evidence. No migration.
+
 ## 29 December 2026 · TRD-5F decisions (D)
 
 - Discovery grants more visibility than opening a known reference. Require exact reconciliation and existing independent commercial grants, a trusted customer assignment, current session, verified person and explicit active sites. Scope every result before filters, counts or downloads. A return at another warehouse requires that site too.

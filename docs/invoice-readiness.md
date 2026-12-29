@@ -2,6 +2,16 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5G billing readiness
+
+**Fictional seller walkthrough.** Open Draft sales → Billing readiness. Choose Ready for a private draft, a customer name or number and an assigned warehouse. Apply filters. Use Find a reference for an order, delivery or private draft. All tasks and history includes holds and fully allocated handovers. There may still be undelivered quantities on an order whose verified handovers are fully allocated.
+
+1. Read each line in its base unit. Net delivered already excludes posted corrections. Unallocated = verified handover − active allocations. Pending is part of allocated. A return warning shows physical custody separately. Unallocated units on a held order are unavailable for new private preparation.
+2. Expand Handovers, allocations and original terms or switch to Advanced. Compare order prices and factors, historical tax, delivery references, review status and outstanding shares. Inspect each repeated item separately. The calculation uses an order line across verified handovers, with no arbitrary delivery-to-draft assignment.
+3. Choose Prepare private draft if authorized. Recheck the original evidence and enter base quantities. Save once. Review an existing pending draft instead of claiming its units again. An independent person uses Invoice reconciliation. Follow any hold and request qualified review of unresolved statutory timing, prior claims or rounding. Approval expiry alone does not release a share.
+4. **Potential gross** sums only the unclaimed historical shares of ready orders over the complete filtered set. Exclude pending and held orders. Task counts may overlap. No invoice, revenue, receivable or settlement follows from viewing or preparing these figures.
+5. **Export all results to Excel** requires order, document and billing export grants in addition to read access. Recheck scope and the same filtered snapshot. Start again from page one if it changes. Keep downloaded copies private. D and E initially reference the recorded handover and allocation in J and K. F calculates the remaining quantity and H compares it to G. I warns on changes, invalid quantities or inconsistent formulas. Original amounts and the eligible cents total remain separate. Edits have no import or write-back path. A precision failure stops export.
+
 ## TRD-5F reconciliation workspace
 
 **Reviewer workflow · disposable simulation only.** Open Draft sales → Invoice reconciliation. Start with Outstanding or Pending review. Select an assigned warehouse, enter a customer name or number, then apply filters. Expand Find a reference to search by order, draft or mock copy. All tasks and history includes matched, rejected and withdrawn records. Results are private draft references sorted by latest revision time. Unallocated orders have no private draft to review.

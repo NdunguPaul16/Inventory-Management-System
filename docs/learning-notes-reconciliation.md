@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · Finding a delivery before a draft exists
+
+A list built from drafts can never show the first draft that still needs creating. Start with orders that have posted deliveries. Check the customer handover, then look up the claims on each original order line. Two lines for the same product can have different prices. Multiplying every draft by every delivery would count the same goods twice.
+
+For 2 verified units with 0.5 already allocated, the remainder is 1.5. The historical share in the test is KES 1.50 net plus KES 0.24 tax. The KES 1.74 is a possible private draft amount. A pending half unit is already in the allocation. Expiry removes approval, while withdrawal releases the quantity. An item physically returned needs a separate commercial decision.
+
+In Excel, change the handover and allocation by the same amount. The difference stays zero. A check that compares only the difference would miss both edits. Compare each input to its own original too. Always return to Inventory for a fresh authorization and quantity check.
+
 ## 29 December 2026 · Finding an exception without counting it twice
 
 A reviewer may see two drafts for one order. In the fictional trial the first share is 33 cents plus 5 cents of tax. The second is 33 plus 6. Together they claim 77 cents of a 116-cent order. Both rows show the same 39 cents left. Adding the two balances would double the answer. A separate tax check expects 5 cents on the second share. The extra cent stays visible and blocked pending a policy decision.

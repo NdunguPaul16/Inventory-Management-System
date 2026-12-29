@@ -1,5 +1,15 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5G Trading MVP progress
+
+[Billing readiness](invoice-readiness.md#trd-5g-billing-readiness) connects verified handovers to private drafts. [Acceptance](stage-11-operational-acceptance.md#trd-5g-disposable-verification) covers authorized fictional transactions only. Retain the Stock and Purchasing internal milestone, Trading MVP commercial boundary, both configurations, both experiences and every phase 0–10 commitment.
+
+### Shortest responsible path after TRD-5G
+
+1. **Essential next decision · D.** Obtain owner and qualified review of applicable timing, partial price and tax conflicts, buyer and seller evidence, numbering, credit treatment, outage behavior and fiscal channel. Use the existing worked examples. Leave unresolved combinations on hold. Avoid another dashboard or preparation layer.
+2. **Proposed TRD-5H · separate approval.** Connect the existing approved private copy to one durable fictional issuance outcome. Use one immutable reference and request identity per eligible allocation, independent authorization, revalidation, repeat-safe retries, lost-response lookup and explicit pending, matched, rejected and conflicting states. Reuse the existing mock evidence and exception list. Prove one outcome under races, stale authority and interruption, with no double billing or double stock movement. Keep official numbers and external traffic disabled. Then connect accepted returns to authorized invoice adjustments and credit reconciliation once policy is approved. Physical stock restoration stays separate.
+3. **Commercial acceptance.** Prove the [existing end-to-end criteria](#commercial-acceptance-criteria) at one cutoff across purchasing, fulfillment, invoicing, returns, reporting and audit. Reuse passing evidence. Verify the applicable approved fiscal integration in its authorized test environment. Test outage recovery and compare actual records to reports. Run the remaining security, session cutover, warehouse grants, tracking, guarded storage, backup restore, monitoring and rollback checks before commissioning. Require protected staging, owner sign-off and separate merge and production decisions. No live work authorized by this plan.
+
 ## 29 December 2026 · TRD-5F Trading MVP progress
 
 [Commercial reconciliation](invoice-readiness.md#trd-5f-reconciliation-workspace) adds guided exception handling for independent reviewers to the existing fictional documents. Retain [verification and limits](stage-11-operational-acceptance.md#trd-5f-disposable-verification) separately from owner, hosted and regulatory acceptance. Stock and Purchasing remains the internal milestone. All phases 0–10 and both authorization configurations remain in scope.
@@ -97,12 +107,12 @@ Only after those decisions, propose draft invoice review and an independently ve
 | Opening stock and adjustments | Imports, requests, independent decisions, corrections and reversals implemented. Historical staging covered a limited sequence | Resolve opening exception, cost entry and physical tracking. Check refusals and duplicate safety |
 | Balances and movements | Quantity, per-location movement detail, FIFO layers, balance workbook and valuation API exist | Separate quantity and cost access. Reconcile item, location and historical cutoff. Check page versus overall totals |
 | Transfers and physical counts | Direct FIFO transfers, freeze, count, variance decisions, posting and reconciliation implemented | Recheck both sites, serial and lot custody, independent decisions, replay, reversal limits and performance |
-| Essential operational reports | Item movement tabs, stock views, reconciliation and selected document reports exist. Dedicated reporting is partial | Authorized on-hand by item/site, movements, outstanding deliveries and differences. Scope, units, time and totals clear. Restrict valuation and exports independently |
+| Essential operational reports | [TRD-4](trading-reports.md) implemented scoped fictional trading and stock reports | Reconcile opening, movements, deliveries, returns, differences and protected amounts at one cutoff with real assignment controls |
 | Customers | TRD-1 implemented for authenticated disposable use. Directory, review, profiles, status, selection and audit | [Activation gates and next decision](#customer-management-proposal). Live setup and policy decisions remain open |
 | Simple sales | Fictional drafts, pricing, commercial review, tax assessment and order confirmation verified | Live price, margin, authorization, tax and commissioning gates remain |
 | Stock issues | [TRD-2E.5](sales-review.md#controlled-outbound-acceptance) connects authorized issues, corrections and reissue across three fictional sites | Owner acceptance, physical documents, handover evidence and commissioning remain open |
-| Returns | TRD-3 customer returns authorized for disposable development. The engine recognizes return movements. GRN reversal remains separate. | [TRD-3A](sales-review.md#customer-return-control-boundary) requires policy decisions before implementation. Retain future supplier return, credit, refund and regulatory work. |
-| Invoicing controls | Invoice and integration scaffolding only | Decide applicable sales invoice, credit note, supplier verification and KRA eTIMS obligations before design sign-off. Verify numbering, retained history, rejection, retry and reconciliation before release |
+| Returns | [TRD-3B–F](sales-review.md#customer-returns-walkthrough) verified fictional handover, custody, inspection and approved FIFO restoration | Prove live traceability and independent decisions. Resolve damaged goods, physical disposition, credits and settlement separately. Preserve supplier returns and GRN reversal boundaries |
+| Invoicing controls | [TRD-5A–G](invoice-readiness.md) covers private allocations, preparation, fictional copies, reconciliation and seller readiness | Confirm applicable rules and provider requirements. Prove authorized issuance, numbering, immutable history, adjustment, outage, retry and reconciliation before release |
 
 ### Proposed delivery order and dependencies
 

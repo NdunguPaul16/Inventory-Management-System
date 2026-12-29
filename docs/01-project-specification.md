@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5G billing readiness
+
+**Seller outcome.** From Draft sales, a permitted seller can [find delivered orders and open private preparation](invoice-readiness.md#trd-5g-billing-readiness), including orders with no draft. The independent reviewer retains the separate reconciliation task. Present one row per confirmed order with posted delivery evidence, newest confirmation first. Show customer, site, delivery progress, line quantities in their own units, task labels, holds and next action. Count each eligible order once in the potential gross for new drafts. Distinguish allocated, pending, unclaimed, held and fully allocated handovers. An allocation can be expired and still hold its quantity.
+
+**Contract and limits.** The authenticated fictional sales trial serves a private, uncached POST directory at `/sales/reviews/simulations/billing` and GET/POST guided preparation under `/billing/:key` in the same simulations router. Enforce explicit seller, order, customer, warehouse and report rights. No wildcard substitute. Keep draft operations, independent decisions and downloading separately authorized. Recheck original terms, handovers, corrections, return destinations, applicable fiscal evidence and current allocations. A changed snapshot stops page continuation and Excel download. A protected export records the scoped audit event. No new collection, balance, second price source, settlement or issued document.
+
+**Presentation.** Keep cautions, filters, outstanding quantities and authorized actions in both experiences. Advanced expands original terms, delivery dates, historical drafts, tax and allocation calculations. Preserve filters and unsaved quantities across a switch. Use the same controls for Standard and Compact. [Disposable verification](stage-11-operational-acceptance.md#trd-5g-disposable-verification) cannot authorize commercial use.
+
 ## 29 December 2026 · TRD-5F commercial reconciliation
 
 An independent reviewer can find assigned private drafts through **Draft sales → Invoice reconciliation**. Each result explains its next check, warnings, recorded amount and order balance. The existing private review opens the latest authorized revision and its history. Simple and Advanced use one service. Filtered, separately authorized workbooks compare local changes with the saved amounts. See the [workflow and limits](invoice-readiness.md#trd-5f-reconciliation-workspace). Fictional trials only. No issue, posting, settlement or automatic correction.
