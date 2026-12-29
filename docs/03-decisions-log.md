@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5D decisions
+
+- D · Restrict the [commercial document](invoice-readiness.md#trd-5d-fictional-document-validation) to the authenticated disposable trial. A strict command identifies a currently eligible PREP and its source. Seller and buyer evidence comes only from a trusted fixture. Reuse the approved historical unit and price snapshots. An independent computation checks every portion and rate group. Keep fractional-cent conflicts on hold.
+- Use one retained synthetic slot per private draft under the existing writer lock. Persist document, deterministic payload and audit together. Append mock outcomes and preview authorizations without editing the original. Reuse one request after interruption. Require verified absence before the single fictional retry. This is a small-data rehearsal, with no production sequence or outage policy implied.
+- Filter financial events from general audit access. Check reviewer and source identities and sessions, exact grants and sites, the earliest approval deadline and changed evidence again before commit. Two explicit additional permissions control creation and print. Existing business configurations, role assignments, customer, inventory and fiscal boundaries stay unchanged.
+
 ## 29 December 2026 · TRD-5C decisions (D)
 
 - Reuse TRD-5B allocations and original selling and tax evidence. If price extension, line tax or tax by rate disagree, preserve the approved amounts and hold the private preparation. No fiscal convention was selected. Keep the [worked exceptions](invoice-readiness.md#independent-financial-comparison) for qualified decision.

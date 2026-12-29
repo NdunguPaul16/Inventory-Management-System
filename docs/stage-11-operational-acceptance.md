@@ -1,5 +1,19 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-5D disposable verification
+
+29 December 2026 · D · [Evidence boundaries and next decision](invoice-readiness.md#trd-5d-fictional-document-validation). Candidate started at `14dd9e4`. Added 12 cases to 936. Fictional scope only. No live acceptance, provider validation or operational release.
+
+| Gate | Evidence |
+| --- | --- |
+| Shared | 150/150. Mandatory fields, historical extensions, classifications, group disagreements, exact cents and private marks. |
+| Backend | Authenticated disposable replica. 544/545 in a 1005.73 s full run. All 7 added cases passed. Existing cross-process stock-issue race exceeded the unchanged 30 s test budget. Two direct isolated reruns passed in 25.02 s and 28.80 s including startup. No observed wrong balance, duplicate issue or difference. Precise timeout cause unproven. Track under T02 and require full candidate CI. |
+| Private controls | Tested competing writers, same-key replay, number rollback, retained cancelled slots, rejection, uncertainty, delayed match, reused receipt, wrong amount, missing parties, independent people, exact permissions, unauthorized site, revoked session and withdrawal after audit insert. Verified unchanged business collections, official counters and earlier preparations. |
+| Frontend | Focused sales 28/28 and full suite 253/253. Guided steps and Advanced evidence share the same server decision. Denied print clears the document. Built Edge with intercepted fictional responses at 360 and 1280 px passed keyboard, selected controls, local match, print header interception and page width. No physical print, assistive technology or desktop Excel acceptance. |
+| Engineering | Doctor, workspace types, backend type recheck, lint after correcting the type-only import, format, production build, 4 release-content and 5 isolated stock-index tests passed. Both dependency audits reported zero known vulnerabilities. Entry bundle 539.33 kB minified, 163.93 kB compressed. Retain T02 and U04. |
+
+No business grants changed. Verification does not authorize official numbers, posting, tax submission, receivables, deployment, merging or persistence. See [journal](development-journal.md#29-december-2026--trd-5d-fictional-documents) for publication evidence.
+
 ## TRD-5C disposable verification
 
 29 December 2026 · [Scope, examples and recovery](invoice-readiness.md#trd-5c-controlled-preparation). Preserve baseline `25bb707` and its 919 workspace tests. The backend used authenticated disposable replicas, fictional staff and approved sales fixtures. The test-only numbering harness rechecks isolation. No live taxpayer account, regulatory acceptance, persistent migration, issuance, payment, accounting or stock posting through invoicing.

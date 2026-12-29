@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · One private copy, one allocation
+
+A draft claims quantities. A preparation records independent agreement. A commercial copy describes those exact goods. Subtracting the goods again would count the sale twice. The [cent examples](invoice-readiness.md#independent-financial-comparison) show why an order can add up and still have an invalid individual document.
+
+A request key lets the server recognize the same save after a dropped reply. A payload digest identifies the content. A mock receipt identifies the acknowledgement. All three serve different purposes. After an uncertain outcome, look up the original result first. An unrelated receipt or a one-cent difference needs investigation. The independent reviewer can use the same controls in both views.
+
+The tests also demonstrate why revocation matters. Adding a grant back changes a role's version again. It cannot validate a snapshot that depended on the old role. Keep the original reviewer intact when testing a separate operator losing permission. Measure the next sequence against the retained database history and check audit events for the specific order.
+
 ## 29 December 2026 · TRD-5C lessons
 
 An order can balance exactly and still have a problem on an individual document. A share of 33 cents at a fictional 16% gives 5.28 cents, rounded to 5. A cumulative allocation may need 6 cents to preserve the original total. [Check both](invoice-readiness.md#independent-financial-comparison) and stop for a policy decision. Never conceal the difference by using today's catalogue or changing an approved price.

@@ -2,6 +2,44 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5D fictional document validation
+
+29 December 2026 · D · The approved disposable exercise supersedes the earlier TRD-5D proposal for undisputed examples only. Every copy reads **NOT ISSUED — SIMULATION ONLY**. There is no tax point decision, statutory issue timestamp, serial, taxpayer PIN, QR code, fiscal connection, accounting recognition or approval for live use. An operator can check whether a private document agrees with the historical supply and recover a lost local response.
+
+### Field review and limits
+
+Use the [original regulatory matrix](#regulatory-matrix) alongside this comparison. [EY's summary of the electronic tax invoice regulations](https://www.ey.com/en_gl/technical/tax-alerts/kenya-gazettes-tax-procedures-electronic-tax-invoice-regulations-2024) describes seller identification, conditional buyer PIN, item codes, quantity and unit, tax, issue time, serial and system identifiers and QR. [EY's legislative update](https://taxnews.ey.com/news/2025-0233-kenya-enacts-changes-under-the-tax-laws-amendment-act-2024-and-other-legislation) also discusses supply timing, consideration and discounts. [PwC Kenya on VAT](https://taxsummaries.pwc.com/kenya/corporate/other-taxes) provides context for taxable supplies and input evidence. These public professional summaries inform the field comparison. Direct retrieval of consolidated Kenya Law texts was unavailable in this review. No practitioner signed off on applicability, rounding or a provider specification.
+
+| Evidence area | Fictional validation in this increment | What remains before issue |
+| --- | --- | --- |
+| Parties | Distinct mock markers, names and addresses from a trusted fixture bound to the order, buyer, site and version. Original customer reference and name must match. | Confirm seller registration, buyer identification and exceptions for the actual transaction, address requirements and retention. Markers have no PIN semantics. |
+| Timing and identity | Separate historical supply, independent review and generation timestamps. Review must still be current. Private document reference, order, delivery, revision and PREP links. | Establish actual supply and issue timing and permitted sequence. No official serial, system ID, authority acknowledgement or QR is generated. |
+| Goods and value | SKU, description, exact historical selling unit, quantity, conversion, tax-exclusive KES price, zero discount, classification, rate, net, tax and gross. | Confirm prescribed item and unit codes, taxable basis, classifications, rates, tax point and channel validation. A SKU is internal. |
+| Internal security | Independent verified people, exact site and grants, approval deadline, actor and session evidence, payload digest and append-only audit. | Operating identity proof, revocation ordering, protected retention and disaster recovery. These are application controls. |
+
+### Financial decision sheet
+
+Use the [worked comparison](#independent-financial-comparison) below. In the passing example, two half deliveries each extend to 50 net cents and 8 tax cents. Their 58 + 58 equals the original 116 gross cents. The private document consumes none of the draft quantity again. A 33/33/34 split needs 6 tax cents for the middle portion by cumulative allocation, versus 5 by separate line calculation. Half of a 101-cent price needs 50.5 cents. Two 3-cent lines can produce 0 tax by line and 1 by group. Each conflict stops preparation. No rule was changed to make the numbers agree.
+
+1. **Current control** — keep these cases blocked. Obtain written advice on whether eligible portions may be combined without missing a supply deadline. The software does not delay or combine supplies.
+2. **Possible alternative** — ask which rounding level and precision the law and prescribed channel accept, whether cumulative residuals can differ from a standalone tax calculation and how remaining cents must be disclosed. Request worked examples for each classification, discounts, partial deliveries and returns.
+3. **If neither is permissible** — ask whether a separately authorized adjustment process exists and how it must reference the source. No price change, adjustment, credit or settlement path exists here.
+
+Require a qualified Kenyan tax practitioner to record the applicable provisions, effective dates and exact expected totals, then obtain owner approval before changing any financial rule. An internal hold never suspends statutory obligations.
+
+### Review, security and recovery
+
+1. In the guarded fictional host, open the reviewed private draft. Retain all [preparation checks](#eligibility-and-final-review). Require named warehouse access, explicit evidence, review and final-review rights plus `sales.orders.simulations.document`. No wildcard substitution or single-person exception. For print also require `sales.orders.copy` and `sales.orders.simulations.print`. No assignment or persistent initialization is included.
+2. Verify the saved portion, order, customer and amounts, select the confirmation and create the fictional copy. Commands accept only action, request key, binding, SIM reference, revision and PREP reference. The commercial values come from the sealed source. Both views use one service. Advanced opens the evidence panels by default. Switching views preserves the active reference and confirmation.
+3. The shared writer lock serializes the retained `MOCK-DOC-` series across the disposable database. No committed slot on rollback. Rejection and cancellation retain their slots. Matching replay returns the existing state. A second preparation for the same draft cannot allocate another document. An inactive or replaced source blocks reuse of its allocation for a different document. This conservative hold needs review before any replacement policy.
+4. A restricted event retains the versioned `fictional-v1` document, identity and link to the sealed approval and party evidence. Audit and event commit together. Reload replays proof. Changed parties, access, session, earlier approval, allocation, tax, supply or policy stop further action. The earliest applicable deadline still applies. A change after the last read and before commit remains a multi-writer operational gate. A digest checks consistency and cannot authenticate an external provider.
+5. Run the local check. Compare identity, synthetic reference, currency and all three amounts. Only one matched synthetic receipt can be linked. Unknown outcome permits reconciliation only. A delayed match ends the check. Only confirmed non-receipt allows one repeat with the same payload in this exercise. Another non-receipt exhausts the trial limit. Rejection, cancellation, conflicting evidence or a reused receipt stops automatic progress. Retain the original and involve an independent reviewer. Recover a lost HTTP response using the identical request. Never change the reference to evade a hold.
+6. Printing requests fresh server authorization and records preview permission before rendering the marked copy. It proves neither physical delivery nor printing. There are no real fiscal endpoints, credentials or transport callbacks. The local response fixture has no external side effects. Future provider work requires an approved durable queue and reconciliation outside retried database transactions. Retire the disposable host to back out. Preserve test evidence and use a reviewed forward correction if needed.
+
+### Next approval request
+
+Review the examples and the applicable issuer, branch, document class, period reset, ordering, gaps, voids, statutory timing, outage rules, channel, reference reconciliation, signing and retention with a practitioner and owner. Keep OSCU and VSCU inactive. Proposed next increment is fictional document acceptance with a protected editable Excel comparison. Retain original amounts separately from editable formula results. Verify rounding holds, formula injection protection, field permissions, desktop spreadsheet recalculation and physical print layout. Neither a workbook nor live issuance is approved in TRD-5D.
+
 ## TRD-5C controlled preparation
 
 29 December 2026 · Authenticated disposable fictional testing only. The owner authorized the pre-issue rehearsal described in the earlier TRD-5B decision. This section supersedes that request. The original [regulatory matrix](#regulatory-matrix) and all professional verification gates remain in effect. No compliance finding or external protocol acceptance is implied.

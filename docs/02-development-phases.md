@@ -1,5 +1,9 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5D Trading MVP progress
+
+The [fictional document trial](invoice-readiness.md#trd-5d-fictional-document-validation) adds private copies, local reconciliation, retained mock references and a permission-checked print preview after final review. See [verification](stage-11-operational-acceptance.md#trd-5d-disposable-verification). The remaining invoicing requirement blocks commercial release. Seek professional decisions on rounding, supply, numbering and recovery. Proposed next scope is protected editable Excel comparison and document acceptance with fictional examples, subject to separate approval. Standard and Compact keep the same product and shared Simple and Advanced experiences. Preserve both milestones and all phases 0–10, including imports, manufacturing, workshop, sales, advanced POS, KRA eTIMS, finance, KYC, documents, analytics, administration and audit.
+
 ## 29 December 2026 · TRD-5C Trading MVP progress
 
 The [controlled preparation trial](invoice-readiness.md#trd-5c-controlled-preparation) covers private immutable evidence, exact tax comparisons, independent review and test-only recovery rehearsal. See [acceptance limits](stage-11-operational-acceptance.md#trd-5c-disposable-verification). Commercial invoicing and release remain blocked. Next decision is [TRD-5D](invoice-readiness.md#proposed-trd-5d-decision), subject to separate authorization and qualified policy review. No change to Stock and Purchasing, the Trading MVP boundary or the complete phases 0–10 roadmap. Standard and Compact remain configurations of the same product. Both retain the Simple and Advanced presentation controls.

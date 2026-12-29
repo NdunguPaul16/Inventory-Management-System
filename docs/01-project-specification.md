@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5D commercial copy
+
+The independent reviewer can turn a current fictional PREP into one [private, marked commercial copy](invoice-readiness.md#trd-5d-fictional-document-validation), compare original selling quantities and KES totals, run a local match, reconcile uncertain outcomes and request an authorized print preview. A new document is never an additional quantity claim. The private review endpoint, exact grants, named sites, audit and sales transaction fence remain authoritative. There is no live transport, official series, receivable or inventory effect. Professional validation and owner approval remain mandatory.
+
 ## 29 December 2026 · TRD-5C private final review
 
 After independent approval, an authorized reviewer may [verify and preserve the exact draft revision](invoice-readiness.md#trd-5c-controlled-preparation) on the authenticated fictional host. A dedicated final-review grant and a separate decision are required. Block missing, stale or inconsistent evidence and ambiguous rounding. A private preparation records the existing allocation once. Recheck before using it. Preserve historical snapshots and the original draft lifecycle. No fiscal or commercial issuance, official numbering, financial posting or additional inventory consumption.
