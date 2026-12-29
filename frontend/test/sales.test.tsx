@@ -15,6 +15,7 @@ import {
   invoiceCheckAccess,
   simulationAccess,
   simulationWarning,
+  preparationWarning,
 } from '@ims/shared';
 import { example } from './sales-fixture';
 const full = ['customers.read', 'inventory.items.read', ...Object.values(draftRights)];
@@ -711,6 +712,142 @@ it('supports reference-only independent review and preserves reasons when switch
       binding: opened.binding,
     },
   ]);
+});
+
+const reviewed = {
+  ...pending,
+  revision: 2,
+  status: 'Reviewed',
+  reason: 'Checked',
+  expiresAt: order.confirmedAt,
+};
+const readiness = {
+  warning: preparationWarning,
+  canPrepare: true,
+  holds: [],
+  records: [],
+  taxCheck: {
+    matches: true,
+    lines: [{ expectedTax: 20, allocatedTax: 20, exactNet: true }],
+    documentTax: 20,
+    groupedTax: 20,
+  },
+};
+const finalView = {
+  ...opened,
+  history: [pending, reviewed],
+  current: reviewed,
+  actions: [],
+  approval: 'Current',
+  readiness,
+};
+async function finalReviewer(answer: (body: Record<string, unknown>) => Response, granted = true) {
+  start(
+    [...simulationAccess, rights.simulationReview, ...(granted ? [rights.finalReview] : [])],
+    (url, body) =>
+      url.endsWith('/simulations/review/' + pending.reference) ? answer(body) : list(),
+    true,
+  );
+  const ref = await screen.findByLabelText('Private draft reference', {}, lazyRouteWait);
+  await userEvent.type(ref, pending.reference);
+  await userEvent.click(button('Open private draft'));
+  await screen.findByText(preparationWarning);
+  return ref;
+}
+it('retains final review selections across experiences and retries a lost response without allocating again', async () => {
+  const writes: object[] = [];
+  const preparation = 'PREP-' + '1'.repeat(24);
+  const ref = await finalReviewer((body) => {
+    if (!body.action) return jsonResponse(200, { data: finalView });
+    writes.push(body);
+    if (writes.length === 1) throw Error('Interrupted after save');
+    return jsonResponse(200, {
+      data: {
+        ...finalView,
+        binding: '2'.repeat(64),
+        readiness: {
+          ...readiness,
+          canPrepare: false,
+          records: [
+            {
+              reference: pending.reference,
+              revision: 2,
+              preparation,
+              warning: preparationWarning,
+              reason: 'Matched goods',
+              at: order.confirmedAt,
+              expiresAt: order.confirmedAt,
+              totals: pending.totals,
+              state: 'Current',
+            },
+          ],
+        },
+      },
+    });
+  });
+  const save = button('Save private snapshot');
+  const reason = screen.getByLabelText(/Final review reason/);
+  await userEvent.type(reason, 'Matched goods');
+  expect(save).toBeDisabled();
+  const check = screen.getByRole('checkbox', { name: /I checked this revision/ });
+  await userEvent.click(check);
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(/Tax by line KES/)).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+  expect(check).toBeChecked();
+  expect(reason).toHaveValue('Matched goods');
+  expect(ref).toHaveValue(pending.reference);
+  await userEvent.click(save);
+  await userEvent.click(await screen.findByRole('button', { name: 'Retry same request' }));
+  expect(await screen.findByText(preparation)).toBeVisible();
+  expect(writes).toEqual([writes[0], writes[0]]);
+  expect(writes[0]).toEqual({
+    reference: pending.reference,
+    revision: 2,
+    action: 'prepare',
+    requestId: expect.any(String),
+    reason: 'Matched goods',
+    binding: opened.binding,
+  });
+  expect(screen.queryByRole('button', { name: /Save private snapshot|Issue invoice/i })).toBeNull();
+  expect(screen.getByText(preparationWarning)).toBeVisible();
+});
+it('retains the rounding restriction in Simple and Advanced and clears final evidence after authorization loss', async () => {
+  let allowed = true;
+  await finalReviewer(() =>
+    allowed
+      ? jsonResponse(200, {
+          data: {
+            ...finalView,
+            readiness: {
+              ...readiness,
+              canPrepare: false,
+              holds: ['rounding'],
+              taxCheck: {
+                ...readiness.taxCheck,
+                matches: false,
+                documentTax: 19,
+                groupedTax: 19,
+                lines: [{ expectedTax: 19, allocatedTax: 20, exactNet: true }],
+              },
+            },
+          },
+        })
+      : jsonResponse(403, { error: { message: 'Private', code: 'FORBIDDEN' } }),
+  );
+  expect(screen.getByText(/Refer for a rounding decision/)).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(/Review the difference/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Save private snapshot' })).toBeNull();
+  allowed = false;
+  await userEvent.click(button('Reload saved draft'));
+  await screen.findByText(/Draft unavailable/);
+  expect(screen.queryByText(/Tax by line KES|Review the difference|Saved total/)).toBeNull();
+});
+it('keeps the final action unavailable to a draft reviewer without its exact grant', async () => {
+  await finalReviewer(() => jsonResponse(200, { data: finalView }), false);
+  expect(screen.queryByRole('button', { name: 'Save private snapshot' })).toBeNull();
+  expect(screen.getByText(/independent reviewer with final review access/)).toBeVisible();
 });
 
 it('keeps print and export separate and clears denied order history', async () => {

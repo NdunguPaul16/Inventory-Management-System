@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   kesText,
+  preparationHolds,
+  commercialRights,
   privateReference,
   simulationHolds,
   simulationGroups,
@@ -229,6 +231,155 @@ function Portions({
   );
 }
 
+function FinalReview({
+  result,
+  busy,
+  send,
+  reviewer,
+}: {
+  result: Simulation;
+  busy: boolean;
+  send: (cmd: SimulationCommand) => void;
+  reviewer: boolean;
+}) {
+  const [reason, setReason] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const { current, readiness } = result;
+  if (!readiness || (!current && !readiness.records.length)) return null;
+  const { records, holds, taxCheck, canPrepare } = readiness;
+  const prepared =
+    current &&
+    records.find((r) => r.reference === current.reference && r.revision === current.revision);
+  const ready =
+    reviewer &&
+    canPrepare &&
+    !prepared &&
+    !holds.length &&
+    !result.holds.length &&
+    taxCheck?.matches &&
+    current?.status === 'Reviewed' &&
+    result.approval === 'Current';
+  return (
+    <div className="space-y-3 border-t border-slate-200 pt-3">
+      <h4 className="font-semibold">Final preparation check</h4>
+      <p className="rounded-lg bg-amber-50 p-3 text-amber-950">{readiness.warning}</p>
+      {current && (
+        <>
+          {holds.length > 0 && (
+            <div role="status">
+              {holds.map((k) => (
+                <p key={k}>{preparationHolds[k]}</p>
+              ))}
+            </div>
+          )}
+          {taxCheck && !taxCheck.matches && (
+            <p role="alert">
+              Review the difference before proceeding. Allocated tax KES{' '}
+              {kesText(current.totals.taxCents)}, line check KES {kesText(taxCheck.documentTax)},
+              rate group check KES {kesText(taxCheck.groupedTax)}.
+            </p>
+          )}
+          {!prepared && !holds.length && !ready && (
+            <p>
+              Send this private draft reference to an independent reviewer with final review access.
+            </p>
+          )}
+          {ready && (
+            <>
+              <p>
+                Compare the original order, quantities and tax. This step saves an internal record
+                without using any more of the delivery.
+              </p>
+              <label className="block font-medium">
+                Final review reason (3–200 characters)
+                <input
+                  className={field}
+                  disabled={busy}
+                  required
+                  value={reason}
+                  maxLength={200}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+              <p>Leave personal and private identifiers out of the reason.</p>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 shrink-0"
+                  disabled={busy}
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                I checked this revision, delivery and totals.
+              </label>
+              <button
+                type="button"
+                className={primary}
+                disabled={busy || !confirmed || reason.trim().length < 3}
+                onClick={() =>
+                  send({
+                    action: 'prepare',
+                    requestId: crypto.randomUUID(),
+                    binding: result.binding,
+                    reference: current.reference,
+                    revision: current.revision,
+                    reason,
+                  })
+                }
+              >
+                Save private snapshot
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {records.map((r) => (
+        <div className="rounded-lg bg-slate-50 p-3" key={r.preparation}>
+          <p className="font-semibold">Private snapshot · {r.state}</p>
+          <p className="select-all">{r.preparation}</p>
+          <p>
+            {r.reference} · Revision {r.revision} · {amounts(r.totals)}
+          </p>
+          <p>Approval deadline {at(r.expiresAt)}. Reload to recheck.</p>
+        </div>
+      ))}
+      <ExperienceDetails title="Final review history and tax checks">
+        <div className="space-y-2 text-sm">
+          <p>
+            Original tax policy {result.order.assessment.version} · Tax-exclusive KES · Half up by
+            line. Each rate group is checked separately.
+          </p>
+          {taxCheck?.lines.map((v, i) => (
+            <p key={i}>
+              Line {i + 1} ·{' '}
+              {v.exactNet ? 'Price extension matches' : 'Price extension needs review'} · Allocated
+              tax KES {kesText(v.allocatedTax)} · Line check KES {kesText(v.expectedTax)}
+            </p>
+          ))}
+          {taxCheck && (
+            <p>
+              Tax by line KES {kesText(taxCheck.documentTax)} · By rate group KES{' '}
+              {kesText(taxCheck.groupedTax)}
+            </p>
+          )}
+          {records.map((r) => (
+            <div key={r.preparation}>
+              <p>
+                {r.preparation} · Independent review recorded {at(r.at)}
+              </p>
+              <p>Final review reason · {r.reason}</p>
+            </div>
+          ))}
+          <p>
+            No official number or external fiscal reference. Fiscal submission and settlement are
+            disabled. Refer conflicting amounts or unknown prior claims for reconciliation.
+          </p>
+        </div>
+      </ExperienceDetails>
+    </div>
+  );
+}
+
 function Decision({
   result,
   busy,
@@ -292,7 +443,7 @@ function Decision({
   );
 }
 export function InvoiceSimulation({ orderId }: { orderId?: string }) {
-  const { authorizedRequest } = useAuth();
+  const { authorizedRequest, user } = useAuth();
   const [result, setResult] = useState<Simulation | null>(null);
   const [lookup, setLookup] = useState('');
   const [busy, setBusy] = useState(false);
@@ -452,6 +603,11 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
           )}
           <Evidence result={result} />
           <Decision {...props} result={result} />
+          <FinalReview
+            result={result}
+            {...props}
+            reviewer={!orderId && !!user?.permissions.includes(commercialRights.finalReview)}
+          />
         </div>
       )}
     </section>
