@@ -1,5 +1,11 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5A
+
+The approved [read-only assessment and Kenyan fiscal matrix](invoice-readiness.md) supersede the readiness proposal under TRD-4I. The authoritative worktree remains `inventory-category-review` on `work/stage-12-category-review`. Next decision is [TRD-5B draft simulation](invoice-readiness.md#recommended-next-decision) for fictional evidence only. No TRD-5B–H implementation authority. Preserve the P0 invoicing gate through independent review, fiscal submission and reconciliation, adjustments, retention, recovery and operational acceptance.
+
+One Trading MVP for Standard and Compact with the same Simple and Advanced safety requirements. Keep Stock and Purchasing as the internal milestone, the full phases 0–10 roadmap and every planned module including supplier returns, manufacturing, workshop, POS, imports, finance, KRA eTIMS, KYC, documents and advanced analytics.
+
 ## 28 December 2026 · TRD-4I
 
 The owner authorized the [shared experience trial](trading-reports.md#shared-experience-examples) in trading reports and sales deliveries. This supersedes earlier pending-switch notes. The common header is available to eligible fictional accounts throughout the app. Other modules keep their current controls. As each workflow next changes, first separate optional evidence from required warnings, then reuse the shared disclosure and verify both presentations. Prioritize stock and receiving, purchasing, catalogue, customers, pricing and sales drafts, followed by administration, audit and subsequent phases. No second selector. Preserve the full phases 0–10 roadmap for both authorization configurations and the internal Stock and Purchasing milestone.

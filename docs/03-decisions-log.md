@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5A
+
+- Use an explicit read on the existing trial order, never a delivery-only eligibility flag. Earlier events can matter legally. [Source matrix and unresolved policy choices](invoice-readiness.md) distinguish historical evidence from current law. No invoice, credit, settlement or fiscal allocation policy activated.
+- Intersect existing grants, active sites and verified creator identity. Include return destinations. Read stored terms and operational history consistently, check access again before releasing a minimal result. A failed check clears earlier results. Missing external history cannot mean zero claims.
+- Keep reminders and holds visible in both presentations. Replace the fixed fulfillment claim with wording about what confirmation does. Retain all copy controls and stock boundaries. Preserve the signed-in view preference and business authorization configuration independently.
+- P0 confirm seller and buyer evidence, governing supply, partial/residual treatment, channel protocol, legal changes, access, audit and recovery. Disable the fictional host or revert only the reviewed code if necessary. No migration, provider change or historical repair.
+
 ## 28 December 2026 · TRD-4I
 
 - Use one optional affirmative flag on the authenticated profile. The test host supplies a set of fictional account IDs bound to the authenticated isolated database. Check the binding on each profile read. No inference from administrator, job title, business configuration or client input. Ordinary profiles omit the flag. Live identity policy is undecided.

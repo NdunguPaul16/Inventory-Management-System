@@ -1,5 +1,20 @@
 # Development journal
 
+## 29 December 2026 · TRD-5A invoice evidence
+
+**Before implementation · class D.** Owner approved an assessment on fictional, authenticated disposable data. Doctor passed offline in the authoritative category review worktree. The clean branch, fetched candidate and draft PR #2 matched `c15c884` with 893 tests. Preserve all 11 worktrees and 36 unrelated local-only commits. Trace order terms, issues, corrections, trusted handovers and return history in one read snapshot. Treat missing external evidence as unknown. Check earlier tax events independently of stock. Require the intersection of existing creator, commercial and site-scoped reading rights. No draft, numbering, fiscal requests, financial writes or activation. Verify controls, both presentations, source preservation and publication. Keep owner and qualified regulatory approval separate.
+
+**B · Kenya.** [Regulatory matrix](invoice-readiness.md#regulatory-matrix) with official VAT Act §§12, 16, 42–43, TPA §§23–23A, Legal Notice 64 and KRA guidance. Advance payments or a prior invoice can trigger an earlier supply. Act and guidance dates differ. Verify current amendments, particulars, taxpayer and channel with a qualified reviewer before reliance.
+
+**C · assessment, `cc1fcaf`.** One authorized GET under the existing isolated commercial host. Replay saved evidence without repricing. Match delivery audits and check corrections, handover, returns and mock prior claims. Recheck access before sending a restricted projection. Return a hold even on complete evidence. Initial helper type was wider than needed. Narrowed it to the two fields used. Initial focused test changed the first fictional handover instead of its own. Bound it to the delivery and asserted one change. Added missing-posting coverage. Seven focused backend cases passed.
+
+**D–F · design only.** [Fiscal design and policies](invoice-readiness.md#proposed-design-pending-approval) separate issue, submission, external receipt, adjustments and settlement. Hold uncertain fiscal acknowledgements for reconciliation. No authenticated KRA sandbox was used. Reconcile quantities independently from entitlement to invoice. No implementation of new rounding or tax policies.
+
+**G–H · operator and verification, `1a75f35`.** No extra request when switching views. Corrected the fixed awaiting-fulfillment claim to avoid contradicting later evidence. [Results](stage-11-operational-acceptance.md#29-december-2026--trd-5a-invoice-assessment) include 137 shared, 521 backend and 245 frontend passes (903 total), focused Edge keyboard/layout with mocked responses at 360 and 1280, typecheck, lint, builds, 4 release and 5 isolated index checks, zero advisories in both audits. Keep the 531.05 kB entry warning. The acceptance record landed alongside the screen changes during the commit hook. Comparing the staged snapshot with the resulting tree confirmed only that intended record was added. Serialize future documentation and commit steps.
+
+**I · publication preparation.** Branch `work/stage-12-category-review` in `inventory-category-review`. No schema, account, hosting or business data changes. Reuse unchanged preview and production mappings. P0 fiscal sign-off and operational controls remain. Request [TRD-5B simulation](invoice-readiness.md#recommended-next-decision) separately.
+
+
 ## 28 December 2026 · TRD-4I shared experience
 
 **Before implementation · C presentation, D session boundary.** The owner approved the shared session preference on authenticated fictional accounts. Doctor passed offline. The clean authoritative checkout, candidate and draft PR #2 matched `bc0c256` and its prior 885 checks. Preserve all 11 worktrees and 36 unrelated local-only commits. Reuse the signed-in identity and test host to mark explicit pilot participants. No role, grant, persistent setting or new identity policy. Start Simple, allow a session-only switch, expand authorized evidence in reports and deliveries and leave forms mounted. Verify withdrawal, sign-out, account changes, retained drafts, unchanged outputs, keyboard and mobile behavior. No fiscal work or live activation.

@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · TRD-5A
+
+An order records agreed terms. A stock issue records what left a warehouse. A trusted handover records what reached the customer. A tax event can come earlier than either physical step. If a deposit arrives on Monday and delivery occurs on Friday, investigate Monday immediately. A missing payment feed gives us no basis to say that nobody paid.
+
+[Follow the assessment](invoice-readiness.md#implemented-assessment-and-limits) from a single button through the strict response type to the stored draft, audit and return evidence. Checking a saved tax schedule makes yesterday's calculation reproducible. It cannot prove the legally correct supply date. Check the original event before changing anything. One early test changed the first handover in a shared fictional history. Matching the precise delivery and counting the changed row proved the intended failure case.
+
+A test that refuses duplicate claims cannot replace a unique allocation control at future issue. Two people may read the same unbilled balance at once. Future writes need a common version check, a durable request key and a single atomic allocation. A lost fiscal acknowledgement means investigate the original before sending again.
+
 ## 28 December 2026 · TRD-4I
 
 A view preference answers “How much detail should I start with?” The server still decides which information may reach the browser. For example, a person can expand warehouse evidence and still have no access to valuation. A hidden price is already disclosed if the server sent it.

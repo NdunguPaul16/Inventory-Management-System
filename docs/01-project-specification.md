@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5A invoice evidence
+
+An authorized creator can [review invoice evidence](invoice-readiness.md) on a confirmed order in the fictional commercial trial. Show outstanding and handed-over quantities, prior claims, earlier payments, corrections, return exceptions and original commercial terms. All results stay on hold. Neither dispatch nor handover establishes the legal tax point alone. Treat proposed invoice, payment and eTIMS endpoints later in this specification as future design. There is no creation, numbering, submission, stock or finance command in this increment.
+
 ## 28 December 2026 · Shared experience trial
 
 One Experience group in the signed-in header serves the whole application. Default to Simple. Only the current authenticated profile can advertise Advanced in the isolated trial. Remember selection in memory for this signed-in tab through route navigation and same-authority token rotation. Start Simple on explicit login, full page reload, sign-out, invalidation, changed account or changed grants. Recheck eligibility on the next successful profile read. Withdrawal resets the choice even when access is later restored. Live enrollment and persistent preferences require separate decisions.
