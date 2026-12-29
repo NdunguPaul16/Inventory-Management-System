@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5B private drafts
+
+The authenticated disposable sales host supports full and partial [invoice simulations](invoice-readiness.md#trd-5b-private-allocation-trial). An authorized confirmed-order creator supplies quantities. A second verified person reviews the saved private reference. Both see the same source, holds, allocations, decision validity and simulation warning. Advanced adds the history and arithmetic. Each new revision preserves the original tax, price, unit, delivery and supply evidence. Only the original authorized cents can be allocated. Earlier payments, uncertain outcomes, unresolved claims or mismatches block preparation. No live grants, document release, official numbers, external fiscal calls or accounting and stock effects. Keep the original read-only TRD-5A check available.
+
 ## 29 December 2026 · TRD-5A invoice evidence
 
 An authorized creator can [review invoice evidence](invoice-readiness.md) on a confirmed order in the fictional commercial trial. Show outstanding and handed-over quantities, prior claims, earlier payments, corrections, return exceptions and original commercial terms. All results stay on hold. Neither dispatch nor handover establishes the legal tax point alone. Treat proposed invoice, payment and eTIMS endpoints later in this specification as future design. There is no creation, numbering, submission, stock or finance command in this increment.

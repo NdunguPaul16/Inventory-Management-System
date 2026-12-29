@@ -1,5 +1,21 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-5B disposable verification
+
+29 December 2026 · Started from published `338a248`. [Limits and operator walkthrough](invoice-readiness.md#trd-5b-private-allocation-trial). The API used authenticated temporary replicas, server-only fictional history, supply, tax and identity evidence. No persistent database initialization, live account, official document or network tax test.
+
+| Control | Verification |
+| --- | --- |
+| Exact arithmetic | Five shared additions cover fractional shares, half-cent ties, safe ranges, serial and pack restrictions, rate totals, different zero treatments, client field injection and invalid selections. Both [independent calculations](invoice-readiness.md#independent-arithmetic-check) reconciled using decimal arithmetic outside the application. |
+| Source and scope | Eight new API scenarios cover full and partial handovers, alternative units after catalogue change, skipped lines, separations by person and site, wildcard denial, customer eligibility, changed rate, missing and conflicting prior history, pending and posted corrections, new return, expiry and invalidated review. |
+| Concurrency | A shared retry key produced 201 then replay 200 with one reference. Two competing edits or full claims produced 201 and 409. Stale review failed. Withdrawal and rejection released shares. Removing reviewer permission during the final audit write and injecting an audit failure rolled back. Corrupt history prevented retrieval. |
+| Confidentiality and preservation | Checked the authorized response for restricted costs, margins, person, session and supply identifiers. For three saved portions and three reviews, compared every collection except the isolated review store and audit store before and after. Six linked audit events, no other differences. No stock, FIFO, settlement, ledger or fiscal path. |
+| Experience | Three added frontend tests cover holds, stale access, interrupted save, original request key, quantities, review details and both modes. Built Edge with intercepted fictional responses at 360 and 1280 px passed keyboard controls, invalid pack, saved total, reference lookup, quantity and reason persistence, no horizontal page overflow. Separate API tests enforce actual identity separation. No owner, screen reader or integrated live browser acceptance claimed. |
+
+**Local verification.** Doctor offline, type checks, zero-warning lint, formatting, production builds, four release-content checks and five isolated stock-index tests passed. Both dependency audits reported zero vulnerabilities. Vite entry 535.22 kB (162.68 kB gzip) retained the 500 kB warning. Lazy draft sales route 61.79 kB (16.44 kB gzip). Keep T02, U04, fiscal and operational verification open.
+
+**Workspace evidence.** 919 local passes across 142 shared, 529 backend and 248 frontend checks, preserving the 903 baseline. After grouping the line shares, reran the eight affected backend tests successfully. Five focused shared passes after consolidating a test import. The first frontend run under concurrent verification took 482.49 seconds, 241 passed and seven failed. Admin roles, unit selection and draft retry exceeded five seconds. Two balance assertions, a picking control and a sales reader control timed out while the UI was incomplete. Running the identical single-worker frontend command alone took 207.04 seconds with 248 passes. Contention is a likely contributor. The precise cause of each timeout is unproven. No test, limit or assertion was relaxed. See the [journal](development-journal.md#29-december-2026--trd-5b-private-draft-simulation) for candidate verification.
+
 ## 29 December 2026 · TRD-5A invoice assessment
 
 Baseline `c15c884`. [Scope, decisions and walkthrough](invoice-readiness.md). Fictional orders and authenticated disposable API only. Frontend tests use controlled responses. No live KRA, official sandbox, certification, owner acceptance or full outbound rerun.

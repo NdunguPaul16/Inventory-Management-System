@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5B decisions (D)
+
+- Accept only a server-attested single supply with complete supporting history. Handover by itself cannot prove timing. Hold changed evidence and disputed prior claims. Use confirmed price and tax snapshots. The current schedule can invalidate evidence but cannot replace original cents.
+- Use exact base quantities and cumulative half-up net and tax targets. Preserve classifications in grouped totals, even when tax is zero. Separate quantities available to edit from free quantities and from the whole undrafted order. Reversing an earlier draft while retaining later rounded amounts risks reassigning a cent. Permit changes newest first and retain every version.
+- Use the existing isolated sales event collection and transaction fence. Store revision and audit proof atomically. Keep private references, reasons, identities and prices out of generic audit results. A reference identifies a draft and grants no authority. Check verified people, explicit grants, named active sites and current sessions again before commit. Independent review expires after 15 minutes or material changes.
+- Prefer one service and shared disclosure controls to duplicate calculators. Preserve both views and configurations. This trial has no numbering, financial, inventory or submission adapter. Require a separately approved durability, revocation, performance, numbering and fiscal design before real use. See [trial limits and rollback](invoice-readiness.md#authorization-and-recovery).
+
 ## 29 December 2026 · TRD-5A
 
 - Use an explicit read on the existing trial order, never a delivery-only eligibility flag. Earlier events can matter legally. [Source matrix and unresolved policy choices](invoice-readiness.md) distinguish historical evidence from current law. No invoice, credit, settlement or fiscal allocation policy activated.

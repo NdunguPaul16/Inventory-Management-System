@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · TRD-5B lessons
+
+Imagine splitting 16 cents of tax over three parcels of 33%, 33% and 34%. Each portion rounded alone gives 5 cents, losing one. At 66% the cumulative total is 10.56 cents, rounded to 11. The first parcel took 5, so the second takes 6. The last takes the remaining 5. [Both worked examples](invoice-readiness.md#independent-arithmetic-check) use the same method for net amounts. Check each column independently. A correct gross total alone can hide a tax error.
+
+The saved quantity occupies part of the supply. Editing that same draft lets you reuse its own share. Starting another draft cannot reuse it. If a response goes missing, retrying with the same request key lets the server recover the saved result. Sending a new key alone cannot make stale evidence current. Two concurrent operators cannot both rely on the same earlier balance. A reviewer must have a separate verified identity even with another account. Reviewing the calculation leaves numbering, customer settlement and fiscal status untouched.
+
 ## 29 December 2026 · TRD-5A
 
 An order records agreed terms. A stock issue records what left a warehouse. A trusted handover records what reached the customer. A tax event can come earlier than either physical step. If a deposit arrives on Monday and delivery occurs on Friday, investigate Monday immediately. A missing payment feed gives us no basis to say that nobody paid.

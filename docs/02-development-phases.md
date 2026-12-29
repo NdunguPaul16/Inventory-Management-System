@@ -1,5 +1,11 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5B Trading MVP progress
+
+The [private draft workflow](invoice-readiness.md#trd-5b-private-allocation-trial) is implemented for a single verified fictional domestic KES supply. Operators can check a handover, split its eligible quantity without losing cents, revise a draft and obtain a separate review. See [acceptance](stage-11-operational-acceptance.md#trd-5b-disposable-verification) for the evidence boundary. Issuance and commercial release remain blocked. Proposed TRD-5C is a disposable pre-issue rehearsal subject to separate approval. Keep the tax, audit, authentication, migration, recovery and commissioning gates.
+
+Stock and Purchasing remains the internal milestone. Both authorization configurations retain both presentation options and the full phases 0–10 scope, including supplier returns, imports, manufacturing, workshop, POS, finance, KRA eTIMS, KYC, documents and advanced analytics.
+
 ## 29 December 2026 · TRD-5A
 
 The approved [read-only assessment and Kenyan fiscal matrix](invoice-readiness.md) supersede the readiness proposal under TRD-4I. The authoritative worktree remains `inventory-category-review` on `work/stage-12-category-review`. Next decision is [TRD-5B draft simulation](invoice-readiness.md#recommended-next-decision) for fictional evidence only. No TRD-5B–H implementation authority. Preserve the P0 invoicing gate through independent review, fiscal submission and reconciliation, adjustments, retention, recovery and operational acceptance.

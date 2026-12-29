@@ -2,6 +2,42 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5B private allocation trial
+
+29 December 2026 · Class D · Authorized only for the authenticated disposable sales host with fictional data. The sections describing 5A and its original proposals below are retained as the decision record. Policies 1–3 now apply to this simulation alone. The 5A assessment still reports a hold. `canIssue` is always false. A reviewed simulation has no fiscal or settlement validity.
+
+### Operator path and evidence
+
+1. Open a confirmed order as its verified creator and check draft eligibility. The server replays the approved order, customer, item, unit, pricing, tax, posting, corrections, handover, return, prior claims and audit evidence. It also requires the matching active customer and a separate affirmative, versioned supply statement supplied only by the fictional server fixture. Browser input cannot supply a price, rate, balance, buyer, warehouse or attestation.
+2. Use a single domestic KES tax-exclusive supply with verified parties, complete history, no earlier event, matching order and warehouse, the exact handed-over delivery set and one verified instant on the approved Nairobi tax day. A smaller handover caps availability. A completed correction reduces eligible quantity. Unissued goods, unresolved corrections, custody gaps, returns, previous or uncertain claims, payment, changed evidence, different tax rules or another order claiming that supply stop preparation. Invalid evidence or inaccessible sites can stop the entire check. A changed source requires reconciliation, never repricing. Delivery alone cannot establish legal timing.
+3. Enter positive eligible base quantities, leaving other lines at zero. Respect the approved pack factor and whole serialized units. Check the projected net, tax and gross. Save privately, then give only the random `SIM-` reference to the authorized second person. No official number, external request, invoice copy or receivable results. The simulation never calls a stock writer.
+4. The reviewer uses the private reference in Draft sales. Check original terms, quantities, money and revision. Give a reason to approve or reject. A different login belonging to the preparer is ineligible. A review lasts 15 minutes while evidence, session and permissions remain current. Approval simply records an independent check. Both views retain warnings, reason, selection and action controls. Advanced exposes additional evidence and reconciliation.
+5. One allocation can await review per order. Pending and reviewed shares count as occupied even after review expiry. The newest can be withdrawn with a reason. A pending or stale latest share can be revised if eligible, requiring fresh review. Rejection or withdrawal releases that share without deleting evidence. Work backwards to unwind an earlier share. This prevents changes to cents in subsequent reviews. Distinguish the editable allowance (includes the draft being revised), unclaimed handover and remaining order balance (includes undelivered quantities).
+
+### Authorization and recovery
+
+Use the existing invoice evidence grants plus exact `sales.orders.simulations.read` and the applicable `create`, `edit`, `withdraw` or `review` grant under that prefix. Require named active warehouse access and the existing cross-site evidence controls. Wildcard authority alone and unrestricted site scope are insufficient. No role assignment or single-owner exception. Standard and Compact share this service.
+
+The guarded sales transaction fence serializes claims. The request key, payload fingerprint, evidence binding and current revision protect retries and concurrent changes. A matching retry reads authoritative state, a changed payload or stale allocation fails. Recheck the actor and source through a fresh snapshot before returning or committing. Store the immutable snapshot and revision in the existing isolated event store with a linked audit digest in the same transaction. Verify audit correspondence and replay shares on every load. General audit views exclude this restricted event class. No customer balance, inventory, fiscal, payment or ledger writes. If interrupted, retry the same request and reconcile history before creating another. Stop on audit or evidence disagreement. To back out, disable the fictional host and revert the focused changes through review. No persistent records require reversal.
+
+### Independent arithmetic check
+
+For each original line and component, calculate the cumulative target by multiplying original cents by cumulative base quantity, dividing by original ordered base quantity and rounding half up to a cent. Subtract the previous target. Add net and tax for gross. Historical pack factors convert quantities only. The denominator remains the original quantity even on partial handover. Sum the allocated components by original tax classification and rate. Never apply today's rate or round the group's tax again.
+
+Independent decimal calculation for allocations of 33%, 33% and 34% against the original line follows. Values are cents.
+
+| Original net + tax | Cumulative net | Cumulative tax | Net shares | Tax shares | Gross shares | Total KES |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 + 16 | 33, 66, 100 | 5, 11, 16 | 33, 33, 34 | 5, 6, 5 | 38, 39, 39 | 1.16 |
+| 101 + 16 | 33, 67, 101 | 5, 11, 16 | 33, 34, 34 | 5, 6, 5 | 38, 40, 39 | 1.17 |
+
+At 66% of 16 cents, 10.56 becomes 11. The second share gets 11 less 5, or 6 cents. A 50% handover on a two-pack line permits one whole pack and leaves the other half on the order. A fiscal channel's per-document rounding and classification requirements still need professional validation.
+
+### Next decision requested
+
+**TRD-5C · fictional pre-issue validation only.** Subject to separate authorization, test a sealed review packet, revalidate every allocation and person at the final boundary, compare per-document and cumulative tax totals against approved examples, rehearse duplicate, stale and uncertain outcomes and define the issuer, branch, sequence and recovery plan on paper. Keep official numbers, customer documents, fiscal networks and settlement disabled. Resolve the [regulatory matrix](#regulatory-matrix), taxpayer and channel evidence, professional review, security and recovery gates before real use. Neither OSCU nor VSCU is active. No certification or compliance conclusion.
+
+
 ## Regulatory matrix
 
 Review date above applies to undated service pages. Dates below distinguish commencement, edition and guidance. Links to the [VAT Act, Cap 476](https://new.kenyalaw.org/akn/ke/act/2013/35/eng@2025-07-01) and [Tax Procedures Act (TPA), Cap 469B](https://new.kenyalaw.org/akn/ke/act/2015/29/eng@2025-07-01) are Kenya Law consolidations **as at 1 July 2025**. Cross-check against [KRA's Finance Act 2026 summary](https://www.kra.go.ke/finance-act-2026-what-it-means-for-you) (most provisions from 1 July 2026, some dates differ). No complete official consolidated 2026 text was retrievable in this review. Proposals, bills and API examples cannot settle law. Before activation a qualified Kenyan reviewer must verify intervening amendments, current schedules, Gazette exemptions, taxpayer status, commencement, channel rules and the actual contracts. Record source version, applicability and sign-off. No certification or compliance representation.
@@ -56,7 +92,7 @@ The strict contract permits only `canIssue: false`. Simple keeps holds and next 
 
 - **Pricing.** Retain explicit KES tax-exclusive pricing and disabled discounts for the first fictional draft. Preserve the original gross when inclusive pricing is later authorized. Derive the exclusive amount by exact division under an agreed rounding policy and tax by difference. Never infer inclusion from a total. Validate rate category and version at legal supply in Nairobi, including transitions. A changed basis requires documented review and a linked adjustment where required, never mutation of a confirmed sale.
 - **Arithmetic.** Preserve exact decimal quantity strings and integer cents. The existing order calculation rejects fractional net cents, rounds positive line tax half up using integer basis points and sums line amounts. A quarter unit at KES 1.00 gives 25 cents net, 4 tax and 29 gross at the fictional 16% rate. Confirm the fiscal channel's line, rate group, document precision and tie rules before extending this to invoices. Block discrepancies instead of changing a cent silently.
-- **Partial allocation proposal only.** For an unchanged, legally divisible supply let Q be eligible quantity and C the original authorized component in cents. Allocate each cumulative target as round-half-up(C × cumulative quantity ÷ Q), using scaled integers. Each new share is that target less all prior allocated cents. Allocate net and tax separately, add for gross and reconcile remaining components on the last portion. Three equal shares of 100 cents yield 33, 34 and 33. Reject overclaims, negative residuals or a fiscal per-document mismatch. Price reductions and credits must separately satisfy the original proportional tax rule. Advances need an approved value-based schedule before this model could apply. No allocation policy was coded.
+- **Partial allocation design from TRD-5A.** For an unchanged, legally divisible supply let Q be eligible quantity and C the original authorized component in cents. Allocate each cumulative target as round-half-up(C × cumulative quantity ÷ Q), using scaled integers. Each new share is that target less all prior allocated cents. Allocate net and tax separately, add for gross and reconcile remaining components on the last portion. Three equal shares of 100 cents yield 33, 34 and 33. Reject overclaims, negative residuals or a fiscal per-document mismatch. Price reductions and credits must separately satisfy the original proportional tax rule. Advances need an approved value-based schedule before this model could apply. TRD-5B subsequently exercised only the approved fictional subset above.
 
 ## eTIMS integration proposal
 
@@ -77,7 +113,7 @@ The strict contract permits only `canIssue: false`. Simple keeps holds and next 
 
 ## Recommended next decision
 
-Request **TRD-5B only** for an authenticated fictional draft and allocation **simulation**. Confirm the following choices explicitly.
+Historical TRD-5A proposal, approved for the [private trial](#trd-5b-private-allocation-trial) only. See the [new decision request](#next-decision-requested) before proceeding.
 
 1. Start with one domestic KES, tax-exclusive, unchanged, verified seller and buyer scenario with one identifiable supply and documented handover. Require verified negative earlier-event and prior-claim evidence. Hold advances, periodic terms, ambiguous timing, changed rates, missing identifiers, returns and special cases for immediate review. This narrow test case never defines a legal timing rule.
 2. Test the proposed exact net and tax allocation, cumulative residuals and rate-group reconciliation with fictional partial shipments, including blocked mismatches. Keep discounts and inclusive pricing deferred.
