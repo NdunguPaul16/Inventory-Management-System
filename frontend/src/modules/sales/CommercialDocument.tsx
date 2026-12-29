@@ -30,7 +30,7 @@ const outcomes = {
 };
 function Sheet({ doc }: { doc: CommercialDocument }) {
   return (
-    <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
+    <table className="commercial-sheet w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
       <thead>
         <tr>
           <th className="border-y-2 border-amber-700 bg-amber-50 p-3 text-base text-amber-950">
@@ -41,6 +41,10 @@ function Sheet({ doc }: { doc: CommercialDocument }) {
       <tbody>
         <tr>
           <td className="space-y-1 py-3">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1 border-b border-slate-300 pb-2">
+              <strong className="text-lg text-slate-900">Inventory inc</strong>
+              <span className="font-semibold">Commercial invoice simulation</span>
+            </div>
             <p>
               Generated {at(doc.generatedAt)} · Supply {at(doc.suppliedAt)}
             </p>
@@ -62,7 +66,7 @@ function Sheet({ doc }: { doc: CommercialDocument }) {
             <td className="border-t border-slate-200 py-3">
               <div className="flex flex-wrap justify-between gap-2 font-semibold">
                 <span>
-                  {l.sku} · {l.description}
+                  {l.line}. {l.sku} · {l.description}
                 </span>
                 <span>KES {kesText(l.grossCents)}</span>
               </div>
@@ -77,11 +81,29 @@ function Sheet({ doc }: { doc: CommercialDocument }) {
           </tr>
         ))}
         <tr className="break-inside-avoid">
-          <td className="border-t border-slate-400 py-3">
+          <td className="border-t-2 border-slate-500 py-3">
             <p>
               Net KES {kesText(doc.netCents)} · Tax KES {kesText(doc.taxCents)} · No discounts
             </p>
             <p className="text-lg font-semibold">Simulation total KES {kesText(doc.grossCents)}</p>
+            <p className="mt-2 font-semibold">Tax breakdown in KES</p>
+            {[
+              ...new Set(
+                doc.lines.map((l) => l.treatment.classification + '/' + l.treatment.rateBps),
+              ),
+            ].map((key) => {
+              const lines = doc.lines.filter(
+                (l) => l.treatment.classification + '/' + l.treatment.rateBps === key,
+              );
+              const { classification, rateBps } = lines[0]!.treatment;
+              return (
+                <p key={key}>
+                  {classification} {rateBps !== null && kesText(rateBps) + '%'} · Net{' '}
+                  {kesText(lines.reduce((sum, l) => sum + l.netCents, 0))} · Tax{' '}
+                  {kesText(lines.reduce((sum, l) => sum + l.taxCents, 0))}
+                </p>
+              );
+            })}
             <p>
               Independent review {at(doc.reviewedAt)} · {doc.preparation}
             </p>
@@ -98,6 +120,17 @@ function Sheet({ doc }: { doc: CommercialDocument }) {
 export function PrintSimulation({ doc, close }: { doc: CommercialDocument; close: () => void }) {
   return createPortal(
     <PrintCopy close={close}>
+      <style>{`@media print {
+        @page {size: A4 portrait; margin: 14mm 14mm 19mm;
+          @bottom-left {content: "NOT ISSUED — SIMULATION ONLY";font: bold 9pt sans-serif;}
+          @bottom-right {content: "Page " counter(page) " of " counter(pages);font: 9pt sans-serif;}
+        }
+        .commercial-sheet {font:10pt/1.4 Arial,sans-serif;color:#11213e;width:100%;border-collapse:collapse}
+        .commercial-sheet thead {display:table-header-group;break-inside:avoid}
+        .commercial-sheet th {border:1.5pt solid #11213e;color:#11213e;padding:9pt}
+        .commercial-sheet tr {break-inside:avoid}
+        .commercial-sheet td {padding:7pt 0}
+      }`}</style>
       <Sheet doc={doc} />
     </PrintCopy>,
     document.body,
@@ -121,7 +154,7 @@ export function DocumentReview({
   const { record, history, hold } = status;
   if (!snap && !record) return null;
   const state = history.at(-1)?.state;
-  function run(action: 'document' | 'mock' | 'preview') {
+  function run(action: 'document' | 'mock' | 'preview' | 'excel') {
     if (current && snap && !hold)
       send({
         action,
@@ -201,7 +234,29 @@ export function DocumentReview({
                   Print simulation preview
                 </button>
               )}
+              {status.canExport && state === 'matched' && (
+                <button
+                  type="button"
+                  className={secondary}
+                  disabled={busy}
+                  onClick={() => run('excel')}
+                >
+                  Download Excel comparison
+                </button>
+              )}
             </div>
+          )}
+          {!hold && status.canPrint && (
+            <p className="text-sm">
+              Use A4 portrait and turn off browser headers and footers. Choose Save as PDF for a
+              digital copy.
+            </p>
+          )}
+          {!hold && status.canExport && state === 'matched' && (
+            <p className="text-sm">
+              Compare the saved figures with editable quantities and prices. Excel changes stay on
+              this device.
+            </p>
           )}
           <ExperienceDetails title="Document evidence and local checks">
             <div className="space-y-2 text-sm">

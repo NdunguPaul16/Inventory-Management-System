@@ -451,13 +451,17 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [retry, setRetry] = useState<SimulationCommand | null>(null);
+  const [retry, setRetry] = useState<{
+    command: SimulationCommand;
+    payload?: string | null;
+  } | null>(null);
   const [copy, setCopy] = useState<CommercialDocument | null>(null);
   const close = useCallback(() => setCopy(null), []);
   const reference = privateReference.safeParse(lookup).data;
   const current = result?.current;
   async function run(command?: SimulationCommand) {
     if (!orderId && !reference) return;
+    const expectedPayload = result?.document?.payload ?? retry?.payload;
     setBusy(true);
     setCopy(null);
     setError('');
@@ -475,19 +479,61 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
         data.lines.length !== data.order.lines.length
       )
         throw Error('Scope changed');
-      if (command?.action === 'preview') {
+      if (command?.action === 'preview' || command?.action === 'excel') {
         const d = data.document;
         if (
-          !d?.canPrint ||
+          !d ||
+          !(command.action === 'excel'
+            ? d.canExport && d.history.at(-1)?.state === 'matched' && d.history.at(-1)?.receipt
+            : d.canPrint) ||
           d.hold ||
           !d.record ||
+          !d.payload ||
+          data.approval !== 'Current' ||
+          data.holds.length ||
+          !data.readiness?.taxCheck?.matches ||
+          data.readiness.holds.length ||
+          !data.readiness?.records.some(
+            (r) =>
+              r.state === 'Current' &&
+              r.preparation === command.preparation &&
+              r.revision === command.revision &&
+              r.reference === command.reference,
+          ) ||
           d.record.source !== reference ||
           d.record.revision !== command.revision ||
           d.record.preparation !== command.preparation ||
-          (d.payload !== result?.document?.payload && !!result)
-        )
-          throw Error('Preview changed');
-        setCopy(d.record);
+          d.payload !== expectedPayload
+        ) {
+          setRetry(null);
+          setResult(null);
+          setError('Document evidence changed. Reopen the draft and review it before continuing.');
+          return;
+        }
+        if (command.action === 'preview') setCopy(d.record);
+        else {
+          setRetry(null);
+          setResult(data);
+          try {
+            const [{ invoiceWorkbook }, { downloadSheet }] = await Promise.all([
+              import('./invoice-workbook'),
+              import('../../lib/single-sheet'),
+            ]);
+            const bytes = invoiceWorkbook(
+              d.record,
+              data.lines.map((l) => l.whole),
+            );
+            downloadSheet(bytes, d.record.reference + '-simulation.xlsx');
+            setMessage('Excel comparison prepared. Local changes cannot update Inventory.');
+          } catch (e) {
+            setError(
+              e instanceof RangeError
+                ? 'This copy exceeds Excel’s exact calculation limits. Review the original amounts here.'
+                : 'Excel download unavailable. Check the connection and try again.',
+            );
+          }
+          return;
+        }
       }
       setResult(data);
       setRetry(null);
@@ -508,7 +554,7 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
               : 'Draft unavailable. Check the private reference, permissions and warehouse access.',
         );
       } else {
-        setRetry(command ?? null);
+        setRetry(command ? { command, payload: expectedPayload } : null);
         setResult(null);
         setError(
           command
@@ -551,7 +597,7 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
         className={secondary}
         type="button"
         disabled={busy || (!orderId && !reference)}
-        onClick={() => void run(retry ?? undefined)}
+        onClick={() => void run(retry?.command)}
       >
         {retry
           ? 'Retry same request'

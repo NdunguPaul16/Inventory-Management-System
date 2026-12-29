@@ -1,4 +1,7 @@
 import { screen } from '@testing-library/react';
+import { unzipSync, strFromU8 } from 'fflate';
+import { invoiceWorkbook } from '../src/modules/sales/invoice-workbook';
+import * as sheets from '../src/lib/single-sheet';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import {
@@ -16,6 +19,7 @@ import {
   simulationAccess,
   simulationWarning,
   preparationWarning,
+  commercialDocument,
 } from '@ims/shared';
 import { example } from './sales-fixture';
 const full = ['customers.read', 'inventory.items.read', ...Object.values(draftRights)];
@@ -941,6 +945,8 @@ async function documentReview(answer: (body: Record<string, unknown>) => Respons
       rights.document,
       rights.print,
       rights.documentPrint,
+      rights.documentExport,
+      rights.export,
     ],
     (url, body) =>
       url.endsWith('/simulations/review/' + pending.reference) ? answer(body) : list(),
@@ -1026,6 +1032,123 @@ it('clears commercial evidence on denied print and never prints the cached sheet
   } finally {
     printer.mockRestore();
   }
+});
+
+const matchedCopy = {
+  ...built,
+  document: {
+    ...built.document,
+    canCheck: false,
+    canExport: true,
+    history: [
+      ...built.document.history,
+      { state: 'matched', at: order.confirmedAt, receipt: 'MOCK-ACK-123' },
+    ],
+  },
+};
+it('commercial workbook checks the matched source again before download and clears the copy on withdrawal', async () => {
+  const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  const writes: Record<string, unknown>[] = [];
+  try {
+    const ref = await documentReview((body) => {
+      if (body.action) writes.push(body);
+      return writes.length > 1 ? jsonResponse(403, {}) : jsonResponse(200, { data: matchedCopy });
+    });
+    await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+    expect(ref).toHaveValue(pending.reference);
+    await userEvent.click(button('Download Excel comparison'));
+    await screen.findByText(/Excel comparison prepared/);
+    expect(writes[0]).toMatchObject({
+      action: 'excel',
+      preparation: prepId,
+      binding: built.binding,
+      reference: pending.reference,
+    });
+    expect(download).toHaveBeenCalledWith(
+      expect.any(Uint8Array),
+      'MOCK-DOC-00000001-simulation.xlsx',
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+    await userEvent.click(button('Download Excel comparison'));
+    await screen.findByText(/Draft unavailable/);
+    expect(screen.queryByText(/Simulation total/)).toBeNull();
+    expect(download).toHaveBeenCalledTimes(1);
+  } finally {
+    download.mockRestore();
+  }
+});
+it('commercial workbook refuses unverified outcomes and stale payloads', async () => {
+  const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  try {
+    await documentReview((body) =>
+      jsonResponse(200, {
+        data: body.action
+          ? {
+              ...matchedCopy,
+              document: { ...matchedCopy.document, payload: 'MOCK-' + 'b'.repeat(64) },
+            }
+          : matchedCopy,
+      }),
+    );
+    await userEvent.click(button('Download Excel comparison'));
+    await screen.findByText(/Document evidence changed/);
+    expect(screen.queryByRole('button', { name: 'Retry same request' })).toBeNull();
+    expect(screen.queryByText(/Simulation total/)).toBeNull();
+    expect(download).not.toHaveBeenCalled();
+  } finally {
+    download.mockRestore();
+  }
+});
+it('commercial workbook separates locked original amounts and literal text from editable calculations', () => {
+  const record = commercialDocument.parse({
+    ...sheet,
+    lines: [{ ...sheet.lines[0], sku: '=1+2', description: '@test & <row>' }],
+  });
+  const files = unzipSync(invoiceWorkbook(record, [false]));
+  const xml = new DOMParser().parseFromString(
+    strFromU8(files['xl/worksheets/sheet1.xml']!),
+    'application/xml',
+  );
+  expect(xml.querySelector('parsererror')).toBeNull();
+  const cell = (ref: string) => xml.querySelector('c[r="' + ref + '"]')!;
+  expect(cell('B9').getAttribute('t')).toBe('inlineStr');
+  expect(cell('B9').textContent).toBe('=1+2');
+  expect(cell('C9').textContent).toBe('@test & <row>');
+  expect(cell('C2').textContent).toBe(sheet.warning);
+  expect(xml.querySelector('sheetProtection')).not.toBeNull();
+  for (const column of 'DEFGH') expect(cell(column + 9).querySelector('f')).not.toBeNull();
+  expect(cell('D9').textContent).toBe('D14');
+  expect(cell('E9').textContent).toBe('E14');
+  expect(cell('F10').textContent).toContain('SUM(P9:P9)');
+  expect(cell('H10').textContent).toContain('SUM(F10:G10)');
+  expect(cell('I9').textContent).toContain('Tax hold');
+  expect(cell('I10').textContent).toContain('Review lines');
+  expect(cell('H15').textContent).toBe('1.45');
+  expect(Object.keys(files).join()).not.toMatch(/externalLinks|vbaProject/);
+  expect(
+    Object.values(files)
+      .map((bytes) => strFromU8(bytes))
+      .join(),
+  ).not.toMatch(/HYPERLINK|sessionId|margin|profit|<f>=1\+2/);
+  expect(() => invoiceWorkbook(record, [])).toThrow(RangeError);
+  expect(() =>
+    invoiceWorkbook(
+      {
+        ...record,
+        lines: [
+          {
+            ...record.lines[0]!,
+            quantity: '0.0000001',
+            base: '0.0000001',
+            unit: 'PCS',
+            factor: '1',
+            unitCents: 1250000000,
+          },
+        ],
+      },
+      [false],
+    ),
+  ).toThrow(RangeError);
 });
 
 it('keeps print and export separate and clears denied order history', async () => {
