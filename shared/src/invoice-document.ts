@@ -143,6 +143,7 @@ export const documentStatus = z.strictObject({
   available: z.boolean(),
   canCheck: z.boolean(),
   canPrint: z.boolean(),
+  canExport: z.boolean().optional(),
   hold: z.enum(['parties', 'changed', 'approval', 'prior']).nullable(),
   record: commercialDocument.nullable(),
   payload: z

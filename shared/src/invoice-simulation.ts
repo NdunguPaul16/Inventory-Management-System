@@ -64,6 +64,7 @@ export const simulationCommand = z.discriminatedUnion('action', [
     action: z.literal('preview'),
     preparation: documentAction,
   }),
+  z.strictObject({ ...common, ...target, action: z.literal('excel'), preparation: documentAction }),
 ]);
 export type SimulationCommand = z.infer<typeof simulationCommand>;
 export const simulationRevision = z.strictObject({

@@ -44,6 +44,7 @@ export const commercialRights = {
   finalReview: 'sales.orders.simulations.finalReview',
   document: 'sales.orders.simulations.document',
   documentPrint: 'sales.orders.simulations.print',
+  documentExport: 'sales.orders.simulations.export',
   print: 'sales.orders.copy',
   export: 'sales.orders.export',
   withdraw: 'sales.reviews.withdraw',
