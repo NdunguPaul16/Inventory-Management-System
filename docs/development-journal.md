@@ -1,5 +1,20 @@
 # Development journal
 
+## 29 December 2026 · TRD-5C controlled preparation
+
+**A · before implementation, D.** Owner approved authenticated disposable fictional readiness only. Doctor passed offline in `inventory-category-review` on `work/stage-12-category-review`. Clean HEAD, fetched candidate and draft PR #2 match `25bb707`. Preserve 919 tests, 11 worktrees and 36 unrelated local-only commits. Review the [regulatory evidence and allocation trial](invoice-readiness.md). Reuse the sales fence and current identity, handover, return and evidence checks. Compare original line rounding to cumulative shares and hold discrepancies. Add independent final review, immutable non-issued records and a mock-only numbering and recovery rehearsal. Test both views, authorization withdrawal, concurrency, rollback, financial and stock preservation. Run heavy suites sequentially. No live authority, official numbers, issuance, integration, migration or release.
+
+
+**B–D · financial readiness, `42cc48c`.** [Eligibility, immutable record and independent calculations](invoice-readiness.md#trd-5c-controlled-preparation). Original price and rate evidence is checked with exact quantities and integer cents. At 33%, 33%, 34%, 100 net cents plus 16 tax reconciles to 116, yet the middle portion needs 6 tax cents versus a separate 5. Hold price extension and per-line or rate disagreements. No policy override.
+
+**C, E–H · guarded transaction, `a5cd217`.** Final reviewer independent of preparer, exact grant, named site, active sessions, reviewed revision, earliest relevant 15-minute deadline and recheck after audit insert. The immutable preparation occupies no new units. Compare-and-retry uses the existing sale fence. Scoped fixture queries, simulated tampering and rollback audit count after failures from earlier orders. Test-only synthetic identity and mock recovery cover refusal, interruption, duplicate and uncertain outcomes. Keep official counters, secrets, external providers and finance disconnected.
+
+**I · usability, `7e76751`.** Guided private confirmation and Advanced evidence share existing controls. Two new screen failures exposed a hyphenated grant rejected during session parsing. Adopted the existing camel-case convention and added contract coverage. No validator or existing assertion weakened. Preserve independent grant checks, warning, recovery and unsaved input during view changes.
+
+**J · [local evidence](stage-11-operational-acceptance.md#trd-5c-disposable-verification).** 147 shared, 538 backend and 251 frontend passes. Corrected permission verified by focused backend rerun before candidate CI. Production builds, types, lint, formatting, four release and five isolated index checks passed. Zero reported vulnerabilities in both audits. Built Edge with fictional responses passed keyboard, saved selection and page width at 360 and 1280. Keep the 536.40 kB entry warning, T02, U04, owner testing and professional fiscal review open.
+
+**K · publication preparation.** Preserve production isolation, existing draft PR #2, all phases and the [regulatory matrix](invoice-readiness.md#regulatory-matrix). No fiscal, persistent or deployment change. Further work requires [TRD-5D approval](invoice-readiness.md#proposed-trd-5d-decision).
+
 ## 29 December 2026 · TRD-5B private draft simulation
 
 **Before implementation · D.** Scope authorized for authenticated fictional data only. Doctor passed offline on `work/stage-12-category-review` in `inventory-category-review`. Clean HEAD, fetched candidate and draft PR #2 matched `338a248`. Preserve 903 tests, all 11 worktrees and 36 unrelated local commits. Use the existing guarded sales trial, evidence and transaction fence. Verify scope and handover against a trusted fictional supply attestation, hold unresolved events, allocate original cents cumulatively and require independent review. Keep references private, record revisions and protect both views. No fiscal or customer documents, stock or finance writes, migrations or live permissions. Preserve TRD-5A legal gates. Check exact arithmetic, concurrent requests, withdrawal, rollback, browser behavior, regression and publication.

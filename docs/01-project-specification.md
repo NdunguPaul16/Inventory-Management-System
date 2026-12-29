@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5C private final review
+
+After independent approval, an authorized reviewer may [verify and preserve the exact draft revision](invoice-readiness.md#trd-5c-controlled-preparation) on the authenticated fictional host. A dedicated final-review grant and a separate decision are required. Block missing, stale or inconsistent evidence and ambiguous rounding. A private preparation records the existing allocation once. Recheck before using it. Preserve historical snapshots and the original draft lifecycle. No fiscal or commercial issuance, official numbering, financial posting or additional inventory consumption.
+
 ## 29 December 2026 · TRD-5B private drafts
 
 The authenticated disposable sales host supports full and partial [invoice simulations](invoice-readiness.md#trd-5b-private-allocation-trial). An authorized confirmed-order creator supplies quantities. A second verified person reviews the saved private reference. Both see the same source, holds, allocations, decision validity and simulation warning. Advanced adds the history and arithmetic. Each new revision preserves the original tax, price, unit, delivery and supply evidence. Only the original authorized cents can be allocated. Earlier payments, uncertain outcomes, unresolved claims or mismatches block preparation. No live grants, document release, official numbers, external fiscal calls or accounting and stock effects. Keep the original read-only TRD-5A check available.

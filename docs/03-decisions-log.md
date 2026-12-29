@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5C decisions (D)
+
+- Reuse TRD-5B allocations and original selling and tax evidence. If price extension, line tax or tax by rate disagree, preserve the approved amounts and hold the private preparation. No fiscal convention was selected. Keep the [worked exceptions](invoice-readiness.md#independent-financial-comparison) for qualified decision.
+- Pair a distinct final-review grant with the existing independent reviewer path. The original independent reviewer can participate when specifically authorized. The preparer and aliases cannot. Expire at the earliest applicable draft deadline and recheck the complete evidence and actors. Keep snapshots historical after invalidation.
+- Serialize in the existing disposable transaction. Tie the snapshot to one approved revision, a private random reference and a restricted audit proof. It adds no allocation. Recheck authorization after the audit insert. Do not expose private witnesses to general audit or clients.
+- Exercise synthetic numbers and response handling in tests only. Preserve cancelled slots, freeze uncertain outcomes and require matching evidence before retry. The trial retry cap and synthetic sequence are exercise parameters. Future commercial numbering, statutory documents, recovery, deployment and integration need their own review.
+
 ## 29 December 2026 · TRD-5B decisions (D)
 
 - Accept only a server-attested single supply with complete supporting history. Handover by itself cannot prove timing. Hold changed evidence and disputed prior claims. Use confirmed price and tax snapshots. The current schedule can invalidate evidence but cannot replace original cents.

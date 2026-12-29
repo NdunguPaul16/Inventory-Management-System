@@ -1,5 +1,22 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-5C disposable verification
+
+29 December 2026 · [Scope, examples and recovery](invoice-readiness.md#trd-5c-controlled-preparation). Preserve baseline `25bb707` and its 919 workspace tests. The backend used authenticated disposable replicas, fictional staff and approved sales fixtures. The test-only numbering harness rechecks isolation. No live taxpayer account, regulatory acceptance, persistent migration, issuance, payment, accounting or stock posting through invoicing.
+
+| Control | Evidence |
+| --- | --- |
+| Financial | Five shared additions cover full and partial shares, residual conflict, rate groups, fractional price extension, incomplete totals, forbidden inputs and the actual session permission contract. Independent decimal examples reproduce 58 + 58 = 116 cents, a one-cent tax conflict and a fractional price hold. |
+| Preservation | One private record and restricted audit proof per approved revision. Compare original draft history, authorized output, all other collections and earlier snapshots before and after preparation, expiry and withdrawal. Verify no additional claim. A corrupted stored reason prevents rereading. |
+| Eligibility and authority | Nine new API and rehearsal scenarios across revision, return, earlier payment, missing supply, changed tax or policy, revocation, expired earlier approval, verified aliases, wildcard denial, specific warehouse, withdrawn access and session invalidation. Reuse TRD-5A and B correction, handover and previous-claim regressions. |
+| Concurrency and recovery | Overlapping identical and conflicting commands, lost response, simultaneous reviewers, changed allocations, injected audit failure and grant withdrawal before commit. Exactly one snapshot for one revision. A failed transaction leaves no new snapshot or linked audit. |
+| Synthetic processing | Concurrent keys, conflicting replay, failed slot transaction, preserved cancellation, refusal, interrupted and uncertain outcomes, matched and duplicate acknowledgements, bounded replay only after affirmative unsent evidence. Verified application counters unchanged. No actual provider, network or key material. |
+| Interface | Three new frontend tests for permitted actions, reason, confirmation and reference retention, same-key retry, rounding holds, access denial and removal of stale evidence in both experiences. No physical device, assistive technology, integrated browser-to-database or owner acceptance claimed. |
+
+**Corrections.** The first backend subset compared records belonging to earlier fixtures. Scoped the snapshot reads, simulated tamper and remaining audit count to the intended fictional order. Five failures fell to one, then zero. A second finding involved the first final-review code containing a hyphen, rejected by the shared sign-in schema. Two focused UI cases failed before rendering the lookup. Changed the grant to the established camel-case syntax, added a session contract guard and retained the validator. All 26 focused frontend and nine focused backend cases passed with the corrected permission.
+
+**Local gates.** Doctor passed offline. Shared 147, backend 538, frontend 251 for 936 passes. The full backend suite preceded the exact grant spelling correction. The nine affected cases passed again afterwards. Full frontend ran separately in 168.28 seconds. Type checks, lint, formatting, production builds, four release-content checks and five disposable stock-index checks passed. Both dependency audits found zero vulnerabilities. Vite retained the large entry warning at 536.40 kB (163.04 kB gzip), with 65.70 kB for the lazy sales route. Headless Edge at 360 and 1280 pixels passed with built assets and intercepted fictional responses. Keyboard selection, reason and confirmation survived switching. Snapshot and warning were visible without page overflow. The browser and database were tested separately. See [publication record](development-journal.md#29-december-2026--trd-5c-controlled-preparation).
+
 ## TRD-5B disposable verification
 
 29 December 2026 · Started from published `338a248`. [Limits and operator walkthrough](invoice-readiness.md#trd-5b-private-allocation-trial). The API used authenticated temporary replicas, server-only fictional history, supply, tax and identity evidence. No persistent database initialization, live account, official document or network tax test.

@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · TRD-5C lessons
+
+An order can balance exactly and still have a problem on an individual document. A share of 33 cents at a fictional 16% gives 5.28 cents, rounded to 5. A cumulative allocation may need 6 cents to preserve the original total. [Check both](invoice-readiness.md#independent-financial-comparison) and stop for a policy decision. Never conceal the difference by using today's catalogue or changing an approved price.
+
+A snapshot is a record of the decision made at that moment. Its validity can change while its contents remain fixed. Rechecking every relevant approval prevents a later share from extending an earlier deadline. An identical retry can recover a committed snapshot using the same request key. An unknown external outcome must first be reconciled because the other system may have accepted the original request. In shared test databases scope assertions and simulated damage to the specific fictional order. This preserves unrelated fixtures and avoids mistaking earlier evidence for a duplicate.
+
 ## 29 December 2026 · TRD-5B lessons
 
 Imagine splitting 16 cents of tax over three parcels of 33%, 33% and 34%. Each portion rounded alone gives 5 cents, losing one. At 66% the cumulative total is 10.56 cents, rounded to 11. The first parcel took 5, so the second takes 6. The last takes the remaining 5. [Both worked examples](invoice-readiness.md#independent-arithmetic-check) use the same method for net amounts. Check each column independently. A correct gross total alone can hide a tax error.

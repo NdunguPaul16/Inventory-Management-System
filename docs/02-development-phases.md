@@ -1,5 +1,9 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5C Trading MVP progress
+
+The [controlled preparation trial](invoice-readiness.md#trd-5c-controlled-preparation) covers private immutable evidence, exact tax comparisons, independent review and test-only recovery rehearsal. See [acceptance limits](stage-11-operational-acceptance.md#trd-5c-disposable-verification). Commercial invoicing and release remain blocked. Next decision is [TRD-5D](invoice-readiness.md#proposed-trd-5d-decision), subject to separate authorization and qualified policy review. No change to Stock and Purchasing, the Trading MVP boundary or the complete phases 0–10 roadmap. Standard and Compact remain configurations of the same product. Both retain the Simple and Advanced presentation controls.
+
 ## 29 December 2026 · TRD-5B Trading MVP progress
 
 The [private draft workflow](invoice-readiness.md#trd-5b-private-allocation-trial) is implemented for a single verified fictional domestic KES supply. Operators can check a handover, split its eligible quantity without losing cents, revise a draft and obtain a separate review. See [acceptance](stage-11-operational-acceptance.md#trd-5b-disposable-verification) for the evidence boundary. Issuance and commercial release remain blocked. Proposed TRD-5C is a disposable pre-issue rehearsal subject to separate approval. Keep the tax, audit, authentication, migration, recovery and commissioning gates.

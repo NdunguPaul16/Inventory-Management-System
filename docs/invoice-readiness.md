@@ -2,6 +2,56 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5C controlled preparation
+
+29 December 2026 · Authenticated disposable fictional testing only. The owner authorized the pre-issue rehearsal described in the earlier TRD-5B decision. This section supersedes that request. The original [regulatory matrix](#regulatory-matrix) and all professional verification gates remain in effect. No compliance finding or external protocol acceptance is implied.
+
+### Eligibility and final review
+
+1. Prepare a TRD-5B simulation against the confirmed order. Check the seller and buyer attestation, approved tax-exclusive KES amounts, historical unit conversions, corrections, return history, actual handover and absence of earlier payments, claims and unknown outcomes. An order still awaiting goods can contribute only a verified delivered portion. Missing or inconsistent evidence stops the check.
+2. A second verified person opens the private reference under Draft sales and reviews the revision. The final reviewer must independently hold all existing evidence grants, draft review and the exact `sales.orders.simulations.finalReview` grant at named authorized sites. They may also perform the draft review. Neither role labels, an administrator wildcard, an unrestricted site assignment nor another account of the preparer suffice. There is no single-owner exception. No live grant was assigned.
+3. Compare delivery quantities, net, tax and gross, remaining order and unclaimed supply. Resolve any hold before proceeding. In either experience confirm the revision and enter a brief reason without private identifiers. Save the private snapshot. Advanced adds line and grouped calculations, the private reference, timestamps and reason. The same controls apply in both business configurations.
+4. Read the server result and reload to recheck. The review is valid for at most 15 minutes from draft approval and ends with the earliest applicable approval. An expired or invalidated record remains historical evidence. Reopening or saving cannot extend the deadline. Withdraw affected drafts newest first if the evidence requires correction. An earlier allocation cannot be skipped to avoid a rounding conflict.
+5. A successful save creates one `PREP-` record and a restricted audit event in the guarded test host. The draft already occupies its quantity. The preparation consumes no more. No invoice, official number, external fiscal reference, customer document or finance entry exists.
+
+### Evidence and failure handling
+
+- The API reuses the private-reference review endpoint. A strict `prepare` command accepts only its action, private reference, revision, reason, request key and server binding. Reuse the same key and identical request after interruption. A lost response is recoverable. Reusing a key for a different command or using a stale binding fails. A second command cannot seal the same revision.
+- The existing transaction fence serializes writers. The private record embeds the approved revision including its historical order, sale, delivery, supply, unit, pricing, tax and preparer/reviewer evidence. It links the final reviewer, authorization stamps, commercial and tax versions, allocation history, earlier approvals, remaining balances, rounding comparison, audit identifier, timestamp and expiry. Its unique internal key is derived from the draft and revision. This is append-only through the application. An audit digest detects disagreement, without promising database administrator tamper resistance.
+- Replay the restricted event and audit history, verify each original share, check live identity, sessions, warehouse and grants and compare the current commercial policy to the saved one. A fresh independent read follows the audit insert before commit. Failure rolls the transaction back. These checks cover the tested withdrawal window. Before using multiple writers in production, require common revocation ordering through commit, retention controls and load tests for history replay.
+- No general audit lookup releases these financial events. The response exposes only authorized operational evidence. A missing audit or altered snapshot stops retrieval. Preserve the original and investigate. Back out by disabling the disposable host and reverting the reviewed increment if necessary. No persistent migration or business rollback is needed.
+
+### Independent financial comparison
+
+The diagnostic uses the original tax-exclusive unit price, historical selling quantity and recorded rate. It compares exact price extension, tax rounded half up for each line and tax rounded by original classification and rate group. The original allocation remains authoritative for this trial. No diagnostic replaces it. A fraction of a cent in the price extension, a line disagreement or a group disagreement puts final preparation on hold. A discrepancy can cancel out in a document total, so check individual lines and groups as well.
+
+| Fictional original and split | Allocated net cents | Allocated tax cents | Gross cents | Check and action |
+| --- | --- | --- | --- | --- |
+| 100 net, 16 tax, halves | 50 + 50 | 8 + 8 | 58 + 58 = 116 | Each line matches. Two preparations leave zero remaining without reallocation. |
+| 100 net, 16 tax, 33%, 33%, 34% | 33 + 33 + 34 | 5 + 6 + 5 | 38 + 39 + 39 = 116 | Per-portion tax gives 5 + 5 + 5. Hold the second portion and dependent portions. |
+| 101 net, 16 tax, halves | 51 + 50 | 8 + 8 | 59 + 58 = 117 | Exact half of 101 cents is 50.5 cents. Hold despite matching total tax. |
+| Two 3-cent lines at the fictional 16% rate | 3 + 3 | 0 + 0 | 6 | 0.48 cents per line rounds to zero. 0.96 cents for the group rounds to one. Hold pending a decision. |
+
+Decimal calculations independent of the application confirmed the first three rows. Example spreadsheet checks, with net in cents and rate expressed as a percentage, are `=ROUND(A2*B2,0)` and `=ROUND(SUM(A2:A3)*B2,0)` for a common rate. No invoice spreadsheet is generated. Obtain owner and qualified fiscal review of partial entitlement, residual cents, grouping and permitted rounding before accepting conflicting examples.
+
+### Numbering and recovery rehearsal
+
+The test-only harness uses authenticated temporary storage, the existing writer fence and a synthetic `MOCK-ONLY-` series. It stores a stable fictional payload with its request identity. It has no provider client, credentials, transmission or official counter. The count of retained test slots is an exercise for a small isolated dataset. A future durable sequence needs its own approved scheme.
+
+| Exercise | Observed contract | Future approval gate |
+| --- | --- | --- |
+| Concurrent requests and interruption before commit | Matching keys obtain one slot. Competing distinct keys receive distinct slots. An aborted insert leaves no committed slot. | Agree issuer, branch, channel, document class, period reset, uniqueness, gap handling, rollback and clearance order. Use atomic durable allocation and unique constraints. |
+| Cancellation and refusal | A cancelled slot stays recorded. A definitive refusal blocks automatic retry. | Confirm authority, reason, correction and statutory cancellation or adjustment procedure. Never reuse a released serial. |
+| Lost response or interruption | Freeze uncertain work. Match the original payload digest and unique mock receipt. Identical acknowledgements are harmless. A changed payload or reused receipt fails. | Require authenticated status evidence and reliable replay guarantees. Reconcile exceptions before resubmission or channel change. |
+| Confirmed unsent | Only affirmative fictional evidence permits retry with unchanged identity and payload. Two retries are a test bound only. | Agree limits, delays, leasing, manual escalation, audit retention and outage procedure. |
+
+Keep mock, sandbox and production identities, secrets, keys, network destinations and queues separate. No credentials in browsers or logs. Before any integration require approved server-side secret storage, rotation and revocation, verified provider responses, independent reconciliation, recovery rehearsal and authority for the selected channel. See [future integration](#etims-integration-proposal). Both OSCU and VSCU remain inactive.
+
+### Proposed TRD-5D decision
+
+Request an independently approved fictional document and fiscal validation exercise. First resolve the [rounding conflicts](#independent-financial-comparison) with qualified guidance, then validate required fields and tax examples against an approved versioned specification, test matching and recovery with fictional response fixtures and define a reviewable numbering policy. Keep disputed cases blocked. No official issuance, number allocation, network access, live taxpayer data or downstream posting without separate authorization.
+
+
 ## TRD-5B private allocation trial
 
 29 December 2026 · Class D · Authorized only for the authenticated disposable sales host with fictional data. The sections describing 5A and its original proposals below are retained as the decision record. Policies 1–3 now apply to this simulation alone. The 5A assessment still reports a hold. `canIssue` is always false. A reviewed simulation has no fiscal or settlement validity.
