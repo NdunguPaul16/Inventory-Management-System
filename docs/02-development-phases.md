@@ -1,5 +1,11 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5E Trading MVP progress
+
+[Editable comparisons and marked A4 copies](invoice-readiness.md#trd-5e-comparison-and-printing) passed [disposable acceptance](stage-11-operational-acceptance.md#trd-5e-disposable-verification). The reviewer can check a discrepancy without touching the approved sale. Standard and Compact share the same product and experience selector. Preserve the internal Stock and Purchasing milestone, Trading MVP boundary and all phases 0–10.
+
+Proposed next increment, subject to owner approval, is a read-only commercial exceptions queue for independently authorized reviewers. Surface blocked, expiring and unmatched fictional allocations within the existing warehouse and record limits. Reuse existing checks and history. Keep professional fiscal review, operational security, recovery and commissioning mandatory. No live issuance or release approval.
+
 ## 29 December 2026 · TRD-5D Trading MVP progress
 
 The [fictional document trial](invoice-readiness.md#trd-5d-fictional-document-validation) adds private copies, local reconciliation, retained mock references and a permission-checked print preview after final review. See [verification](stage-11-operational-acceptance.md#trd-5d-disposable-verification). The remaining invoicing requirement blocks commercial release. Seek professional decisions on rounding, supply, numbering and recovery. Proposed next scope is protected editable Excel comparison and document acceptance with fictional examples, subject to separate approval. Standard and Compact keep the same product and shared Simple and Advanced experiences. Preserve both milestones and all phases 0–10, including imports, manufacturing, workshop, sales, advanced POS, KRA eTIMS, finance, KYC, documents, analytics, administration and audit.

@@ -1,5 +1,22 @@
 # Development journal
 
+## 29 December 2026 · TRD-5E document acceptance
+
+**A · before implementation, D.** Doctor passed offline in the authoritative category review worktree. Clean local HEAD, fetched release candidate and open draft PR #2 match `c3ecf4a`. Retain 948 tests, 11 worktrees and 36 unrelated local-only commits. Use the authenticated ephemeral sales host. Extend the existing commercial copy with a separately authorized and audited Excel comparison and marked A4 layout. Test historical retrieval, rounding holds, exact stock reconciliation, both presentation modes, real download and native calculation. No live data, role changes, issuance, external submission, settlement, migration or production release.
+
+**B · `ccdad2d`, `5798c25`, `6856321`.** Separate export grants and server audit cover current, independently reviewed, locally matched simulations. The workbook links editable quantities and prices to locked originals and checks monetary formulas against integer cents. Missing site access returns 403. A different site conceals the record with 404. Retain both controls. Reopen after evidence changes instead of retrying a stale copy.
+
+**C · A4.** The shared layout now identifies both parties, references, units, tax groups and totals. Tested single-page PDFs and a two-page 16-item proof. Owner confirmed the paper copy. Spooler acceptance alone would have been insufficient.
+
+**D · integrity.** Rechecked [disputed examples](invoice-readiness.md#financial-decision-sheet). Fractional cents and line versus group tax conflicts remain blocked for qualified advice and owner approval. The local workbook cannot change the allocation or authorize a fiscal action.
+
+**E · experience.** Edge at desktop and mobile widths retained quantities, reason and confirmations while switching views. Advanced evidence and guided tasks share authorization and financial controls. No separate configuration or loss of existing features.
+
+**F · reconciliation.** A fictional sale with two issues, handovers and independently reviewed allocations reconciled to KES 2.32. Replayed both authenticated response records in the browser and recalculated the resulting files in desktop Excel. Earlier issue costs, other business records and fulfillment remained unchanged. See [acceptance evidence](stage-11-operational-acceptance.md#trd-5e-disposable-verification).
+
+**G · local verification.** 953 tests passed plus nine release and isolated index checks. Types, lint, format, build and both dependency audits passed. Corrected comparison theme metadata and checked fresh downloads. Recorded the auxiliary renderer shutdown problem and retained the bundle-size warning. Proposed next step is an authorized read-only exceptions queue, pending a separate decision. No live activation.
+
+
 ## 29 December 2026 · TRD-5D fictional documents
 
 **A · before implementation, D.** Doctor passed offline in `inventory-category-review` on `work/stage-12-category-review`. Clean checkout, remote candidate and draft PR #2 match `14dd9e4`. Preserve 936 tests, 11 worktrees and 36 unrelated local commits. The approval permits fictional authenticated disposable tests only. Reuse the private revision, earliest approval expiry, original price and tax evidence, writer fence, exact grants and shared experience controls. Check fields against published guidance. Stop disputed rounding and retain the professional review gate. Preserve immutable private documents and local mock reconciliation history. Verify print markup, recovery, authorization, calculations, stock preservation, regressions and controlled publication. No official number, fiscal traffic, credentials, persistent changes or real document release.

@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5E commercial comparison
+
+An independently authorized reviewer can [compare a matched simulation in Excel](invoice-readiness.md#trd-5e-comparison-and-printing) or preview a current approved copy for A4 printing. Retain separate print and export rights. Recheck the private draft, warehouse, session, approvals, payload and allocation evidence for each action. Show historical amounts separately. An edit affects the downloaded file alone. Preserve the simulation warning, source references, quantity, price, tax breakdown and totals. No additional sale, stock issue, official document or settlement occurs.
+
 ## 29 December 2026 · TRD-5D commercial copy
 
 The independent reviewer can turn a current fictional PREP into one [private, marked commercial copy](invoice-readiness.md#trd-5d-fictional-document-validation), compare original selling quantities and KES totals, run a local match, reconcile uncertain outcomes and request an authorized print preview. A new document is never an additional quantity claim. The private review endpoint, exact grants, named sites, audit and sales transaction fence remain authoritative. There is no live transport, official series, receivable or inventory effect. Professional validation and owner approval remain mandatory.

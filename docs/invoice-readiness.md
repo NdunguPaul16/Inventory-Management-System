@@ -2,6 +2,21 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5E comparison and printing
+
+29 December 2026 · D · The owner approved fictional acceptance of the proposed comparison. The [financial decision sheet](#financial-decision-sheet) remains in effect. No fiscal transmission or live acceptance.
+
+1. In the authenticated trial, choose **Draft sales → Independent invoice review**. Open the private reference for the authorized site. Compare the confirmed customer and items, historical units and prices, verified handovers, prior allocations, remaining quantities and approved tax-exclusive amounts. Stop on a hold. Confirm the current independent review and prepare a private snapshot.
+2. Check the copy and run the local match. **Download Excel comparison** requires current document access, an independent reviewer, exact `sales.orders.export` and `sales.orders.simulations.export`, a current preparation and a matched local result. Printing retains its own two grants. No wildcard or print substitution. The server rechecks current evidence and writes a restricted authorization event with its audit in one transaction. This establishes permission to produce a file, not proof of delivery to a device.
+3. Read the **NOT ISSUED — SIMULATION ONLY** warning. The amber quantity and unit price link to the saved approval. Enter a what-if value locally. Net, tax, gross and total formulas remain editable. The comparison column distinguishes a change from incorrect inputs, inconsistent formulas and a tax hold. An unchanged aggregate alone cannot clear changed lines. The approved amounts and the checks are locked against accidental edits. File possession permits copying or modification outside Inventory. Keep downloads private and consult the server for authoritative evidence. There is no spreadsheet upload, posting or writeback.
+4. Compare whole alternate packs and serialized quantities, or up to six places on eligible fractional base quantities. Convert unit price to integer cents and quantity to scaled units. Require positive exact inputs and zero remainder on extension. Check line half-up tax using approved basis points against tax by classification and rate. Block disputed totals. Reject original figures beyond this sheet's conservative 15-digit intermediate limit. This export limit leaves full stored precision untouched. Beyond Excel's own input precision, digits may already be lost on entry. Never use a local scenario as an allocation approval.
+5. **Print simulation preview** uses the original current record. Choose A4 portrait with browser headers and footers off. Select Save as PDF for a private digital copy. Check every page for the warning, reference, line continuity and numbering. Confirm tax by class and rate, grand total and private source references. Reopen the historical draft after expiry for comparison. Fresh print and download require current evidence.
+
+### Decisions before any live operation
+
+Maintain the hold on the 33/33/34 split, half of 101 cents and the two 3-cent lines. The export cannot repair a disagreement by changing an allocation, adding a balancing line or selecting a different rate. Obtain worked examples and written qualified review, then explicit owner approval. Timing, identifiers, channel, reference retention, credit handling, fiscal outages and settlement remain open. See [verification and limitations](stage-11-operational-acceptance.md#trd-5e-disposable-verification).
+
+
 ## TRD-5D fictional document validation
 
 29 December 2026 · D · The approved disposable exercise supersedes the earlier TRD-5D proposal for undisputed examples only. Every copy reads **NOT ISSUED — SIMULATION ONLY**. There is no tax point decision, statutory issue timestamp, serial, taxpayer PIN, QR code, fiscal connection, accounting recognition or approval for live use. An operator can check whether a private document agrees with the historical supply and recover a lost local response.

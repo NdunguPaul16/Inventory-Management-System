@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · Reading a comparison safely
+
+A saved sale is the reference. Changing the quantity on a local copy answers “what would this cost?” In the test, two boxes at KES 1.25 before 16% tax give KES 2.90. The saved one-box total remains KES 1.45. Check the comparison column even if the grand total looks familiar. Two offsetting edits can hide a change in that total.
+
+A fractional cent has no exact place in a whole-cent ledger. Excel can also lose digits. The [comparison](invoice-readiness.md#trd-5e-comparison-and-printing) refuses unsafe inputs. A local match is evidence from a simulator only. The download authorization tells us who requested the copy. Only the owner's paper check established that the printer actually delivered both readable pages.
+
 ## 29 December 2026 · One private copy, one allocation
 
 A draft claims quantities. A preparation records independent agreement. A commercial copy describes those exact goods. Subtracting the goods again would count the sale twice. The [cent examples](invoice-readiness.md#independent-financial-comparison) show why an order can add up and still have an invalid individual document.

@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5E decisions (D)
+
+- An Excel comparison creates a portable financial copy. Require both exact export grants in addition to current independent review, document and site access. Require a positive local mock match for download. Preserve the separate print rules. Record the authorization and audit atomically. Retrying a lost response reuses the request and content identity. Reject stale evidence and reload.
+- Reuse the existing single-sheet writer. Compare editable formulas with separate locked values and recalculate integer-cent controls. Limit this comparison to safely representable figures and decline finer inputs explicitly. No new pricing, tax, allocation, FIFO or approval policy. Keep the [unresolved examples](invoice-readiness.md#financial-decision-sheet) blocked.
+- Reuse one commercial layout across both experiences, the print portal and PDF output. Print verification covers the tested Edge path and printer. Keep other device, assistive technology and fiscal channel acceptance separate. No migrations, change in assigned roles or new infrastructure.
+
 ## 29 December 2026 · TRD-5D decisions
 
 - D · Restrict the [commercial document](invoice-readiness.md#trd-5d-fictional-document-validation) to the authenticated disposable trial. A strict command identifies a currently eligible PREP and its source. Seller and buyer evidence comes only from a trusted fixture. Reuse the approved historical unit and price snapshots. An independent computation checks every portion and rate group. Keep fractional-cent conflicts on hold.
