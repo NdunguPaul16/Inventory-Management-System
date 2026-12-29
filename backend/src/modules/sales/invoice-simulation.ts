@@ -246,14 +246,18 @@ function reconcile(order: StoredOrder, events: Event[]) {
   }
   return { active, used, before, empty };
 }
-export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: SimulationCommand) {
+// The directory and the single-document workflow replay the same evidence in
+// their caller's transaction. Keep the writer and its final authorization check separate.
+export function simulationReader(
+  ctx: ReviewContext,
+  orders: Awaited<ReturnType<typeof requireOrders>>,
+  scope: Scope,
+  cmd?: SimulationCommand,
+) {
   const db = ctx.trial.db,
-    table = db.collection<Event>(eventStore),
-    orders = await requireOrders(db);
+    table = db.collection<Event>(eventStore);
   const review = 'reference' in scope;
-  const replayId = cmd ? 'simulation:' + digest([String(ctx.auth.userId), cmd.requestId]) : '';
-  const fingerprint = digest([scope, cmd]);
-  async function load(s: ClientSession) {
+  return async function load(s: ClientSession) {
     const actor = await principal(ctx, 'reader', s);
     const has = (p: string) => actor.permissions.includes(p);
     allow(actor.sites !== 'all' && simulationAccess.every(has));
@@ -286,6 +290,12 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       { session: s },
     );
     if (!order) throw AppError.notFound();
+    if (
+      review &&
+      ctx.trial.invoiceCustomers &&
+      !ctx.trial.invoiceCustomers(actor.id)?.includes(order.document.customer.id)
+    )
+      throw AppError.notFound();
     if (review) allow(order.creator !== actor.id && order.person !== actor.person);
     const events = await table
       .find({ kind, orderId: id }, { session: s })
@@ -433,7 +443,14 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       active,
       documentState,
     };
-  }
+  };
+}
+export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: SimulationCommand) {
+  const db = ctx.trial.db,
+    table = db.collection<Event>(eventStore);
+  const load = simulationReader(ctx, await requireOrders(db), scope, cmd);
+  const replayId = cmd ? 'simulation:' + digest([String(ctx.auth.userId), cmd.requestId]) : '';
+  const fingerprint = digest([scope, cmd]);
   return transaction(ctx, !!cmd, async (session) => {
     const state = await load(session);
     const { actor, body, order, selected, proof, attestation, events } = state;

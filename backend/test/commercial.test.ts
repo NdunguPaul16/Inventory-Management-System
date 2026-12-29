@@ -255,6 +255,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const policy = { version: 1, floorBps: 0 };
   const downstream = new Set<string>();
   const histories = new Map<string, unknown>();
+  const customerScope = new Map<string, string[]>();
   const supplies = new Map<string, unknown>();
   const parties = new Map<string, unknown>();
   const mock: { respond?: (input: MockCheck) => unknown } = {};
@@ -265,6 +266,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     identify: (id) => verified.get(id),
     clearForCorrection: (orderId) => !downstream.has(orderId),
     invoiceHistory: (orderId) => histories.get(orderId),
+    invoiceCustomers: (account) => customerScope.get(account) ?? [customerId],
     invoiceSupply: (orderId) => supplies.get(orderId),
     documentParties: (id) => parties.get(id),
     mockResponse: (input) => (mock.respond ? mock.respond(input) : localMatch(input.payload)),
@@ -300,6 +302,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     server,
     downstream,
     histories,
+    customerScope,
     supplies,
     parties,
     mock,
@@ -2736,6 +2739,13 @@ it('fictional document refuses to credit a mock receipt twice across distinct pa
     receipt,
   });
   expect((await t.view()).lines[0]!.remaining.grossCents).toBe(0);
+  const operator = await workspaceOperator(t);
+  const problems = (await operator.run({ task: 'unmatched' }).expect(200)).body;
+  expect(problems.total).toBe(1);
+  expect(problems.data[0]).toMatchObject({
+    acknowledgement: 'conflict',
+    flags: expect.arrayContaining(['blocked', 'discrepancy']),
+  });
 }, 30000);
 it('fictional document requires reconciliation after interruption and only accepts a matching delayed acknowledgement once', async () => {
   const t = await documentTrial();
@@ -2983,6 +2993,222 @@ it('commercial workbook reconciles two deliveries and two private copies to one 
       canExport: false,
     });
   }
+}, 30000);
+
+const deskPath = '/simulations/workspace';
+const deskGrants = [...exportRights, rights.reconciliation, rights.reconciliationExport];
+async function workspaceOperator(
+  t: Pick<Awaited<ReturnType<typeof trial>>, 'enroll' | 'post'>,
+  grants: string[] = deskGrants,
+  identity?: string,
+) {
+  const who = await person([...grants]);
+  t.enroll(who, identity);
+  return { who, run: (body: object = {}) => t.post(who, deskPath, body) };
+}
+it('invoice workspace pages private allocations once, flags residual tax and invalidates stale pages and copies', async () => {
+  const t = await draftTrial();
+  const { run } = await workspaceOperator(t);
+  const first = await t.approve(await t.create(['0.33']));
+  const second = await t.create(['0.33']);
+  const before = await allRecords();
+  const report = await run({ limit: 1 }).expect(200);
+  expect(report.headers['cache-control']).toBe('private, no-store');
+  expect(report.body).toMatchObject({
+    total: 2,
+    summary: { activeGrossCents: 77, pending: 1, blocked: 1 },
+    canExport: true,
+  });
+  const { snapshot } = report.body;
+  const next = await run({ snapshot, limit: 1, page: 2 }).expect(200);
+  expect([report.body.data[0].reference, next.body.data[0].reference].sort()).toEqual(
+    [first.current!.reference, second.current!.reference].sort(),
+  );
+  const held = await run({
+    task: 'discrepancy',
+    customer: t.doc.customer.customerNo.toLowerCase(),
+    warehouseId,
+  }).expect(200);
+  expect(held.body.total).toBe(1);
+  expect(held.body.data[0]).toMatchObject({
+    reference: second.current!.reference,
+    expectedTax: 5,
+    portion: { netCents: 33, taxCents: 6 },
+    remaining: { grossCents: 39 },
+    flags: expect.arrayContaining(['pending', 'blocked', 'partial', 'discrepancy']),
+  });
+  expect((await run({ customer: 'unknown' }).expect(200)).body.summary.activeGrossCents).toBe(0);
+  expect(await allRecords()).toEqual(before);
+  await run({ snapshot, page: 2, limit: 1, task: 'pending' }).expect(409);
+  const [during] = await Promise.all([run({ snapshot, limit: 1, page: 2 }), t.approve(second)]);
+  expect([200, 409]).toContain(during.status);
+  if (during.status === 200) {
+    expect(during.body.snapshot).toBe(snapshot);
+    expect(during.body.data).toEqual(next.body.data);
+  }
+  await run({ snapshot, limit: 1, page: 2 }).expect(409);
+  await run({ snapshot, limit: 1, format: 'excel' }).expect(409);
+  const fresh = (await run({}).expect(200)).body;
+  expect(fresh.summary.pending).toBe(0);
+  expect(fresh.summary.activeGrossCents).toBe(77);
+}, 30000);
+it('invoice workspace follows preparation, unmatched outcome, expiry and immutable historical retrieval', async () => {
+  const t = await documentTrial();
+  const { run, who } = await workspaceOperator(t);
+  expect((await run({}).expect(200)).body.data[0]).toMatchObject({
+    preparation: 'Current',
+    portion: { grossCents: 58 },
+    unclaimed: { grossCents: 58 },
+  });
+  const view = await t.send();
+  t.mock.respond = () => null;
+  const uncertain = await t.send(view, 'mock');
+  const waiting = (await run({ task: 'unmatched' }).expect(200)).body;
+  expect(waiting.data[0]).toMatchObject({
+    acknowledgement: 'uncertain',
+    flags: expect.arrayContaining(['blocked', 'unmatched']),
+  });
+  t.mock.respond = ({ payload }) => localMatch(payload);
+  const matched = await t.send(uncertain, 'mock');
+  const ref = matched.document!.record!.reference;
+  const report = (await run({ reference: ref }).expect(200)).body;
+  expect(report).toMatchObject({
+    total: 1,
+    summary: { unmatched: 0, blocked: 0, activeGrossCents: 58 },
+  });
+  expect(report.data[0].flags).toContain('matched');
+  t.advance(600000);
+  expect((await run({ task: 'expiring' }).expect(200)).body.total).toBe(1);
+  t.advance(300000);
+  expect((await run({ task: 'expired' }).expect(200)).body.data[0]).toMatchObject({
+    preparation: 'Expired',
+    approval: 'Expired',
+    document: ref,
+  });
+  await run({ snapshot: report.snapshot, format: 'excel', reference: ref }).expect(409);
+  const old = (await t.read(who.token, t.inspect(t.ref)).expect(200)).body;
+  expect(old.data.document.record).toEqual(matched.document!.record);
+  expect(old.data.document.canExport).toBe(false);
+}, 30000);
+it('invoice workspace hides other customers, preparers, wildcard access and inaccessible return sites before totals', async () => {
+  const t = await draftTrial();
+  const note = await t.create();
+  const ref = note.current!.reference;
+  const { who, run } = await workspaceOperator(t);
+  const alias = await workspaceOperator(t, deskGrants, t.verified.get(maker.id)!.person);
+  expect((await alias.run().expect(200)).body.total).toBe(0);
+  for (const required of [
+    rights.reconciliation,
+    rights.finalReview,
+    'customers.read',
+    rights.document,
+  ]) {
+    const limited = await workspaceOperator(t, [...deskGrants.filter((g) => g !== required), '*']);
+    await limited.run().expect(403);
+  }
+  const other = String(
+    (
+      await Location.create({
+        name: 'Training return warehouse',
+        code: randomUUID().slice(0, 8),
+        type: 'WAREHOUSE',
+      })
+    )._id,
+  );
+  const empty = async () => {
+    const r = (await run({ reference: ref }).expect(200)).body;
+    expect(r).toMatchObject({ total: 0, data: [], summary: { pending: 0, activeGrossCents: 0 } });
+    expect(JSON.stringify(r)).not.toContain(ref);
+  };
+  const visible = (await run({}).expect(200)).body;
+  expect(visible.total).toBe(1);
+  t.customerScope.set(who.id, []);
+  await empty();
+  await t.read(who.token, t.inspect(ref)).expect(404);
+  await run({ format: 'excel', snapshot: visible.snapshot }).expect(409);
+  t.customerScope.set(who.id, [customerId]);
+  t.sites.set(who.id, 'all');
+  await run().expect(403);
+  t.sites.set(who.id, [other]);
+  await empty();
+  t.sites.set(who.id, [warehouseId]);
+  expect((await run({ warehouseId: other }).expect(200)).body.total).toBe(0);
+  t.sites.set(t.clerk.id, [warehouseId, other]);
+  await t.ret(await t.claim('1', other)).expect(201);
+  await empty();
+  t.sites.set(who.id, [warehouseId, other]);
+  const blocked = (await run({ task: 'blocked' }).expect(200)).body;
+  expect(blocked.total).toBe(1);
+  expect(blocked.data[0].warnings.join()).toContain('Return history');
+  await Session.updateMany({ userId: who.id }, { $set: { revokedAt: new Date() } });
+  await run().expect(401);
+}, 30000);
+it('invoice workspace exports only the verified filtered set with restricted audit and rechecks revocation before commit', async () => {
+  const t = await draftTrial();
+  const a = await t.approve(await t.create(['0.25']));
+  await t.create(['0.5']);
+  const { who, run } = await workspaceOperator(t);
+  const readOnly = await workspaceOperator(
+    t,
+    deskGrants.filter((g) => g !== rights.reconciliationExport),
+  );
+  const restricted = (await readOnly.run().expect(200)).body;
+  expect(restricted.canExport).toBe(false);
+  await readOnly.run({ format: 'excel', snapshot: restricted.snapshot }).expect(403);
+  const q = { task: 'pending', limit: 1 };
+  const screen = (await run(q).expect(200)).body;
+  const request = { ...q, format: 'excel', snapshot: screen.snapshot };
+  const business = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['audit_logs', 'sales_review_events'].includes(String(n)),
+    );
+  const before = await business();
+  const copy = (await run(request).expect(200)).body;
+  expect(copy.data).toEqual(screen.data);
+  expect(copy.total).toBe(1);
+  expect(JSON.stringify(copy)).not.toMatch(
+    /margin|profit|costCents|sessionId|supplyId|actorId|phone|email|fingerprint|MOCK-ACK/i,
+  );
+  expect(JSON.stringify(copy)).not.toContain(a.current!.reference);
+  expect(await business()).toEqual(before);
+  const count = () => AuditLog.countDocuments({ entityType: 'trading_report', actorId: who.id });
+  expect(await count()).toBe(1);
+  const insert = AuditLog.create.bind(AuditLog);
+  const during = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof insert>
+  ) => {
+    const value = await insert(...args);
+    await Role.updateOne(
+      { _id: who.role },
+      { $pull: { permissions: rights.reconciliationExport } },
+    );
+    return value;
+  }) as typeof insert);
+  try {
+    await run(request).expect(403);
+  } finally {
+    during.mockRestore();
+  }
+  expect(await count()).toBe(1);
+}, 30000);
+it('invoice workspace excludes released claims and fails closed on altered allocation history', async () => {
+  const t = await draftTrial();
+  const saved = await t.create();
+  const { run } = await workspaceOperator(t);
+  await t.judgeDraft(t.act(await t.review(saved.current!.reference), 'reject')).expect(201);
+  const old = (await run({ task: 'closed' }).expect(200)).body;
+  expect(old).toMatchObject({ total: 1, summary: { activeGrossCents: 0, outstanding: 0 } });
+  t.histories.delete(t.doc.id);
+  expect((await run().expect(200)).body.data[0].warnings.join()).toContain('external history');
+  const result = await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne(
+      { kind: 'invoice-simulation', orderId: t.doc.id },
+      { $set: { 'record.totals.taxCents': 90 } },
+    );
+  expect(result.modifiedCount).toBe(1);
+  const failed = await run().expect(409);
+  expect(JSON.stringify(failed.body)).not.toContain(saved.current!.reference);
 }, 30000);
 
 const packets = (orderId: string) =>

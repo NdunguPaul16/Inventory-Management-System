@@ -18,6 +18,7 @@ import {
   saleParams,
   privateReference,
   simulationCommand,
+  workspaceQuery,
   z,
 } from '@ims/shared';
 import { requireAuthenticated } from '../../middleware/require-permission.js';
@@ -28,6 +29,7 @@ import { searchPicking, previewPicking } from './picking.js';
 import { deliveryRoutes } from './delivery-routes.js';
 import { assessInvoice } from './invoice-check.js';
 import { simulate } from './invoice-simulation.js';
+import { invoiceWorkspace } from './invoice-workspace.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -45,6 +47,11 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    router.post('/simulations/workspace', async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      z.strictObject({}).parse(req.query);
+      res.json(await invoiceWorkspace(context(res), workspaceQuery.parse(req.body)));
+    });
     for (const mode of ['prepare', 'review'] as const) {
       const path = '/simulations/' + mode + '/:key';
       for (const method of ['get', 'post'] as const) {

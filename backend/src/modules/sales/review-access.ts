@@ -28,6 +28,8 @@ export interface CommercialTrial {
   db: mongo.Db;
   // Optional fictional external evidence only. Never supplied by the caller.
   invoiceHistory?: (orderId: string) => unknown;
+  // Named customers for discovery in the disposable trial. Never a request parameter.
+  invoiceCustomers?: (account: string) => readonly string[] | undefined;
   // Separate, trusted single-supply attestation in the disposable host only.
   invoiceSupply?: (orderId: string) => unknown;
   documentParties?: (orderId: string) => unknown;
