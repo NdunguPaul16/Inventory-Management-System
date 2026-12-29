@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { DocumentReview, PrintSimulation } from './CommercialDocument';
 import {
   kesText,
+  checkPreparationTax,
   preparationHolds,
   commercialRights,
   privateReference,
@@ -109,10 +110,12 @@ function Evidence({ result }: { result: Simulation }) {
 
 function Portions({
   result,
+  billing,
   busy,
   send,
 }: {
   result: Simulation;
+  billing: boolean;
   busy: boolean;
   send: (c: SimulationCommand) => void;
 }) {
@@ -141,6 +144,11 @@ function Portions({
     ? simulationTotal(portions.map((p) => p.draft))
     : null;
   const valid = totals && portions.some((p) => p?.draft.base !== '0');
+  const discrepancy =
+    billing &&
+    valid &&
+    totals &&
+    !checkPreparationTax(order, { lines: portions.map((p) => p!.draft), totals }).matches;
   return (
     <div className="space-y-3">
       <h4 className="font-semibold">
@@ -205,10 +213,11 @@ function Portions({
           ? 'Draft total · ' + amounts(totals)
           : 'Resolve invalid quantities to see the total.'}
       </p>
+      {discrepancy && <p role="alert">{simulationHolds.allocation}</p>}
       <button
         type="button"
         className={primary}
-        disabled={busy || !valid}
+        disabled={busy || !valid || !!discrepancy}
         onClick={() => {
           const basis = {
             requestId: crypto.randomUUID(),
@@ -473,7 +482,8 @@ export function InvoiceSimulation({
     setError('');
     setMessage('');
     const path =
-      '/sales/reviews/simulations/' + (orderId ? 'prepare/' + orderId : 'review/' + reference);
+      '/sales/reviews/simulations/' +
+      (orderId ? (review ? 'billing/' : 'prepare/') + orderId : 'review/' + reference);
     try {
       const { data } = await authorizedRequest(
         path,
@@ -584,7 +594,7 @@ export function InvoiceSimulation({
       <p className="rounded-lg bg-amber-50 p-3 text-amber-950">{simulationWarning}</p>
       {review && (
         <button className={secondary + ' mr-2'} disabled={busy} onClick={review.back}>
-          Back to reconciliation
+          {orderId ? 'Back to billing readiness' : 'Back to reconciliation'}
         </button>
       )}
       {!orderId && !review && (
@@ -667,7 +677,7 @@ export function InvoiceSimulation({
             <p>Last draft · {result.history.at(-1)!.status}</p>
           )}
           {result.actions.some((a) => a === 'create' || a === 'edit') ? (
-            <Portions {...props} result={result} />
+            <Portions {...props} billing={!!orderId && !!review} result={result} />
           ) : (
             <div>
               {result.lines.map((row, i) => (

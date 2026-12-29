@@ -1,3 +1,5 @@
+import { billingAccess, billingCopy, billingResult, billingWarning } from '@ims/shared';
+import { billingWorkbook } from '../src/modules/sales/billing-workbook';
 import { screen } from '@testing-library/react';
 import { unzipSync, strFromU8 } from 'fflate';
 import { invoiceWorkbook } from '../src/modules/sales/invoice-workbook';
@@ -1048,6 +1050,203 @@ const matchedCopy = {
     ],
   },
 };
+const billingScreen = billingResult.parse({
+  warning: billingWarning,
+  checkedAt: order.confirmedAt,
+  snapshot: 'a'.repeat(64),
+  sites: [site],
+  page: 1,
+  limit: 8,
+  total: 1,
+  format: 'screen',
+  canExport: true,
+  summary: { ready: 1, blocked: 0, pending: 0, full: 0, readyGrossCents: 290 },
+  data: [
+    {
+      id: order.id,
+      order: order.number,
+      customer: { name: order.customer.name, customerNo: order.customer.customerNo },
+      warehouse: order.warehouse,
+      confirmedAt: order.confirmedAt,
+      progress: 'Fully delivered',
+      deliveries: sim.deliveries,
+      lines: [
+        {
+          ...order.lines[0],
+          line: 1,
+          treatment: assessment.lines[0]!.treatment,
+          issued: '20',
+          handedOver: '20',
+          corrected: '0',
+          returned: '0',
+          allocated: '0',
+          pending: '0',
+          unclaimed: two,
+        },
+      ],
+      approval: 'None',
+      drafts: [],
+      taxDay: assessment.day,
+      taxVersion: 1,
+      flags: ['ready', 'unallocated'],
+      warnings: [],
+      next: 'Prepare private draft',
+      potential: { netCents: 250, taxCents: 40, grossCents: 290 },
+      canIssue: false,
+    },
+  ],
+});
+const billingGrants = [...billingAccess, ...billingCopy];
+const openBilling = async () => {
+  const enter = await screen.findByRole('button', { name: 'Billing readiness' }, lazyRouteWait);
+  enter.focus();
+  await userEvent.keyboard('{Enter}');
+};
+it('billing requires an explicit read grant even with reconciliation and a wildcard', async () => {
+  const mock = start(
+    [...workspaceAccess, ...billingGrants.filter((g) => g !== rights.billing), '*'],
+    list,
+  );
+  await screen.findByLabelText('Private draft reference', {}, lazyRouteWait);
+  expect(screen.queryByRole('button', { name: 'Billing readiness' })).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.endsWith('/billing'))).toBe(false);
+});
+it('billing retains filters and unsaved quantities, saves only a rechecked private draft and reloads on return', async () => {
+  const reads: Record<string, unknown>[] = [],
+    writes: Record<string, unknown>[] = [];
+  start(
+    [...billingGrants, 'sales.orders.simulations.create'],
+    (url, body) => {
+      if (url.endsWith('/billing')) {
+        reads.push(body);
+        return jsonResponse(200, billingScreen);
+      }
+      if (url.endsWith('/simulations/billing/' + order.id)) {
+        if (!body.action) return jsonResponse(200, { data: sim });
+        writes.push(body);
+        return jsonResponse(200, { data: opened });
+      }
+      return list();
+    },
+    true,
+  );
+  await openBilling();
+  await screen.findByText('Unallocated · 20 PCS');
+  expect(screen.getByText(billingWarning)).toBeVisible();
+  const details = screen.getByText('Handovers, allocations and original terms').closest('details');
+  expect(details).not.toHaveAttribute('open');
+  await userEvent.selectOptions(screen.getByLabelText('Warehouse'), site.id);
+  await userEvent.selectOptions(screen.getByLabelText('Task'), 'ready');
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  await userEvent.type(screen.getByLabelText('Order, delivery or draft'), 'SO');
+  await userEvent.type(screen.getByLabelText('Customer'), 'tra');
+  expect(screen.queryByText(/Potential gross/)).toBeNull();
+  await userEvent.click(button('Apply filters'));
+  await userEvent.click(await screen.findByRole('button', { name: /Prepare private draft/ }));
+  const input = await screen.findByLabelText(/Quantity in PCS/);
+  await userEvent.clear(input);
+  await userEvent.type(input, '10');
+  await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+  expect(input).toHaveValue('10');
+  expect(screen.getByText('Draft total · KES 1.25 net + 0.20 tax = 1.45')).toBeVisible();
+  await userEvent.click(button('Save private draft'));
+  await screen.findByText(pending.reference);
+  expect(writes).toEqual([
+    { action: 'create', requestId: expect.any(String), binding: sim.binding, quantities: ['10'] },
+  ]);
+  expect(screen.queryByRole('button', { name: /issue invoice/i })).toBeNull();
+  await userEvent.click(button('Back to billing readiness'));
+  await screen.findByText('Unallocated · 20 PCS');
+  expect(reads).toHaveLength(3);
+  expect(reads[2]).toMatchObject({
+    warehouseId: site.id,
+    reference: 'SO',
+    task: 'ready',
+    customer: 'tra',
+  });
+});
+it('billing shows holds in both experiences and clears evidence on a denied handoff', async () => {
+  const warning = 'Return requires separate review.';
+  start(
+    [...billingAccess, '*'],
+    (url) => {
+      if (url.endsWith('/billing'))
+        return jsonResponse(200, {
+          ...billingScreen,
+          summary: { ...billingScreen.summary, ready: 0, blocked: 1, readyGrossCents: 0 },
+          data: [
+            {
+              ...billingScreen.data[0],
+              flags: ['blocked', 'returns'],
+              warnings: [warning],
+              next: 'Check the hold',
+            },
+          ],
+        });
+      if (url.endsWith('/billing/' + order.id))
+        return jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'hidden terms' } });
+      return list();
+    },
+    true,
+  );
+  await openBilling();
+  expect(await screen.findByText(warning)).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(warning)).toBeVisible();
+  expect(
+    screen.getByText('Handovers, allocations and original terms').closest('details'),
+  ).toHaveAttribute('open');
+  expect(screen.queryByRole('button', { name: /Export all|Prepare private draft/ })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: /Check the hold/ }));
+  await screen.findByText(/Access unavailable/);
+  expect(screen.queryByText(/Potential gross|hidden terms|20 PCS/)).toBeNull();
+});
+it('billing exports one verified snapshot with editable comparisons and clears results on revocation', async () => {
+  const save = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  const copies: Record<string, unknown>[] = [];
+  try {
+    start(billingGrants, (url, body) => {
+      if (!url.endsWith('/billing')) return list();
+      if (body.format !== 'excel') return jsonResponse(200, billingScreen);
+      copies.push(body);
+      return copies.length === 1
+        ? jsonResponse(200, { ...billingScreen, format: 'excel' })
+        : jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'hidden terms' } });
+    });
+    await openBilling();
+    const action = await screen.findByRole('button', { name: 'Export all results to Excel' });
+    await userEvent.click(action);
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(copies[0]).toMatchObject({ format: 'excel', snapshot: billingScreen.snapshot, page: 1 });
+    const file = unzipSync(save.mock.calls[0]![0]);
+    const sheet = strFromU8(file['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('<sheetProtection');
+    expect(sheet).toContain('<f>J9</f>');
+    expect(sheet).toContain('<f>K9</f>');
+    expect(sheet).toContain('ROUND(D9*AA9,0)-ROUND(E9*AA9,0)');
+    expect(sheet).toContain('Check input');
+    expect(sheet).not.toMatch(/MOCK-ACK|taxId|email|costCents/);
+    await userEvent.click(action);
+    await screen.findByText(/Access unavailable/);
+    expect(screen.queryByText(/Potential gross|hidden terms/)).toBeNull();
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    save.mockRestore();
+  }
+});
+it('billing workbook rejects incomplete, repeated, mismatched and unsafe quantities', () => {
+  const copy = { ...billingScreen, format: 'excel' as const };
+  const entry = copy.data[0]!,
+    line = entry.lines[0]!;
+  expect(() => billingWorkbook({ ...copy, total: 2 })).toThrow('Incomplete');
+  expect(() => billingWorkbook({ ...copy, total: 2, data: [entry, entry] })).toThrow('Incomplete');
+  expect(() => billingWorkbook({ ...copy, canExport: false })).toThrow('Incomplete');
+  for (const allocated of ['1', '100000000'])
+    expect(() =>
+      billingWorkbook({ ...copy, data: [{ ...entry, lines: [{ ...line, allocated }] }] }),
+    ).toThrow('precision');
+});
+
 const workspaceGrants = [...workspaceAccess, ...workspaceCopy];
 const desk = workspaceResult.parse({
   warning: 'NOT ISSUED — SIMULATION ONLY',

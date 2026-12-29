@@ -103,6 +103,8 @@ const descriptions = new Map([
   ['sales.orders.delivery.postedExport', 'Export posted delivery quantities to Excel'],
   ['sales.orders.copy', 'Print confirmed sales orders'],
   ['sales.orders.export', 'Export confirmed sales orders'],
+  ['sales.orders.billing.read', 'Check private billing readiness for your assigned sales'],
+  ['sales.orders.billing.export', 'Export billing quantities and potential amounts to Excel'],
   [
     'sales.orders.reconciliation.read',
     'Review invoice exceptions for assigned customers and warehouses',

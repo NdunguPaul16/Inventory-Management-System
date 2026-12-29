@@ -8,6 +8,12 @@ import {
   workspaceQuery,
   taskLabels,
   workspaceCopy,
+  billingWarning,
+  billingTasks,
+  billingResult,
+  billingQuery,
+  billingCopy,
+  type BillingQuery,
   type WorkspaceRow,
   type WorkspaceQuery,
   type WorkspaceResult,
@@ -18,6 +24,7 @@ import { ApiRequestError } from '../../lib/api';
 import { downloadSheet } from '../../lib/single-sheet';
 import { useAuth } from '../auth/auth-context';
 import { InvoiceSimulation } from './InvoiceSimulation';
+import { BillingEntries, BillingSummary } from './BillingReadiness';
 import { field, primary, secondary } from './display';
 
 const path = '/sales/reviews/simulations/';
@@ -35,28 +42,49 @@ function message(e: unknown) {
   return 'Unable to verify the documents. Check your connection and refresh.';
 }
 
-function Review({ reference, back }: { reference: string; back: () => void }) {
+function Review({
+  reference,
+  back,
+  billing,
+}: {
+  reference: string;
+  back: () => void;
+  billing: boolean;
+}) {
   const { authorizedRequest, user } = useAuth();
   const query = useQuery({
-    queryKey: ['reconciliation-review', user?.id, reference],
+    queryKey: ['reconciliation-review', user?.id, billing, reference],
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     queryFn: async ({ signal }) => {
-      const { data } = await authorizedRequest(path + 'review/' + reference, simulationResponse, {
-        signal,
-      });
-      if (data.current?.reference !== reference || data.lines.length !== data.order.lines.length)
+      const { data } = await authorizedRequest(
+        path + (billing ? 'billing/' : 'review/') + reference,
+        simulationResponse,
+        {
+          signal,
+        },
+      );
+      if (
+        (billing ? data.order.id : data.current?.reference) !== reference ||
+        data.lines.length !== data.order.lines.length
+      )
         throw Error('Scope changed');
       return data;
     },
   });
-  if (query.isSuccess) return <InvoiceSimulation review={{ initial: query.data, back }} />;
+  if (query.isSuccess)
+    return (
+      <InvoiceSimulation
+        {...(billing && { orderId: reference })}
+        review={{ initial: query.data, back }}
+      />
+    );
   return (
     <>
       <button className={secondary} onClick={back}>
-        Back to reconciliation
+        {billing ? 'Back to billing readiness' : 'Back to reconciliation'}
       </button>
       {query.isError ? (
         <p role="alert">{message(query.error)}</p>
@@ -183,11 +211,22 @@ function Summary({ report }: { report: WorkspaceResult }) {
   );
 }
 
-export function InvoiceWorkspace({ close }: { close: () => void }) {
+export function InvoiceWorkspace({
+  close,
+  billing = false,
+}: {
+  close: () => void;
+  billing?: boolean;
+}) {
+  const querySchema = billing ? billingQuery : workspaceQuery;
+  const schema = billing ? billingResult : workspaceResult;
+  const endpoint = path + (billing ? 'billing' : 'workspace');
   const { authorizedRequest, user } = useAuth();
   const [filters, setFilters] = useState(empty);
   const [applied, setApplied] = useState(empty);
-  const [request, setRequest] = useState<WorkspaceQuery>(() => workspaceQuery.parse({}));
+  const [request, setRequest] = useState<WorkspaceQuery | BillingQuery>(() =>
+    querySchema.parse({}),
+  );
   const [selected, select] = useState('');
   const [fault, setFault] = useState('');
   const [busy, setBusy] = useState(false);
@@ -199,14 +238,14 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
     top.current?.focus();
   }, [selected, request.page]);
   const query = useQuery({
-    queryKey: ['invoice-workspace', user?.id, request, version],
+    queryKey: ['invoice-workspace', user?.id, endpoint, request, version],
     retry: false,
     gcTime: 0,
     enabled: !selected,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     queryFn: async ({ signal }) => {
-      const result = await authorizedRequest(path + 'workspace', workspaceResult, {
+      const result = await authorizedRequest(endpoint, schema, {
         method: 'POST',
         body: request,
         signal,
@@ -225,7 +264,7 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
     (k) => filters[k as keyof Filters] !== applied[k as keyof Filters],
   );
   function apply(next: Filters) {
-    const q = workspaceQuery.safeParse({
+    const q = querySchema.safeParse({
       ...next,
       warehouseId: next.warehouseId || undefined,
       task: next.task || undefined,
@@ -246,16 +285,22 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
     download.current = controller;
     setBusy(true);
     try {
-      const { reconciliationWorkbook } = await import('./reconciliation-workbook');
-      const copy = await authorizedRequest(path + 'workspace', workspaceResult, {
+      const copy = await authorizedRequest(endpoint, schema, {
         method: 'POST',
         body: { ...request, page: 1, format: 'excel', snapshot: report.snapshot },
         signal: controller.signal,
       });
       if (copy.snapshot !== report.snapshot || copy.total !== report.total)
         throw Error('Refresh required');
-      if (!controller.signal.aborted)
-        downloadSheet(reconciliationWorkbook(copy), 'invoice-reconciliation-simulation.xlsx');
+      if (copy.warning === billingWarning) {
+        const { billingWorkbook } = await import('./billing-workbook');
+        if (!controller.signal.aborted)
+          downloadSheet(billingWorkbook(copy), 'billing-readiness-simulation.xlsx');
+      } else {
+        const { reconciliationWorkbook } = await import('./reconciliation-workbook');
+        if (!controller.signal.aborted)
+          downloadSheet(reconciliationWorkbook(copy), 'invoice-reconciliation-simulation.xlsx');
+      }
     } catch (e) {
       if (!controller.signal.aborted) setFault(message(e));
     } finally {
@@ -268,11 +313,16 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
   return (
     <div className="space-y-4 [overflow-wrap:anywhere] print:hidden" tabIndex={-1} ref={top}>
       <PageHeader
-        title="Invoice reconciliation"
-        description="Find the next check for a private draft. Open one record at a time for independent review."
+        title={billing ? 'Billing readiness' : 'Invoice reconciliation'}
+        description={
+          billing
+            ? 'Find verified handovers on your sales. Check existing drafts before preparing another portion.'
+            : 'Find the next check for a private draft. Open one record at a time for independent review.'
+        }
       />
       {selected ? (
         <Review
+          billing={billing}
           reference={selected}
           back={() => {
             select('');
@@ -285,7 +335,9 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
             Back to draft sales
           </button>
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-            {documentWarning} · Local checks only. A match does not issue an invoice.
+            {billing
+              ? billingWarning
+              : documentWarning + ' · Local checks only. A match does not issue an invoice.'}
           </p>
           <fieldset disabled={busy} className="min-w-0 space-y-4">
             <form
@@ -304,7 +356,7 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
                     onChange={(e) => setFilters({ ...filters, task: e.target.value })}
                   >
                     <option value="">All tasks and history</option>
-                    {Object.entries(taskLabels).map(([key, value]) => (
+                    {Object.entries(billing ? billingTasks : taskLabels).map(([key, value]) => (
                       <option key={key} value={key}>
                         {value}
                       </option>
@@ -343,7 +395,7 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
               </div>
               <ExperienceDetails title="Find a reference" keepOpen={!!filters.reference}>
                 <label className="mb-3 block">
-                  Order, draft or mock document
+                  {billing ? 'Order, delivery or draft' : 'Order, draft or mock document'}
                   <input
                     maxLength={120}
                     className={field}
@@ -369,29 +421,43 @@ export function InvoiceWorkspace({ close }: { close: () => void }) {
               <p role="status">Checking documents…</p>
             ) : (
               <>
-                <Summary report={report} />
+                {report.warning === billingWarning ? (
+                  <BillingSummary report={report} />
+                ) : (
+                  <Summary report={report} />
+                )}
                 {report.total === 0 ? (
-                  <p>No private drafts match your access and filters.</p>
+                  <p>
+                    {billing
+                      ? 'No delivered orders match your access and filters.'
+                      : 'No private drafts match your access and filters.'}
+                  </p>
                 ) : (
                   <>
                     {report.canExport &&
-                      workspaceCopy.every((p) => user?.permissions.includes(p)) && (
+                      (billing ? billingCopy : workspaceCopy).every((p) =>
+                        user?.permissions.includes(p),
+                      ) && (
                         <button className={secondary} onClick={() => void excel()}>
                           {busy ? 'Verifying export…' : 'Export all results to Excel'}
                         </button>
                       )}
-                    <ul className="space-y-3">
-                      {report.data.map((item) => (
-                        <Entry
-                          key={item.reference}
-                          item={item}
-                          open={() => select(item.reference)}
-                        />
-                      ))}
-                    </ul>
+                    {report.warning === billingWarning ? (
+                      <BillingEntries report={report} select={select} />
+                    ) : (
+                      <ul className="space-y-3">
+                        {report.data.map((item) => (
+                          <Entry
+                            key={item.reference}
+                            item={item}
+                            open={() => select(item.reference)}
+                          />
+                        ))}
+                      </ul>
+                    )}
                     {report.total > report.limit && (
                       <nav
-                        aria-label="Reconciliation pages"
+                        aria-label={billing ? 'Billing pages' : 'Reconciliation pages'}
                         className="flex flex-wrap items-center gap-3"
                       >
                         <button

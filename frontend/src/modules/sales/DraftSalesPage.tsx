@@ -1,6 +1,12 @@
 import { OrderDirectory, ordersPath } from './SalesOrders';
 import { ReviewDirectory } from './CommercialReview';
-import { commercialRights, orderPage, simulationAccess, workspaceAccess } from '@ims/shared';
+import {
+  commercialRights,
+  orderPage,
+  simulationAccess,
+  workspaceAccess,
+  billingAccess,
+} from '@ims/shared';
 import { InvoiceWorkspace } from './InvoiceWorkspace';
 import { InvoiceSimulation } from './InvoiceSimulation';
 import { WarehouseCheck } from './WarehouseCheck';
@@ -221,6 +227,8 @@ export default function DraftSalesPage() {
   ].every((p) => user?.permissions.includes(p));
   const [queue, showQueue] = useState(false);
   const [reconcile, showReconciliation] = useState(false);
+  const [billing, showBilling] = useState(false);
+  const mayBill = billingAccess.every((g) => user?.permissions.includes(g));
   const mayReconcile = workspaceAccess.every((g) => user?.permissions.includes(g));
   const reviews = [
     commercialRights.review,
@@ -246,6 +254,17 @@ export default function DraftSalesPage() {
   }
   if (history && orders) return <OrderDirectory close={() => showOrders(false)} />;
   if (reviews && queue) return <ReviewDirectory close={() => showQueue(false)} />;
+  if (mayBill && billing && user)
+    return (
+      <InvoiceWorkspace
+        billing
+        key={'billing-' + user.id}
+        close={() => {
+          showBilling(false);
+          focus();
+        }}
+      />
+    );
   if (mayReconcile && reconcile && user)
     return (
       <InvoiceWorkspace
@@ -265,6 +284,11 @@ export default function DraftSalesPage() {
       {history && !form && (
         <button className={secondary + ' mb-4 mr-2'} onClick={() => showOrders(true)}>
           Sales orders
+        </button>
+      )}
+      {mayBill && !form && !id && (
+        <button className={secondary + ' mb-4 mr-2'} onClick={() => showBilling(true)}>
+          Billing readiness
         </button>
       )}
       {mayReconcile && !form && !id && (

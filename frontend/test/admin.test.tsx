@@ -254,6 +254,20 @@ describe('users and roles administration', () => {
         'Export private invoice reconciliation amounts to Excel',
       ),
     ).not.toBeChecked();
+    expect(
+      grantBox(
+        createForm,
+        'sales.orders.billing.read',
+        'Check private billing readiness for your assigned sales',
+      ),
+    ).not.toBeChecked();
+    expect(
+      grantBox(
+        createForm,
+        'sales.orders.billing.export',
+        'Export billing quantities and potential amounts to Excel',
+      ),
+    ).not.toBeChecked();
     await userEvent.click(grantBox(createForm, 'inventory.balances.read', 'View stock balances'));
     expect(within(createForm).getByRole('heading', { name: 'Inventory' })).toBeInTheDocument();
     await userEvent.click(within(createForm).getByRole('button', { name: 'Create role' }));
