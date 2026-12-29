@@ -224,6 +224,13 @@ describe('users and roles administration', () => {
     expect(screen.getByText('No users match your filters.')).toBeInTheDocument();
   });
 
+  // Locate the unique printed grant first so a growing catalogue does not require
+  // computing every checkbox's accessible name for each interaction in jsdom.
+  function grantBox(form: HTMLElement, code: string, description: string) {
+    const label = within(form).getByText(code).closest('label');
+    expect(label).toBeVisible();
+    return within(label!).getByRole('checkbox', { name: description + ' ' + code });
+  }
   it('creates and edits a custom role with grouped permission selection', async () => {
     const fetchMock = mockAdminApi();
     renderRoute('/settings/roles');
@@ -233,11 +240,21 @@ describe('users and roles administration', () => {
     fireEvent.change(within(createForm).getByLabelText('Role name'), {
       target: { value: 'Warehouse Reader' },
     });
-    await userEvent.click(
-      within(createForm).getByRole('checkbox', {
-        name: 'View stock balances inventory.balances.read',
-      }),
-    );
+    expect(
+      grantBox(
+        createForm,
+        'sales.orders.reconciliation.read',
+        'Review invoice exceptions for assigned customers and warehouses',
+      ),
+    ).not.toBeChecked();
+    expect(
+      grantBox(
+        createForm,
+        'sales.orders.reconciliation.export',
+        'Export private invoice reconciliation amounts to Excel',
+      ),
+    ).not.toBeChecked();
+    await userEvent.click(grantBox(createForm, 'inventory.balances.read', 'View stock balances'));
     expect(within(createForm).getByRole('heading', { name: 'Inventory' })).toBeInTheDocument();
     await userEvent.click(within(createForm).getByRole('button', { name: 'Create role' }));
     expect(await screen.findByText('Warehouse Reader')).toBeInTheDocument();
@@ -251,11 +268,7 @@ describe('users and roles administration', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Edit Warehouse Reader' }));
     const editForm = screen.getByRole('form', { name: 'Edit role form' });
-    await userEvent.click(
-      within(editForm).getByRole('checkbox', {
-        name: 'View FIFO cost layers inventory.layers.read',
-      }),
-    );
+    await userEvent.click(grantBox(editForm, 'inventory.layers.read', 'View FIFO cost layers'));
     await userEvent.click(within(editForm).getByRole('button', { name: 'Save changes' }));
     const updateCall = fetchMock.mock.calls.find(
       ([url, options]) => url.endsWith('/eeeeeeeeeeeeeeeeeeeeeeee') && options?.method === 'PATCH',
