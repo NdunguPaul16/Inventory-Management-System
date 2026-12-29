@@ -24,6 +24,7 @@ import type { StockAssignment } from '../inventory/visibility.js';
 import { confirm, history, readOrder, preview } from './sales-orders.js';
 import { searchPicking, previewPicking } from './picking.js';
 import { deliveryRoutes } from './delivery-routes.js';
+import { assessInvoice } from './invoice-check.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -57,6 +58,11 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
     });
     router.post('/orders/search', async (req, res) => {
       res.json(await history(context(res), orderQuery.parse(req.body)));
+    });
+    router.get('/orders/:id/invoice-check', async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      z.strictObject({}).parse(req.query);
+      res.json(await assessInvoice(context(res), saleParams.parse(req.params).id));
     });
     router.get('/orders/:id', async (req, res) => {
       res.json({ data: await readOrder(context(res), saleParams.parse(req.params).id) });

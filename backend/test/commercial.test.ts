@@ -22,6 +22,7 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import {
   commercialRights as rights,
+  invoiceCheckAccess,
   pickingPermissions,
   kesText,
   draftRights,
@@ -249,12 +250,14 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   enroll(reviewer);
   const policy = { version: 1, floorBps: 0 };
   const downstream = new Set<string>();
+  const histories = new Map<string, unknown>();
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
     ...(tax && { tax }),
     identify: (id) => verified.get(id),
     clearForCorrection: (orderId) => !downstream.has(orderId),
+    invoiceHistory: (orderId) => histories.get(orderId),
     policy: () => policy,
     now: () => new Date(time),
   });
@@ -286,6 +289,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   return {
     server,
     downstream,
+    histories,
     reviewer,
     verified,
     sites,
@@ -2237,6 +2241,193 @@ async function returnTrial(...options: Parameters<typeof correctionTrial>) {
     prepareReturn,
   };
 }
+async function invoiceRead(t: Pick<Awaited<ReturnType<typeof pickingTrial>>, 'read' | 'doc'>) {
+  await Role.updateOne(
+    { _id: maker.role },
+    { $addToSet: { permissions: { $each: [...invoiceCheckAccess] } } },
+  );
+  const path = '/orders/' + t.doc.id + '/invoice-check';
+  return (who = maker) => t.read(who.token, path);
+}
+async function allRecords() {
+  const db = mongoose.connection.db!;
+  const names = (await db.listCollections({}, { nameOnly: true }).toArray())
+    .map((r) => r.name)
+    .sort();
+  return Promise.all(
+    names.map(async (name) => [name, await db.collection(name).find().sort({ _id: 1 }).toArray()]),
+  );
+}
+it('invoice check flags payment before stock, duplicate previous references and uncertain fiscal outcomes without writing', async () => {
+  const t = await dispatchTrial();
+  await t.action('save', await t.command()).expect(201);
+  const get = await invoiceRead(t);
+  const before = await allRecords();
+  const unknown = await get().expect(200);
+  expect(unknown.body.data.reasons).toEqual(
+    expect.arrayContaining(['timing', 'unissued', 'missing']),
+  );
+  expect(unknown.body.data.deliveries).toEqual([]);
+  const at = new Date(Date.parse(t.doc.confirmedAt) - 60000).toISOString();
+  const source = {
+    orderId: t.doc.id,
+    customerId,
+    warehouseId,
+    firstPaymentAt: at,
+    claims: [
+      { reference: 'Prior-A', state: 'issued', at },
+      { reference: ' prior-a ', state: 'unknown', at },
+    ],
+  };
+  t.histories.set(t.doc.id, source);
+  const [a, b] = await Promise.all([get().expect(200), get().expect(200)]);
+  expect(a.headers['cache-control']).toContain('no-store');
+  expect(a.body).toEqual(b.body);
+  expect(a.body.data).toMatchObject({
+    canIssue: false,
+    external: { firstPaymentAt: at, firstInvoiceAt: at, claims: 2 },
+  });
+  expect(a.body.data.reasons).toEqual(
+    expect.arrayContaining(['payment', 'previous', 'duplicate', 'uncertain', 'unissued']),
+  );
+  expect(JSON.stringify(a.body)).not.toMatch(
+    /prior-a|profit|margin|cost|person|threshold|binding|cents|stamp|token|customerId/i,
+  );
+  t.histories.set(t.doc.id, { ...source, customerId: 'wrong' });
+  await get().expect(409);
+  await get().query({ canIssue: true }).expect(400);
+  expect(await allRecords()).toEqual(before);
+}, 30000);
+
+it('invoice check replays historical prices and tax for repeated lines and partial handover independently of current rates', async () => {
+  const t = await returnTrial(['1', '0'], 'BOX', undefined, false, ['1', '1']);
+  const get = await invoiceRead(t);
+  const first = (await get().expect(200)).body.data;
+  expect(first.lines).toEqual([
+    { issued: '2', handedOver: '0', corrected: '0', outstanding: '0' },
+    { issued: '0', handedOver: '0', corrected: '0', outstanding: '2' },
+  ]);
+  expect(first.reasons).toEqual(expect.arrayContaining(['custody', 'partial']));
+  await t.handover();
+  t.changeRate();
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '99' }] });
+  const before = await allRecords();
+  const result = (await get().expect(200)).body.data;
+  expect(result.lines[0].handedOver).toBe('2');
+  expect(result.reasons).not.toContain('custody');
+  expect(result.reasons).toContain('partial');
+  expect(result.canIssue).toBe(false);
+  expect(await allRecords()).toEqual(before);
+}, 30000);
+
+it('invoice check preserves exact fractions and fails closed on changed tax or conversion evidence', async () => {
+  const t = await pickingTrial(['0.25'], 'PCS');
+  const get = await invoiceRead(t);
+  const original = (await orders().findOne({ _id: t.doc.id }))!;
+  expect(original.document.assessment).toMatchObject({ netCents: 25, taxCents: 4, grossCents: 29 });
+  expect((await get().expect(200)).body.data.lines[0].outstanding).toBe('0.25');
+  await orders().updateOne({ _id: t.doc.id }, { $set: { 'document.assessment.taxCents': 5 } });
+  await get().expect(409);
+  await orders().updateOne(
+    { _id: t.doc.id },
+    { $set: { 'document.assessment.taxCents': 4, 'document.lines.0.factor': '2' } },
+  );
+  await get().expect(409);
+}, 30000);
+
+it('invoice check counts only posted corrections, verifies handover and never nets a return as a credit', async () => {
+  const t = await returnTrial(['3'], 'PCS');
+  const get = await invoiceRead(t);
+  const change = await t.authorize(['1']);
+  expect((await get().expect(200)).body.data.reasons).toContain('correction');
+  await t.run(change, t.checker).expect(201);
+  await t.handover();
+  await t.ret(await t.prepareReturn(), t.judge).expect(201);
+  const before = await allRecords();
+  const outcome = (await get().expect(200)).body.data;
+  expect(outcome.lines).toEqual([
+    { issued: '2', handedOver: '2', corrected: '1', outstanding: '1' },
+  ]);
+  expect(outcome.reasons).toContain('returns');
+  expect(outcome.reasons).not.toContain('correction');
+  expect(await allRecords()).toEqual(before);
+  const db = mongoose.connection.db!;
+  const delivery = await issueTable(db).findOne({ orderId: t.doc.id });
+  const changed = await db
+    .collection('sales_review_events')
+    .updateOne(
+      { kind: 'customer-handover', deliveryId: delivery!._id },
+      { $set: { proof: 'changed' } },
+    );
+  expect(changed.modifiedCount).toBe(1);
+  await get().expect(409);
+}, 30000);
+
+it('invoice check detects a missing posting behind a retained delivery audit', async () => {
+  const t = await returnTrial(['1'], 'PCS');
+  const get = await invoiceRead(t);
+  await get().expect(200);
+  const changed = await issueTable(mongoose.connection.db!).updateOne(
+    { orderId: t.doc.id },
+    { $set: { orderId: String(new Types.ObjectId()) } },
+  );
+  expect(changed.modifiedCount).toBe(1);
+  await get().expect(409);
+}, 30000);
+
+it('invoice check requires exact creator, person, grants, warehouse and live session', async () => {
+  const t = await pickingTrial();
+  const path = '/orders/' + t.doc.id + '/invoice-check';
+  await t.read(maker.token, path).expect(403);
+  const get = await invoiceRead(t);
+  const other = await person([...invoiceCheckAccess]);
+  t.enroll(other);
+  await get(other).expect(404);
+  t.sites.set(maker.id, 'all');
+  await get().expect(403);
+  t.sites.set(maker.id, [String(new Types.ObjectId())]);
+  await get().expect(404);
+  t.sites.set(maker.id, [warehouseId]);
+  const personId = t.verified.get(maker.id)!;
+  t.enroll(maker);
+  await get().expect(404);
+  t.verified.set(maker.id, personId);
+  await get().expect(200);
+  await Role.updateOne({ _id: maker.role }, { $set: { permissions: ['*'] } });
+  await get().expect(403);
+  await Role.updateOne({ _id: maker.role }, { $set: { permissions: [...invoiceCheckAccess] } });
+  await Session.updateMany({ userId: maker.id }, { $set: { revokedAt: new Date() } });
+  await get().expect(401);
+}, 30000);
+
+it('invoice check withholds cross-site returns and blocks issuance even with complete fulfillment and no prior claims', async () => {
+  const t = await returnTrial(['2'], 'PCS');
+  await t.handover();
+  const get = await invoiceRead(t);
+  t.histories.set(t.doc.id, {
+    orderId: t.doc.id,
+    customerId,
+    warehouseId,
+    firstPaymentAt: null,
+    claims: [],
+  });
+  expect((await get().expect(200)).body.data).toMatchObject({
+    canIssue: false,
+    reasons: ['timing'],
+    progress: 'Fully delivered',
+  });
+  const other = String(
+    (await Location.create({ name: 'Sample second site', code: 'RX', type: 'WAREHOUSE' }))._id,
+  );
+  t.sites.set(t.clerk.id, [warehouseId, other]);
+  await t.ret(await t.claim('1', other)).expect(201);
+  await get().expect(403);
+  t.sites.set(maker.id, [warehouseId, other]);
+  expect((await get().expect(200)).body.data.reasons).toContain('returns');
+  await Location.updateOne({ _id: other }, { isActive: false });
+  await get().expect(403);
+}, 30000);
+
 const reportRights = [
   ...returnRights,
   'reports.read',
