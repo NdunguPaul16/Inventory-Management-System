@@ -1,6 +1,8 @@
 import { screen } from '@testing-library/react';
 import { unzipSync, strFromU8 } from 'fflate';
 import { invoiceWorkbook } from '../src/modules/sales/invoice-workbook';
+import { reconciliationWorkbook } from '../src/modules/sales/reconciliation-workbook';
+import { workspaceAccess, workspaceCopy, workspaceResult } from '@ims/shared';
 import * as sheets from '../src/lib/single-sheet';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
@@ -1046,6 +1048,193 @@ const matchedCopy = {
     ],
   },
 };
+const workspaceGrants = [...workspaceAccess, ...workspaceCopy];
+const desk = workspaceResult.parse({
+  warning: 'NOT ISSUED — SIMULATION ONLY',
+  checkedAt: order.confirmedAt,
+  snapshot: '6'.repeat(64),
+  canExport: true,
+  sites: [site],
+  page: 1,
+  limit: 8,
+  total: 1,
+  format: 'screen',
+  summary: { outstanding: 1, pending: 0, blocked: 1, unmatched: 1, activeGrossCents: 145 },
+  data: [
+    {
+      reference: pending.reference,
+      revision: 2,
+      at: order.confirmedAt,
+      order: order.number,
+      warehouse: site.name,
+      customer: { name: order.customer.name, customerNo: order.customer.customerNo },
+      status: 'Reviewed',
+      approval: 'Expired',
+      expiresAt: until,
+      preparation: 'Expired',
+      document: 'MOCK-DOC-00000001',
+      acknowledgement: 'conflict',
+      flags: ['blocked', 'unmatched', 'expired', 'partial', 'discrepancy', 'outstanding'],
+      next: 'Review the hold',
+      warnings: ['Verify the earlier acknowledgement.'],
+      original: { netCents: 250, taxCents: 40, grossCents: 290 },
+      portion: pending.totals,
+      remaining: pending.totals,
+      unclaimed: pending.totals,
+      deliveryCount: 1,
+      handoverCount: 1,
+      expectedTax: 20,
+      groupedTax: 20,
+    },
+  ],
+});
+const openDesk = async () => {
+  const enter = await screen.findByRole(
+    'button',
+    { name: 'Invoice reconciliation' },
+    lazyRouteWait,
+  );
+  enter.focus();
+  await userEvent.keyboard('{Enter}');
+};
+it('reconciliation keeps holds across experiences, retains filters and reloads after direct private review', async () => {
+  const reads: Record<string, unknown>[] = [];
+  start(
+    workspaceGrants,
+    (url, body) => {
+      if (url.endsWith('/workspace')) {
+        reads.push(body);
+        return jsonResponse(200, desk);
+      }
+      if (url.endsWith('/review/' + pending.reference))
+        return jsonResponse(200, { data: matchedCopy });
+      return list();
+    },
+    true,
+  );
+  await openDesk();
+  const warning = await screen.findByText('Verify the earlier acknowledgement.');
+  expect(warning).toBeVisible();
+  const details = screen.getByText('Allocation and evidence').closest('details');
+  expect(details).not.toHaveAttribute('open');
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(details).toHaveAttribute('open');
+  expect(warning).toBeVisible();
+  await userEvent.type(screen.getByLabelText('Order, draft or mock document'), 'MOCK');
+  await userEvent.selectOptions(screen.getByLabelText('Task'), 'blocked');
+  await userEvent.selectOptions(screen.getByLabelText('Warehouse'), site.id);
+  await userEvent.type(screen.getByLabelText('Customer'), 'tra');
+  expect(screen.queryByText(/Active shares/)).toBeNull();
+  await userEvent.click(button('Apply filters'));
+  await userEvent.click(await screen.findByRole('button', { name: /Review the hold/ }));
+  await screen.findByText('Fictional commercial document');
+  await userEvent.click(button('Back to reconciliation'));
+  await screen.findByText('Verify the earlier acknowledgement.');
+  expect(reads).toHaveLength(3);
+  expect(reads[2]).toMatchObject({
+    warehouseId: site.id,
+    task: 'blocked',
+    customer: 'tra',
+    reference: 'MOCK',
+    page: 1,
+  });
+  expect(reads[2]).toEqual(reads[1]);
+  await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+  expect(screen.getByLabelText('Order, draft or mock document')).toBeVisible();
+});
+it('reconciliation clears stale pages and never offers an export on read-only results', async () => {
+  const pages: Record<string, unknown>[] = [];
+  start([...workspaceAccess], (url, body) => {
+    if (!url.endsWith('/workspace')) return list();
+    pages.push(body);
+    if (body.page === 2)
+      return jsonResponse(409, { error: { code: 'CONFLICT', message: 'private message' } });
+    return jsonResponse(200, {
+      ...desk,
+      canExport: false,
+      limit: 8,
+      total: pages.length === 1 ? 9 : 0,
+      data: pages.length === 1 ? desk.data : [],
+    });
+  });
+  await openDesk();
+  await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+  await screen.findByText(/Refresh from page one/);
+  expect(pages[1]).toMatchObject({ page: 2, snapshot: desk.snapshot });
+  expect(screen.queryByText(/Active shares|private message/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /Export all/ })).toBeNull();
+  await userEvent.click(button('Refresh results'));
+  await screen.findByText(/No private drafts match/);
+  expect(pages[2]).not.toHaveProperty('snapshot');
+});
+it('reconciliation requires its own grant even with a wildcard', async () => {
+  const mock = start([...workspaceGrants.filter((g) => g !== rights.reconciliation), '*'], list);
+  await screen.findByLabelText('Private draft reference', {}, lazyRouteWait);
+  expect(screen.queryByRole('button', { name: 'Invoice reconciliation' })).toBeNull();
+  expect(mock.mock.calls.some(([url]) => url.endsWith('/workspace'))).toBe(false);
+});
+it('reconciliation rechecks export scope, clears revoked results and preserves saved and editable cells separately', async () => {
+  const save = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  const copies: Record<string, unknown>[] = [];
+  try {
+    start(workspaceGrants, (url, body) => {
+      if (!url.endsWith('/workspace')) return list();
+      if (body.format !== 'excel') return jsonResponse(200, desk);
+      copies.push(body);
+      return copies.length === 1
+        ? jsonResponse(200, { ...desk, format: 'excel' })
+        : jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'hidden terms' } });
+    });
+    await openDesk();
+    const action = await screen.findByRole('button', { name: 'Export all results to Excel' });
+    await userEvent.click(action);
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(copies[0]).toMatchObject({ format: 'excel', snapshot: desk.snapshot, page: 1 });
+    const file = unzipSync(save.mock.calls[0]![0]);
+    const sheet = strFromU8(file['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('<sheetProtection');
+    expect(sheet).toContain('r="D9" s="7"><f>J9</f>');
+    expect(sheet).toContain('r="J9" s="4"><v>1.25</v>');
+    expect(sheet).toContain('ROUND(D9*100,0)+ROUND(E9*100,0)');
+    expect(sheet).toContain('On hold');
+    expect(sheet).not.toMatch(/MOCK-ACK|taxId|email|costCents/);
+    await userEvent.click(action);
+    await screen.findByText(/Access unavailable/);
+    expect(screen.queryByText(/Active shares|hidden terms/)).toBeNull();
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    save.mockRestore();
+  }
+});
+it('reconciliation rejects incomplete copies, active total drift and duplicate rows and encodes customer text literally', () => {
+  const entry = desk.data[0]!;
+  const copy = { ...desk, format: 'excel' as const };
+  for (const bad of [
+    desk,
+    { ...copy, total: 2 },
+    { ...copy, canExport: false },
+    { ...copy, summary: { ...desk.summary, activeGrossCents: 144 } },
+    { ...copy, total: 2, data: [entry, entry] },
+  ])
+    expect(() => reconciliationWorkbook(bad)).toThrow();
+  const closed = {
+    ...entry,
+    reference: 'SIM-' + 'B'.repeat(24),
+    flags: ['closed' as const],
+    status: 'Withdrawn' as const,
+    customer: { ...entry.customer, name: '=1+1' },
+  };
+  const xml = strFromU8(
+    unzipSync(reconciliationWorkbook({ ...copy, total: 2, data: [entry, closed] }))[
+      'xl/worksheets/sheet1.xml'
+    ]!,
+  );
+  expect(xml).toContain('=1+1</t>');
+  expect(xml).not.toContain('<f>=1+1');
+  expect(xml).toContain('r="L10" s="3"><v>0</v>');
+  expect(xml).toContain('SUM(Z9:Z10)/100');
+});
+
 it('commercial workbook checks the matched source again before download and clears the copy on withdrawal', async () => {
   const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
   const writes: Record<string, unknown>[] = [];

@@ -444,10 +444,16 @@ function Decision({
     </div>
   );
 }
-export function InvoiceSimulation({ orderId }: { orderId?: string }) {
+export function InvoiceSimulation({
+  orderId,
+  review,
+}: {
+  orderId?: string;
+  review?: { initial: Simulation; back: () => void };
+}) {
   const { authorizedRequest, user } = useAuth();
-  const [result, setResult] = useState<Simulation | null>(null);
-  const [lookup, setLookup] = useState('');
+  const [result, setResult] = useState<Simulation | null>(review?.initial ?? null);
+  const [lookup, setLookup] = useState(review?.initial.current?.reference ?? '');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -576,7 +582,12 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
         {orderId ? 'Draft invoice simulation' : 'Independent invoice review'}
       </h3>
       <p className="rounded-lg bg-amber-50 p-3 text-amber-950">{simulationWarning}</p>
-      {!orderId && (
+      {review && (
+        <button className={secondary + ' mr-2'} disabled={busy} onClick={review.back}>
+          Back to reconciliation
+        </button>
+      )}
+      {!orderId && !review && (
         <label className="block">
           Private draft reference
           <input

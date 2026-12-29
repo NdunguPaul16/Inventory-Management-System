@@ -113,6 +113,7 @@ export function singleSheet(
     | 'Draft sale'
     | 'Sales order'
     | 'Invoice comparison'
+    | 'Reconciliation'
     | 'Posted delivery'
     | 'Delivery reversal'
     | 'Customer return'
@@ -126,8 +127,8 @@ export function singleSheet(
     : '';
   const print = comparison
     ? `<definedNames>
-  <definedName name="_xlnm.Print_Area" localSheetId="0">'Invoice comparison'!$B$2:$K$${comparison.lastRow}</definedName>
-  <definedName name="_xlnm.Print_Titles" localSheetId="0">'Invoice comparison'!$1:$8</definedName>
+  <definedName name="_xlnm.Print_Area" localSheetId="0">'${title}'!$B$2:$K$${comparison.lastRow}</definedName>
+  <definedName name="_xlnm.Print_Titles" localSheetId="0">'${title}'!$1:$8</definedName>
   </definedNames>`
     : '';
   const sheet = `<worksheet xmlns="${main}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
