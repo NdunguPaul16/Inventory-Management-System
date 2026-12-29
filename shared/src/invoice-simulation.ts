@@ -49,6 +49,7 @@ export const simulationCommand = z.discriminatedUnion('action', [
   z.strictObject({ ...common, ...target, action: z.literal('withdraw'), reason }),
   z.strictObject({ ...common, ...target, action: z.literal('approve'), reason }),
   z.strictObject({ ...common, ...target, action: z.literal('reject'), reason }),
+  z.strictObject({ ...common, ...target, action: z.literal('prepare'), reason }),
 ]);
 export type SimulationCommand = z.infer<typeof simulationCommand>;
 export const simulationRevision = z.strictObject({
@@ -61,6 +62,46 @@ export const simulationRevision = z.strictObject({
   totals: money,
 });
 export type SimulationRevision = z.infer<typeof simulationRevision>;
+export const preparationWarning =
+  'Fictional preparation only. No invoice issued. No fiscal submission or customer settlement.';
+export const preparationHolds = {
+  evidence: 'Resolve the supply, eligibility or authorization checks before final review.',
+  approval: 'A current independent draft approval is required. Check the latest revision.',
+  policy: 'The commercial policy has changed. Reconcile the original terms.',
+  rounding:
+    'Allocated cents differ from the original line or rate calculation. Refer for a rounding decision. Do not adjust the amounts.',
+  earlier: 'An earlier portion has a rounding difference. Reconcile it before continuing.',
+  stale:
+    'An earlier portion needs a current independent review. Reconcile the draft history first.',
+};
+export const preparationReceipt = z.strictObject({
+  ...target,
+  preparation: z.string().regex(/^PREP-[A-F0-9]{24}$/),
+  at: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
+  warning: z.literal(preparationWarning),
+  reason,
+  totals: money,
+  state: z.enum(['Current', 'Expired', 'Invalidated']),
+});
+export const preparationCheck = z.strictObject({
+  warning: z.literal(preparationWarning),
+  canPrepare: z.boolean(),
+  holds: z.array(z.enum(Object.keys(preparationHolds) as (keyof typeof preparationHolds)[])),
+  records: z.array(preparationReceipt),
+  taxCheck: z
+    .object({
+      lines: z.array(
+        z.strictObject({ expectedTax: amount, allocatedTax: amount, exactNet: z.boolean() }),
+      ),
+      documentTax: amount,
+      groupedTax: amount,
+      matches: z.boolean(),
+    })
+    .strict()
+    .nullable(),
+});
+export type PreparationCheck = z.infer<typeof preparationCheck>;
 export const simulationResponse = z.strictObject({
   data: z.strictObject({
     warning: z.literal(simulationWarning),
@@ -74,6 +115,7 @@ export const simulationResponse = z.strictObject({
     current: simulationRevision.nullable(),
     approval: z.enum(['None', 'Current', 'Expired', 'Invalidated']),
     actions: z.array(z.enum(['create', 'edit', 'approve', 'reject', 'withdraw'])),
+    readiness: preparationCheck.optional(),
     lines: z
       .array(
         z.strictObject({
