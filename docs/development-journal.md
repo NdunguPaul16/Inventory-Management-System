@@ -1,5 +1,17 @@
 # Development journal
 
+## 29 December 2026 · TRD-5F commercial reconciliation
+
+**1 · before implementation, D.** Doctor passed offline in `inventory-category-review` on `work/stage-12-category-review`. Clean HEAD, fetched candidate and draft PR #2 matched `da55075`. Preserve all 953 checks, 11 worktrees and 36 unrelated local-only commits. Authorized fictional trial only. Give independent reviewers a list of private allocations they may discover, a route back to the existing review and a separate restricted comparison report. Reuse approval, tax, audit, stock and return checks. Validate site, customer, session, pagination, stale evidence, export and device behavior. No live provisioning, posting, fiscal action, settlement, release or scope expansion.
+
+**2–3 · shared contracts and replay.** `c47c1d8` and `aabca30`. One directory entry per private draft. Reuse simulation history, return checks, verified handovers, preparation proofs and mock receipts. Pending and blocked can describe the same draft. Show the five-minute warning without changing expiration. Separate partial order balances from the sum of active shares. A 5-versus-6-cent tax mismatch remains a hold.
+
+**4–6 · interface, protection and Excel.** `6f24e61` and `9123e28`. The shared presentation switch expands evidence and reference search. Both views retain essential warnings and the same independent review. Explicit customer, warehouse and reviewer scope applies before the first count. Bind every page and export to a result and active session. A changed grant during export aborts the report event. The separate workbook catches offsetting edits even when gross stays fixed. Browser fixture replay and two native recalculations passed. See [acceptance](stage-11-operational-acceptance.md#trd-5f-disposable-verification).
+
+**7 · engineering.** Final local suites passed 152 shared, 552 backend and 261 frontend (965 total, previous 953 plus 12). Type checks, lint, formatting, production builds, release-content checks (4/4), isolated stock-index checks (5/5) and both npm audits (zero advisories) passed. The main bundle still triggers the 500 kB warning at 541.27 kB. The interrupted backend run had two timeouts, both clear on an uninterrupted run. A role selection timeout reproduced in isolation. Scope each accessibility query to the permission label and retain the full checkbox name. The final full run took 2.569 seconds for that case. No weakened assertion or timeout extension.
+
+**8 · publication.** Review all intermediate paths, author metadata and deployment boundaries against `da55075`. Keep PR #2 draft. No live activation or external fiscal integration. The next proposal is a seller view for eligible handovers without a draft. It requires separate approval. Preserve the tax-rounding, legal, operational and release gates.
+
 ## 29 December 2026 · TRD-5E document acceptance
 
 **A · before implementation, D.** Doctor passed offline in the authoritative category review worktree. Clean local HEAD, fetched release candidate and open draft PR #2 match `c3ecf4a`. Retain 948 tests, 11 worktrees and 36 unrelated local-only commits. Use the authenticated ephemeral sales host. Extend the existing commercial copy with a separately authorized and audited Excel comparison and marked A4 layout. Test historical retrieval, rounding holds, exact stock reconciliation, both presentation modes, real download and native calculation. No live data, role changes, issuance, external submission, settlement, migration or production release.

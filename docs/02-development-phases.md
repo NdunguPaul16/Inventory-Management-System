@@ -1,5 +1,11 @@
 # Development Phases
 
+## 29 December 2026 · TRD-5F Trading MVP progress
+
+[Commercial reconciliation](invoice-readiness.md#trd-5f-reconciliation-workspace) adds guided exception handling for independent reviewers to the existing fictional documents. Retain [verification and limits](stage-11-operational-acceptance.md#trd-5f-disposable-verification) separately from owner, hosted and regulatory acceptance. Stock and Purchasing remains the internal milestone. All phases 0–10 and both authorization configurations remain in scope.
+
+Proposed next, subject to separate approval, is a **billing readiness view for handed-over goods without drafts**. Help an authorized seller find eligible unclaimed quantities and open the existing draft workflow. Keep orders outside the reviewer directory until a private allocation exists. No new fiscal rules, automatic billing or legal issuance.
+
 ## 29 December 2026 · TRD-5E Trading MVP progress
 
 [Editable comparisons and marked A4 copies](invoice-readiness.md#trd-5e-comparison-and-printing) passed [disposable acceptance](stage-11-operational-acceptance.md#trd-5e-disposable-verification). The reviewer can check a discrepancy without touching the approved sale. Standard and Compact share the same product and experience selector. Preserve the internal Stock and Purchasing milestone, Trading MVP boundary and all phases 0–10.

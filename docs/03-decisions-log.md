@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 29 December 2026 · TRD-5F decisions (D)
+
+- Discovery grants more visibility than opening a known reference. Require exact reconciliation and existing independent commercial grants, a trusted customer assignment, current session, verified person and explicit active sites. Scope every result before filters, counts or downloads. A return at another warehouse requires that site too.
+- Replay the existing simulation, preparation and mock document inside a database snapshot. No exception store, new index, competing tax rule or approval path. One row per private reference. Tasks overlap. Sum active portions only. A partial balance belongs to the order and must never be added across its rows.
+- Use a five-minute attention window within the existing approval period. Show the check time. Never extend approval. A material change rejects stale paging and copying. Re-read before returning data or committing the restricted report event. Never silently repair inconsistent history.
+- Preserve the matched copy's stricter print and download gates. An exception report may include blocked rows precisely because it is a separate, marked comparison. It contains no printable commercial copy, receipt tokens, contact details, costs or margins. Keep live activation and fiscal decisions separate.
+
 ## 29 December 2026 · TRD-5E decisions (D)
 
 - An Excel comparison creates a portable financial copy. Require both exact export grants in addition to current independent review, document and site access. Require a positive local mock match for download. Preserve the separate print rules. Record the authorization and audit atomically. Retrying a lost response reuses the request and content identity. Reject stale evidence and reload.

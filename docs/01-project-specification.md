@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 29 December 2026 · TRD-5F commercial reconciliation
+
+An independent reviewer can find assigned private drafts through **Draft sales → Invoice reconciliation**. Each result explains its next check, warnings, recorded amount and order balance. The existing private review opens the latest authorized revision and its history. Simple and Advanced use one service. Filtered, separately authorized workbooks compare local changes with the saved amounts. See the [workflow and limits](invoice-readiness.md#trd-5f-reconciliation-workspace). Fictional trials only. No issue, posting, settlement or automatic correction.
+
 ## 29 December 2026 · TRD-5E commercial comparison
 
 An independently authorized reviewer can [compare a matched simulation in Excel](invoice-readiness.md#trd-5e-comparison-and-printing) or preview a current approved copy for A4 printing. Retain separate print and export rights. Recheck the private draft, warehouse, session, approvals, payload and allocation evidence for each action. Show historical amounts separately. An edit affects the downloaded file alone. Preserve the simulation warning, source references, quantity, price, tax breakdown and totals. No additional sale, stock issue, official document or settlement occurs.

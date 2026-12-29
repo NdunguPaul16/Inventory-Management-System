@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 29 December 2026 · Finding an exception without counting it twice
+
+A reviewer may see two drafts for one order. In the fictional trial the first share is 33 cents plus 5 cents of tax. The second is 33 plus 6. Together they claim 77 cents of a 116-cent order. Both rows show the same 39 cents left. Adding the two balances would double the answer. A separate tax check expects 5 cents on the second share. The extra cent stays visible and blocked pending a policy decision.
+
+A snapshot is a consistent view of records at one point. The server gives the browser a fingerprint of the result. If a reviewer changes an approval while another person turns the page, the server can require a fresh view. The fingerprint never grants access. The server checks the person, current permissions, warehouses and customers again.
+
+In Excel, increasing net by one cent and decreasing tax by one cent leaves the gross unchanged. Check each component separately. Even a perfect arithmetic match cannot clear a hold in Inventory.
+
 ## 29 December 2026 · Reading a comparison safely
 
 A saved sale is the reference. Changing the quantity on a local copy answers “what would this cost?” In the test, two boxes at KES 1.25 before 16% tax give KES 2.90. The saved one-box total remains KES 1.45. Check the comparison column even if the grand total looks familiar. Two offsetting edits can hide a change in that total.
