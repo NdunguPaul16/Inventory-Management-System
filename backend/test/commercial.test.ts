@@ -1,4 +1,5 @@
 import { orderTable } from '../src/modules/sales/order-store.js';
+import { rehearsal } from './fiscal-rehearsal.js';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -2585,6 +2586,305 @@ it('invoice simulation revalidates the preparer, rejects corrupted history and w
     );
   expect(result.modifiedCount).toBe(1);
   await t.read(maker.token, t.path).expect(409);
+}, 30000);
+
+const sealRights = [...simulationAccess, rights.simulationReview, rights.finalReview];
+async function preparationTrial(portion = '1') {
+  const t = await draftTrial();
+  const judge = await person(sealRights);
+  t.enroll(judge);
+  const saved = await t.create([portion]);
+  const ref = saved.current!.reference;
+  const read = async (a = judge): Promise<Simulation> =>
+    (await t.read(a.token, t.inspect(ref)).expect(200)).body.data;
+  const prior = await read();
+  await t.approve(saved);
+  const checked = await read();
+  const cmd = t.act(checked, 'prepare');
+  const post = (body: object = cmd, a = judge) => t.post(a, t.inspect(ref), body);
+  return { ...t, judge, ref, readFinal: read, prior, checked, cmd, seal: post };
+}
+const packets = (orderId: string) =>
+  mongoose.connection
+    .db!.collection('sales_review_events')
+    .find({ kind: 'invoice-preparation', orderId })
+    .sort({ sequence: 1 })
+    .toArray();
+it('private preparation binds the approved evidence, expires and leaves the entire business database unchanged', async () => {
+  const t = await preparationTrial();
+  expect(t.prior.readiness?.canPrepare).toBe(false);
+  expect(t.checked.readiness?.canPrepare).toBe(true);
+  const other = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
+    );
+  const before = await other();
+  const originalHistory = t.checked.history;
+  t.advance(60000);
+  const result = (await t.seal().expect(201)).body.data as Simulation;
+  expect(result.readiness?.records).toMatchObject([
+    {
+      reference: t.ref,
+      revision: 2,
+      preparation: expect.stringMatching(/^PREP-[0-9A-F]{24}$/),
+      state: 'Current',
+      expiresAt: t.checked.current!.expiresAt,
+      totals: { netCents: 100, taxCents: 16, grossCents: 116 },
+    },
+  ]);
+  expect(result.canIssue).toBe(false);
+  expect(result.history).toEqual(originalHistory);
+  expect(result.lines).toEqual(t.checked.lines);
+  expect(result.readiness?.canPrepare).toBe(false);
+  expect(JSON.stringify(result)).not.toMatch(
+    /cost|margin|profit|sessionId|supplyId|person|fingerprint|floorBps|auditId|stamp|fiscalId|invoiceNumber/i,
+  );
+  expect(await other()).toEqual(before);
+  const copy = await packets(t.doc.id);
+  expect(copy).toHaveLength(1);
+  expect(copy[0]).toMatchObject({
+    orderId: t.doc.id,
+    approved: {
+      record: t.checked.current,
+      snapshot: { order: t.doc, deliveries: t.checked.deliveries, supply: t.supply },
+    },
+    policy: { commercialVersion: 1, taxVersion: t.doc.assessment.version },
+    basis: t.checked.lines,
+  });
+  expect(
+    await AuditLog.countDocuments({ entityType: 'invoice_preparation', entityId: t.doc.id }),
+  ).toBe(1);
+  t.advance(840000);
+  expect((await t.readFinal()).readiness?.records[0]?.state).toBe('Expired');
+  await t.seal({ ...t.cmd, requestId: randomUUID() }).expect(409);
+  expect(await packets(t.doc.id)).toEqual(copy);
+}, 30000);
+it('private preparation serializes matching retries, conflicting requests and concurrent independent reviewers', async () => {
+  const t = await preparationTrial();
+  const other = await person(sealRights);
+  t.enroll(other);
+  const second = t.act(await t.readFinal(other), 'prepare');
+  const results = await Promise.all([t.seal(), t.seal(), t.seal(second, other)]);
+  const status = results.map((r) => r.status);
+  expect([
+    [201, 200, 409],
+    [200, 201, 409],
+    [409, 409, 201],
+  ]).toContainEqual(status);
+  const first = status[2] === 201 ? second : t.cmd;
+  const actor = status[2] === 201 ? other : t.judge;
+  const reply = await t.seal(first, actor).expect(200);
+  expect(reply.body.data.readiness.records[0].preparation).toBe(
+    (await packets(t.doc.id))[0]!.preparation,
+  );
+  await t.seal({ ...first, reason: 'Changed evidence' }, actor).expect(409);
+  await t.seal({ ...first, requestId: randomUUID() }, actor).expect(409);
+  expect(await packets(t.doc.id)).toHaveLength(1);
+}, 30000);
+it('private preparation preserves partial balances, blocks stale allocation views and invalidates withdrawn evidence', async () => {
+  const t = await preparationTrial('0.5');
+  const second = await t.create(['0.5']);
+  await t.seal().expect(409);
+  const renewed = await t.readFinal();
+  await t.seal(t.act(renewed, 'prepare')).expect(201);
+  const approved = await t.approve(second);
+  const path = t.inspect(approved.current!.reference);
+  const current = (await t.read(t.judge.token, path).expect(200)).body.data;
+  await t.post(t.judge, path, t.act(current, 'prepare')).expect(201);
+  const records = await packets(t.doc.id);
+  expect(records.map((p) => p.approved.record.totals.grossCents)).toEqual([58, 58]);
+  const view = await t.view();
+  expect(view.lines[0]!.remaining.grossCents).toBe(0);
+  expect(view.readiness?.records).toHaveLength(2);
+  await t.write(t.act(view, 'withdraw')).expect(201);
+  const after = await t.view();
+  expect(after.lines[0]!.unclaimed.grossCents).toBe(58);
+  expect(after.readiness?.records.map((r) => r.state)).toEqual(['Current', 'Invalidated']);
+  expect(await packets(t.doc.id)).toEqual(records);
+}, 30000);
+it('private preparation detects residual-cent conflicts without changing approved amounts', async () => {
+  const t = await preparationTrial('0.33');
+  await t.seal().expect(201);
+  const later = await t.approve(await t.create(['0.33']));
+  const path = t.inspect(later.current!.reference);
+  const next = (await t.read(t.judge.token, path).expect(200)).body.data as Simulation;
+  expect(next.current!.totals.taxCents).toBe(6);
+  expect(next.readiness).toMatchObject({
+    canPrepare: false,
+    holds: ['rounding'],
+    taxCheck: { documentTax: 5, groupedTax: 5, matches: false },
+  });
+  await t.post(t.judge, path, t.act(next, 'prepare')).expect(409);
+  expect(await packets(t.doc.id)).toHaveLength(1);
+}, 30000);
+it('private preparation enforces independent people, exact grants, active sites, current sessions and explicit decisions', async () => {
+  const t = await preparationTrial();
+  await t.seal(t.act(t.prior, 'prepare')).expect(409);
+  await t.seal(t.cmd, t.inspector).expect(403);
+  await t.seal({ ...t.cmd, revision: 1 }).expect(409);
+  await t.seal({ ...t.cmd, amount: 100 }).expect(400);
+  const alias = await person(sealRights);
+  t.enroll(alias, t.verified.get(maker.id)!.person);
+  await t.seal(t.cmd, alias).expect(403);
+  const star = await person(['*', 'sales.*', rights.simulationReview, ...simulationAccess]);
+  t.enroll(star);
+  await t.seal(t.cmd, star).expect(403);
+  t.sites.set(t.judge.id, [String(new Types.ObjectId())]);
+  await t.seal().expect(404);
+  t.sites.set(t.judge.id, 'all');
+  await t.seal().expect(403);
+  t.sites.set(t.judge.id, [warehouseId]);
+  await Session.updateMany({ userId: t.judge.id }, { revokedAt: new Date() });
+  await t.seal().expect(401);
+  expect(await packets(t.doc.id)).toEqual([]);
+}, 30000);
+it('private preparation stops after policy, payment, supply and return changes and invalidates earlier evidence', async () => {
+  const t = await preparationTrial();
+  t.policy.version++;
+  expect((await t.readFinal()).readiness?.holds).toContain('policy');
+  await t.seal().expect(409);
+  t.policy.version--;
+  t.histories.set(t.doc.id, { ...t.external, firstPaymentAt: t.supply.at });
+  await t.seal().expect(409);
+  t.histories.set(t.doc.id, t.external);
+  t.supplies.delete(t.doc.id);
+  await t.seal().expect(409);
+  t.supplies.set(t.doc.id, t.supply);
+  await t.seal().expect(201);
+  const before = await packets(t.doc.id);
+  await t.ret(await t.claim()).expect(201);
+  expect((await t.readFinal()).readiness?.records[0]?.state).toBe('Invalidated');
+  t.changeRate();
+  expect((await t.readFinal()).holds).toContain('tax');
+  expect(await packets(t.doc.id)).toEqual(before);
+}, 30000);
+it('private preparation aborts on failed audit or permission withdrawal at commit, then rejects corrupted evidence', async () => {
+  const t = await preparationTrial();
+  const original = AuditLog.create.bind(AuditLog);
+  const fail = vi
+    .spyOn(AuditLog, 'create')
+    .mockRejectedValueOnce(new Error('Fictional audit interruption'));
+  try {
+    await t.seal().expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect(await packets(t.doc.id)).toEqual([]);
+  let changed = 0;
+  const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    const result = await original(...args);
+    changed += (
+      await Role.updateOne({ _id: t.judge.role }, { $pull: { permissions: rights.finalReview } })
+    ).modifiedCount;
+    return result;
+  }) as typeof original);
+  try {
+    await t.seal().expect(403);
+  } finally {
+    race.mockRestore();
+  }
+  expect(changed).toBe(1);
+  expect(await packets(t.doc.id)).toEqual([]);
+  expect(
+    await AuditLog.countDocuments({ entityType: 'invoice_preparation', entityId: t.doc.id }),
+  ).toBe(0);
+  await Role.updateOne({ _id: t.judge.role }, { $addToSet: { permissions: rights.finalReview } });
+  await t.seal(t.act(await t.readFinal(), 'prepare')).expect(201);
+  await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne({ kind: 'invoice-preparation', orderId: t.doc.id }, { $set: { reason: 'Altered' } });
+  await t.read(t.judge.token, t.inspect(t.ref)).expect(409);
+}, 30000);
+
+it('private preparation rehearses synthetic numbering, interrupted work, bounded retry and matching receipts in isolation', async () => {
+  const t = await preparationTrial();
+  await t.seal().expect(201);
+  const [snapshot] = await packets(t.doc.id);
+  const p = {
+    preparation: snapshot!.preparation,
+    fingerprint: snapshot!.fingerprint,
+    approved: snapshot!.approved,
+  };
+  const fake = rehearsal();
+  const extra = (suffix: string) => ({ ...p, preparation: 'MOCK-INPUT-' + suffix });
+  const before = await Counter.find().lean();
+  await expect(fake.prepare(p, true)).rejects.toThrow('Interrupted before commit');
+  expect(await fake.jobs()).toEqual([]);
+  const [a, b, c, d, e] = await Promise.all([
+    fake.prepare(p),
+    fake.prepare(p),
+    fake.prepare(extra('C')),
+    fake.prepare(extra('D')),
+    fake.prepare(extra('E')),
+  ]);
+  expect(a).toEqual(b);
+  expect(new Set([a.identity, c.identity, d.identity, e.identity]).size).toBe(4);
+  expect((await fake.jobs()).map((j) => j.identity)).toEqual([
+    'MOCK-ONLY-00000001',
+    'MOCK-ONLY-00000002',
+    'MOCK-ONLY-00000003',
+    'MOCK-ONLY-00000004',
+  ]);
+  await expect(fake.prepare({ ...p, fingerprint: 'changed' })).rejects.toThrow(
+    'Conflicting replay',
+  );
+  const uncertain = await fake.record(p, 'interrupt');
+  expect(uncertain.state).toBe('uncertain');
+  await expect(fake.record(p, 'retry')).rejects.toThrow('Reconciliation required');
+  await expect(fake.record(p, 'ack', fake.ack(c, 1))).rejects.toThrow('Unmatched response');
+  const success = await fake.record(p, 'ack', fake.ack(a, 1));
+  expect(success.state).toBe('successful');
+  expect(await fake.record(p, 'ack', fake.ack(a, 1))).toEqual(success);
+  await expect(fake.record(extra('C'), 'ack', fake.ack(c, 1))).rejects.toThrow(
+    'Unreconciled receipt',
+  );
+  expect((await fake.record(extra('C'), 'refused')).state).toBe('failed');
+  await expect(fake.record(extra('C'), 'retry')).rejects.toThrow('Reconciliation required');
+  expect((await fake.record(extra('D'), 'cancel')).state).toBe('cancelled');
+  expect((await fake.prepare(extra('D'))).identity).toBe(d.identity);
+  for (const i of [1, 2]) {
+    await fake.record(extra('E'), 'unknown');
+    expect(await fake.record(extra('E'), 'confirmed-unsent')).toMatchObject({
+      state: 'pending',
+      attempts: i,
+      payload: e.payload,
+      identity: e.identity,
+    });
+  }
+  await fake.record(extra('E'), 'unknown');
+  await expect(fake.record(extra('E'), 'confirmed-unsent')).rejects.toThrow(
+    'Reconciliation required',
+  );
+  expect((await fake.prepare(extra('F'))).identity).toBe('MOCK-ONLY-00000005');
+  expect(await Counter.find().lean()).toEqual(before);
+  expect(await packets(t.doc.id)).toEqual([snapshot]);
+}, 30000);
+
+it('private preparation refuses an expired previous share and a revoked draft session while preserving the original approvals', async () => {
+  const t = await preparationTrial('0.5');
+  t.advance(60000);
+  const next = await t.approve(await t.create(['0.5']));
+  const path = t.inspect(next.current!.reference);
+  const get = async () => (await t.read(t.judge.token, path).expect(200)).body.data as Simulation;
+  const previous = await get();
+  expect(previous.readiness?.canPrepare).toBe(true);
+  await t.post(t.judge, path, t.act(previous, 'prepare')).expect(201);
+  const initial = await get();
+  expect(initial.readiness?.records[0]?.expiresAt).toBe(t.checked.current!.expiresAt);
+  t.advance(840000);
+  const after = await get();
+  expect(after.approval).toBe('Current');
+  expect(after.readiness?.holds).toContain('stale');
+  expect(after.readiness?.records[0]?.state).toBe('Expired');
+  await t.post(t.judge, path, t.act(previous, 'prepare')).expect(409);
+  await Session.updateMany({ userId: t.inspector.id }, { revokedAt: new Date() });
+  const denied = await get();
+  expect(denied.approval).toBe('Invalidated');
+  expect(denied.history).toEqual(previous.history);
+  await t.post(t.judge, path, t.act(denied, 'prepare')).expect(409);
+  expect(await packets(t.doc.id)).toHaveLength(1);
 }, 30000);
 
 async function invoiceRead(t: Pick<Awaited<ReturnType<typeof pickingTrial>>, 'read' | 'doc'>) {

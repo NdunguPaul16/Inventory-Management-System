@@ -35,6 +35,7 @@ import { clock, transaction, eventStore, period } from './review-trial.js';
 import { warehouseOptions } from './warehouses.js';
 import { requireOrders, type StoredOrder } from './order-store.js';
 import { invoiceEvidence } from './invoice-check.js';
+import { inspectPreparation, savePreparation } from './invoice-preparation.js';
 
 // This attestation has no HTTP writer. Require an affirmative, order-specific fixture
 // statement independent of the stock issue and the external claims sample.
@@ -59,15 +60,16 @@ const permissions = {
   withdraw: grant.simulationWithdraw,
   approve: grant.simulationReview,
   reject: grant.simulationReview,
+  prepare: grant.finalReview,
 };
-type Witness = { id: string; person: string; stamp: string; sessionId: string };
-type Event = {
+export type Witness = { id: string; person: string; stamp: string; sessionId: string };
+export type SimulationEvent = {
   _id: string;
   kind: typeof kind;
   orderId: string;
   sequence: number;
   fingerprint: string;
-  action: SimulationCommand['action'];
+  action: Exclude<SimulationCommand['action'], 'prepare'>;
   actor: Witness;
   prepared: Witness;
   proof: string;
@@ -80,6 +82,7 @@ type Event = {
     deliveries: Simulation['deliveries'];
   };
 };
+type Event = SimulationEvent;
 type Scope = { orderId: string } | { reference: string };
 function check(ok: unknown): asserts ok {
   if (!ok) throw AppError.conflict('Refresh invoice evidence.');
@@ -248,7 +251,10 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
     allow(actor.sites !== 'all' && simulationAccess.every(has));
     if (review) allow(has(grant.simulationReview));
     if (cmd)
-      allow(has(permissions[cmd.action]) && review === ['approve', 'reject'].includes(cmd.action));
+      allow(
+        has(permissions[cmd.action]) &&
+          review === ['approve', 'reject', 'prepare'].includes(cmd.action),
+      );
     const sites = (await warehouseOptions(actor.sites, s)).map((l) => l.id);
     const id = review
       ? (await table.findOne({ kind, 'record.reference': scope.reference }, { session: s }))
@@ -335,6 +341,19 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       )
         actions.push('create');
     }
+    const readiness = await inspectPreparation({
+      ctx,
+      session: s,
+      order,
+      active,
+      events,
+      selected,
+      approval,
+      review,
+      eligible: !holds.length,
+      reviewer: review && has(grant.finalReview),
+      currentWitness: (w) => witnessCurrent(ctx, s, w, site),
+    });
     const binding = digest([
       id,
       actor.stamp,
@@ -344,6 +363,7 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       events.at(-1)?._id,
       actions,
       approval,
+      readiness,
     ]);
     const body = simulationResponse.parse({
       data: {
@@ -358,6 +378,7 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
         current,
         approval,
         actions,
+        readiness,
         lines: rows.map(({ whole, handedOver, prior, available }, i) => ({
           whole,
           handedOver,
@@ -368,7 +389,7 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
         })),
       },
     });
-    return { body, actor, order, selected, events, prior, handed, proof, attestation };
+    return { body, actor, order, selected, events, prior, handed, proof, attestation, active };
   }
   return transaction(ctx, !!cmd, async (session) => {
     const state = await load(session);
@@ -384,7 +405,43 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       await verify();
       return { status: 200, body };
     }
+    if (cmd.action === 'prepare') {
+      check(selected && current && cmd.reference === current.reference);
+      const created = await savePreparation({
+        ctx,
+        active: state.active,
+        session,
+        actor,
+        order,
+        selected,
+        events,
+        command: cmd,
+        data: body.data,
+        fingerprint,
+        replayId,
+      });
+      const after = created ? await load(session) : state;
+      if (created)
+        check(
+          after.body.data.readiness?.records.some(
+            (r) =>
+              r.reference === current.reference &&
+              r.revision === current.revision &&
+              r.state === 'Current',
+          ),
+        );
+      await verify();
+      return { status: created ? 201 : 200, body: after.body };
+    }
     const old = await table.findOne({ _id: replayId }, { session });
+    check(
+      !(await db
+        .collection(eventStore)
+        .findOne(
+          { kind: 'invoice-preparation', request: replayId },
+          { session, projection: { _id: 1 } },
+        )),
+    );
     if (old) {
       check(
         old.fingerprint === fingerprint &&
