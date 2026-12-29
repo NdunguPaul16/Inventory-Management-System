@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { documentStatus, documentAction } from './invoice-document.js';
 import { invoiceCheckAccess, invoiceCheckResponse, invoiceReasons } from './invoice-check.js';
 import { commercialRights as rights } from './permission-catalogue.js';
 import { orderDocument } from './sales-orders.js';
@@ -50,6 +51,19 @@ export const simulationCommand = z.discriminatedUnion('action', [
   z.strictObject({ ...common, ...target, action: z.literal('approve'), reason }),
   z.strictObject({ ...common, ...target, action: z.literal('reject'), reason }),
   z.strictObject({ ...common, ...target, action: z.literal('prepare'), reason }),
+  z.strictObject({
+    ...common,
+    ...target,
+    action: z.literal('document'),
+    preparation: documentAction,
+  }),
+  z.strictObject({ ...common, ...target, action: z.literal('mock'), preparation: documentAction }),
+  z.strictObject({
+    ...common,
+    ...target,
+    action: z.literal('preview'),
+    preparation: documentAction,
+  }),
 ]);
 export type SimulationCommand = z.infer<typeof simulationCommand>;
 export const simulationRevision = z.strictObject({
@@ -116,6 +130,7 @@ export const simulationResponse = z.strictObject({
     approval: z.enum(['None', 'Current', 'Expired', 'Invalidated']),
     actions: z.array(z.enum(['create', 'edit', 'approve', 'reject', 'withdraw'])),
     readiness: preparationCheck.optional(),
+    document: documentStatus.optional(),
     lines: z
       .array(
         z.strictObject({
