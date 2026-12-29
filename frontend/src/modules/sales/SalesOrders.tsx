@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import {
   commercialRights as grant,
   invoiceCheckAccess,
+  simulationAccess,
   orderResponse,
   orderPage,
   orderPreview,
@@ -19,6 +20,7 @@ import { PageHeader } from '../../components/Card';
 import { field, primary, secondary, problem } from './display';
 import { PrintCopy } from './DraftDocument';
 import { InvoiceCheckPanel } from './InvoiceCheckPanel';
+import { InvoiceSimulation } from './InvoiceSimulation';
 
 export const ordersPath = '/sales/reviews/orders';
 const money = (n: number) => 'KES ' + kesText(n);
@@ -227,6 +229,9 @@ function Document({ id }: { id: string }) {
           order={result.data.data}
           refreshOrder={() => void result.refetch()}
         />
+      )}
+      {user && simulationAccess.every((g) => user.permissions.includes(g)) && (
+        <InvoiceSimulation key={user.id + ':simulation:' + id} orderId={id} />
       )}
       <div className="flex flex-wrap gap-2">
         {user?.permissions.includes(grant.print) && (

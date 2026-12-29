@@ -1,6 +1,7 @@
 import { OrderDirectory, ordersPath } from './SalesOrders';
 import { ReviewDirectory } from './CommercialReview';
-import { commercialRights, orderPage } from '@ims/shared';
+import { commercialRights, orderPage, simulationAccess } from '@ims/shared';
+import { InvoiceSimulation } from './InvoiceSimulation';
 import { WarehouseCheck } from './WarehouseCheck';
 import { useCallback, useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -258,6 +259,12 @@ export default function DraftSalesPage() {
           Commercial reviews
         </button>
       )}
+      {!form &&
+        !id &&
+        user &&
+        [...simulationAccess, commercialRights.simulationReview].every((g) =>
+          user.permissions.includes(g),
+        ) && <InvoiceSimulation key={user.id} />}
       {notice && (
         <p role="status" className="mb-4 text-green-800">
           {notice}

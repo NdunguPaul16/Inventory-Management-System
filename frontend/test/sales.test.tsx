@@ -9,7 +9,13 @@ import {
   sessionBody,
   testUser,
 } from './utils';
-import { commercialRights as rights, draftRights, invoiceCheckAccess } from '@ims/shared';
+import {
+  commercialRights as rights,
+  draftRights,
+  invoiceCheckAccess,
+  simulationAccess,
+  simulationWarning,
+} from '@ims/shared';
 import { example } from './sales-fixture';
 const full = ['customers.read', 'inventory.items.read', ...Object.values(draftRights)];
 const { lines, priceSource, priceReason, ...summary } = example;
@@ -478,10 +484,22 @@ it('requires a deliberate second action and retries an uncertain confirmation wi
     requestId: expect.any(String),
   });
 });
-async function openEvidence(respond: () => Response) {
+async function openEvidence(
+  respond: () => Response,
+  simulation?: (body: Record<string, unknown>) => Response,
+) {
   const mock = start(
-    [...new Set([...orderAccess, ...invoiceCheckAccess])],
-    (url) => {
+    [
+      ...new Set([
+        ...orderAccess,
+        ...invoiceCheckAccess,
+        ...(simulation
+          ? [...simulationAccess, rights.simulationCreate, rights.simulationEdit]
+          : []),
+      ]),
+    ],
+    (url, body) => {
+      if (simulation && url.endsWith('/simulations/prepare/' + order.id)) return simulation(body);
       if (url.endsWith('/orders/search'))
         return jsonResponse(200, {
           sites: [site],
@@ -565,6 +583,136 @@ it('withholds invoice evidence after denial and never displays server details', 
   expect(screen.queryByText(/DN-2026|Payment recorded|private/)).toBeNull();
 });
 
+const none = { base: '0', quantity: '0', netCents: 0, taxCents: 0, grossCents: 0 };
+const one = { base: '10', quantity: '1', netCents: 125, taxCents: 20, grossCents: 145 };
+const two = { base: '20', quantity: '2', netCents: 250, taxCents: 40, grossCents: 290 };
+const sim = {
+  order,
+  checkedAt: order.confirmedAt,
+  warning: simulationWarning,
+  canIssue: false,
+  binding: 'd'.repeat(64),
+  holds: [],
+  deliveries: assessmentResult.deliveries,
+  current: null,
+  history: [],
+  approval: 'None',
+  actions: ['create'],
+  lines: [
+    { whole: false, handedOver: '20', prior: none, available: two, remaining: two, unclaimed: two },
+  ],
+};
+const pending = {
+  reference: 'SIM-' + 'A'.repeat(24),
+  revision: 1,
+  status: 'Pending',
+  at: order.confirmedAt,
+  reason: null,
+  expiresAt: null,
+  lines: [one],
+  totals: { netCents: 125, taxCents: 20, grossCents: 145 },
+};
+const opened = {
+  ...sim,
+  current: pending,
+  history: [pending],
+  actions: ['edit'],
+  binding: '9'.repeat(64),
+  lines: [{ ...sim.lines[0], unclaimed: one, remaining: one }],
+};
+it('keeps base quantities through view changes and retries a lost private simulation with one request', async () => {
+  const attempts: object[] = [];
+  await openEvidence(list, (body) => {
+    if (!body.action) return jsonResponse(200, { data: sim });
+    attempts.push(body);
+    if (attempts.length === 1) throw Error('Connection interrupted');
+    return jsonResponse(200, { data: opened });
+  });
+  await userEvent.click(button('Check draft eligibility'));
+  const input = await screen.findByLabelText(/Quantity in PCS/);
+  await userEvent.clear(input);
+  await userEvent.type(input, '5');
+  expect(button('Save private draft')).toBeDisabled();
+  await userEvent.clear(input);
+  await userEvent.type(input, '10');
+  expect(screen.getByText('Draft total · KES 1.25 net + 0.20 tax = 1.45')).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(/Original terms, reconciliation/).closest('details')).toHaveAttribute(
+    'open',
+  );
+  expect(input).toHaveValue('10');
+  await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+  expect(input).toHaveValue('10');
+  expect(screen.getByText(simulationWarning)).toBeVisible();
+  await userEvent.click(button('Save private draft'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Retry same request' }));
+  await screen.findByText(pending.reference);
+  expect(screen.getByText(/Give the private reference/)).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0]).toEqual(attempts[1]);
+  expect(attempts[1]).toEqual({
+    action: 'create',
+    requestId: expect.any(String),
+    binding: sim.binding,
+    quantities: ['10'],
+  });
+  expect(button('Save revised simulation')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /approve simulation|issue invoice/i })).toBeNull();
+});
+it('keeps fiscal holds visible in either experience and clears stale drafts after access loss', async () => {
+  let active = true;
+  await openEvidence(list, () =>
+    active
+      ? jsonResponse(200, { data: { ...sim, holds: ['returns', 'payment'], actions: [] } })
+      : jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'hidden history' } }),
+  );
+  await userEvent.click(button('Check draft eligibility'));
+  await screen.findByText('Preparation on hold');
+  expect(screen.getByText(/Payment recorded/)).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(screen.getByText(/Return history needs/)).toBeVisible();
+  expect(screen.queryByText('Save private draft')).toBeNull();
+  active = false;
+  await userEvent.click(button('Reload saved draft'));
+  await screen.findByText(/Draft unavailable/);
+  expect(screen.queryByText(/Payment recorded|hidden history/)).toBeNull();
+});
+it('supports reference-only independent review and preserves reasons when switching', async () => {
+  const writes: object[] = [];
+  start(
+    [...simulationAccess, rights.simulationReview],
+    (url, body) => {
+      if (url.endsWith('/simulations/review/' + pending.reference)) {
+        if (body.action) writes.push(body);
+        return jsonResponse(200, { data: { ...opened, actions: ['approve', 'reject'] } });
+      }
+      return list();
+    },
+    true,
+  );
+  const ref = await screen.findByLabelText('Private draft reference', {}, lazyRouteWait);
+  await userEvent.type(ref, pending.reference);
+  await userEvent.click(button('Open private draft'));
+  const reason = await screen.findByLabelText(/Reason for decision/);
+  expect(button('Approve simulation only')).toBeDisabled();
+  await userEvent.type(reason, 'Supply checked');
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(reason).toHaveValue('Supply checked');
+  expect(ref).toHaveValue(pending.reference);
+  expect(screen.queryByText('Save revised simulation')).toBeNull();
+  await userEvent.click(button('Approve simulation only'));
+  expect(writes).toEqual([
+    {
+      reference: pending.reference,
+      revision: 1,
+      action: 'approve',
+      reason: 'Supply checked',
+      requestId: expect.any(String),
+      binding: opened.binding,
+    },
+  ]);
+});
+
 it('keeps print and export separate and clears denied order history', async () => {
   let unavailable = false;
   start([...orderAccess, rights.export, '*'], (url) => {
@@ -594,6 +742,7 @@ it('keeps print and export separate and clears denied order history', async () =
   await screen.findByText('Total KES 2.90');
   expect(button('Export order Excel')).toBeVisible();
   expect(screen.queryByText('Check invoice evidence')).toBeNull();
+  expect(screen.queryByText('Check draft eligibility')).toBeNull();
   expect(screen.queryByText('Print order')).toBeNull();
   unavailable = true;
   await userEvent.click(button('Back to orders'));
