@@ -24,6 +24,7 @@ export { commercialRights } from './permission-catalogue.js';
 export * from './sale-tax.js';
 export * from './sales-orders.js';
 export * from './invoice-check.js';
+export * from './invoice-simulation.js';
 export * from './picking.js';
 export * from './delivery.js';
 export * from './issues.js';
