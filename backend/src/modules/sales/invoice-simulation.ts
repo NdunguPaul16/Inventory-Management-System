@@ -36,6 +36,7 @@ import { warehouseOptions } from './warehouses.js';
 import { requireOrders, type StoredOrder } from './order-store.js';
 import { invoiceEvidence } from './invoice-check.js';
 import { inspectPreparation, savePreparation } from './invoice-preparation.js';
+import { inspectDocument, recordDocument } from './invoice-document.js';
 
 // This attestation has no HTTP writer. Require an affirmative, order-specific fixture
 // statement independent of the stock issue and the external claims sample.
@@ -61,6 +62,9 @@ const permissions = {
   approve: grant.simulationReview,
   reject: grant.simulationReview,
   prepare: grant.finalReview,
+  document: grant.document,
+  mock: grant.document,
+  preview: grant.documentPrint,
 };
 export type Witness = { id: string; person: string; stamp: string; sessionId: string };
 export type SimulationEvent = {
@@ -69,7 +73,7 @@ export type SimulationEvent = {
   orderId: string;
   sequence: number;
   fingerprint: string;
-  action: Exclude<SimulationCommand['action'], 'prepare'>;
+  action: Exclude<SimulationCommand['action'], 'prepare' | 'document' | 'mock' | 'preview'>;
   actor: Witness;
   prepared: Witness;
   proof: string;
@@ -250,10 +254,14 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
     const has = (p: string) => actor.permissions.includes(p);
     allow(actor.sites !== 'all' && simulationAccess.every(has));
     if (review) allow(has(grant.simulationReview));
+    const documents = review && has(grant.finalReview) && has(grant.document);
+    const print = has(grant.print) && has(grant.documentPrint);
+    if (cmd && 'preparation' in cmd) allow(documents && (cmd.action !== 'preview' || print));
     if (cmd)
       allow(
         has(permissions[cmd.action]) &&
-          review === ['approve', 'reject', 'prepare'].includes(cmd.action),
+          review ===
+            ['approve', 'reject', 'prepare', 'document', 'mock', 'preview'].includes(cmd.action),
       );
     const sites = (await warehouseOptions(actor.sites, s)).map((l) => l.id);
     const id = review
@@ -354,6 +362,18 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       reviewer: review && has(grant.finalReview),
       currentWitness: (w) => witnessCurrent(ctx, s, w, site),
     });
+    const documentState =
+      documents && selected
+        ? await inspectDocument({
+            ctx,
+            session: s,
+            selected,
+            active,
+            readiness,
+            print,
+            currentWitness: (w) => witnessCurrent(ctx, s, w, site),
+          })
+        : null;
     const binding = digest([
       id,
       actor.stamp,
@@ -364,6 +384,7 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
       actions,
       approval,
       readiness,
+      ...(documentState ? [documentState.proof] : []),
     ]);
     const body = simulationResponse.parse({
       data: {
@@ -379,6 +400,7 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
         approval,
         actions,
         readiness,
+        ...(documentState && { document: documentState.status }),
         lines: rows.map(({ whole, handedOver, prior, available }, i) => ({
           whole,
           handedOver,
@@ -389,7 +411,19 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
         })),
       },
     });
-    return { body, actor, order, selected, events, prior, handed, proof, attestation, active };
+    return {
+      body,
+      actor,
+      order,
+      selected,
+      events,
+      prior,
+      handed,
+      proof,
+      attestation,
+      active,
+      documentState,
+    };
   }
   return transaction(ctx, !!cmd, async (session) => {
     const state = await load(session);
@@ -404,6 +438,23 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
     if (!cmd) {
       await verify();
       return { status: 200, body };
+    }
+    if ('preparation' in cmd) {
+      check(state.documentState);
+      const created = await recordDocument({
+        ctx,
+        session,
+        state: state.documentState,
+        actor,
+        cmd,
+        binding,
+        replayId,
+        fingerprint,
+      });
+      const after = created ? await load(session) : state;
+      check(after.documentState?.status.record && !after.documentState.status.hold);
+      await verify();
+      return { status: created ? 201 : 200, body: after.body };
     }
     if (cmd.action === 'prepare') {
       check(selected && current && cmd.reference === current.reference);

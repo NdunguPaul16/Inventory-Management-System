@@ -1,5 +1,6 @@
 import { orderTable } from '../src/modules/sales/order-store.js';
 import { rehearsal } from './fiscal-rehearsal.js';
+import { localMatch, mockPayload, type MockCheck } from '../src/modules/sales/mock-fiscal.js';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -255,6 +256,8 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const downstream = new Set<string>();
   const histories = new Map<string, unknown>();
   const supplies = new Map<string, unknown>();
+  const parties = new Map<string, unknown>();
+  const mock: { respond?: (input: MockCheck) => unknown } = {};
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
@@ -263,6 +266,8 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     clearForCorrection: (orderId) => !downstream.has(orderId),
     invoiceHistory: (orderId) => histories.get(orderId),
     invoiceSupply: (orderId) => supplies.get(orderId),
+    documentParties: (id) => parties.get(id),
+    mockResponse: (input) => (mock.respond ? mock.respond(input) : localMatch(input.payload)),
     policy: () => policy,
     now: () => new Date(time),
   });
@@ -296,6 +301,8 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     downstream,
     histories,
     supplies,
+    parties,
+    mock,
     reviewer,
     verified,
     sites,
@@ -2589,9 +2596,9 @@ it('invoice simulation revalidates the preparer, rejects corrupted history and w
 }, 30000);
 
 const sealRights = [...simulationAccess, rights.simulationReview, rights.finalReview];
-async function preparationTrial(portion = '1') {
+async function preparationTrial(portion = '1', additional: string[] = []) {
   const t = await draftTrial();
-  const judge = await person(sealRights);
+  const judge = await person([...sealRights, ...additional]);
   t.enroll(judge);
   const saved = await t.create([portion]);
   const ref = saved.current!.reference;
@@ -2604,6 +2611,243 @@ async function preparationTrial(portion = '1') {
   const post = (body: object = cmd, a = judge) => t.post(a, t.inspect(ref), body);
   return { ...t, judge, ref, readFinal: read, prior, checked, cmd, seal: post };
 }
+const docRights = [rights.document, rights.print, rights.documentPrint];
+async function documentTrial() {
+  const t = await preparationTrial('0.5', docRights);
+  const evidence = {
+    orderId: t.doc.id,
+    warehouseId,
+    customerId,
+    version: 1,
+    seller: { name: 'Example seller', address: 'Example Road', marker: 'MOCK-SELLER-111' },
+    buyer: { name: t.doc.customer.name, address: 'Example Street', marker: 'MOCK-BUYER-222' },
+  };
+  t.parties.set(t.doc.id, evidence);
+  await t.seal().expect(409);
+  const ready = (await t.seal(t.act(await t.readFinal(), 'prepare')).expect(201)).body
+    .data as Simulation;
+  expect(ready.document).toMatchObject({ available: true, record: null });
+  const command = (v: Simulation, action = 'document') => ({
+    requestId: randomUUID(),
+    action,
+    reference: v.current!.reference,
+    revision: v.current!.revision,
+    preparation: v.readiness!.records[0]!.preparation,
+    binding: v.binding,
+  });
+  const send = async (v = ready, action = 'document'): Promise<Simulation> =>
+    (await t.seal(command(v, action)).expect(201)).body.data;
+  const journal = () =>
+    mongoose.connection
+      .db!.collection('sales_review_events')
+      .find({ kind: 'invoice-document', orderId: t.doc.id })
+      .sort({ sequence: 1 })
+      .toArray();
+  const initial = await mongoose.connection
+    .db!.collection('sales_review_events')
+    .countDocuments({ kind: 'invoice-document', action: 'document' });
+  const slot = (offset: number) => String(initial + offset).padStart(8, '0');
+  return { ...t, evidence, ready, command, send, journal, slot };
+}
+it('fictional document preserves the approved partial, reconciles the mock and leaves business records unchanged', async () => {
+  const t = await documentTrial();
+  const other = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
+    );
+  const before = await other();
+  const saved = await packets(t.doc.id);
+  const view = await t.send();
+  const d = view.document!.record!;
+  expect(d).toMatchObject({
+    reference: 'MOCK-DOC-' + t.slot(1),
+    preparation: t.ready.readiness!.records[0]!.preparation,
+    order: t.doc.number,
+    deliveries: t.supply.deliveries,
+    seller: t.evidence.seller,
+    buyer: t.evidence.buyer,
+    lines: [{ quantity: '0.5', unitCents: 100, netCents: 50, taxCents: 8, grossCents: 58 }],
+    grossCents: 58,
+  });
+  const payload = mockPayload(d);
+  expect(view.document!.payload).toBe(payload.identity);
+  expect(JSON.stringify(view)).not.toMatch(
+    /cost|margin|profit|sessionId|supplyId|person|fingerprint|floorBps|auditId|stamp|fiscalId|invoiceNumber/i,
+  );
+  const checked = await t.send(view, 'mock');
+  expect(checked.document!.history.at(-1)).toMatchObject({
+    state: 'matched',
+    receipt: 'MOCK-ACK-' + t.slot(1),
+  });
+  await t.seal(t.command(checked, 'mock')).expect(409);
+  const printed = await t.send(checked, 'preview');
+  expect(printed.canIssue).toBe(false);
+  expect(printed.document!.record).toEqual(d);
+  expect((await t.journal())[0]!.payload).toEqual(payload);
+  expect(await packets(t.doc.id)).toEqual(saved);
+  expect(await other()).toEqual(before);
+  expect(
+    await AuditLog.countDocuments({ entityType: 'invoice_document', entityId: t.doc.id }),
+  ).toBe(3);
+}, 30000);
+it('fictional document serializes competing preparation, recognizes a lost reply and preserves failed or cancelled slots', async () => {
+  const t = await documentTrial();
+  const first = t.command(t.ready);
+  const second = t.command(t.ready);
+  const race = await Promise.all([t.seal(first), t.seal(second)]);
+  expect(race.map((r) => r.status).sort()).toEqual([201, 409]);
+  const won = race[0].status === 201 ? first : second;
+  await t.seal(won).expect(200);
+  const view = await t.readFinal();
+  await t.seal({ ...won, action: 'preview' }).expect(409);
+  expect(await t.journal()).toHaveLength(1);
+  t.mock.respond = ({ payload }) => ({
+    ...localMatch(payload),
+    result: 'cancelled',
+    receipt: null,
+  });
+  expect((await t.send(view, 'mock')).document!.history.at(-1)?.state).toBe('cancelled');
+  const later = await t.approve(await t.create(['0.5']));
+  const path = t.inspect(later.current!.reference);
+  const next = (await t.read(t.judge.token, path).expect(200)).body.data as Simulation;
+  const prepared = (await t.post(t.judge, path, t.act(next, 'prepare')).expect(201)).body.data;
+  const doc = (await t.post(t.judge, path, t.command(prepared)).expect(201)).body.data;
+  expect(doc.document.record.reference).toBe('MOCK-DOC-' + t.slot(2));
+  t.mock.respond = ({ payload }) => ({ ...localMatch(payload), result: 'rejected', receipt: null });
+  const rejected = (await t.post(t.judge, path, t.command(doc, 'mock')).expect(201)).body.data;
+  expect(rejected.document.history.at(-1).state).toBe('rejected');
+  await t.post(t.judge, path, t.command(rejected, 'mock')).expect(409);
+}, 30000);
+it('fictional document refuses to credit a mock receipt twice across distinct partials', async () => {
+  const t = await documentTrial();
+  const first = await t.send(await t.send(), 'mock');
+  const receipt = first.document!.history.at(-1)!.receipt;
+  expect(receipt).toBe('MOCK-ACK-' + t.slot(1));
+  const later = await t.approve(await t.create(['0.5']));
+  const path = t.inspect(later.current!.reference);
+  const next = (await t.read(t.judge.token, path).expect(200)).body.data as Simulation;
+  const prepared = (await t.post(t.judge, path, t.act(next, 'prepare')).expect(201)).body.data;
+  const doc = (await t.post(t.judge, path, t.command(prepared)).expect(201)).body.data;
+  t.mock.respond = ({ payload }) => ({ ...localMatch(payload), receipt });
+  const checked = (await t.post(t.judge, path, t.command(doc, 'mock')).expect(201)).body.data;
+  expect(checked.document.history.at(-1)).toMatchObject({ state: 'conflict', receipt: null });
+  expect((await t.readFinal()).document!.history.at(-1)).toMatchObject({
+    state: 'matched',
+    receipt,
+  });
+  expect((await t.view()).lines[0]!.remaining.grossCents).toBe(0);
+}, 30000);
+it('fictional document requires reconciliation after interruption and only accepts a matching delayed acknowledgement once', async () => {
+  const t = await documentTrial();
+  const view = await t.send();
+  const modes: string[] = [];
+  t.mock.respond = ({ mode, payload }) => {
+    modes.push(mode);
+    if (mode === 'check') throw Error('interrupted');
+    return localMatch(payload);
+  };
+  const cmd = t.command(view, 'mock');
+  const waiting = (await t.seal(cmd).expect(201)).body.data as Simulation;
+  expect(waiting.document!.history.at(-1)?.state).toBe('uncertain');
+  await t.seal(cmd).expect(200);
+  await t.seal(t.command(view, 'mock')).expect(409);
+  const late = t.command(waiting, 'mock');
+  const replies = await Promise.all([t.seal(late), t.seal(late)]);
+  expect(replies.map((r) => r.status).sort()).toEqual([200, 201]);
+  expect(modes).toEqual(['check', 'reconcile']);
+  expect((await t.readFinal()).document!.history.map((h) => h.state)).toEqual([
+    'pending',
+    'uncertain',
+    'matched',
+  ]);
+}, 30000);
+it('fictional document permits one retry on verified non-receipt, then freezes conflicting evidence', async () => {
+  const t = await documentTrial();
+  const view = await t.send();
+  t.mock.respond = () => null;
+  const waiting = await t.send(view, 'mock');
+  t.mock.respond = ({ payload }) => ({ ...localMatch(payload), result: 'not-sent', receipt: null });
+  const clear = await t.send(waiting, 'mock');
+  expect(clear.document!.history.at(-1)?.state).toBe('retryable');
+  t.mock.respond = ({ payload }) => ({ ...localMatch(payload), grossCents: 59 });
+  const conflict = await t.send(clear, 'mock');
+  expect(conflict.document!.history.at(-1)).toMatchObject({ state: 'conflict', receipt: null });
+  await t.seal(t.command(conflict, 'mock')).expect(409);
+}, 30000);
+it('fictional document requires private parties, warehouse, explicit grants, separate people and unexpired evidence', async () => {
+  const t = await documentTrial();
+  const cmd = t.command(t.ready);
+  expect((await t.review(t.ref)).document).toBeUndefined();
+  expect((await t.view()).document).toBeUndefined();
+  for (const who of [
+    await person([...sealRights, '*']),
+    await person([...sealRights, ...docRights]),
+  ]) {
+    t.enroll(who, t.verified.get(maker.id)!.person);
+    await t.seal(cmd, who).expect(403);
+  }
+  const star = await person([...sealRights, '*']);
+  t.enroll(star);
+  await t.seal(cmd, star).expect(403);
+  await t.seal({ ...cmd, amount: 1 }).expect(400);
+  t.sites.set(t.judge.id, [String(new Types.ObjectId())]);
+  await t.seal(cmd).expect(404);
+  t.sites.set(t.judge.id, [warehouseId]);
+  t.parties.delete(t.doc.id);
+  expect((await t.readFinal()).document?.hold).toBe('parties');
+  await t.seal(cmd).expect(409);
+  t.parties.set(t.doc.id, t.evidence);
+  const view = await t.send();
+  const viewer = await person([...sealRights, rights.document, rights.documentPrint]);
+  t.enroll(viewer);
+  await t.seal(t.command(view, 'preview'), viewer).expect(403);
+  t.parties.set(t.doc.id, { ...t.evidence, version: 2 });
+  expect((await t.readFinal()).document?.hold).toBe('changed');
+  await t.seal(t.command(view, 'mock')).expect(409);
+  t.parties.set(t.doc.id, t.evidence);
+  t.advance(900000);
+  await t.seal(t.command(view, 'preview')).expect(409);
+  await Session.updateMany({ userId: t.judge.id }, { revokedAt: new Date() });
+  await t.seal(cmd).expect(401);
+}, 30000);
+it('fictional document rolls back number and evidence on failed audit or simultaneous grant withdrawal', async () => {
+  const t = await documentTrial();
+  const cmd = t.command(t.ready);
+  const original = AuditLog.create.bind(AuditLog);
+  const fail = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('interrupted'));
+  try {
+    await t.seal(cmd).expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect(await t.journal()).toHaveLength(0);
+  const other = await person([...sealRights, ...docRights]);
+  t.enroll(other);
+  const independent = t.command(await t.readFinal(other));
+  const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    const result = await original(...args);
+    await Role.updateOne({ _id: other.role }, { $pull: { permissions: rights.document } });
+    return result;
+  }) as typeof original);
+  try {
+    await t.seal(independent, other).expect(403);
+  } finally {
+    race.mockRestore();
+  }
+  expect(await t.journal()).toHaveLength(0);
+  expect(
+    await AuditLog.countDocuments({ entityType: 'invoice_document', entityId: t.doc.id }),
+  ).toBe(0);
+  const made = (await t.seal(cmd).expect(201)).body.data;
+  expect(made.document.record.reference).toBe('MOCK-DOC-' + t.slot(1));
+  await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne({ kind: 'invoice-document', orderId: t.doc.id }, { $set: { identity: 'altered' } });
+  await t.read(t.judge.token, t.inspect(t.ref)).expect(409);
+}, 30000);
+
 const packets = (orderId: string) =>
   mongoose.connection
     .db!.collection('sales_review_events')

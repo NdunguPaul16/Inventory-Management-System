@@ -25,7 +25,7 @@ type Base = {
   order: StoredOrder;
   events: SimulationEvent[];
 };
-type Snapshot = {
+export type Snapshot = {
   _id: string;
   kind: typeof kind;
   orderId: string;
