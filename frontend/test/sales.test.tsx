@@ -850,6 +850,184 @@ it('keeps the final action unavailable to a draft reviewer without its exact gra
   expect(screen.getByText(/independent reviewer with final review access/)).toBeVisible();
 });
 
+const prepId = 'PREP-' + 'C'.repeat(24);
+const until = '2026-12-23T09:15:00.000Z';
+const sheet = {
+  warning: 'NOT ISSUED — SIMULATION ONLY',
+  reference: 'MOCK-DOC-00000001',
+  source: pending.reference,
+  revision: 2,
+  preparation: prepId,
+  generatedAt: order.confirmedAt,
+  suppliedAt: order.confirmedAt,
+  reviewedAt: order.confirmedAt,
+  approvedUntil: until,
+  order: order.number,
+  warehouse: order.warehouse,
+  deliveries: ['DN-2026-00001'],
+  seller: { name: 'Example seller', address: 'Example Road', marker: 'MOCK-SELLER-111' },
+  buyer: { name: order.customer.name, address: 'Example Street', marker: 'MOCK-BUYER-222' },
+  customerNo: order.customer.customerNo,
+  currency: 'KES',
+  pricing: 'exclusive',
+  discountCents: 0,
+  taxVersion: 1,
+  commercialVersion: 1,
+  partyVersion: 1,
+  independentReview: true,
+  lines: [
+    {
+      line: 1,
+      sku: 'TEST',
+      description: 'Example',
+      unit: 'BOX',
+      baseUnit: 'PCS',
+      factor: '10',
+      unitCents: 125,
+      treatment: { classification: 'standard', rateBps: 1600 },
+      ...one,
+    },
+  ],
+  ...pending.totals,
+};
+const readyView = {
+  ...finalView,
+  readiness: {
+    ...readiness,
+    canPrepare: false,
+    records: [
+      {
+        reference: pending.reference,
+        revision: 2,
+        preparation: prepId,
+        warning: preparationWarning,
+        reason: 'Reviewed goods',
+        at: order.confirmedAt,
+        expiresAt: until,
+        totals: pending.totals,
+        state: 'Current',
+      },
+    ],
+  },
+  document: {
+    available: true,
+    canPrint: false,
+    canCheck: false,
+    hold: null,
+    history: [],
+    record: null,
+    payload: null,
+  },
+};
+const built = {
+  ...readyView,
+  binding: '4'.repeat(64),
+  document: {
+    available: false,
+    canPrint: true,
+    canCheck: true,
+    hold: null,
+    history: [{ state: 'pending', at: order.confirmedAt, receipt: null }],
+    record: sheet,
+    payload: 'MOCK-' + 'a'.repeat(64),
+  },
+};
+async function documentReview(answer: (body: Record<string, unknown>) => Response) {
+  start(
+    [
+      ...simulationAccess,
+      rights.simulationReview,
+      rights.finalReview,
+      rights.document,
+      rights.print,
+      rights.documentPrint,
+    ],
+    (url, body) =>
+      url.endsWith('/simulations/review/' + pending.reference) ? answer(body) : list(),
+    true,
+  );
+  const ref = await screen.findByLabelText('Private draft reference', {}, lazyRouteWait);
+  await userEvent.type(ref, pending.reference);
+  await userEvent.click(button('Open private draft'));
+  await screen.findByText('Fictional commercial document');
+  return ref;
+}
+it('keeps the fictional review choice across experiences, reconciles uncertainty and verifies print permission before rendering', async () => {
+  const writes: string[] = [];
+  const waiting = {
+    ...built,
+    document: {
+      ...built.document,
+      history: [
+        ...built.document.history,
+        { state: 'uncertain', at: order.confirmedAt, receipt: null },
+      ],
+    },
+  };
+  const done = {
+    ...built,
+    document: {
+      ...built.document,
+      canCheck: false,
+      history: [
+        ...waiting.document.history,
+        { state: 'matched', at: order.confirmedAt, receipt: 'MOCK-ACK-123' },
+      ],
+    },
+  };
+  const ref = await documentReview((body) => {
+    if (!body.action) return jsonResponse(200, { data: readyView });
+    writes.push(String(body.action));
+    expect(body.preparation).toBe(prepId);
+    return jsonResponse(201, {
+      data: writes.length === 1 ? built : writes.length === 2 ? waiting : done,
+    });
+  });
+  const create = button('Create fictional document');
+  expect(create).toBeDisabled();
+  const check = screen.getByRole('checkbox', { name: /I verified the quantities/ });
+  await userEvent.click(check);
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(check).toBeChecked();
+  expect(ref).toHaveValue(pending.reference);
+  await userEvent.click(create);
+  expect(await screen.findByText('Simulation total KES 1.45')).toBeVisible();
+  expect(screen.getByText(/Payload · MOCK-/)).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+  expect(screen.getByText(/NOT ISSUED/)).toBeVisible();
+  await userEvent.click(button('Run local check'));
+  expect(await screen.findByText(/Outcome unknown/)).toBeVisible();
+  expect(screen.queryByText('Run local check')).toBeNull();
+  await userEvent.click(button('Reconcile local result'));
+  expect(await screen.findByText(/Local match confirmed/)).toBeVisible();
+  const copies: string[] = [];
+  const printer = vi.spyOn(window, 'print').mockImplementation(() => {
+    copies.push(document.querySelector('#draft-sale-print thead')?.textContent ?? '');
+  });
+  try {
+    await userEvent.click(button('Print simulation preview'));
+    await vi.waitFor(() => expect(copies).toEqual([sheet.warning + ' · ' + sheet.reference]));
+    expect(writes).toEqual(['document', 'mock', 'mock', 'preview']);
+  } finally {
+    printer.mockRestore();
+  }
+});
+it('clears commercial evidence on denied print and never prints the cached sheet', async () => {
+  const printer = vi.spyOn(window, 'print').mockImplementation(() => {});
+  try {
+    await documentReview((body) =>
+      body.action ? jsonResponse(403, {}) : jsonResponse(200, { data: built }),
+    );
+    await userEvent.click(button('Print simulation preview'));
+    expect(await screen.findByText(/Draft unavailable/)).toBeVisible();
+    expect(screen.queryByText(/Simulation total/)).toBeNull();
+    expect(document.querySelector('#draft-sale-print')).toBeNull();
+    expect(printer).not.toHaveBeenCalled();
+  } finally {
+    printer.mockRestore();
+  }
+});
+
 it('keeps print and export separate and clears denied order history', async () => {
   let unavailable = false;
   start([...orderAccess, rights.export, '*'], (url) => {

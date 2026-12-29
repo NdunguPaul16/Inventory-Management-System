@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { DocumentReview, PrintSimulation } from './CommercialDocument';
 import {
   kesText,
   preparationHolds,
@@ -11,6 +12,7 @@ import {
   simulationTotal,
   simulationWarning,
   type Simulation,
+  type CommercialDocument,
   type SimulationCommand,
   type SimulationRevision,
 } from '@ims/shared';
@@ -450,11 +452,14 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState<SimulationCommand | null>(null);
+  const [copy, setCopy] = useState<CommercialDocument | null>(null);
+  const close = useCallback(() => setCopy(null), []);
   const reference = privateReference.safeParse(lookup).data;
   const current = result?.current;
   async function run(command?: SimulationCommand) {
     if (!orderId && !reference) return;
     setBusy(true);
+    setCopy(null);
     setError('');
     setMessage('');
     const path =
@@ -470,6 +475,20 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
         data.lines.length !== data.order.lines.length
       )
         throw Error('Scope changed');
+      if (command?.action === 'preview') {
+        const d = data.document;
+        if (
+          !d?.canPrint ||
+          d.hold ||
+          !d.record ||
+          d.record.source !== reference ||
+          d.record.revision !== command.revision ||
+          d.record.preparation !== command.preparation ||
+          (d.payload !== result?.document?.payload && !!result)
+        )
+          throw Error('Preview changed');
+        setCopy(d.record);
+      }
       setResult(data);
       setRetry(null);
       setMessage(
@@ -547,6 +566,7 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
       )}
       <p role="status">{busy ? 'Verifying draft…' : message}</p>
       {error && <p role="alert">{error}</p>}
+      {copy && <PrintSimulation doc={copy} close={close} />}
       {result && (
         <div key={result.binding} className="space-y-3">
           <p className="font-semibold">
@@ -608,6 +628,11 @@ export function InvoiceSimulation({ orderId }: { orderId?: string }) {
             {...props}
             reviewer={!orderId && !!user?.permissions.includes(commercialRights.finalReview)}
           />
+          {!orderId &&
+            user?.permissions.includes(commercialRights.document) &&
+            user.permissions.includes(commercialRights.finalReview) && (
+              <DocumentReview result={result} {...props} />
+            )}
         </div>
       )}
     </section>
