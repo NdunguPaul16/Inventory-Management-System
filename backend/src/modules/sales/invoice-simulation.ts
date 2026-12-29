@@ -4,6 +4,8 @@ import { Types, type ClientSession } from 'mongoose';
 import {
   addSimulationQuantity,
   assessSaleTax,
+  billingAccess,
+  checkPreparationTax,
   commercialRights as grant,
   pricingDay,
   simulationAccess,
@@ -27,6 +29,7 @@ import { customerCollection } from '../customers/model.js';
 import {
   allow,
   authority,
+  invoiceAudience,
   principal,
   type Authority,
   type ReviewContext,
@@ -91,7 +94,7 @@ export type SimulationEvent = {
   };
 };
 type Event = SimulationEvent;
-type Scope = { orderId: string } | { reference: string };
+type Scope = { orderId: string; billing?: true } | { reference: string };
 function check(ok: unknown): asserts ok {
   if (!ok) throw AppError.conflict('Refresh invoice evidence.');
 }
@@ -125,6 +128,8 @@ async function source(ctx: ReviewContext, s: ClientSession, order: StoredOrder, 
   const {
     result: { data },
     proof,
+    returned,
+    returnProofs,
   } = await invoiceEvidence(ctx, order, sites, s);
   const doc = order.document;
   const holds: Simulation['holds'] = data.reasons.filter((r) => r !== 'timing' && r !== 'partial');
@@ -178,7 +183,14 @@ async function source(ctx: ReviewContext, s: ClientSession, order: StoredOrder, 
       holds.push('tax');
     }
   }
-  return { data, attestation, holds, proof: digest([proof, attestation, holds]) };
+  return {
+    data,
+    attestation,
+    holds,
+    returned,
+    returnProofs,
+    proof: digest([proof, attestation, holds]),
+  };
 }
 
 function allocate(order: StoredOrder, prior: string[], quantities: string[], handed: string[]) {
@@ -257,11 +269,13 @@ export function simulationReader(
   const db = ctx.trial.db,
     table = db.collection<Event>(eventStore);
   const review = 'reference' in scope;
+  const billing = !review && scope.billing;
   return async function load(s: ClientSession) {
     const actor = await principal(ctx, 'reader', s);
     const has = (p: string) => actor.permissions.includes(p);
     allow(actor.sites !== 'all' && simulationAccess.every(has));
     if (review) allow(has(grant.simulationReview));
+    if (billing) allow(billingAccess.every(has) && ctx.trial.invoiceCustomers);
     const documents = review && has(grant.finalReview) && has(grant.document);
     const print = has(grant.print) && has(grant.documentPrint);
     const excel = has(grant.export) && has(grant.documentExport);
@@ -291,9 +305,8 @@ export function simulationReader(
     );
     if (!order) throw AppError.notFound();
     if (
-      review &&
       ctx.trial.invoiceCustomers &&
-      !ctx.trial.invoiceCustomers(actor.id)?.includes(order.document.customer.id)
+      !invoiceAudience(ctx, actor.id).includes(order.document.customer.id)
     )
       throw AppError.notFound();
     if (review) allow(order.creator !== actor.id && order.person !== actor.person);
@@ -323,7 +336,12 @@ export function simulationReader(
       : tail;
     if (review && !selected) throw AppError.notFound();
     const current = selected?.record ?? null;
-    const { data, attestation, proof, holds } = await source(ctx, s, order, sites);
+    const { data, attestation, proof, holds, returned, returnProofs } = await source(
+      ctx,
+      s,
+      order,
+      sites,
+    );
     const now = clock(ctx),
       site = order.document.warehouseId;
     const relevant = review ? events.filter((e) => e.record.reference === scope.reference) : events;
@@ -353,6 +371,7 @@ export function simulationReader(
     const handed = data.lines.map((l) => l.handedOver);
     const rows = allocate(order, prior, empty, handed);
     const open = allocate(order, used, empty, handed);
+    const potential = simulationTotal(open.map((l) => l.available));
     const actions: Simulation['actions'] = [];
     if (!review && isLast && has(grant.simulationWithdraw)) actions.push('withdraw');
     if (review && isLast && pending) actions.push('reject');
@@ -380,6 +399,27 @@ export function simulationReader(
       reviewer: review && has(grant.finalReview),
       currentWitness: (w) => witnessCurrent(ctx, s, w, site),
     });
+    if (billing) {
+      // The seller can compare all unclaimed handovers, never replace the approved
+      // price, extend a review or clear a hold through this extra entry point.
+      if (readiness.holds.includes('stale')) holds.push('staleReview');
+      if (approval === 'Expired') holds.push('expiredReview');
+      if (approval === 'Invalidated' || readiness.holds.includes('policy') || (pending && !fresh))
+        holds.push('reviewPolicy');
+      if (
+        readiness.holds.some((h) => h === 'earlier' || h === 'rounding') ||
+        !checkPreparationTax(order.document, {
+          lines: open.map((l) => l.available),
+          totals: potential,
+        }).matches
+      )
+        holds.push('allocation');
+      if (holds.length) {
+        const withdraw = actions.includes('withdraw');
+        actions.length = 0;
+        if (withdraw) actions.push('withdraw');
+      }
+    }
     const documentState =
       documents && selected
         ? await inspectDocument({
@@ -403,6 +443,7 @@ export function simulationReader(
       actions,
       approval,
       readiness,
+      ...(billing ? [holds, returnProofs] : []),
       ...(documentState ? [documentState.proof] : []),
     ]);
     const body = simulationResponse.parse({
@@ -441,6 +482,11 @@ export function simulationReader(
       proof,
       attestation,
       active,
+      evidence: data,
+      returned,
+      returnProofs,
+      used,
+      potential,
       documentState,
     };
   };
@@ -550,6 +596,10 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
         deliveries: body.data.deliveries,
       };
       lines = allocate(order, state.prior, cmd.quantities, state.handed).map((x) => x.draft);
+      if ('billing' in scope && scope.billing)
+        check(
+          checkPreparationTax(order.document, { lines, totals: simulationTotal(lines) }).matches,
+        );
       prepared = witness;
     } else {
       check(selected);

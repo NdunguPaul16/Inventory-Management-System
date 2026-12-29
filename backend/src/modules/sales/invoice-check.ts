@@ -18,7 +18,7 @@ import { requireIssues } from './issue-store.js';
 import { requireOrders, type StoredOrder } from './order-store.js';
 import { deliveryState } from './picking.js';
 import { eventsFor, returnsKind, returnLedger } from './return-ledger.js';
-import { allow, principal, type ReviewContext } from './review-access.js';
+import { allow, principal, invoiceAudience, type ReviewContext } from './review-access.js';
 import { clock, decisionFor, period, stores, transaction } from './review-trial.js';
 import { SaleQuantity as Q, warehouseOptions } from './warehouses.js';
 
@@ -197,7 +197,9 @@ export async function invoiceEvidence(
       issued: new Q(0),
       corrected: new Q(0),
       handedOver: new Q(0),
+      returned: new Q(0),
     }));
+    const returnProofs: string[] = [];
     const deliveries: InvoiceCheck['deliveries'] = [];
     for (const row of list) {
       const { note } = row;
@@ -222,6 +224,18 @@ export async function invoiceEvidence(
         ),
       );
       const ledger = await returnLedger(db, session, order, row, now);
+      // Physical custody only. Count a claim's latest revision once, across batches
+      // and serials. Never offset an order or infer settlement from a return.
+      if (ledger.events.length) {
+        returnProofs.push(ledger.chain);
+        const latest = new Map(ledger.events.map((e) => [e.record.reference, e.record]));
+        for (const r of latest.values())
+          for (const part of r.lines) {
+            const line = lines[part.line - 1];
+            check(line && part.baseUnit === doc.lines[part.line - 1]!.baseUnit);
+            line.returned = line.returned.plus(part.received ?? '0');
+          }
+      }
       const prior = changes.filter((c) => c.deliveryId === row._id);
       if (['Pending', 'Approved'].includes(prior.at(-1)?.record.status ?? ''))
         reasons.add('correction');
@@ -270,6 +284,8 @@ export async function invoiceEvidence(
     return {
       result,
       destinations,
+      returned: lines.map((l) => l.returned.toFixed()),
+      returnProofs,
       proof: digest([
         order.document,
         order.review.basis.binding,
@@ -297,13 +313,17 @@ export async function assessInvoice(ctx: ReviewContext, id: string) {
       { session },
     );
     if (!order) throw AppError.notFound();
+    const assigned = () =>
+      !ctx.trial.invoiceCustomers ||
+      invoiceAudience(ctx, actor.id).includes(order.document.customer.id);
+    if (!assigned()) throw AppError.notFound();
 
     const { result, destinations } = await invoiceEvidence(ctx, order, sites, session);
     const doc = order.document;
     // An intervening withdrawal must not release a stale result from this snapshot.
     await transaction(ctx, false, async (fresh) => {
       const current = await principal(ctx, 'reader', fresh);
-      allow(current.stamp === actor.stamp);
+      allow(current.stamp === actor.stamp && assigned());
       const active = (await warehouseOptions(current.sites, fresh)).map((x) => x.id);
       allow(
         active.includes(doc.warehouseId) &&

@@ -2995,6 +2995,330 @@ it('commercial workbook reconciles two deliveries and two private copies to one 
   }
 }, 30000);
 
+const billingPath = '/simulations/billing';
+const billingGrants = [rights.billing, rights.billingExport, rights.documentExport, rights.export];
+async function billingTrial(...options: Parameters<typeof draftTrial>) {
+  const t = await draftTrial(...options);
+  await Role.updateOne(
+    { _id: maker.role },
+    { $addToSet: { permissions: { $each: billingGrants } } },
+  );
+  const path = billingPath + '/' + t.doc.id;
+  const searchBilling = (body: object = {}, who = maker) => t.post(who, billingPath, body);
+  const openBilling = () => t.read(maker.token, path);
+  const bill = (body: object) => t.post(maker, path, body);
+  return { ...t, searchBilling, openBilling, bill };
+}
+
+it('billing readiness keeps repeated lines and historical conversion separate from missing and partial handovers', async () => {
+  const t = await billingTrial(['1', '0'], 'BOX', ['1', '1'], false);
+  const missing = (await t.searchBilling({ task: 'custody' }).expect(200)).body;
+  expect(missing.summary).toMatchObject({ ready: 0, blocked: 1, readyGrossCents: 0 });
+  expect(missing.data[0].lines[0]).toMatchObject({
+    issued: '2',
+    handedOver: '0',
+    unclaimed: { base: '0' },
+  });
+  expect((await t.openBilling().expect(200)).body.data.actions).toEqual([]);
+  await t.handover();
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '99' }] });
+  const report = await t
+    .searchBilling({
+      task: 'ready',
+      customer: t.doc.customer.customerNo,
+      reference: t.note.number,
+      warehouseId,
+    })
+    .expect(200);
+  expect(report.headers['cache-control']).toBe('private, no-store');
+  expect(report.body.data[0]).toMatchObject({
+    canIssue: false,
+    progress: 'Partially delivered',
+    flags: expect.arrayContaining(['unallocated', 'ready']),
+    lines: [
+      {
+        line: 1,
+        handedOver: '2',
+        factor: '2',
+        unitCents: 100,
+        unclaimed: { quantity: '1', base: '2', grossCents: 116 },
+      },
+      { line: 2, handedOver: '0', unclaimed: { base: '0' } },
+    ],
+  });
+  expect(report.body.summary.readyGrossCents).toBe(116);
+  const next = await t.prepare(['0', '1']);
+  await t.postNote(await t.release(next)).expect(201);
+  expect((await t.searchBilling().expect(200)).body.summary.blocked).toBe(1);
+  await attestHandover(next.number);
+  t.supplies.set(t.doc.id, { ...t.supply, deliveries: [t.note.number, next.number] });
+  const both = (await t.searchBilling().expect(200)).body;
+  expect(both.summary.readyGrossCents).toBe(232);
+  expect(both.data[0].deliveries).toHaveLength(2);
+  expect(both.data[0].progress).toBe('Fully delivered');
+  t.changeRate();
+  expect((await t.searchBilling().expect(200)).body.summary.readyGrossCents).toBe(0);
+}, 30000);
+
+it('billing readiness exports only unchanged balances with a restricted audit and no financial or inventory side effects', async () => {
+  const t = await billingTrial(['2']);
+  await t.approve(await t.create(['0.5']));
+  const before = await allRecords();
+  const screen = (await t.searchBilling().expect(200)).body;
+  expect(screen).toMatchObject({
+    total: 1,
+    summary: { ready: 1, readyGrossCents: 174 },
+    canExport: true,
+  });
+  expect(screen.data[0].lines[0]).toMatchObject({
+    handedOver: '2',
+    allocated: '0.5',
+    pending: '0',
+    unclaimed: { base: '1.5', netCents: 150, taxCents: 24, grossCents: 174 },
+  });
+  expect(screen.data[0].flags).toContain('partial');
+  expect(await allRecords()).toEqual(before);
+  const request = { format: 'excel', snapshot: screen.snapshot };
+  const copy = (await t.searchBilling(request).expect(200)).body;
+  expect(copy.data).toEqual(screen.data);
+  expect(JSON.stringify(copy)).not.toMatch(
+    /costCents|profit|margin|email|phone|sessionId|supplyId|actorId|binding|fingerprint|MOCK-ACK/i,
+  );
+  const business = (entries: typeof before) =>
+    entries.filter(([n]) => !['audit_logs', 'sales_review_events'].includes(String(n)));
+  expect(business(await allRecords())).toEqual(business(before));
+  const reportCount = () =>
+    AuditLog.countDocuments({
+      actorId: maker.id,
+      entityType: 'trading_report',
+      action: 'trading_report.excel',
+    });
+  expect(await reportCount()).toBe(1);
+  const insert = AuditLog.create.bind(AuditLog);
+  const revoke = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof insert>
+  ) => {
+    const value = await insert(...args);
+    await Role.updateOne({ _id: maker.role }, { $pull: { permissions: rights.billingExport } });
+    return value;
+  }) as typeof insert);
+  try {
+    await t.searchBilling(request).expect(403);
+  } finally {
+    revoke.mockRestore();
+  }
+  expect(await reportCount()).toBe(1);
+  const fresh = (await t.searchBilling().expect(200)).body;
+  expect(fresh.canExport).toBe(false);
+  await t.searchBilling({ ...request, snapshot: fresh.snapshot }).expect(403);
+}, 30000);
+
+it('billing readiness rechecks concurrent submissions, prevents self approval and releases withdrawn shares only', async () => {
+  const t = await billingTrial();
+  const before = (await t.searchBilling().expect(200)).body;
+  const first = (await t.openBilling().expect(200)).body.data;
+  const command = t.saveCmd(first, ['0.25']);
+  const race = await Promise.all([
+    t.bill(command),
+    t.bill(command),
+    t.bill({ ...command, requestId: randomUUID() }),
+  ]);
+  expect(race.filter((r) => r.status === 201)).toHaveLength(1);
+  expect(race.every((r) => [200, 201, 409].includes(r.status))).toBe(true);
+  await t.searchBilling({ snapshot: before.snapshot, format: 'excel' }).expect(409);
+  const held = (await t.searchBilling({ task: 'pending' }).expect(200)).body;
+  expect(held.summary).toMatchObject({ pending: 1, ready: 0, readyGrossCents: 0 });
+  expect(held.data[0].lines[0]).toMatchObject({
+    pending: '0.25',
+    allocated: '0.25',
+    unclaimed: { base: '0.75' },
+  });
+  const current = (await t.openBilling().expect(200)).body.data;
+  await t.bill(t.act(current, 'approve')).expect(403);
+  await t.bill(t.act(current, 'withdraw')).expect(201);
+  const released = (await t.searchBilling({ task: 'released' }).expect(200)).body;
+  expect(released.summary.readyGrossCents).toBe(116);
+  expect(released.data[0].drafts[0].status).toBe('Withdrawn');
+  await t.approve(await t.create(['0.5']));
+  await t.approve(await t.create(['0.5']));
+  const full = (await t.searchBilling({ task: 'full' }).expect(200)).body;
+  expect(full.summary.full).toBe(1);
+  expect(full.data[0].lines[0]).toMatchObject({ allocated: '1', unclaimed: { base: '0' } });
+  t.advance(900000);
+  const expired = (await t.searchBilling({ task: 'expired' }).expect(200)).body;
+  expect(expired.summary).toMatchObject({ ready: 0, blocked: 1 });
+  expect(expired.data[0].lines[0].allocated).toBe('1');
+  expect((await t.openBilling().expect(200)).body.data.actions).not.toContain('create');
+}, 30000);
+
+it('billing readiness preserves exact residual cents and refuses stale, duplicate and uncertain evidence', async () => {
+  const t = await billingTrial();
+  const first = (await t.openBilling().expect(200)).body.data;
+  await t.approve(await t.create(['0.33']));
+  await t.bill(t.saveCmd(first, ['0.33'])).expect(409);
+  const next = (await t.openBilling().expect(200)).body.data;
+  await t.bill(t.saveCmd(next, ['0.33'])).expect(409);
+  await t.create(['0.33']);
+  const blocked = (await t.searchBilling({ task: 'blocked' }).expect(200)).body;
+  expect(blocked.data[0].warnings.join()).toMatch(/rounding/);
+  expect(blocked.data[0].lines[0]).toMatchObject({
+    allocated: '0.66',
+    unclaimed: { base: '0.34', grossCents: 39 },
+  });
+  const claim = { reference: 'Prior', state: 'unknown', at: t.supply.at };
+  t.histories.set(t.doc.id, { ...t.external, claims: [claim, claim] });
+  const changed = (await t.searchBilling().expect(200)).body;
+  expect(changed.data[0].warnings.join()).toMatch(/Repeated claim/);
+  expect(changed.summary.readyGrossCents).toBe(0);
+  await t
+    .searchBilling({ format: 'excel', snapshot: blocked.snapshot, task: 'blocked' })
+    .expect(409);
+}, 30000);
+
+it('billing readiness accounts for posted corrections once and keeps received returns on hold across sites', async () => {
+  const t = await billingTrial(['3'], 'PCS', ['3'], false);
+  const change = await t.authorize(['1']);
+  expect((await t.searchBilling({ task: 'correction' }).expect(200)).body.summary.blocked).toBe(1);
+  await t.run(change, t.checker).expect(201);
+  await t.handover();
+  const net = (await t.searchBilling().expect(200)).body;
+  expect(net.data[0].lines[0]).toMatchObject({
+    issued: '2',
+    corrected: '1',
+    handedOver: '2',
+    returned: '0',
+  });
+  const other = String(
+    (
+      await Location.create({
+        name: 'Another site',
+        code: randomUUID().slice(0, 8),
+        type: 'WAREHOUSE',
+      })
+    )._id,
+  );
+  for (const actor of [t.clerk, t.judge]) t.sites.set(actor.id, [warehouseId, other]);
+  const post = await t.prepareReturn('1', other);
+  expect((await t.searchBilling().expect(200)).body).toMatchObject({
+    total: 0,
+    summary: { readyGrossCents: 0, blocked: 0 },
+  });
+  await t.openBilling().expect(403);
+  t.sites.set(maker.id, [warehouseId, other]);
+  const pending = (await t.searchBilling({ task: 'returns' }).expect(200)).body;
+  expect(pending.summary.blocked).toBe(1);
+  expect(pending.data[0].lines[0].returned).toBe('1');
+  await t.ret(post, t.judge).expect(201);
+  const posted = (await t.searchBilling({ warehouseId }).expect(200)).body;
+  expect(posted.data[0].lines[0]).toMatchObject({ returned: '1', handedOver: '2', allocated: '0' });
+  expect(posted.summary.readyGrossCents).toBe(0);
+  await t
+    .searchBilling({ task: 'returns', snapshot: pending.snapshot, format: 'excel' })
+    .expect(409);
+}, 30000);
+
+it('billing readiness conceals unassigned customers, sites and other sellers and requires a current exact grant', async () => {
+  const t = await billingTrial();
+  const other = await person([...simWriter, ...billingGrants]);
+  t.enroll(other, t.verified.get(maker.id)!.person);
+  expect((await t.searchBilling({}, other).expect(200)).body.total).toBe(0);
+  const old = (await t.openBilling().expect(200)).body.data;
+  t.customerScope.set(maker.id, []);
+  const missing = (await t.searchBilling({ reference: t.note.number }).expect(200)).body;
+  expect(missing).toMatchObject({ total: 0, data: [], summary: { readyGrossCents: 0 } });
+  expect(JSON.stringify(missing)).not.toContain(t.doc.number);
+  await t.openBilling().expect(404);
+  await t.read(maker.token, t.path).expect(404);
+  await t.read(maker.token, '/orders/' + t.doc.id).expect(404);
+  await t.post(maker, '/orders/' + t.doc.id + '/copy', { format: 'excel' }).expect(404);
+  expect((await t.post(maker, '/orders/search', {}).expect(200)).body.data).toEqual([]);
+  await t.bill(t.saveCmd(old, ['1'])).expect(404);
+  t.customerScope.set(maker.id, [customerId]);
+  t.sites.set(maker.id, 'all');
+  await t.searchBilling().expect(403);
+  t.sites.set(maker.id, [String(new Types.ObjectId())]);
+  expect((await t.searchBilling().expect(200)).body.total).toBe(0);
+  t.sites.set(maker.id, [warehouseId]);
+  await Role.updateOne({ _id: maker.role }, { $pull: { permissions: rights.billing } });
+  await Role.updateOne({ _id: maker.role }, { $addToSet: { permissions: '*' } });
+  await t.openBilling().expect(403);
+  await t.searchBilling().expect(403);
+  await Session.updateMany({ userId: maker.id }, { $set: { revokedAt: new Date() } });
+  await t.searchBilling().expect(401);
+}, 30000);
+
+it('billing readiness filters before paging and rechecks the second warehouse before a whole-result export', async () => {
+  const t = await billingTrial();
+  const first = warehouseId;
+  warehouseId = String(
+    (
+      await Location.create({
+        code: randomUUID().slice(0, 8),
+        name: 'Second dispatch site',
+        type: 'WAREHOUSE',
+      })
+    )._id,
+  );
+  await stock();
+  for (const who of [maker, t.reviewer, t.editor, t.operator])
+    t.sites.set(who.id, [first, warehouseId]);
+  const draft = await save();
+  const { id, binding } = await t.open(draft);
+  await t.post(t.reviewer, '/' + id + '/decision', { action: 'Approve', binding }).expect(200);
+  const choice = { draftId: draft.id, version: 1, warehouseId, reviewId: id };
+  const checked = (await t.post(maker, '/orders/preview', choice).expect(200)).body.data;
+  const order = (
+    await t
+      .post(maker, '/orders/confirm', {
+        ...choice,
+        binding: checked.binding,
+        requestId: randomUUID(),
+      })
+      .expect(201)
+  ).body.data;
+  const path = '/deliveries/' + order.id;
+  const plan = t.plan(['1']);
+  const preview = await t.post(t.editor, path + '/preview', plan).expect(200);
+  const { number, version } = (
+    await t
+      .post(t.editor, path + '/save', {
+        ...plan,
+        binding: preview.body.binding,
+        requestId: randomUUID(),
+      })
+      .expect(201)
+  ).body.data;
+  const { checkId } = (await t.post(t.operator, path + '/release', { number, version }).expect(201))
+    .body.data;
+  await t
+    .post(t.operator, path + '/issue', { number, version, checkId, requestId: randomUUID() })
+    .expect(201);
+  const page = (await t.searchBilling({ limit: 1 }).expect(200)).body;
+  expect(page.total).toBe(2);
+  expect(page.data).toHaveLength(1);
+  expect(page.sites).toHaveLength(2);
+  const next = (await t.searchBilling({ page: 2, limit: 1, snapshot: page.snapshot }).expect(200))
+    .body;
+  expect(new Set([page.data[0].order, next.data[0].order])).toEqual(
+    new Set([order.number, t.doc.number]),
+  );
+  const ready = (await t.searchBilling({ limit: 1, task: 'ready' }).expect(200)).body;
+  expect(ready).toMatchObject({ total: 1, data: [{ order: t.doc.number }] });
+  const only = (await t.searchBilling({ warehouseId, limit: 1 }).expect(200)).body;
+  expect(only).toMatchObject({
+    total: 1,
+    data: [{ order: order.number }],
+    summary: { readyGrossCents: 0 },
+  });
+  const request = { snapshot: page.snapshot, limit: 1, format: 'excel' };
+  expect((await t.searchBilling(request).expect(200)).body.data).toHaveLength(2);
+  t.sites.set(maker.id, [first]);
+  await t.searchBilling(request).expect(409);
+  const after = (await t.searchBilling({}).expect(200)).body;
+  expect(after.total).toBe(1);
+  expect(JSON.stringify(after)).not.toContain(order.number);
+}, 30000);
+
 const deskPath = '/simulations/workspace';
 const deskGrants = [...exportRights, rights.reconciliation, rights.reconciliationExport];
 async function workspaceOperator(

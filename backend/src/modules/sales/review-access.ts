@@ -51,6 +51,13 @@ export interface ReviewContext {
 export function allow(value: unknown): asserts value {
   if (!value) throw AppError.forbidden('Commercial review is unavailable for this account.');
 }
+export function invoiceAudience(ctx: ReviewContext, account: string) {
+  const ids = ctx.trial.invoiceCustomers?.(account);
+  allow(
+    Array.isArray(ids) && ids.every((id) => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)),
+  );
+  return ids;
+}
 export function isolated(trial: CommercialTrial | Pick<CommercialTrial, 'db'>) {
   const db = mongoose.connection.db,
     options = db?.client.options,

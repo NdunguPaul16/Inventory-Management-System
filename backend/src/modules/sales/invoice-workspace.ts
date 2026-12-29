@@ -14,7 +14,7 @@ import {
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { digest, nameKey } from '../customers/directory.js';
-import { allow, principal, type ReviewContext } from './review-access.js';
+import { allow, principal, invoiceAudience, type ReviewContext } from './review-access.js';
 import { clock, transaction, eventStore } from './review-trial.js';
 import { warehouseOptions } from './warehouses.js';
 import { requireOrders } from './order-store.js';
@@ -131,13 +131,8 @@ function describe(data: Simulation, hasAllocations: boolean): WorkspaceRow {
 async function project(ctx: ReviewContext, q: WorkspaceQuery, s: ClientSession) {
   const actor = await principal(ctx, 'reader', s);
   const has = (g: string) => actor.permissions.includes(g);
-  const customers = ctx.trial.invoiceCustomers?.(actor.id);
-  allow(
-    actor.sites !== 'all' &&
-      workspaceAccess.every(has) &&
-      Array.isArray(customers) &&
-      customers.every((id) => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)),
-  );
+  const customers = invoiceAudience(ctx, actor.id);
+  allow(actor.sites !== 'all' && workspaceAccess.every(has));
   const canExport = workspaceCopy.every(has);
   if (q.format === 'excel') allow(canExport);
   const sites = await warehouseOptions(actor.sites, s);
@@ -260,23 +255,31 @@ async function project(ctx: ReviewContext, q: WorkspaceQuery, s: ClientSession) 
 }
 
 export async function invoiceWorkspace(ctx: ReviewContext, q: WorkspaceQuery) {
+  return verifiedReport(ctx, q.format, 'invoice_reconciliation', (s) => project(ctx, q, s));
+}
+export async function verifiedReport<T extends { snapshot: string; total: number }>(
+  ctx: ReviewContext,
+  format: 'screen' | 'excel',
+  kind: 'invoice_reconciliation' | 'billing_readiness',
+  read: (session: ClientSession) => Promise<T>,
+) {
   // The report authorizes a local comparison only. Never call a fiscal adapter or a posting command.
-  return transaction(ctx, q.format === 'excel', async (session) => {
-    const result = await project(ctx, q, session);
-    if (q.format === 'excel') {
+  return transaction(ctx, format === 'excel', async (session) => {
+    const result = await read(session);
+    if (format === 'excel') {
       if (!result.total) throw conflict();
       await writeAuditLog({
         actorId: ctx.auth.userId,
         entityType: 'trading_report',
         entityId: result.snapshot,
         action: 'trading_report.excel',
-        metadata: { kind: 'invoice_reconciliation', scope: 'filtered', rows: result.total },
+        metadata: { kind, scope: 'filtered', rows: result.total },
         session,
       });
     }
     // Recheck the projection in a separate snapshot, including revocation, time boundaries and other sites.
     await transaction(ctx, false, async (fresh) => {
-      const again = await project(ctx, q, fresh);
+      const again = await read(fresh);
       if (again.snapshot !== result.snapshot) throw conflict();
     });
     return result;

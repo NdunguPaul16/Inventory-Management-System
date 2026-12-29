@@ -18,6 +18,7 @@ export function trialGate(trial: CommercialTrial): RequestHandler {
       // with other writers because they record restricted audit evidence.
       (req.method === 'POST' &&
         (req.path === '/api/v1/reports/run' ||
+          req.path === '/api/v1/sales/reviews/simulations/billing' ||
           req.path === '/api/v1/sales/reviews/simulations/workspace') &&
         (req.body?.format === undefined || req.body.format === 'screen')) ||
       (req.method === 'POST' &&

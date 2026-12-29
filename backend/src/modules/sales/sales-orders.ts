@@ -14,7 +14,7 @@ import { writeAuditLog } from '../audit/service.js';
 import { nextDocumentNumber } from '../counters/service.js';
 import { digest, nameKey } from '../customers/directory.js';
 import { requireWarehouse, warehouseOptions } from './warehouses.js';
-import { allow, principal, type ReviewContext } from './review-access.js';
+import { allow, principal, invoiceAudience, type ReviewContext } from './review-access.js';
 import { transaction, clock, decisionFor, outcome, stores, period } from './review-trial.js';
 import { requireOrders, requireOpenDraft } from './order-store.js';
 
@@ -172,6 +172,9 @@ export async function history(ctx: ReviewContext, input: z.infer<typeof orderQue
           creator: actor.id,
           person: actor.person,
           'document.warehouseId': { $in: warehouseId ? [warehouseId] : sites.map((s) => s.id) },
+          ...(ctx.trial.invoiceCustomers && {
+            'document.customer.id': { $in: invoiceAudience(ctx, actor.id) },
+          }),
           ...(q && { $or: search }),
           ...(cursor && { _id: { $lt: cursor } }),
         },
@@ -205,6 +208,8 @@ export async function readOrder(ctx: ReviewContext, id: string, format?: 'print'
     );
     if (!row) throw AppError.notFound();
     const data = orderDocument.parse(row.document);
+    if (ctx.trial.invoiceCustomers && !invoiceAudience(ctx, actor.id).includes(data.customer.id))
+      throw AppError.notFound();
     await requireWarehouse(actor.sites, data.warehouseId, session);
     if (format)
       await writeAuditLog({
