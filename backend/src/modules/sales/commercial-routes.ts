@@ -16,6 +16,8 @@ import {
   commercialResult,
   commercialEvidence,
   saleParams,
+  privateReference,
+  simulationCommand,
   z,
 } from '@ims/shared';
 import { requireAuthenticated } from '../../middleware/require-permission.js';
@@ -25,6 +27,7 @@ import { confirm, history, readOrder, preview } from './sales-orders.js';
 import { searchPicking, previewPicking } from './picking.js';
 import { deliveryRoutes } from './delivery-routes.js';
 import { assessInvoice } from './invoice-check.js';
+import { simulate } from './invoice-simulation.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -42,6 +45,25 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    for (const mode of ['prepare', 'review'] as const) {
+      const path = '/simulations/' + mode + '/:key';
+      for (const method of ['get', 'post'] as const) {
+        router[method](path, async (req, res) => {
+          res.set('Cache-Control', 'private, no-store');
+          z.strictObject({}).parse(req.query);
+          const scope =
+            mode === 'prepare'
+              ? { orderId: saleParams.shape.id.parse(req.params.key) }
+              : { reference: privateReference.parse(req.params.key) };
+          const result = await simulate(
+            context(res),
+            scope,
+            method === 'post' ? simulationCommand.parse(req.body) : undefined,
+          );
+          res.status(result.status).json(result.body);
+        });
+      }
+    }
     router.use('/deliveries', deliveryRoutes(context));
     router.post('/picking/search', async (req, res) => {
       res.json(await searchPicking(context(res), pickingQuery.parse(req.body)));

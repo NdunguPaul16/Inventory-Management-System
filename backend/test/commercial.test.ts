@@ -23,6 +23,8 @@ import { once } from 'node:events';
 import {
   commercialRights as rights,
   invoiceCheckAccess,
+  simulationAccess,
+  type Simulation,
   pickingPermissions,
   kesText,
   draftRights,
@@ -251,6 +253,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const policy = { version: 1, floorBps: 0 };
   const downstream = new Set<string>();
   const histories = new Map<string, unknown>();
+  const supplies = new Map<string, unknown>();
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
@@ -258,6 +261,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     identify: (id) => verified.get(id),
     clearForCorrection: (orderId) => !downstream.has(orderId),
     invoiceHistory: (orderId) => histories.get(orderId),
+    invoiceSupply: (orderId) => supplies.get(orderId),
     policy: () => policy,
     now: () => new Date(time),
   });
@@ -290,6 +294,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     server,
     downstream,
     histories,
+    supplies,
     reviewer,
     verified,
     sites,
@@ -2241,6 +2246,347 @@ async function returnTrial(...options: Parameters<typeof correctionTrial>) {
     prepareReturn,
   };
 }
+const simWriter = [
+  ...simulationAccess,
+  rights.simulationCreate,
+  rights.simulationEdit,
+  rights.simulationWithdraw,
+];
+async function draftTrial(issued = ['1'], unit = 'PCS', ordered = issued, attest = true) {
+  const t = await returnTrial(issued, unit, undefined, false, ordered);
+  await Role.updateOne({ _id: maker.role }, { $addToSet: { permissions: { $each: simWriter } } });
+  const inspector = await person([...simulationAccess, rights.simulationReview]);
+  t.enroll(inspector);
+  const id = t.doc.id;
+  if (attest) await t.handover();
+  const issue = await issueTable(mongoose.connection.db!).findOne({ orderId: id });
+  const supply = {
+    orderId: id,
+    customerId,
+    warehouseId,
+    supplyId: randomUUID(),
+    version: 1,
+    domestic: true,
+    partiesVerified: true,
+    singleSupply: true,
+    earlierEventsExcluded: true,
+    historyComplete: true,
+    at: issue!.note.postedAt,
+    deliveries: [t.note.number],
+  };
+  const external = { orderId: id, customerId, warehouseId, firstPaymentAt: null, claims: [] };
+  t.supplies.set(id, supply);
+  t.histories.set(id, external);
+  const path = '/simulations/prepare/' + id;
+  const inspect = (ref: string) => '/simulations/review/' + ref;
+  const view = async (): Promise<Simulation> =>
+    (await t.read(maker.token, path).expect(200)).body.data;
+  const review = async (ref: string): Promise<Simulation> =>
+    (await t.read(inspector.token, inspect(ref)).expect(200)).body.data;
+  const saveCmd = (v: Simulation, quantities: string[], edit = false) => ({
+    action: edit ? 'edit' : 'create',
+    requestId: randomUUID(),
+    binding: v.binding,
+    quantities,
+    ...(edit && { reference: v.current!.reference, revision: v.current!.revision }),
+  });
+  const act = (v: Simulation, action = 'approve') => ({
+    action,
+    requestId: randomUUID(),
+    binding: v.binding,
+    reference: v.current!.reference,
+    revision: v.current!.revision,
+    reason: 'Verified example',
+  });
+  const write = (cmd: object, who = maker) => t.post(who, path, cmd);
+  const judgeDraft = (cmd: ReturnType<typeof act>, who = inspector) =>
+    t.post(who, inspect(cmd.reference), cmd);
+  const create = async (q = ['1']): Promise<Simulation> =>
+    (await write(saveCmd(await view(), q)).expect(201)).body.data;
+  const approve = async (draft: Simulation): Promise<Simulation> =>
+    (await judgeDraft(act(await review(draft.current!.reference))).expect(201)).body.data;
+  return {
+    ...t,
+    inspector,
+    supply,
+    external,
+    inspect,
+    path,
+    view,
+    review,
+    saveCmd,
+    act,
+    write,
+    judgeDraft,
+    create,
+    approve,
+  };
+}
+it('invoice simulation reconciles successive exact portions, preserving stock, orders, fiscal boundaries and original prices', async () => {
+  const t = await draftTrial();
+  const untouched = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
+    );
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '99' }] });
+  const before = await untouched();
+  const totals = [];
+  for (const amount of ['0.33', '0.33', '0.34']) {
+    const saved = await t.create([amount]);
+    expect(saved.current).toMatchObject({
+      status: 'Pending',
+      revision: 1,
+      reference: expect.stringMatching(/^SIM-[A-F0-9]{24}$/),
+    });
+    expect(saved.canIssue).toBe(false);
+    expect(saved.actions).not.toContain('create');
+    const reviewed = await t.approve(saved);
+    expect(reviewed.approval).toBe('Current');
+    const { netCents, taxCents, grossCents } = reviewed.current!.totals;
+    totals.push([netCents, taxCents, grossCents]);
+  }
+  expect(totals).toEqual([
+    [33, 5, 38],
+    [33, 6, 39],
+    [34, 5, 39],
+  ]);
+  const final = await t.view();
+  expect(final.history).toHaveLength(6);
+  expect(final.lines[0]!.prior).toMatchObject({
+    netCents: 100,
+    taxCents: 16,
+    grossCents: 116,
+    base: '1',
+  });
+  expect(final.lines[0]!.remaining.grossCents).toBe(0);
+  expect(final.actions).not.toContain('create');
+  await t.write(t.saveCmd(final, ['1'])).expect(409);
+  expect(await untouched()).toEqual(before);
+  expect(
+    await AuditLog.countDocuments({ entityType: 'invoice_simulation', entityId: t.doc.id }),
+  ).toBe(6);
+  expect(JSON.stringify(final)).not.toMatch(
+    /cost|profit|person|stamp|fingerprint|layer|margin|threshold|sessionId|supplyId/i,
+  );
+}, 30000);
+it('invoice simulation respects partial handover, original packs, separate rows and zero selections', async () => {
+  const t = await draftTrial(['1', '0'], 'BOX', ['1', '1']);
+  await Item.updateOne({ _id: itemId }, { unitConversions: [{ unit: 'BOX', baseQuantity: '99' }] });
+  const state = await t.view();
+  expect(state.holds).toEqual([]);
+  expect(state.lines[0]!.available).toMatchObject({ base: '2', quantity: '1', grossCents: 116 });
+  expect(state.lines[1]!.available.base).toBe('0');
+  for (const quantities of [['1', '0'], ['2', '2'], ['3', '0'], ['2']])
+    await t.write(t.saveCmd(state, quantities)).expect(409);
+  await t.write({ ...t.saveCmd(state, ['2', '0']), grossCents: 1 }).expect(400);
+  const reviewed = await t.approve(await t.create(['2', '0']));
+  expect(reviewed.current!.totals).toEqual({ netCents: 100, taxCents: 16, grossCents: 116 });
+  expect((await t.view()).lines[1]!.remaining.grossCents).toBe(116);
+}, 30000);
+it('invoice simulation serializes retries, competing allocations, stale edits and delayed independent decisions', async () => {
+  const t = await draftTrial(['2']);
+  const initial = await t.view();
+  const cmd = t.saveCmd(initial, ['1']);
+  const replies = await Promise.all([t.write(cmd), t.write(cmd)]);
+  expect(replies.map((r) => r.status).sort()).toEqual([200, 201]);
+  expect(replies[0]!.body.data.current.reference).toBe(replies[1]!.body.data.current.reference);
+  await t.write({ ...cmd, quantities: ['2'] }).expect(409);
+  await t.write({ ...cmd, requestId: randomUUID() }).expect(409);
+  const v = await t.view();
+  expect(v.lines[0]!.unclaimed).toMatchObject({ base: '1', netCents: 100, grossCents: 116 });
+  expect(v.lines[0]!.available.base).toBe('2');
+  const delayed = t.act(await t.review(v.current!.reference));
+  const edited = await Promise.all([
+    t.write(t.saveCmd(v, ['2'], true)),
+    t.write(t.saveCmd(v, ['0.5'], true)),
+  ]);
+  expect(edited.map((r) => r.status).sort()).toEqual([201, 409]);
+  await t.judgeDraft(delayed).expect(409);
+  const newer = await t.view();
+  expect(newer.history).toHaveLength(2);
+  const rejected = t.act(await t.review(newer.current!.reference), 'reject');
+  await t.judgeDraft(rejected).expect(201);
+  const freed = await t.view();
+  expect(freed.current).toBeNull();
+  expect(freed.lines[0]!.available.base).toBe('2');
+  const race = await Promise.all([
+    t.write(t.saveCmd(freed, ['2'])),
+    t.write(t.saveCmd(freed, ['2'])),
+  ]);
+  expect(race.map((r) => r.status).sort()).toEqual([201, 409]);
+  const next = await t.view();
+  await t.write(t.act(next, 'withdraw')).expect(201);
+  expect((await t.view()).history.map((e) => e.status)).toEqual([
+    'Pending',
+    'Pending',
+    'Rejected',
+    'Pending',
+    'Withdrawn',
+  ]);
+}, 30000);
+
+it('invoice simulation enforces independent people, named sites, creator access and exact grants even for admins', async () => {
+  const t = await draftTrial();
+  const saved = await t.create();
+  const path = t.inspect(saved.current!.reference);
+  const approved = t.act(await t.review(saved.current!.reference));
+  await t.read(t.inspector.token, t.path).expect(404);
+  await Role.updateOne(
+    { _id: maker.role },
+    { $addToSet: { permissions: rights.simulationReview } },
+  );
+  await t.read(maker.token, path).expect(403);
+  const alias = await person([...simulationAccess, rights.simulationReview]);
+  t.enroll(alias, t.verified.get(maker.id)!.person);
+  await t.judgeDraft(approved, alias).expect(403);
+  const star = await person(['*', 'sales.*', 'sales.orders.simulations.*']);
+  t.enroll(star);
+  await t.read(star.token, path).expect(403);
+  t.sites.set(t.inspector.id, 'all');
+  await t.read(t.inspector.token, path).expect(403);
+  t.sites.set(t.inspector.id, [String(new Types.ObjectId())]);
+  await t.read(t.inspector.token, path).expect(404);
+  t.sites.set(t.inspector.id, [warehouseId]);
+  await Role.updateOne(
+    { _id: t.inspector.role },
+    { $pull: { permissions: rights.simulationReview } },
+  );
+  await t.judgeDraft(approved).expect(403);
+  await Session.updateMany({ userId: maker.id }, { revokedAt: new Date() });
+  await t.read(maker.token, t.path).expect(401);
+}, 30000);
+it('invoice simulation rechecks external history, timing, original decision, customer and changed rate without repricing', async () => {
+  const t = await draftTrial();
+  const valid = await t.view();
+  const cmd = t.saveCmd(valid, ['1']);
+  t.supplies.delete(t.doc.id);
+  expect((await t.view()).holds).toContain('supply');
+  await t.write(cmd).expect(409);
+  t.supplies.set(t.doc.id, { ...t.supply, earlierEventsExcluded: false });
+  expect((await t.view()).holds).toContain('supply');
+  t.supplies.set(t.doc.id, t.supply);
+  t.histories.delete(t.doc.id);
+  expect((await t.view()).holds).toContain('missing');
+  const at = t.supply.at;
+  t.histories.set(t.doc.id, {
+    ...t.external,
+    firstPaymentAt: at,
+    claims: [
+      { reference: 'a', at, state: 'issued' },
+      { reference: 'A', at, state: 'unknown' },
+    ],
+  });
+  const held = await t.view();
+  expect(held.holds).toEqual(
+    expect.arrayContaining(['previous', 'payment', 'duplicate', 'uncertain']),
+  );
+  expect(held.actions).toEqual([]);
+  t.histories.set(t.doc.id, t.external);
+  const saved = await t.create();
+  const reviewed = await t.approve(saved);
+  expect(reviewed.approval).toBe('Current');
+  t.advance(900000);
+  const expired = await t.review(reviewed.current!.reference);
+  expect(expired.approval).toBe('Expired');
+  expect(expired.actions).toContain('approve');
+  await t.judgeDraft(t.act(expired)).expect(201);
+  t.changeRate();
+  const stale = await t.view();
+  expect(stale.approval).toBe('Invalidated');
+  expect(stale.holds).toContain('tax');
+  expect(stale.current!.totals.grossCents).toBe(116);
+  await customerCollection().updateOne(
+    { _id: new Types.ObjectId(customerId) },
+    { $set: { isActive: false } },
+  );
+  expect((await t.view()).holds).toContain('buyer');
+}, 30000);
+it('invoice simulation preserves handover, pending correction and return holds, including approval after a new claim', async () => {
+  const t = await draftTrial(['2'], 'PCS', ['2'], false);
+  expect((await t.view()).holds).toContain('custody');
+  const change = await t.authorize(['1']);
+  expect((await t.view()).holds).toContain('correction');
+  await t.run(change, t.checker).expect(201);
+  await t.handover();
+  t.supplies.set(t.doc.id, {
+    ...t.supply,
+    at: (await mongoose.connection.db!.collection('sales_review_events').findOne({
+      kind: 'customer-handover',
+      deliveryId: (await issueTable(mongoose.connection.db!).findOne({ orderId: t.doc.id }))!._id,
+    }))!.at,
+  });
+  const view = await t.view();
+  expect(view.lines[0]!.available.base).toBe('1');
+  await t.write(t.saveCmd(view, ['2'])).expect(409);
+  const next = await t.create();
+  const decision = t.act(await t.review(next.current!.reference));
+  await t.ret(await t.claim()).expect(201);
+  await t.judgeDraft(decision).expect(409);
+  const held = await t.view();
+  expect(held.holds).toContain('returns');
+  expect(held.actions).toEqual(['withdraw']);
+  await t.write(t.act(held, 'withdraw')).expect(201);
+}, 30000);
+it('invoice simulation rolls back on final reviewer permission withdrawal and on audit failure', async () => {
+  const t = await draftTrial();
+  const saved = await t.create();
+  const cmd = t.act(await t.review(saved.current!.reference));
+  const snapshot = async () =>
+    Promise.all([
+      mongoose.connection.db!.collection('sales_review_events').find().sort({ _id: 1 }).toArray(),
+      AuditLog.find({ entityType: 'invoice_simulation' }).lean(),
+      snapshotStockState(),
+    ]);
+  const before = await snapshot();
+  const original = AuditLog.create.bind(AuditLog);
+  let changed = 0;
+  const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    const result = await original(...args);
+    changed += (
+      await Role.updateOne(
+        { _id: t.inspector.role },
+        { $pull: { permissions: rights.simulationReview } },
+      )
+    ).modifiedCount;
+    return result;
+  }) as typeof original);
+  try {
+    await t.judgeDraft(cmd).expect(403);
+  } finally {
+    race.mockRestore();
+  }
+  expect(changed).toBe(1);
+  expect(await snapshot()).toEqual(before);
+  const edit = t.saveCmd(saved, ['0.25'], true);
+  const fail = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('Simulated failure'));
+  try {
+    await t.write(edit).expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect(await snapshot()).toEqual(before);
+  await t.write(edit).expect(201);
+}, 30000);
+it('invoice simulation revalidates the preparer, rejects corrupted history and withholds stale decisions', async () => {
+  const t = await draftTrial();
+  const saved = await t.create();
+  const reference = saved.current!.reference;
+  const decision = t.act(await t.review(reference));
+  await Role.updateOne({ _id: maker.role }, { $pull: { permissions: rights.simulationCreate } });
+  await t.judgeDraft(decision).expect(409);
+  expect((await t.review(reference)).actions).not.toContain('approve');
+  const result = await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne(
+      { kind: 'invoice-simulation', orderId: t.doc.id },
+      { $set: { 'record.totals.netCents': 900 } },
+    );
+  expect(result.modifiedCount).toBe(1);
+  await t.read(maker.token, t.path).expect(409);
+}, 30000);
+
 async function invoiceRead(t: Pick<Awaited<ReturnType<typeof pickingTrial>>, 'read' | 'doc'>) {
   await Role.updateOne(
     { _id: maker.role },
