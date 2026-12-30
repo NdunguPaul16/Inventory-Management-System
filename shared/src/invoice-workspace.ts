@@ -7,7 +7,7 @@ import {
   simulationRevision,
   simulationResponse,
 } from './invoice-simulation.js';
-import { documentWarning, mockState } from './invoice-document.js';
+import { documentWarning, mockState, trialNumber, trialOutcome } from './invoice-document.js';
 import { customerSummary } from './customers.js';
 import { orderDocument } from './sales-orders.js';
 
@@ -33,6 +33,8 @@ export const taskLabels = {
   discrepancy: 'Financial discrepancy',
   blocked: 'Blocked',
   matched: 'Local match',
+  recovery: 'Fictional issue follow-up',
+  issued: 'Accepted simulations',
   closed: 'Withdrawn or rejected',
 } as const;
 const flag = z.enum(Object.keys(taskLabels) as (keyof typeof taskLabels)[]);
@@ -80,6 +82,9 @@ export const workspaceRow = z.strictObject({
     .regex(/^MOCK-DOC-\d{8}$/)
     .nullable(),
   acknowledgement: mockState.nullable(),
+  invoice: z
+    .strictObject({ number: trialNumber, state: trialOutcome, returnReview: z.boolean() })
+    .optional(),
   flags: z.array(flag),
   next: z.string(),
   warnings: z.array(z.string()),

@@ -139,7 +139,48 @@ export const mockState = z.enum([
   'retryable',
   'cancelled',
 ]);
+export const trialWarning = 'FICTIONAL INVOICE · SIMULATION ONLY · NO FISCAL VALUE';
+export const trialNumber = z.string().regex(/^SIM-INV-(?!00000000)\d{8}$/);
+export const trialOutcome = z.enum(['pending', 'uncertain', 'accepted', 'rejected', 'conflict']);
+export const trialResult = z
+  .strictObject({
+    state: trialOutcome,
+    at: timestamp,
+    receipt: z
+      .string()
+      .regex(/^SIM-ACK-[A-Z0-9]{1,32}$/)
+      .nullable(),
+  })
+  .refine((r) => (r.state === 'accepted') === !!r.receipt);
+export type TrialResult = z.infer<typeof trialResult>;
+export const trialInvoice = z
+  .strictObject({
+    warning: z.literal(trialWarning),
+    number: trialNumber,
+    history: z.array(trialResult).min(1),
+    returnReview: z.boolean(),
+  })
+  .refine(({ history }) =>
+    history.every((r, i) =>
+      i === 0
+        ? r.state === 'pending'
+        : r.state !== 'pending' &&
+          ['pending', 'uncertain'].includes(history[i - 1]!.state) &&
+          Date.parse(r.at) >= Date.parse(history[i - 1]!.at),
+    ),
+  );
+export type TrialInvoice = z.infer<typeof trialInvoice>;
 export const documentStatus = z.strictObject({
+  issuance: z
+    .strictObject({
+      invoice: trialInvoice.nullable(),
+      canStart: z.boolean(),
+      canLookup: z.boolean(),
+      canPrint: z.boolean(),
+      canExport: z.boolean(),
+      priorHold: z.boolean(),
+    })
+    .optional(),
   available: z.boolean(),
   canCheck: z.boolean(),
   canPrint: z.boolean(),

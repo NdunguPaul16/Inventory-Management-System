@@ -3,6 +3,8 @@ import {
   checkPreparationTax,
   commercialRights,
   permissionSchema,
+  trialInvoice,
+  trialWarning,
   simulationCommand,
   simulationShares,
   simulationTotal,
@@ -96,6 +98,54 @@ it('detects a rate-group mismatch, fractional net and mismatched or incomplete t
   expect(() =>
     checkPreparationTax(doc(3, 2), { lines, totals: simulationTotal(fractional) }),
   ).toThrow();
+});
+it('requires explicit fictional submission and permits only an existing simulation number for lookup and copies', () => {
+  const base = {
+    binding: 'a'.repeat(64),
+    requestId: '00000000-0000-4000-8000-000000000001',
+    reference: 'SIM-' + 'A'.repeat(24),
+    revision: 2,
+    preparation: 'PREP-' + 'A'.repeat(24),
+  };
+  const number = 'SIM-INV-00000001';
+  const start = { ...base, action: 'trialIssue', confirm: true };
+  expect(simulationCommand.parse(start)).toEqual(start);
+  for (const extra of [
+    { number },
+    { confirm: false },
+    { receipt: 'SIM-ACK-A' },
+    { tax: 1 },
+    { actor: 'owner' },
+    { result: 'accepted' },
+  ])
+    expect(simulationCommand.safeParse({ ...start, ...extra }).success).toBe(false);
+  for (const action of ['trialLookup', 'trialPrint', 'trialExcel'] as const) {
+    expect(permissionSchema.parse(commercialRights[action])).toBe(commercialRights[action]);
+    expect(simulationCommand.parse({ ...base, action, number }).action).toBe(action);
+    for (const n of [undefined, 'SIM-INV-00000000', 'INV-00000001'])
+      expect(simulationCommand.safeParse({ ...base, action, number: n }).success).toBe(false);
+  }
+});
+it('preserves one pending origin and one terminal outcome with a receipt only on acceptance', () => {
+  const pending = { state: 'pending', at: '2026-12-30T07:00:00.000Z', receipt: null };
+  const unknown = { ...pending, state: 'uncertain' };
+  const accepted = { ...pending, state: 'accepted', receipt: 'SIM-ACK-01' };
+  const valid = (...history: object[]) =>
+    trialInvoice.safeParse({
+      warning: trialWarning,
+      number: 'SIM-INV-00000002',
+      returnReview: false,
+      history,
+    }).success;
+  expect(valid(pending, unknown, accepted)).toBe(true);
+  for (const h of [
+    [accepted],
+    [pending, pending],
+    [pending, accepted, unknown],
+    [pending, { ...accepted, receipt: null }],
+    [pending, { ...accepted, state: 'rejected' }],
+  ])
+    expect(valid(...h)).toBe(false);
 });
 it('forbids arbitrary invoice, policy, amount and authority fields on final review', () => {
   const value = {

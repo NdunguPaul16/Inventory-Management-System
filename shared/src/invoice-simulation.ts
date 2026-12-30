@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { documentStatus, documentAction } from './invoice-document.js';
+import { documentStatus, documentAction, trialNumber } from './invoice-document.js';
 import { invoiceCheckAccess, invoiceCheckResponse, invoiceReasons } from './invoice-check.js';
 import { commercialRights as rights } from './permission-catalogue.js';
 import { orderDocument } from './sales-orders.js';
@@ -16,7 +16,9 @@ export const simulationHolds = {
   supply: 'Ask a reviewer to verify the domestic supply, buyer, seller, timing and prior claims.',
   tax: 'The supply tax evidence differs from the original approval. Reconcile the tax basis.',
   buyer: 'Verify the original customer and current eligibility.',
-  changed: 'Material evidence changed. Withdraw affected drafts newest first and review again.',
+  changed:
+    'Material evidence changed. Review affected drafts newest first. Keep frozen shares intact.',
+  frozen: 'An earlier allocation needs reconciliation. Keep its quantity and amounts unchanged.',
   other: 'This supply is linked to another order. Reconcile the original allocation.',
   preparer: 'The preparer must reopen and save the draft with current access before review.',
   allocation:
@@ -51,7 +53,18 @@ const reason = z
   .max(200)
   .regex(/^[^\p{Cc}\p{Cf}]+$/u);
 const common = { binding, requestId: id };
+const issued = { ...common, ...target, preparation: documentAction, number: trialNumber };
 export const simulationCommand = z.discriminatedUnion('action', [
+  z.strictObject({
+    ...common,
+    ...target,
+    preparation: documentAction,
+    action: z.literal('trialIssue'),
+    confirm: z.literal(true),
+  }),
+  z.strictObject({ ...issued, action: z.literal('trialLookup') }),
+  z.strictObject({ ...issued, action: z.literal('trialPrint') }),
+  z.strictObject({ ...issued, action: z.literal('trialExcel') }),
   z.strictObject({ ...common, action: z.literal('create'), quantities }),
   z.strictObject({ ...common, ...target, action: z.literal('edit'), quantities }),
   z.strictObject({ ...common, ...target, action: z.literal('withdraw'), reason }),
