@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createTestApp } from './helpers.ts';
 import { connectDb } from '../src/config/db.ts';
+import { AuditLog } from '../src/modules/audit/model.ts';
 
 if (process.send && process.env.NODE_ENV === 'test') {
   process.once(
@@ -22,6 +23,23 @@ if (process.send && process.env.NODE_ENV === 'test') {
         )
           throw new Error();
         await connectDb(uri, { dbName, autoIndex: false, autoCreate: false });
+        if (commercial?.shutdownBeforeCommit && body.action === 'trialIssue') {
+          // Exercise a controlled host shutdown after both inserts, before
+          // commit. Abort this child's disposable transaction and close IPC.
+          const create = AuditLog.create.bind(AuditLog);
+          AuditLog.create = async (records, options) => {
+            const result = await create(records, options);
+            if (
+              records[0].action === 'invoice-document.trialIssue' &&
+              options.session.inTransaction()
+            ) {
+              await options.session.abortTransaction();
+              await mongoose.disconnect();
+              process.exit(17);
+            }
+            return result;
+          };
+        }
         const app = createTestApp(undefined, (id) => sites[id], {
           db: mongoose.connection.db,
           identify: (id) => people[id],

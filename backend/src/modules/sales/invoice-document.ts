@@ -2,6 +2,7 @@ import { isDeepStrictEqual as same } from 'node:util';
 import type { ClientSession } from 'mongoose';
 import {
   commercialDocument,
+  trialWarning,
   documentWarning,
   trialParties,
   type DocumentStatus,
@@ -18,10 +19,18 @@ import type { ReviewContext, Authority } from './review-access.js';
 import type { Snapshot } from './invoice-preparation.js';
 import type { SimulationEvent, Witness } from './invoice-simulation.js';
 import { mockPayload, reconcileMock, type MockPayload } from './mock-fiscal.js';
+import {
+  issueStatus,
+  lookup,
+  nextNumber,
+  replayInvoices,
+  type IssueEvidence,
+} from './invoice-issuance.js';
 
 const kind = 'invoice-document';
 type Command = Extract<SimulationCommand, { preparation: string }>;
-type Entry = {
+export type Entry = {
+  issue?: IssueEvidence;
   _id: string;
   kind: typeof kind;
   orderId: string;
@@ -98,28 +107,12 @@ function compose(
 }
 
 type Context = { ctx: ReviewContext; session: ClientSession };
-export async function inspectDocument({
-  ctx,
-  session,
-  selected,
-  active,
-  readiness,
-  print,
-  excel,
-  currentWitness,
-}: Context & {
-  selected: SimulationEvent;
-  active: SimulationEvent[];
-  readiness: PreparationCheck;
-  print: boolean;
-  excel: boolean;
-  currentWitness: (actor: Witness) => Promise<boolean>;
-}) {
-  const {
-    orderId,
-    record,
-    snapshot: { order },
-  } = selected;
+export async function issueLedger(
+  ctx: ReviewContext,
+  session: ClientSession,
+  orderId: string,
+  active: SimulationEvent[],
+) {
   const entries = await store(ctx)
     .find({ kind, orderId }, { session })
     .sort({ sequence: 1 })
@@ -136,10 +129,42 @@ export async function inspectDocument({
             (a) =>
               a.action === kind + '.' + e.action &&
               String(a.actorId) === e.actor.id &&
+              a.after?.sequence === e.sequence &&
               a.after?.proof === digest(e),
           ),
       ),
   );
+  return { entries, invoices: replayInvoices(entries, active) };
+}
+export async function inspectDocument({
+  ledger,
+  issuer,
+  returns,
+  ctx,
+  session,
+  selected,
+  active,
+  readiness,
+  print,
+  excel,
+  currentWitness,
+}: Context & {
+  ledger: Awaited<ReturnType<typeof issueLedger>>;
+  issuer: Authority | null;
+  returns: boolean;
+  selected: SimulationEvent;
+  active: SimulationEvent[];
+  readiness: PreparationCheck;
+  print: boolean;
+  excel: boolean;
+  currentWitness: (actor: Witness) => Promise<boolean>;
+}) {
+  const {
+    orderId,
+    record,
+    snapshot: { order },
+  } = selected;
+  const { entries, invoices } = ledger;
   const local = entries.filter((e) => e.source === record.reference);
   const first = local[0];
   const payload = first?.payload;
@@ -202,15 +227,15 @@ export async function inspectDocument({
   else if (prior) hold = 'prior';
   else if (first && (first.evidence !== evidence || !(await currentWitness(first.actor))))
     hold = 'changed';
-  else if (
-    !compose(
+  else {
+    const rebuilt = compose(
       snap,
       parties,
       payload?.body.document.reference ?? 'MOCK-DOC-00000001',
       first?.at ?? clock(ctx).toISOString(),
-    )
-  )
-    hold = 'changed';
+    );
+    if (!rebuilt || (payload && !same(rebuilt, payload.body.document))) hold = 'changed';
+  }
   const state = history.at(-1)?.state;
   const status: DocumentStatus = {
     available: !hold && !first,
@@ -226,6 +251,18 @@ export async function inspectDocument({
         state === 'uncertain' ||
         (state === 'retryable' && history.filter((h) => h.state === 'retryable').length < 2)),
   };
+  if (issuer && payload && snap)
+    status.issuance = issueStatus(
+      issuer,
+      selected,
+      active,
+      snap.actor,
+      invoices,
+      status,
+      returns,
+      print,
+      excel,
+    );
   return {
     status,
     entries,
@@ -255,10 +292,11 @@ export async function recordDocument({
   fingerprint: string;
 }) {
   const { snap, parties, evidence, status, entries } = state;
+  const follow = 'number' in cmd;
   check(
-    !status.hold &&
+    (follow || !status.hold) &&
       snap &&
-      parties &&
+      (follow || parties) &&
       cmd.reference === snap.approved.record.reference &&
       cmd.revision === snap.approved.record.revision &&
       cmd.preparation === snap.preparation,
@@ -271,7 +309,7 @@ export async function recordDocument({
         old.fingerprint === fingerprint &&
         old.actor.person === actor.person &&
         old.actor.stamp === actor.stamp &&
-        old.evidence === evidence &&
+        (follow || old.evidence === evidence) &&
         entries.some((e) => e._id === replayId),
     );
     return false;
@@ -285,7 +323,38 @@ export async function recordDocument({
   const at = clock(ctx).toISOString();
   let payload = state.payload;
   let result: Entry['result'] = null;
-  if (cmd.action === 'document') {
+  let issue: IssueEvidence | undefined;
+  if (cmd.action === 'trialIssue') {
+    check(
+      status.issuance?.canStart &&
+        !status.issuance.invoice &&
+        payload &&
+        +clock(ctx) < Date.parse(snap.expiresAt),
+    );
+    issue = {
+      warning: trialWarning,
+      number: await nextNumber(ctx, session),
+      result: { at, state: 'pending', receipt: null },
+    };
+  } else if ('number' in cmd) {
+    const current = status.issuance;
+    check(
+      payload &&
+        current?.invoice?.number === cmd.number &&
+        (cmd.action === 'trialLookup'
+          ? current.canLookup
+          : cmd.action === 'trialPrint'
+            ? current.canPrint
+            : current.canExport),
+    );
+    issue = {
+      warning: trialWarning,
+      number: cmd.number,
+      result:
+        cmd.action === 'trialLookup' ? await lookup(ctx, session, payload, cmd.number, at) : null,
+    };
+  } else if (cmd.action === 'document') {
+    check(parties);
     check(status.available && !payload);
     // The trial transaction already holds the shared writer fence. Aborted inserts
     // cannot consume a slot. Cancelled and failed checks keep their original slot.
@@ -319,7 +388,8 @@ export async function recordDocument({
     at,
     source: cmd.reference,
     preparation: cmd.preparation,
-    evidence,
+    evidence: follow ? entries.find((e) => e.source === cmd.reference)!.evidence : evidence,
+    ...(issue && { issue }),
     identity: payload.identity,
     actor: {
       id: actor.id,

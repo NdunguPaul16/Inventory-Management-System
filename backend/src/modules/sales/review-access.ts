@@ -15,6 +15,7 @@ import { Role } from '../roles/model.js';
 import { Session } from '../auth/model.js';
 import { stockSites, type StockAssignment } from '../inventory/visibility.js';
 import type { MockCheck } from './mock-fiscal.js';
+import type { Lookup } from './invoice-issuance.js';
 
 const proof = z.strictObject({
   person: z.uuidv4().transform((s) => s.toLowerCase()),
@@ -34,6 +35,7 @@ export interface CommercialTrial {
   invoiceSupply?: (orderId: string) => unknown;
   documentParties?: (orderId: string) => unknown;
   mockResponse?: (check: MockCheck) => unknown;
+  invoiceOutcome?: (query: Lookup) => unknown;
   // Only the authenticated single-writer fixture can supply a tax schedule.
   tax?: (draft: SaleSnapshot) => unknown;
   // Independent, verified account-to-person bindings. Revision changes on withdrawal/re-enrollment.

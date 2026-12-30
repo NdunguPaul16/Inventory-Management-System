@@ -57,6 +57,7 @@ const key = (e: SimulationEvent) => kind + ':' + e.record.reference + ':' + e.re
 export async function inspectPreparation(
   input: Base & {
     active: SimulationEvent[];
+    settled: Set<string>;
     selected: SimulationEvent | undefined;
     approval: Simulation['approval'];
     eligible: boolean;
@@ -103,6 +104,9 @@ export async function inspectPreparation(
   const position = selected ? active.indexOf(selected) : -1;
   const earlier = active.slice(0, Math.max(position, 0));
   for (const portion of earlier) {
+    // A finished fictional invoice fixes the earlier share. Its review clock
+    // cannot release the quantity or prevent a new review of the remainder.
+    if (input.settled.has(portion._id)) continue;
     if (
       portion.action !== 'approve' ||
       !portion.record.expiresAt ||
@@ -142,6 +146,7 @@ export async function inspectPreparation(
       preceding.map((e) => e._id),
     );
     for (const e of preceding) {
+      if (input.settled.has(e._id)) continue;
       if (!(await currentWitness(e.prepared)) || !(await currentWitness(e.actor))) {
         validPrior = false;
         break;

@@ -509,7 +509,7 @@ it('connects purchased stock and net delivered goods to billing without another 
   });
   const operator = await day.staff(
     'Independent private reviewer',
-    [...workspaceAccess],
+    [...workspaceAccess, r.issueHistory, r.trialIssue, r.trialLookup],
     [warehouseId],
   );
   customers.set(operator.id, [customerId]);
@@ -551,6 +551,13 @@ it('connects purchased stock and net delivered goods to billing without another 
     netCents: 2800,
     taxCents: 448,
   });
+  await perform('trialIssue', { preparation, confirm: true });
+  const frozen = view.document!.issuance!.invoice!;
+  expect(frozen.history[0]?.state).toBe('pending');
+  await perform('trialLookup', { preparation, number: frozen.number });
+  const recovered = await read();
+  expect(recovered.document?.issuance?.invoice?.history.at(-1)?.state).toBe('accepted');
+  expect(recovered.document?.record?.grossCents).toBe(3248);
   expect((await report()).body.summary).toMatchObject({ full: 1, readyGrossCents: 0 });
   expect(await downstreamState()).toEqual(before);
   await verifyClosing(db, b.item.id, day.locations);

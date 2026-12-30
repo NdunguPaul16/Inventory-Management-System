@@ -1,6 +1,7 @@
 import type { ClientSession } from 'mongoose';
 import {
   documentWarning,
+  commercialRights as grant,
   simulationTotal,
   simulationHolds,
   preparationHolds,
@@ -39,10 +40,22 @@ function describe(data: Simulation, hasAllocations: boolean): WorkspaceRow {
   const expiresAt = receipt?.expiresAt ?? current.expiresAt;
   const last = document.history.at(-1);
   const matched = last?.state === 'matched' && !!last.receipt;
+  const invoice = document.issuance?.invoice;
+  const outcome = invoice?.history.at(-1)?.state;
+  if (invoice && (outcome !== 'accepted' || invoice.returnReview)) {
+    flags.push('recovery');
+    warnings.push(
+      invoice.returnReview
+        ? 'Physical return recorded. Review credit separately.'
+        : 'Keep this share frozen. Check the original fictional result.',
+    );
+  }
+  if (outcome === 'accepted') flags.push('issued');
   if (closed) flags.push('closed');
   if (current.status === 'Pending') flags.push('pending');
-  if (approval === 'Expired' || receipt?.state === 'Expired') flags.push('expired');
+  if (!invoice && (approval === 'Expired' || receipt?.state === 'Expired')) flags.push('expired');
   else if (
+    !invoice &&
     approval === 'Current' &&
     expiresAt &&
     Date.parse(expiresAt) - Date.parse(data.checkedAt) <= noticeWindow
@@ -80,13 +93,20 @@ function describe(data: Simulation, hasAllocations: boolean): WorkspaceRow {
   if (
     readiness.holds.some((h) => h === 'rounding' || h === 'earlier') ||
     data.holds.includes('tax') ||
-    last?.state === 'conflict'
+    last?.state === 'conflict' ||
+    outcome === 'conflict'
   )
     flags.push('discrepancy');
   if (warnings.length) flags.push('blocked');
-  if (!closed && (!matched || warnings.length || flags.includes('expired')))
+  if (
+    !closed &&
+    (!matched || warnings.length || flags.includes('expired') || document.issuance?.canStart)
+  )
     flags.push('outstanding');
   const next = () => {
+    if (invoice)
+      return document.issuance?.canLookup ? 'Look up fictional result' : 'View fictional history';
+    if (document.issuance?.canStart) return 'Review fictional issuance';
     if (closed) return 'View history';
     if (warnings.length) return 'Review the hold';
     if (flags.includes('expired'))
@@ -112,6 +132,10 @@ function describe(data: Simulation, hasAllocations: boolean): WorkspaceRow {
     preparation: receipt?.state ?? null,
     document: document.record?.reference ?? null,
     acknowledgement: last?.state ?? null,
+    ...(invoice &&
+      outcome && {
+        invoice: { number: invoice.number, state: outcome, returnReview: invoice.returnReview },
+      }),
     flags,
     next: next(),
     warnings,
@@ -133,8 +157,8 @@ async function project(ctx: ReviewContext, q: WorkspaceQuery, s: ClientSession) 
   const has = (g: string) => actor.permissions.includes(g);
   const customers = invoiceAudience(ctx, actor.id);
   allow(actor.sites !== 'all' && workspaceAccess.every(has));
-  const canExport = workspaceCopy.every(has);
-  if (q.format === 'excel') allow(canExport);
+  const exportGranted = workspaceCopy.every(has);
+  if (q.format === 'excel') allow(exportGranted);
   const sites = await warehouseOptions(actor.sites, s);
   const scope = sites.map((w) => w.id).filter((id) => !q.warehouseId || q.warehouseId === id);
   const orders = await requireOrders(ctx.trial.db);
@@ -205,7 +229,7 @@ async function project(ctx: ReviewContext, q: WorkspaceQuery, s: ClientSession) 
     if (q.task && !row.flags.includes(q.task)) continue;
     if (
       q.reference &&
-      ![row.reference, row.order, row.document ?? ''].some((r) =>
+      ![row.reference, row.order, row.document ?? '', row.invoice?.number ?? ''].some((r) =>
         nameKey(r).includes(nameKey(q.reference)),
       )
     )
@@ -215,6 +239,8 @@ async function project(ctx: ReviewContext, q: WorkspaceQuery, s: ClientSession) 
     if (rows.length > 100) throw conflict();
   }
   rows.sort((a, b) => b.at.localeCompare(a.at) || a.reference.localeCompare(b.reference));
+  const canExport = exportGranted && (!rows.some((row) => row.invoice) || has(grant.trialExcel));
+  if (q.format === 'excel') allow(canExport);
   const snapshot = digest([
     actor.stamp,
     ctx.auth.sessionId,

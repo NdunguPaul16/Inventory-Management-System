@@ -1,6 +1,7 @@
 import { orderTable } from '../src/modules/sales/order-store.js';
 import { rehearsal } from './fiscal-rehearsal.js';
 import { localMatch, mockPayload, type MockCheck } from '../src/modules/sales/mock-fiscal.js';
+import { localOutcome, type Lookup } from '../src/modules/sales/invoice-issuance.js';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -258,7 +259,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const customerScope = new Map<string, string[]>();
   const supplies = new Map<string, unknown>();
   const parties = new Map<string, unknown>();
-  const mock: { respond?: (input: MockCheck) => unknown } = {};
+  const mock: { respond?: (input: MockCheck) => unknown; lookup?: (query: Lookup) => unknown } = {};
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
@@ -270,6 +271,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     invoiceSupply: (orderId) => supplies.get(orderId),
     documentParties: (id) => parties.get(id),
     mockResponse: (input) => (mock.respond ? mock.respond(input) : localMatch(input.payload)),
+    invoiceOutcome: (q) => (mock.lookup ?? localOutcome)(q),
     policy: () => policy,
     now: () => new Date(time),
   });
@@ -2612,11 +2614,21 @@ async function preparationTrial(portion = '1', additional: string[] = []) {
   const checked = await read();
   const cmd = t.act(checked, 'prepare');
   const post = (body: object = cmd, a = judge) => t.post(a, t.inspect(ref), body);
-  return { ...t, judge, ref, readFinal: read, prior, checked, cmd, seal: post };
+  return {
+    ...t,
+    returnJudge: t.judge,
+    judge,
+    ref,
+    readFinal: read,
+    prior,
+    checked,
+    cmd,
+    seal: post,
+  };
 }
 const docRights = [rights.document, rights.print, rights.documentPrint];
-async function documentTrial() {
-  const t = await preparationTrial('0.5', docRights);
+async function documentTrial(extra: string[] = []) {
+  const t = await preparationTrial('0.5', [...docRights, ...extra]);
   const evidence = {
     orderId: t.doc.id,
     warehouseId,
@@ -2656,6 +2668,7 @@ async function finishInSeparateHost(
   t: Awaited<ReturnType<typeof documentTrial>>,
   body: object,
   actor = t.judge,
+  shutdownBeforeCommit = false,
 ) {
   const worker = fork(new URL('./issue-worker.mjs', import.meta.url), [], {
     execArgv: ['--import', 'tsx'],
@@ -2676,6 +2689,7 @@ async function finishInSeparateHost(
       body,
       now: t.ready.checkedAt,
       commercial: {
+        shutdownBeforeCommit,
         customerId,
         orderId: t.doc.id,
         tax: schedule(t.draft),
@@ -2687,6 +2701,11 @@ async function finishInSeparateHost(
     expect(await ready).toBe('ready');
     const status = next();
     worker.send('post');
+    if (shutdownBeforeCommit) {
+      expect(await status).toBe(-1);
+      expect((await exited)[0]).toBe(17);
+      return;
+    }
     expect(await status).toBe(201);
     expect((await exited)[0]).toBe(0);
   } finally {
@@ -2912,6 +2931,269 @@ it('fictional document rolls back number and evidence on failed audit or simulta
     .db!.collection('sales_review_events')
     .updateOne({ kind: 'invoice-document', orderId: t.doc.id }, { $set: { identity: 'altered' } });
   await t.read(t.judge.token, t.inspect(t.ref)).expect(409);
+}, 30000);
+
+const invoiceGrants = [
+  rights.issueHistory,
+  rights.trialIssue,
+  rights.trialLookup,
+  rights.trialPrint,
+  rights.trialExcel,
+  rights.export,
+  rights.documentExport,
+];
+const invoiceOf = (v: Simulation) => v.document!.issuance!.invoice!;
+async function invoiceTrial() {
+  const t = await documentTrial(invoiceGrants);
+  const privateCopy = await t.send();
+  const matched = await t.send(privateCopy, 'mock');
+  expect(matched.document!.issuance?.canStart).toBe(true);
+  const start = (v = matched) => ({ ...t.command(v, 'trialIssue'), confirm: true });
+  const follow = (v: Simulation, action = 'trialLookup') => ({
+    ...t.command(v, action),
+    number: invoiceOf(v).number,
+  });
+  const move = async (cmd: object): Promise<Simulation> =>
+    (await t.seal(cmd).expect(201)).body.data;
+  return { ...t, privateCopy, matched, start, follow, move };
+}
+it('trial invoice commits once, recovers across HTTP hosts and preserves delivery, cost and downstream records', async () => {
+  const t = await invoiceTrial();
+  const physical = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
+    );
+  const before = await physical();
+  const original = t.start();
+  await finishInSeparateHost(t, original);
+  const pending = await t.readFinal();
+  const number = invoiceOf(pending).number;
+  expect(number).toMatch(/^SIM-INV-\d{8}$/);
+  expect(invoiceOf(pending).history.map((h) => h.state)).toEqual(['pending']);
+  await t.seal(original).expect(200);
+  await t.seal(t.start(pending)).expect(409);
+  await t.seal(t.follow(pending, 'trialExcel')).expect(409);
+  const seller = await t.view();
+  expect(seller.actions).toEqual([]);
+  expect(JSON.stringify(seller)).not.toContain(number);
+  await t.write(t.act(seller, 'withdraw')).expect(409);
+  await t.write(t.saveCmd(seller, ['0.25'], true)).expect(409);
+  await t.write(t.saveCmd(seller, ['0.5'])).expect(409);
+  const lookup = t.follow(pending);
+  const race = await Promise.all([t.seal(lookup), t.seal(lookup)]);
+  expect(race.map((r) => r.status).sort()).toEqual([200, 201]);
+  const accepted = await t.readFinal();
+  expect(invoiceOf(accepted).history.at(-1)).toMatchObject({
+    state: 'accepted',
+    receipt: 'SIM-ACK-' + number.slice(-8),
+  });
+  expect(accepted.document?.record).toEqual(t.matched.document?.record);
+  expect(accepted.canIssue).toBe(false);
+  const print = await t.move(t.follow(accepted, 'trialPrint'));
+  const excel = await t.move(t.follow(print, 'trialExcel'));
+  expect(invoiceOf(excel)).toEqual(invoiceOf(accepted));
+  expect((await t.journal()).map((e) => e.action)).toEqual([
+    'document',
+    'mock',
+    'trialIssue',
+    'trialLookup',
+    'trialPrint',
+    'trialExcel',
+  ]);
+  expect(
+    await AuditLog.countDocuments({ entityType: 'invoice_document', entityId: t.doc.id }),
+  ).toBe(6);
+  expect(await physical()).toEqual(before);
+  expect(JSON.stringify(excel)).not.toMatch(
+    /cost|margin|profit|sessionId|supplyId|person|fingerprint|floorBps|auditId|stamp|fiscalId/i,
+  );
+  const desk = await workspaceOperator(t, [...deskGrants, rights.issueHistory]);
+  const found = (await desk.run({ reference: number, task: 'issued' }).expect(200)).body;
+  expect(found.data[0].invoice).toMatchObject({ number, state: 'accepted' });
+  expect(found.canExport).toBe(false);
+  expect(
+    (await (await workspaceOperator(t)).run({ reference: number }).expect(200)).body.total,
+  ).toBe(0);
+}, 30000);
+it('trial invoice races two different submissions and reconciles an interrupted lookup after approval expiry without another issue', async () => {
+  const t = await invoiceTrial();
+  const race = await Promise.all([t.seal(t.start()), t.seal(t.start())]);
+  expect(race.map((r) => r.status).sort()).toEqual([201, 409]);
+  const pending = await t.readFinal();
+  const seen: string[] = [];
+  t.mock.lookup = (q) => {
+    seen.push(q.number);
+    if (seen.length === 1) throw Error('Lost local status');
+    return localOutcome(q);
+  };
+  const command = t.follow(pending);
+  const uncertain = await t.move(command);
+  await t.seal(command).expect(200);
+  expect(seen).toHaveLength(1);
+  t.advance(900001);
+  const late = await t.readFinal();
+  expect(late.document?.hold).toBe('approval');
+  expect(late.actions).not.toContain('approve');
+  expect(late.document?.issuance?.canLookup).toBe(true);
+  const done = await t.move(t.follow(late));
+  expect(invoiceOf(done).history.map((h) => h.state)).toEqual(['pending', 'uncertain', 'accepted']);
+  expect(seen).toEqual([invoiceOf(uncertain).number, invoiceOf(uncertain).number]);
+  await t.seal(t.follow(done)).expect(409);
+  expect((await t.view()).actions).toEqual(['create']);
+}, 30000);
+it.each(['rejected', 'conflict'])(
+  'trial invoice keeps the number and freezes the allocation after %s',
+  async (state) => {
+    const t = await invoiceTrial();
+    const pending = await t.move(t.start());
+    t.mock.lookup = (q) =>
+      state === 'rejected' ? { ...q, state, receipt: null } : { ...localOutcome(q), taxCents: 1 };
+    const final = await t.move(t.follow(pending));
+    expect(invoiceOf(final).history.at(-1)).toMatchObject({ state, receipt: null });
+    expect(invoiceOf(final).number).toBe(invoiceOf(pending).number);
+    expect(final.document?.issuance).toMatchObject({
+      canStart: false,
+      canLookup: false,
+      canPrint: false,
+      canExport: false,
+    });
+    await t.seal(t.start(final)).expect(409);
+    await t.seal(t.follow(final)).expect(409);
+    expect((await t.view()).actions).toEqual([]);
+  },
+  30000,
+);
+it('trial invoice requires separate, exact, current grants, site and customer assignment, verified identity and a live session', async () => {
+  const t = await invoiceTrial();
+  await t.seal(t.start(t.privateCopy)).expect(409);
+  const other = await person([...sealRights, ...docRights, ...invoiceGrants]);
+  t.enroll(other);
+  const otherView = await t.readFinal(other);
+  expect(otherView.document?.issuance?.canStart).toBe(false);
+  await t.seal(t.start(otherView), other).expect(409);
+  t.enroll(other, t.verified.get(maker.id)!.person);
+  await t.seal(t.start(), other).expect(403);
+  const limited = await person([...sealRights, ...docRights, '*']);
+  t.enroll(limited);
+  await t.seal(t.start(), limited).expect(403);
+  t.customerScope.set(t.judge.id, []);
+  await t.seal(t.start()).expect(404);
+  t.customerScope.set(t.judge.id, [customerId]);
+  t.sites.set(t.judge.id, []);
+  await t.seal(t.start()).expect(403);
+  t.sites.set(t.judge.id, [String(new Types.ObjectId())]);
+  await t.seal(t.start()).expect(404);
+  t.sites.set(t.judge.id, [warehouseId]);
+  const pending = await t.move(t.start());
+  expect((await t.readFinal(limited)).document?.issuance).toBeUndefined();
+  await t.seal(t.follow(pending), limited).expect(403);
+  await Session.updateMany({ userId: t.judge.id }, { revokedAt: new Date() });
+  await t.seal(t.follow(pending)).expect(401);
+}, 30000);
+it('trial invoice recovers after controlled shutdown inside a transaction and keeps the original allocation', async () => {
+  const t = await invoiceTrial();
+  const body = t.start();
+  const before = await t.journal();
+  await finishInSeparateHost(t, body, t.judge, true);
+  const recovered = await t.readFinal();
+  expect(recovered.document?.issuance).toMatchObject({ invoice: null, canStart: true });
+  expect(await t.journal()).toEqual(before);
+  expect(recovered.binding).toBe(body.binding);
+  const saved = await t.move(body);
+  expect(invoiceOf(saved).history.map((h) => h.state)).toEqual(['pending']);
+  expect(await t.journal()).toHaveLength(before.length + 1);
+}, 30000);
+it('trial invoice rejects changed parties, uncertain timing and expired review', async () => {
+  const t = await invoiceTrial();
+  t.evidence.version++;
+  await t.seal(t.start()).expect(409);
+  t.evidence.version--;
+  t.supply.earlierEventsExcluded = false;
+  await t.seal(t.start()).expect(409);
+  t.supply.earlierEventsExcluded = true;
+  t.histories.set(t.doc.id, {
+    ...t.external,
+    claims: [{ reference: 'Fictional prior claim', state: 'unknown', at: t.supply.at }],
+  });
+  await t.seal(t.start()).expect(409);
+  t.histories.set(t.doc.id, t.external);
+  t.advance(900000);
+  await t.seal(t.start()).expect(409);
+  expect(await t.journal()).toHaveLength(2);
+}, 30000);
+it('trial invoice rolls back both sequence and event on failed audit or simultaneous grant withdrawal', async () => {
+  const t = await invoiceTrial();
+  const before = await t.journal();
+  const fence = () =>
+    mongoose.connection
+      .db!.collection<{ _id: string }>('sales_review_events')
+      .findOne({ _id: 'trial' });
+  const counters = await fence();
+  const fail = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('interrupted'));
+  try {
+    await t.seal(t.start()).expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect(await fence()).toEqual(counters);
+  const original = AuditLog.create.bind(AuditLog);
+  const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    const result = await original(...args);
+    await Role.updateOne({ _id: t.judge.role }, { $pull: { permissions: rights.trialIssue } });
+    return result;
+  }) as typeof original);
+  try {
+    await t.seal(t.start()).expect(403);
+  } finally {
+    race.mockRestore();
+  }
+  expect(await fence()).toEqual(counters);
+  expect(await t.journal()).toEqual(before);
+}, 30000);
+it('trial invoice protects partials in allocation order, rejects a duplicate receipt and detects damaged history', async () => {
+  const t = await invoiceTrial();
+  const next = await t.approve(await t.create(['0.5']));
+  const path = t.inspect(next.current!.reference);
+  const read = async (): Promise<Simulation> =>
+    (await t.read(t.judge.token, path).expect(200)).body.data;
+  const save = async (body: object): Promise<Simulation> =>
+    (await t.post(t.judge, path, body).expect(201)).body.data;
+  const prepared = await save(t.act(await read(), 'prepare'));
+  const second = await save(t.command(await save(t.command(prepared)), 'mock'));
+  expect(second.document?.issuance?.priorHold).toBe(true);
+  await t.post(t.judge, path, t.start(second)).expect(409);
+  const first = await t.move(t.follow(await t.move(t.start(await t.readFinal()))));
+  const pending = await save(t.start(await read()));
+  const receipt = invoiceOf(first).history.at(-1)!.receipt;
+  t.mock.lookup = (q) => ({ ...localOutcome(q), receipt });
+  const conflict = await save(t.follow(pending));
+  expect(invoiceOf(conflict).history.at(-1)!.state).toBe('conflict');
+  expect(invoiceOf(conflict).number).not.toBe(invoiceOf(first).number);
+  expect((await t.view()).lines[0]?.remaining.grossCents).toBe(0);
+  const changed = await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne(
+      { orderId: t.doc.id, action: 'trialIssue' },
+      { $set: { 'issue.number': 'SIM-INV-99999999' } },
+    );
+  expect(changed.modifiedCount).toBe(1);
+  await t.read(t.judge.token, t.inspect(t.ref)).expect(409);
+  await t.read(maker.token, t.path).expect(409);
+}, 30000);
+it('trial invoice preserves original cents and delivery links across later return custody and posting', async () => {
+  const t = await invoiceTrial();
+  const done = await t.move(t.follow(await t.move(t.start())));
+  const post = await t.prepareReturn('0.5');
+  expect(invoiceOf(await t.readFinal()).returnReview).toBe(true);
+  await t.ret(post, t.returnJudge).expect(201);
+  const after = await t.readFinal();
+  expect(invoiceOf(after)).toEqual({ ...invoiceOf(done), returnReview: true });
+  expect(after.document!.record).toEqual(done.document!.record);
+  expect(after.holds).toContain('returns');
+  expect((await t.view()).actions).toEqual([]);
+  expect(await t.journal()).toHaveLength(4);
 }, 30000);
 
 const exportRights = [...sealRights, rights.document, rights.documentExport, rights.export];

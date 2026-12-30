@@ -39,7 +39,8 @@ import { warehouseOptions } from './warehouses.js';
 import { requireOrders, type StoredOrder } from './order-store.js';
 import { invoiceEvidence } from './invoice-check.js';
 import { inspectPreparation, savePreparation } from './invoice-preparation.js';
-import { inspectDocument, recordDocument } from './invoice-document.js';
+import { inspectDocument, recordDocument, issueLedger } from './invoice-document.js';
+import { accepted } from './invoice-issuance.js';
 
 // This attestation has no HTTP writer. Require an affirmative, order-specific fixture
 // statement independent of the stock issue and the external claims sample.
@@ -69,6 +70,10 @@ const permissions = {
   mock: grant.document,
   preview: grant.documentPrint,
   excel: grant.documentExport,
+  trialIssue: grant.trialIssue,
+  trialLookup: grant.trialLookup,
+  trialPrint: grant.trialPrint,
+  trialExcel: grant.trialExcel,
 };
 export type Witness = { id: string; person: string; stamp: string; sessionId: string };
 export type SimulationEvent = {
@@ -77,10 +82,7 @@ export type SimulationEvent = {
   orderId: string;
   sequence: number;
   fingerprint: string;
-  action: Exclude<
-    SimulationCommand['action'],
-    'prepare' | 'document' | 'mock' | 'preview' | 'excel'
-  >;
+  action: 'create' | 'edit' | 'withdraw' | 'approve' | 'reject';
   actor: Witness;
   prepared: Witness;
   proof: string;
@@ -279,15 +281,20 @@ export function simulationReader(
     const documents = review && has(grant.finalReview) && has(grant.document);
     const print = has(grant.print) && has(grant.documentPrint);
     const excel = has(grant.export) && has(grant.documentExport);
+    const issuance = documents && has(grant.issueHistory) && !!ctx.trial.invoiceCustomers;
+    if (cmd && cmd.action.startsWith('trial'))
+      allow(
+        issuance &&
+          (cmd.action !== 'trialPrint' || print) &&
+          (cmd.action !== 'trialExcel' || excel),
+      );
     if (cmd && 'preparation' in cmd)
       allow(documents && (cmd.action !== 'preview' || print) && (cmd.action !== 'excel' || excel));
     if (cmd)
       allow(
         has(permissions[cmd.action]) &&
           review ===
-            ['approve', 'reject', 'prepare', 'document', 'mock', 'preview', 'excel'].includes(
-              cmd.action,
-            ),
+            ('preparation' in cmd || ['approve', 'reject', 'prepare'].includes(cmd.action)),
       );
     const sites = (await warehouseOptions(actor.sites, s)).map((l) => l.id);
     const id = review
@@ -330,6 +337,10 @@ export function simulationReader(
         ),
     );
     const { active, used, before, empty } = reconcile(order, events);
+    const ledger = await issueLedger(ctx, s, id, active);
+    const settled = new Set(
+      active.filter((e) => accepted(ledger.invoices.get(e.record.reference))).map((e) => e._id),
+    );
     const tail = active.at(-1);
     const selected = review
       ? [...events].reverse().find((e) => e.record.reference === scope.reference)
@@ -358,10 +369,16 @@ export function simulationReader(
       else approval = +now >= Date.parse(current.expiresAt!) ? 'Expired' : 'Current';
     }
     const isLast = !!selected && selected === tail;
+    const frozen = !!current && ledger.invoices.has(current.reference);
+    if (!review && Array.from(ledger.invoices.values()).some((i) => !accepted(i)))
+      holds.push('frozen');
     const pending = current?.status === 'Pending';
     if (review && pending && !fresh) holds.push('preparer');
     const revise =
-      !!current && isLast && (pending || approval === 'Expired' || approval === 'Invalidated');
+      !!current &&
+      !frozen &&
+      isLast &&
+      (pending || approval === 'Expired' || approval === 'Invalidated');
     const prior =
       review && current
         ? before.get(current.reference)!
@@ -373,10 +390,11 @@ export function simulationReader(
     const open = allocate(order, used, empty, handed);
     const potential = simulationTotal(open.map((l) => l.available));
     const actions: Simulation['actions'] = [];
-    if (!review && isLast && has(grant.simulationWithdraw)) actions.push('withdraw');
+    if (!review && isLast && !frozen && has(grant.simulationWithdraw)) actions.push('withdraw');
     if (review && isLast && pending) actions.push('reject');
     if (!holds.length) {
-      if (review && isLast && fresh && (pending || approval === 'Expired')) actions.push('approve');
+      if (review && isLast && !frozen && fresh && (pending || approval === 'Expired'))
+        actions.push('approve');
       if (!review && revise && has(grant.simulationEdit)) actions.push('edit');
       if (
         !review &&
@@ -387,6 +405,7 @@ export function simulationReader(
         actions.push('create');
     }
     const readiness = await inspectPreparation({
+      settled,
       ctx,
       session: s,
       order,
@@ -403,8 +422,12 @@ export function simulationReader(
       // The seller can compare all unclaimed handovers, never replace the approved
       // price, extend a review or clear a hold through this extra entry point.
       if (readiness.holds.includes('stale')) holds.push('staleReview');
-      if (approval === 'Expired') holds.push('expiredReview');
-      if (approval === 'Invalidated' || readiness.holds.includes('policy') || (pending && !fresh))
+      if (!frozen && approval === 'Expired') holds.push('expiredReview');
+      if (
+        (!frozen && approval === 'Invalidated') ||
+        readiness.holds.includes('policy') ||
+        (pending && !fresh)
+      )
         holds.push('reviewPolicy');
       if (
         readiness.holds.some((h) => h === 'earlier' || h === 'rounding') ||
@@ -423,6 +446,9 @@ export function simulationReader(
     const documentState =
       documents && selected
         ? await inspectDocument({
+            ledger,
+            issuer: issuance ? actor : null,
+            returns: holds.includes('returns'),
             ctx,
             session: s,
             selected,
@@ -443,6 +469,7 @@ export function simulationReader(
       actions,
       approval,
       readiness,
+      ...(ledger.invoices.size ? [Array.from(ledger.invoices)] : []),
       ...(billing ? [holds, returnProofs] : []),
       ...(documentState ? [documentState.proof] : []),
     ]);
@@ -524,7 +551,9 @@ export async function simulate(ctx: ReviewContext, scope: Scope, cmd?: Simulatio
         fingerprint,
       });
       const after = created ? await load(session) : state;
-      check(after.documentState?.status.record && !after.documentState.status.hold);
+      check(
+        after.documentState?.status.record && ('number' in cmd || !after.documentState.status.hold),
+      );
       await verify();
       return { status: created ? 201 : 200, body: after.body };
     }
