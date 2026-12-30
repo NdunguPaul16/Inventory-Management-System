@@ -3,6 +3,7 @@ import {
   pickingPermissions,
   settlementRead,
   settlementRights,
+  shiftRights,
   type AuthUser,
 } from '@ims/shared';
 import type { NavSection } from '../../app/navigation';
@@ -18,6 +19,11 @@ export function hasPermission(permissions: readonly string[], permission: string
 }
 
 export function canAccess(user: AuthUser, permission?: string): boolean {
+  if (permission?.startsWith('shifts.'))
+    return (
+      user.permissions.includes(permission) &&
+      (permission !== shiftRights.read || settlementRead.every((p) => user.permissions.includes(p)))
+    );
   if (permission === settlementRights.read)
     return settlementRead.every((p) => user.permissions.includes(p));
   if (permission?.startsWith('receipts.')) return user.permissions.includes(permission);

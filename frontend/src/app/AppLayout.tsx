@@ -113,7 +113,8 @@ export function AppLayout() {
           ...section,
           items: section.items.filter(
             (item) =>
-              (item.path !== '/finance/receipts' || health.data?.app.environment === 'test') &&
+              (!['/finance/receipts', '/finance/shifts'].includes(item.path) ||
+                health.data?.app.environment === 'test') &&
               (item.path !== '/reports/trading' ||
                 (health.data?.app.environment === 'test' &&
                   ((user.permissions.includes('reports.read') &&

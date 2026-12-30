@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 export const ReceiptsPage = lazy(() => import('../modules/finance/ReceiptsPage'));
+export const ShiftsPage = lazy(() => import('../modules/finance/ShiftsPage'));
 export const ReportsPage = lazy(() => import('../modules/reports/ReportsPage'));
 export const ReceivingPage = lazy(() => import('../modules/receiving/ReceivingPage'));
 

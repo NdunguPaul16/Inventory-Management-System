@@ -207,6 +207,12 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: 'finance',
     items: [
       {
+        label: 'Cashier shifts',
+        path: '/finance/shifts',
+        phase: 7,
+        permission: 'shifts.read',
+      },
+      {
         label: 'Customer receipts',
         path: '/finance/receipts',
         phase: 7,
@@ -311,6 +317,7 @@ const ready = new Set([
   '/sales/picking',
   '/reports/trading',
   '/finance/receipts',
+  '/finance/shifts',
   '/sales/price-lists',
   '/purchasing/suppliers',
   '/purchasing/orders',
