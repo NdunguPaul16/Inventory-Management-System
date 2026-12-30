@@ -13,7 +13,7 @@ import {
   type ReceiptResult,
 } from '@ims/shared';
 import { downstreamState } from './order-effects.js';
-import { settlementRead } from '@ims/shared';
+import { grossCollections, settlementRead } from '@ims/shared';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -3437,7 +3437,10 @@ it('settlement splits one receipt across two accepted invoices, then uses the ad
     ]),
   );
   expect(await d.view()).toMatchObject({ due: 26, paid: 90, advances: 10 });
+  const collected = grossCollections((await d.view()).history);
+  expect(collected).toMatchObject({ count: 1, cents: 100 });
   await d.post({ kind: 'allocate', source: p.number, splits: [{ invoice: a, cents: 10 }] });
+  expect(grossCollections((await d.view()).history)).toEqual(collected);
   await d.post(
     d.voucher(16, 'Bank', [
       { invoice: a, cents: 8 },
@@ -3447,6 +3450,15 @@ it('settlement splits one receipt across two accepted invoices, then uses the ad
   const settled = await d.view();
   expect(settled).toMatchObject({ due: 0, paid: 116, advances: 0 });
   expect(settled.links).toHaveLength(5);
+  expect(grossCollections(settled.history)).toEqual({
+    count: 2,
+    cents: 116,
+    methods: [
+      { method: 'Cash', count: 0, cents: 0 },
+      { method: 'M-Pesa', count: 1, cents: 100 },
+      { method: 'Bank', count: 1, cents: 16 },
+    ],
+  });
   expect(await downstreamState()).toEqual(before);
 }, 90000);
 it('settlement holds excess credits separately, respects historical dates and compensates each payment link once', async () => {
@@ -3484,6 +3496,8 @@ it('settlement holds excess credits separately, respects historical dates and co
   await d.post(reversal);
   const reversed = await d.view();
   expect(reversed).toMatchObject({ due: 40, paid: 0, credited: 18, advances: 0, unusedCredit: 11 });
+  expect(grossCollections(reversed.history)).toMatchObject({ count: 1, cents: 70 });
+  expect(grossCollections(reversed.history)).toEqual(grossCollections(full.history));
   expect(reversed.links.slice(3).map((l) => l.undo)).toEqual(
     full.links.slice(0, 2).map((l) => l.id),
   );

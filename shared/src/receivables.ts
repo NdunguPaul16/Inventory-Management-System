@@ -153,3 +153,33 @@ export const customerStatement = z.strictObject({
   excel: z.boolean(),
 });
 export type CustomerStatement = z.infer<typeof customerStatement>;
+
+// Supply only authorized, journal-verified history. Reversals remain separate
+// evidence. Gross receipts do not represent the expected closing cash balance.
+export function grossCollections(
+  history: readonly Pick<CustomerStatement['history'][number], 'action' | 'number' | 'plan'>[],
+) {
+  const numbers = new Set<string>();
+  const values: Record<(typeof paymentMethods)[number], number[]> = {
+    Cash: [],
+    'M-Pesa': [],
+    Bank: [],
+  };
+  for (const event of history) {
+    if (event.action !== 'post' || event.plan.kind !== 'receipt') {
+      if (event.number !== null) throw new RangeError('Unexpected receipt number.');
+      continue;
+    }
+    const id = receipt.parse(event.number);
+    const p = receiptPlan.parse(event.plan);
+    if (p.kind !== 'receipt' || numbers.has(id)) throw new RangeError('Check receipt evidence.');
+    numbers.add(id);
+    values[p.method].push(p.amountCents);
+  }
+  const methods = paymentMethods.map((method) => ({
+    method,
+    count: values[method].length,
+    cents: totalCents(values[method]),
+  }));
+  return { methods, count: numbers.size, cents: totalCents(methods.map((x) => x.cents)) };
+}
