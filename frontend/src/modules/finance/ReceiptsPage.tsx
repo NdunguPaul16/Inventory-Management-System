@@ -1,3 +1,4 @@
+import { Account } from './Account';
 import { settlementEvidence, kesText } from '@ims/shared';
 import { ExperienceDetails } from '../../components/Experience';
 import { localTime } from '../reports/metrics';
@@ -134,7 +135,12 @@ function Selection({ options }: { options: SettlementOptions }) {
           )}
         </form>
       </Card>
-      {scope && <Documents scope={scope} />}
+      {scope && (
+        <>
+          <Account key={scope.site + scope.customerId} scope={scope} today={options.today} />
+          <Documents scope={scope} />
+        </>
+      )}
     </>
   );
 }
@@ -173,7 +179,7 @@ function Documents({ scope }: { scope: SettlementScope }) {
         </button>
       }
     >
-      <p>Original invoice and credit amounts only. Payment balances are unavailable.</p>
+      <p>Original invoice and credit amounts. Open payments for outstanding balances.</p>
       {!documents.length ? (
         <p role="status">No accepted invoices at this warehouse.</p>
       ) : (

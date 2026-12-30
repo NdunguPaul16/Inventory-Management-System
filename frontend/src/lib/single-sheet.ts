@@ -115,6 +115,8 @@ export function singleSheet(
     | 'Invoice comparison'
     | 'Credit comparison'
     | 'Trading close'
+    | 'Customer statement'
+    | 'Customer receipt'
     | 'Reconciliation'
     | 'Billing readiness'
     | 'Posted delivery'
