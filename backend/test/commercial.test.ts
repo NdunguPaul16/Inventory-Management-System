@@ -2957,13 +2957,8 @@ async function invoiceTrial() {
     (await t.seal(cmd).expect(201)).body.data;
   return { ...t, privateCopy, matched, start, follow, move };
 }
-it('trial invoice commits once, recovers across HTTP hosts and preserves delivery, cost and downstream records', async () => {
+it('trial invoice recovers the only committed number after its HTTP host exits', async () => {
   const t = await invoiceTrial();
-  const physical = async () =>
-    (await allRecords()).filter(
-      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
-    );
-  const before = await physical();
   const original = t.start();
   await finishInSeparateHost(t, original);
   const pending = await t.readFinal();
@@ -2972,6 +2967,15 @@ it('trial invoice commits once, recovers across HTTP hosts and preserves deliver
   expect(invoiceOf(pending).history.map((h) => h.state)).toEqual(['pending']);
   await t.seal(original).expect(200);
   await t.seal(t.start(pending)).expect(409);
+  const recovered = await t.move(t.follow(pending));
+  expect(invoiceOf(recovered).number).toBe(number);
+  expect(invoiceOf(recovered).history.at(-1)?.state).toBe('accepted');
+  expect((await t.journal()).filter((e) => e.action === 'trialIssue')).toHaveLength(1);
+}, 30000);
+it('trial invoice freezes seller changes and requires independent history and copy access', async () => {
+  const t = await invoiceTrial();
+  const pending = await t.move(t.start());
+  const number = invoiceOf(pending).number;
   await t.seal(t.follow(pending, 'trialExcel')).expect(409);
   const seller = await t.view();
   expect(seller.actions).toEqual([]);
@@ -2979,6 +2983,32 @@ it('trial invoice commits once, recovers across HTTP hosts and preserves deliver
   await t.write(t.act(seller, 'withdraw')).expect(409);
   await t.write(t.saveCmd(seller, ['0.25'], true)).expect(409);
   await t.write(t.saveCmd(seller, ['0.5'])).expect(409);
+  const desk = await workspaceOperator(t, [...deskGrants, rights.issueHistory]);
+  const waiting = (await desk.run({ reference: number, task: 'recovery' }).expect(200)).body;
+  expect(waiting.data[0].invoice.state).toBe('pending');
+  await t.move(t.follow(pending));
+  const found = (await desk.run({ reference: number, task: 'issued' }).expect(200)).body;
+  expect(found.data[0].invoice).toMatchObject({ number, state: 'accepted' });
+  expect(found.canExport).toBe(false);
+  await desk
+    .run({ reference: number, task: 'issued', format: 'excel', snapshot: found.snapshot })
+    .expect(403);
+  expect(
+    (await (await workspaceOperator(t)).run({ reference: number }).expect(200)).body.total,
+  ).toBe(0);
+}, 30000);
+it('trial invoice reconciles one reply and preserves delivery, cost and downstream records', async () => {
+  const t = await invoiceTrial();
+  const physical = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
+    );
+  const before = await physical();
+  const original = t.start();
+  const pending = await t.move(original);
+  const number = invoiceOf(pending).number;
+  expect(number).toMatch(/^SIM-INV-\d{8}$/);
+  expect(invoiceOf(pending).history.map((h) => h.state)).toEqual(['pending']);
   const lookup = t.follow(pending);
   const race = await Promise.all([t.seal(lookup), t.seal(lookup)]);
   expect(race.map((r) => r.status).sort()).toEqual([200, 201]);
@@ -3007,13 +3037,6 @@ it('trial invoice commits once, recovers across HTTP hosts and preserves deliver
   expect(JSON.stringify(excel)).not.toMatch(
     /cost|margin|profit|sessionId|supplyId|person|fingerprint|floorBps|auditId|stamp|fiscalId/i,
   );
-  const desk = await workspaceOperator(t, [...deskGrants, rights.issueHistory]);
-  const found = (await desk.run({ reference: number, task: 'issued' }).expect(200)).body;
-  expect(found.data[0].invoice).toMatchObject({ number, state: 'accepted' });
-  expect(found.canExport).toBe(false);
-  expect(
-    (await (await workspaceOperator(t)).run({ reference: number }).expect(200)).body.total,
-  ).toBe(0);
 }, 30000);
 it('trial invoice races two different submissions and reconciles an interrupted lookup after approval expiry without another issue', async () => {
   const t = await invoiceTrial();
