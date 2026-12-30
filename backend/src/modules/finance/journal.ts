@@ -22,6 +22,7 @@ export type Entry = ReceiptResult &
   Scope & {
     _id: string;
     kind: typeof kind;
+    shift?: string;
     sequence: number;
     currency: 'KES';
     previous: string;
@@ -112,6 +113,7 @@ export async function journal(ctx: ReviewContext, s: ClientSession, q: Scope) {
       continue;
     }
     if (e.action === 'post') {
+      verify(e.shift === pending.maker.shift);
       verify(
         pending.approval &&
           owns(e.actor, pending.approval.actor) &&

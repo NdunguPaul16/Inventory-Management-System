@@ -1,3 +1,12 @@
+export const shiftRights = {
+  read: 'shifts.read',
+  open: 'shifts.open',
+  count: 'shifts.count',
+  review: 'shifts.review',
+  recover: 'shifts.recover',
+  print: 'shifts.print',
+  excel: 'shifts.export',
+} as const;
 export const settlementRights = {
   read: 'receipts.history',
   prepare: 'receipts.prepare',
@@ -139,6 +148,7 @@ export const KNOWN_PERMISSIONS = [
   'sales.read',
   ...Object.values(commercialRights),
   ...Object.values(settlementRights),
+  ...Object.values(shiftRights),
   'sales.pricing.resolve',
   'sales.pricing.read',
   'sales.pricing.manage',

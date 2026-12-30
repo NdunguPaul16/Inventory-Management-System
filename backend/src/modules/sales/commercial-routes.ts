@@ -3,6 +3,7 @@ import {
   commercialAction,
   settlementScope,
   settlementCommand,
+  shiftCommand,
   pickingQuery,
   orderSelection,
   orderCommand,
@@ -39,6 +40,7 @@ import { billingReadiness } from './billing-readiness.js';
 import { choices } from '../finance/access.js';
 import { readCommercial } from '../finance/commercial.js';
 import { settlement } from '../finance/settlement.js';
+import { shifts } from '../finance/shifts.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -56,6 +58,13 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    if (trial.paymentEvidence && trial.tills)
+      router.post('/shifts', async (req, res) => {
+        res.set('Cache-Control', 'private, no-store');
+        z.strictObject({}).parse(req.query);
+        const response = await shifts(context(res), shiftCommand.parse(req.body));
+        res.status(response.status).json(response.body);
+      });
     if (trial.paymentEvidence)
       router.post('/settlement', async (req, res) => {
         res.set('Cache-Control', 'private, no-store');

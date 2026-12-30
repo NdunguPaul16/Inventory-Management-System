@@ -39,6 +39,7 @@ export interface CommercialTrial {
   creditErrors?: (invoice: string) => unknown;
   creditOutcome?: (query: Lookup) => unknown;
   paymentEvidence?: (evidence: string) => unknown;
+  tills?: { assignment: (account: string) => unknown; evidence: (code: string) => unknown };
   // Only the authenticated single-writer fixture can supply a tax schedule.
   tax?: (draft: SaleSnapshot) => unknown;
   // Independent, verified account-to-person bindings. Revision changes on withdrawal/re-enrollment.

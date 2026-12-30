@@ -17,6 +17,7 @@ import { allow, invoiceAudience, type ReviewContext } from '../sales/review-acce
 import { clock, period, transaction } from '../sales/review-trial.js';
 import { witnessCurrent } from '../sales/invoice-simulation.js';
 import { access } from './access.js';
+import { receiptShift } from './shift-history.js';
 import { commercial, verify, type Scope } from './commercial.js';
 import {
   accountKey,
@@ -164,7 +165,16 @@ export async function settlement(ctx: ReviewContext, cmd: SettlementCommand) {
   return transaction(ctx, changing, async (s) => {
     const view = await load(ctx, s, q, asOf);
     const { statement, who, history, proof, links, now } = view;
-    const checkFresh = async (write = false) => {
+    const link = async (session: ClientSession) => {
+      const maker =
+        'ref' in cmd ? history.find((e) => e.ref === cmd.ref && e.action === 'prepare') : undefined;
+      if (
+        (action === 'prepare' && cmd.plan.kind === 'receipt') ||
+        (action === 'post' && maker?.plan.kind === 'receipt')
+      )
+        return receiptShift(ctx, session, site, maker?.actor ?? who.witness, maker);
+    };
+    const checkFresh = async (write = false, shift?: string) => {
       await transaction(ctx, false, async (fresh) => {
         const next = await load(ctx, fresh, q, asOf);
         allow(next.who.stamp === who.stamp);
@@ -174,6 +184,7 @@ export async function settlement(ctx: ReviewContext, cmd: SettlementCommand) {
             next.statement.queue.some((x) => x.ref === cmd.ref && x.actions.includes(cmd.action)),
           );
         if (write && 'plan' in cmd) verify(checkVoucher(ctx, q, cmd.plan, next.statement.day));
+        if (write) verify((await link(fresh)) === shift);
       });
     };
     if (action === 'account' || action === 'print' || action === 'excel') {
@@ -223,8 +234,10 @@ export async function settlement(ctx: ReviewContext, cmd: SettlementCommand) {
     }
     const number =
       action === 'post' && plan.kind === 'receipt' ? await numberReceipt(ctx, s) : null;
+    const shift = await link(s);
     const event: Entry = {
       _id: id,
+      ...(shift && { shift }),
       kind,
       ...q,
       sequence: history.length + 1,
@@ -258,7 +271,7 @@ export async function settlement(ctx: ReviewContext, cmd: SettlementCommand) {
     });
     // Re-read the committed predecessor and current authorization independently of this write snapshot.
     if (action === 'post') await load(ctx, s, q);
-    await checkFresh(true);
+    await checkFresh(true, shift);
     return { status: 201, body: receiptResult.parse(result(event)) };
   });
 }
