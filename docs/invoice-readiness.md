@@ -4,15 +4,26 @@
 
 ## TRD-5H decision boundary
 
-**30 December 2026 · D · Proposed for the authenticated fictional host only.** Existing private documents and matches remain pre-issue evidence. The [rounding examples](#financial-decision-sheet) and [timing review](#regulatory-matrix) remain open for qualified review before any real use.
+**30 December 2026 · D · Owner approved all three first choices for the authenticated fictional host only.** Existing private documents and matches remain pre-issue evidence. The [rounding examples](#financial-decision-sheet) and [timing review](#regulatory-matrix) remain open for qualified review before any real use.
 
-| Decision | Proposed disposable behavior | Keep on hold |
+| Decision | Approved disposable behavior | Keep on hold |
 | --- | --- | --- |
 | Sequence and recovery | Assign one permanent SIM-INV reference to an eligible allocation in a committed transaction. Retain pending, accepted, rejected, uncertain and conflicting outcomes in sequence. After interruption read the existing result first. | Official numbering, external calls, automatic resubmission, replacements, voids and reuse of committed numbers |
 | Independent authority | Require a verified person independent of every preparer, a matched copy, current approval and dedicated action grants. The final reviewer could also issue under a separate grant. Recheck active sites, customer, session and roles. | Self-approval, alternate accounts for the same person, wildcard grants, unassigned sites, single-owner exceptions and live activation |
 | Timing, amounts and corrections | Limit complete or partial portions to attested fictional supplies with no earlier unresolved claim, original units and prices, matching cumulative, line and grouped cents. Preserve allocations after submission. Flag later physical returns separately. | Ambiguous timing, changes to buyer or evidence, rounding conflicts, corrections to issued evidence, credits, refunds, receivables, payments and accounting postings |
 
-Before changing financial behavior, record the owner's choices. Existing purchase and receiving quantities, residual cents, cost layers, order fulfillment and return custody have separate owners. A commercial operation cannot post stock or calculate a second FIFO cost.
+Existing purchase and receiving quantities, residual cents, cost layers, order fulfillment and return custody have separate owners. A commercial operation cannot post stock or calculate a second FIFO cost.
+
+### Reviewer walkthrough and recovery
+
+1. Open Draft sales → Invoice reconciliation or enter the private draft reference under Independent invoice review. Check the original order, customer, location, handovers, terms, preparation and local match. Advanced expands the same evidence. A private copy still means no issuance.
+2. The same verified final preparation reviewer needs explicit history and issue access. Confirm the checked original once. Recording a fictional invoice commits one permanent SIM-INV number with a pending status. No official submission exists. Stop on unresolved shares, changed evidence, conflicting cents, expired authority or returns.
+3. If interrupted, reopen the private draft and inspect the saved number. Search by number in reconciliation if known. For pending or uncertain results choose **Look up saved result**. This checks the same frozen payload locally. It never resubmits. If there is no number, reconcile the original evidence and authority first. Never use a replacement draft to bypass an exception.
+4. Rejected or conflicting results require supervisor review. Keep the history and number intact. For an accepted simulation, use the protected A4 print or Save as PDF action, or the Excel comparison. Local edits have no import path. Route a later physical return for credit review. No amount is credited here.
+
+**Access and failure boundaries.** Five new exact grants under `sales.orders.issuance` cover `read`, `issue`, `recover`, `print` and `export`. Preserve the existing document, final review, simulation and order prerequisites, including the existing copy grants for print and Excel. A workspace export containing fictional invoice history also requires the issuance export grant. No seeded role changed. The existing authenticated disposable router validates named sites, permitted customers, verified people and sessions, then checks authorization again before commit. It rejects request-supplied amounts, responses and issuance numbers. Lookups match the original document, bound evidence, KES amounts, number and unique receipt. A missing answer stays uncertain. Any mismatch blocks the record.
+
+**Rollback.** Stop the fictional host and restrict access if the writer count, event or audit differs. Preserve a protected copy of the test evidence for investigation. Do not run an older writer against frozen allocations. Restore a consistent isolated checkpoint and reconcile all committed references before any further exercise. Do not reset counters, mutate history or replay an uncertain submission. Official sequencing, tax, contingency, retention, correction and recovery procedures still require separate authorization.
 
 ## TRD-5G billing readiness
 

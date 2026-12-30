@@ -1,8 +1,22 @@
 # Development Phases
 
-## 30 December 2026 · TRD-5H in progress
+## 30 December 2026 · TRD-5H disposable scope
 
-The owner authorized a controlled fictional issuance and recovery trial. [Decisions](invoice-readiness.md#trd-5h-decision-boundary) precede financial implementation. [Connected acceptance](stage-11-operational-acceptance.md#trd-5h-pre-issue-verification) now reaches the private copy from an approved purchase. Preserve every commercial, stock, commissioning and release gate below.
+The owner selected all three [trial policies](invoice-readiness.md#trd-5h-decision-boundary). [Acceptance](stage-11-operational-acceptance.md#trd-5h-disposable-verification) follows an approved purchase to a fictional outcome. Private documents, simulations and official issuance remain distinct.
+
+### Consolidated Trading MVP completion plan
+
+Use the [workflow matrix](#trading-mvp) and [commercial acceptance criteria](#commercial-acceptance-criteria) below. Stock and Purchasing remains an internal milestone. No implementation or activation follows from this plan.
+
+| Order | Responsible people and next deliverable | Evidence required to move on |
+| --- | --- | --- |
+| 1 · Decide before coding | Owner, qualified tax adviser and finance lead resolve timing, eligible buyers, partial and grouped rounding, official numbering, credits, disputed acknowledgements, outage procedure, retention and the applicable authorized fiscal channel. In parallel, security and operations confirm live roles and storage gaps. | Signed worked examples including a split, a late return, a rejection and an uncertain result. Record exclusions. No unsupported transaction may pass silently. |
+| 2 · Close the remaining document workflow | Subject to approval, link an authorized return to specific original delivery lines and invoice shares. Reconcile cumulative quantity, tax and residual cents. Test a reduced credit, competing credits and an interrupted decision. Keep stock, credit and refund separate. | Original plus linked corrections balance to the approved outcome. No duplicate physical restoration, undocumented refund or automatic resend. Agree how to recover rejected or conflicting numbers. |
+| 3 · Prove required integration | Only after channel selection and authorization, use the approved sandbox for invoice, credit, status and outage cases. Reuse immutable evidence, recheck concurrent authorization, commission a durable allocator and reconcile external references to one internal claim. | Independent provider and adviser evidence, documented fallback, idempotent recovery across hosts, tested key custody, redaction and storage capacity. The local fixture cannot satisfy this gate. |
+| Parallel P0 controls | Engineering, DBA and security close delegated authority and old-session cutover, exact financial access, independent people, site grants, second factors and recovery, audit retention, tracking, opening approval, KES entry, supported receiving costs and guarded storage. Resolve protected staging access, monitoring and incident response. | Rehearse approved changes and rollback on restored copies, deny out-of-scope operations, verify scoped backups and recovery, prove no silent startup changes. Keep unapproved commissioning off. |
+| 4 · Commercial rehearsal and release decision | QA and owner run one protected trading day on the approved candidate covering login through receipts, counts, transfers, sales, partial delivery, invoice, return, adjustment, reporting, copies, access withdrawal and recovery. | At a common cutoff compare every balance, FIFO layer, delivery, amount, reference and audit. Resolve blockers, repeat affected checks and obtain separate staging, merge, migration, activation and production approvals. Preserve evidence on rollback. |
+
+Retain all phases 0–10, including imports, manufacturing, workshop, advanced POS, KRA eTIMS, finance, KYC, documents and analytics. Both experiences and Standard and Compact remain parts of the same product.
 
 ## 29 December 2026 · TRD-5G Trading MVP progress
 
@@ -116,7 +130,7 @@ Only after those decisions, propose draft invoice review and an independently ve
 | Simple sales | Fictional drafts, pricing, commercial review, tax assessment and order confirmation verified | Live price, margin, authorization, tax and commissioning gates remain |
 | Stock issues | [TRD-2E.5](sales-review.md#controlled-outbound-acceptance) connects authorized issues, corrections and reissue across three fictional sites | Owner acceptance, physical documents, handover evidence and commissioning remain open |
 | Returns | [TRD-3B–F](sales-review.md#customer-returns-walkthrough) verified fictional handover, custody, inspection and approved FIFO restoration | Prove live traceability and independent decisions. Resolve damaged goods, physical disposition, credits and settlement separately. Preserve supplier returns and GRN reversal boundaries |
-| Invoicing controls | [TRD-5A–G](invoice-readiness.md) covers private allocations, preparation, fictional copies, reconciliation and seller readiness | Confirm applicable rules and provider requirements. Prove authorized issuance, numbering, immutable history, adjustment, outage, retry and reconciliation before release |
+| Invoicing controls | [TRD-5A–H](invoice-readiness.md) covers private allocations, preparation, copies, reconciliation, seller readiness and controlled fictional issuance and recovery | Confirm applicable rules and provider requirements. Prove external issuance, numbering, immutable history, adjustment, outage, status recovery and reconciliation before release |
 
 ### Proposed delivery order and dependencies
 

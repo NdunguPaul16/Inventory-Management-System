@@ -4,6 +4,12 @@
 
 An operator can lose a response after the database commits. A second application may have no memory of the request. Retrieve the original evidence with current permissions before deciding what to do. Repeating the same private request in the test found one existing copy. Removing access then prevented even that replay. A saved copy, a local comparison and a fiscal outcome answer different questions.
 
+**Three different checks.** A request ID identifies a particular click. A simulation number identifies the frozen allocation across clicks. A receipt identifies an accepted local result. If the connection drops, first read the saved allocation. A pending number lets the reviewer look up the outcome without issuing again. Reusing the same receipt for a different portion must stop the workflow.
+
+**Financial example.** Half a piece at KES 1.00 gives KES 0.50 net and 0.08 of fictional tax, total 0.58. A local Excel change to one quarter gives 0.29. The stored 0.58 remains unchanged. One quarter at KES 1.01 would leave a fractional cent, so the sheet shows Hold. A physical return can change custody while the original amount still needs a separate credit decision.
+
+**Test the boundary that actually denied access.** Missing site assignments fail authorization before any search. A valid assignment to another site conceals the requested record. Verify both 403 and 404, and also test withdrawal inside the transaction. A passing audit last week does not guarantee a clean dependency tree today. Recheck the locked versions and keep fixes separate.
+
 ## 29 December 2026 · Finding a delivery before a draft exists
 
 A list built from drafts can never show the first draft that still needs creating. Start with orders that have posted deliveries. Check the customer handover, then look up the claims on each original order line. Two lines for the same product can have different prices. Multiplying every draft by every delivery would count the same goods twice.

@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 30 December 2026 · TRD-5H controlled fictional issuance
+
+**Outcome.** An independent final reviewer can confirm a matched portion once, find its permanent simulation number, look up the saved result and retrieve authorized copies. Seller preparation retains allocated quantities. The [decision sheet and walkthrough](invoice-readiness.md#trd-5h-decision-boundary) define the trial. Both presentation experiences and both authorization configurations share the authenticated commercial service. No production route is enabled.
+
+**Invariants.** Use the existing simulation review endpoint and trusted customer, active warehouse and verified-person scope. Recompute handover, corrections, quantity, conversions, tax, price, cumulative shares and prior claims before submission. Bind an immutable event to the reviewed document, preparation, exact allocation, evidence and session. Pair it with a restricted audit in the same writer transaction. Keep every committed reference. Deny new submissions against a frozen allocation. Subsequent operations check the outcome locally or produce authorized copies. A return triggers review. It cannot amend the original figures or create a credit. No second stock issue, journal entry, payment, receivable, external transmission, persistent grant, migration or live policy follows.
+
 ## 29 December 2026 · TRD-5G billing readiness
 
 **Seller outcome.** From Draft sales, a permitted seller can [find delivered orders and open private preparation](invoice-readiness.md#trd-5g-billing-readiness), including orders with no draft. The independent reviewer retains the separate reconciliation task. Present one row per confirmed order with posted delivery evidence, newest confirmation first. Show customer, site, delivery progress, line quantities in their own units, task labels, holds and next action. Count each eligible order once in the potential gross for new drafts. Distinguish allocated, pending, unclaimed, held and fully allocated handovers. An allocation can be expired and still hold its quantity.

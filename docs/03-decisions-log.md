@@ -4,6 +4,10 @@
 
 A successful check of a fictional buyer, order and tax amount does not establish invoice issuance. Keep that distinction visible through interruptions. Recovery starts with a fresh, authorized read of stored evidence. A second application must recover without trusting the first application's memory. Link [the policy decision sheet](invoice-readiness.md#trd-5h-decision-boundary) to the connected test and preserve the separate production decisions.
 
+**Owner resolution · D, disposable only.** The owner selected the first option in each of the three decisions. Allocate once per approved share under the existing transaction fence. Preserve unsuccessful references. Resolve unknown results by explicit lookup only. Use the verified final preparation reviewer with a separate exact issue grant, independent of the seller and each preparer. Require named customer and active site access even for recovery. Keep read, lookup, print and Excel rights separate. Accept full and partial portions only where trusted timing, historical terms, cumulative cents and independent tax checks agree.
+
+**Recovery design.** The authenticated trial reuses the existing event store and restricted document audits. A counter on the existing trial writer record advances only with a committed pending event. An expired approval cannot create a new issue. It also cannot release an issued quantity or erase a historical result. A current authorized reviewer may resolve a pending status after expiry. Earlier accepted quantities stay in the cumulative calculation. Pending, uncertain, disputed and rejected portions remain frozen. A new trial database starts a separate sequence. No external meaning attaches to these numbers.
+
 ## 29 December 2026 · TRD-5G decisions (D)
 
 - Start the seller list from authorized confirmed orders, since a draft-based directory cannot find an order with no allocation. Reuse the existing evidence and allocation replay. Multiple deliveries can support one order, and a draft has no manufactured one-to-one link to a delivery. Present quantities at original line position. Never spread them arbitrarily across notes.
