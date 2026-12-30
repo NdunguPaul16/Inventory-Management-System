@@ -2,6 +2,17 @@
 
 ## TRD-7 cashier verification
 
+**Accepted for authenticated disposable trials on 30 December 2026.** The [implementation candidate](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9cb3326b62908fcefe1178207700915776e985fb) passed both independent GitHub jobs in [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). Preserve **1,049 workspace tests**. The increase from the stock pilot was one shared, seven backend and four frontend cases.
+
+| GitHub run | Shared | Backend | Frontend | Workspace | Separate stock-index checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Push #239](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52785494840) | 165 | 599 | 285 | 1,049 | 5 |
+| [PR #240](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52785503563) | 165 | 599 | 285 | 1,049 | 5 |
+
+Both runs also passed lint, formatting, type checking and build. The earlier local evidence remains valid within its recorded scope. A later local backend run spanning the interruption reported 592 passes, four timeouts in commercial and purchasing policy tests, and three skips after the reconciliation setup timed out. The exact cause is unconfirmed. Rechecked only those seven cases with one worker on the same revision. All seven passed without changing test limits, assertions or code. Both GitHub runs included all 599 backend cases.
+
+The operational register, customer balances outside the trial, production policy and approval boundaries remain unchanged. Retain all hosted staging, disaster recovery, security and regulatory gates.
+
 30 December 2026 · Authenticated disposable trial only. The Stock and Purchasing rehearsal reached [ec5d133](https://github.com/NdunguPaul16/Inventory-Management-System/commit/ec5d133fe66f5ff3a79b9fae9b277c34ec1fd07d). [Push 237](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52745958400) and [PR 238](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52745969143) each passed 164 shared, 592 backend and 281 frontend cases. Retain that 1,037-test baseline including the pilot and its isolated restore.
 
 ### Reproducible checks

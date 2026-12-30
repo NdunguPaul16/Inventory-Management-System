@@ -1,5 +1,21 @@
 # Development Phases
 
+## 30 December 2026 · Trading MVP priorities after TRD-7
+
+**Cashier shifts passed fictional acceptance.** [Both CI runs](stage-11-operational-acceptance.md#trd-7-cashier-verification) passed the new 1,049-test baseline and five additional isolated checks at [9cb3326](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9cb3326b62908fcefe1178207700915776e985fb). No live shift, settlement or release is authorized.
+
+Recommended delivery order, subject to separate implementation and operational approvals.
+
+1. **Stock and Purchasing pilot.** Resolve O01 first on disposable replicas. Prove the local checks accept the exact receiving definitions and unchanged purchasing baseline, reject drift and preserve every original record. Then address site assignments, opening controls, purchasing and receiving duties, traceability, KES entry, cost visibility and recovery before [five signed shadow days](phase-2-stock-acceptance.md#operational-decision--30-december-2026). Keep the current register authoritative until explicit cutover.
+2. Supplier invoices, returns and payment allocation against verified purchase and receiving evidence.
+3. Customer refunds and settlement with independent review and preserved credit history.
+4. Cash and bank reconciliation using shared payment evidence and shift exceptions.
+5. Fiscal integration and applicable regulatory verification.
+6. Trading MVP commissioning and acceptance after all release gates pass.
+7. POS, comprehensive accounting and manufacturing, retaining the full phases 0–10 roadmap.
+
+These priorities preserve one product, both authorization configurations and the shared Simple and Advanced experiences. They do not authorize activation, change the commercial release boundary or remove any subsequent module.
+
 ## 30 December 2026 · Stock operations and TRD-7
 
 The approved [fictional stock day and five-day plan](phase-2-stock-acceptance.md#operational-decision--30-december-2026) reached the persistent commissioning boundary. Prioritize O01, explicit operational site assignments, authorization and opening controls. Preserve the current register until separate acceptance. Finance, POS and manufacturing are independent of this milestone.

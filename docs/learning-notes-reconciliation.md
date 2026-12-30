@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · Reading TRD-7 verification evidence
+
+A push run tests the submitted branch. A pull request run checks how the proposed change integrates with its base. Both [runs for TRD-7](stage-11-operational-acceptance.md#trd-7-cashier-verification) exercised the same 1,049 workspace cases. Count them once. Track the five separate stock-index checks alongside that total.
+
+A timeout means the test missed its deadline. A skipped case provides no verdict. Keep those attempts in the record, isolate the affected checks and compare them with a complete run on the same revision. In a cashier close, the same principle applies to an interrupted submission. Look up the original request before making another attempt.
+
+For the next stock milestone, two copies of a database can have identical collection and index counts but different uniqueness rules. Compare the actual definitions and protected records before trusting a count. Keep the current register through all five shadow days and require separate acceptance before switching.
+
 ## 30 December 2026 · Counting a payment once
 
 A customer pays KES 1.00, applies KES 0.90 across two invoices and uses the KES 0.10 advance later. The cashier collected KES 1.00 once. Counting each application as a new payment would distort the shift. Trace each amount to its permanent receipt, then use the original method for a reversal.

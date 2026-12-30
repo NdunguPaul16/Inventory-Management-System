@@ -4,6 +4,12 @@
 
 Extend verification only. The owner approved the readiness assessment and supervised fictional day. Scope all stock users by explicit site IDs, include zero positions, independently value the shortage, preserve the opening and transfer retry checks and keep acceptance separate from runtime commissioning. [Evidence and decisions](phase-2-stock-acceptance.md#operational-decision--30-december-2026). O01 and live authority remain P0. Do not install the four stores before a compatible launcher is proven. No change to production routes, approved business rules or persistent state.
 
+## 30 December 2026 · TRD-7 acceptance decision
+
+Accept the [fictional shift implementation](stage-11-operational-acceptance.md#trd-7-cashier-verification) as the regression baseline. The trusted TRD-6 receipt identifies the collection. Shift evidence establishes who counted it, where and when. Invoice allocations do not determine cash received. Preserve amounts and decisions from closed shifts when later reversals occur. [Finance Architecture Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) remains open for the shared accounting and POS work.
+
+Keep engineering acceptance, staff rehearsal, commissioning and cutover separate. An exact storage check can prove whether the launcher would admit an approved schema. It grants no authority to install storage. Recommend O01 as a separate Category C compatibility change on disposable data. Keep installation and live financial authority under Category D approval.
+
 ## TRD-7 approved shift policies
 
 30 December 2026. Class D. The owner accepted all three recommendations for authenticated disposable trials. No live till may open. Read alongside [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3).
