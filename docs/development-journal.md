@@ -1,5 +1,10 @@
 # Development journal
 
+## 30 December 2026 · TRD-6 account evidence publication
+
+Four commits from c20693d through [3c0da2f](https://github.com/NdunguPaul16/Inventory-Management-System/commit/3c0da2f943fd1376f03dd19b0235cc1fe120d019) published by explicit fast-forward to integration/phase-3.1-release-candidate. Remote and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) matched. No deployment configuration changed. [Push 229](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52715791146) and [PR 230](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52715798079) each passed 161 shared, 585 backend, 278 frontend and five isolated stock index checks, including the production build gate. The read-only customer evidence increment is published. Settlement policy approval and implementation remain open under [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). No release.
+
+
 ## 30 December 2026 · TRD-6 baseline and impact
 
 At c20693d on work/stage-12-category-review in inventory-category-review, doctor passed offline. Clean tree, refreshed candidate and draft PR #2 matched. Retain 1,019 passing checks from runs 227 and 228. The authenticated fixture excludes shared database ports. Preserve other worktrees and private history.
