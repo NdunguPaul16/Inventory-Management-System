@@ -14,7 +14,7 @@ import { billingAccess, workspaceAccess, type Simulation } from '@ims/shared';
 import { orderTable } from '../src/modules/sales/order-store.js';
 import { issueTable } from '../src/modules/sales/issue-store.js';
 import { attestHandover } from './return-handover.js';
-import { beforeAll, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
 import mongoose from 'mongoose';
 import { commercialRights as r, draftRights, pricingRights, pickingPermissions } from '@ims/shared';
 import { downstreamState } from './order-effects.js';
@@ -485,7 +485,9 @@ it('rejects tampered data and reconciles the encrypted trading day on a second a
   await restoreTradingDay(day.db, day.b.item.id, day.locations);
 });
 
-it('connects purchased stock and net delivered goods to billing without another FIFO issue', async () => {
+// Build and verify the invoiced, returned and credited day only for this scenario.
+// Keep the same database, identities, historical snapshots and original assertions.
+async function creditedDay() {
   const { b, db, seller, post, customers, supplies, histories, parties } = day;
   const warehouseId = b.branch.id;
   const order = await orderTable(db).findOne({ 'document.warehouseId': warehouseId });
@@ -743,79 +745,118 @@ it('connects purchased stock and net delivered goods to billing without another 
   expect(await copies()).toBe(2);
   expect(await events()).toEqual(original);
   expect(await downstreamState()).toEqual(restored);
-  // Independent settlement after the original stock and commercial close assertions.
-  const trialRights = [...closeRead, ...closePrint, ...closeExcel, ...Object.values(receiptGrants)];
-  const payer = await day.staff('Fictional payment recorder', trialRights, [warehouseId]);
-  const authorizer = await day.staff('Fictional payment reviewer', trialRights, [warehouseId]);
-  for (const u of [payer, authorizer]) customers.set(u.id, [customerId]);
-  const scope = { site: warehouseId, customerId };
-  const cash = (u: Actor, cmd: object) => post(u, reviews + '/settlement', { ...scope, ...cmd });
-  const account = async (u: Actor) => (await cash(u, { action: 'account' }).expect(200)).body;
-  const commit = async (u: Actor, action: string, fields: object) =>
-    (
-      await cash(u, {
-        action,
-        binding: (await account(u)).binding,
-        requestId: randomUUID(),
-        ...fields,
-      }).expect(201)
-    ).body;
-  const authorize = async (plan: object) => {
-    const { ref } = await commit(payer, 'prepare', { plan });
-    await commit(authorizer, 'approve', { ref });
-    return commit(authorizer, 'post', { ref });
+  return {
+    warehouseId,
+    customerId,
+    order,
+    frozen,
+    accepted,
+    restored,
+    close,
+    result,
+    snapshot,
+    cutoff,
   };
-  const payment = {
-    paymentDay: pricingDay(new Date()),
-    method: 'Cash',
-    evidence: 'CASH-TRAINING-123',
-    reference: 'VOUCHER-123',
-    amountCents: 4000,
-  };
-  day.vouchers.set(payment.evidence, { ...scope, ...payment, currency: 'KES' });
-  const settlementReceipt = await authorize({
-    ...payment,
-    kind: 'receipt',
-    splits: [{ invoice: frozen.number, cents: 3248 }],
+}
+
+describe('settlement of the verified commercial day', () => {
+  let verified: Awaited<ReturnType<typeof creditedDay>>;
+  beforeAll(async () => {
+    verified = await creditedDay();
   });
-  expect(await account(payer)).toMatchObject({
-    due: 0,
-    paid: 3248,
-    advances: 752,
-    unusedCredit: 3248,
+  it('connects purchased stock and net delivered goods to billing without another FIFO issue', async () => {
+    const { b, db, post, customers } = day;
+    const {
+      warehouseId,
+      customerId,
+      order,
+      frozen,
+      accepted,
+      restored,
+      close,
+      result,
+      snapshot,
+      cutoff,
+    } = verified;
+    // Independent settlement after the original stock and commercial close assertions.
+    const trialRights = [
+      ...closeRead,
+      ...closePrint,
+      ...closeExcel,
+      ...Object.values(receiptGrants),
+    ];
+    const payer = await day.staff('Fictional payment recorder', trialRights, [warehouseId]);
+    const authorizer = await day.staff('Fictional payment reviewer', trialRights, [warehouseId]);
+    for (const u of [payer, authorizer]) customers.set(u.id, [customerId]);
+    const scope = { site: warehouseId, customerId };
+    const cash = (u: Actor, cmd: object) => post(u, reviews + '/settlement', { ...scope, ...cmd });
+    const account = async (u: Actor) => (await cash(u, { action: 'account' }).expect(200)).body;
+    const commit = async (u: Actor, action: string, fields: object) =>
+      (
+        await cash(u, {
+          action,
+          binding: (await account(u)).binding,
+          requestId: randomUUID(),
+          ...fields,
+        }).expect(201)
+      ).body;
+    const authorize = async (plan: object) => {
+      const { ref } = await commit(payer, 'prepare', { plan });
+      await commit(authorizer, 'approve', { ref });
+      return commit(authorizer, 'post', { ref });
+    };
+    const payment = {
+      paymentDay: pricingDay(new Date()),
+      method: 'Cash',
+      evidence: 'CASH-TRAINING-123',
+      reference: 'VOUCHER-123',
+      amountCents: 4000,
+    };
+    day.vouchers.set(payment.evidence, { ...scope, ...payment, currency: 'KES' });
+    const settlementReceipt = await authorize({
+      ...payment,
+      kind: 'receipt',
+      splits: [{ invoice: frozen.number, cents: 3248 }],
+    });
+    expect(await account(payer)).toMatchObject({
+      due: 0,
+      paid: 3248,
+      advances: 752,
+      unusedCredit: 3248,
+    });
+    await authorize({
+      kind: 'reverse',
+      source: settlementReceipt.number,
+      reason: 'Correct the fictional tender',
+    });
+    await authorize({
+      kind: 'allocate',
+      source: accepted.history.at(-1)!.number,
+      splits: [{ invoice: frozen.number, cents: 3248 }],
+    });
+    expect(await account(payer)).toMatchObject({
+      paid: 0,
+      due: 0,
+      credited: 3248,
+      unusedCredit: 0,
+      advances: 0,
+    });
+    expect(await downstreamState()).toEqual(restored);
+    await position(db, b.item.id, warehouseId)('2', 1602);
+    expect(await orderTable(db).findOne({ _id: order!._id })).toEqual(order);
+    await postAdjustment({
+      itemId: b.item.id,
+      locationId: warehouseId,
+      direction: 'OUT',
+      quantity: '1',
+      postedBy: day.manager.id,
+      reason: 'Fictional count adjustment',
+      idempotencyKey: randomUUID(),
+      sourceDoc: { type: 'fixture', id: randomUUID(), number: 'A1' },
+    });
+    expect((await close()).stock).toMatchObject([
+      { closing: '1', fifo: '1', closingCents: 801, fifoCents: 801 },
+    ]);
+    expect((await close({ snapshot, cutoff })).stock).toEqual(result.stock);
   });
-  await authorize({
-    kind: 'reverse',
-    source: settlementReceipt.number,
-    reason: 'Correct the fictional tender',
-  });
-  await authorize({
-    kind: 'allocate',
-    source: accepted.history.at(-1)!.number,
-    splits: [{ invoice: frozen.number, cents: 3248 }],
-  });
-  expect(await account(payer)).toMatchObject({
-    paid: 0,
-    due: 0,
-    credited: 3248,
-    unusedCredit: 0,
-    advances: 0,
-  });
-  expect(await downstreamState()).toEqual(restored);
-  await position(db, b.item.id, warehouseId)('2', 1602);
-  expect(await orderTable(db).findOne({ _id: order!._id })).toEqual(order);
-  await postAdjustment({
-    itemId: b.item.id,
-    locationId: warehouseId,
-    direction: 'OUT',
-    quantity: '1',
-    postedBy: day.manager.id,
-    reason: 'Fictional count adjustment',
-    idempotencyKey: randomUUID(),
-    sourceDoc: { type: 'fixture', id: randomUUID(), number: 'A1' },
-  });
-  expect((await close()).stock).toMatchObject([
-    { closing: '1', fifo: '1', closingCents: 801, fifoCents: 801 },
-  ]);
-  expect((await close({ snapshot, cutoff })).stock).toEqual(result.stock);
 });
