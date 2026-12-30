@@ -38,3 +38,4 @@ export * from './customer-returns.js';
 export * from './trading-reports.js';
 export * from './trading-close.js';
 export * from './settlement.js';
+export * from './receivables.js';
