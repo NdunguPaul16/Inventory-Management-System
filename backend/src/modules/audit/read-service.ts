@@ -89,6 +89,7 @@ export async function listAuditHistory(rawQuery: AuditHistoryQuery, actorId: str
           'invoice_document',
           'invoice_credit',
           'trading_report',
+          'customer_receipt',
         ],
       },
     },
@@ -154,6 +155,7 @@ export async function getAuditEvent(id: string, actorId: string, sites?: StockSi
         'invoice_document',
         'invoice_credit',
         'trading_report',
+        'customer_receipt',
       ],
     },
   }).lean();

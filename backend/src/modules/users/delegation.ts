@@ -3,6 +3,7 @@ import {
   isPurchasingGrant,
   KNOWN_PERMISSIONS,
   commercialRights,
+  settlementRights,
   delegationSchema,
   z,
   type UpdateUserInput,
@@ -23,6 +24,7 @@ const exact = new Set<string>(
 );
 const restricted = new Set<string>([
   ...Object.values(commercialRights),
+  ...Object.values(settlementRights),
   'inventory.costs.read',
   'inventory.valuation.read',
   'inventory.balances.export',

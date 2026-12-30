@@ -1,6 +1,7 @@
 import { Router, type Response, type ErrorRequestHandler } from 'express';
 import {
   commercialAction,
+  settlementScope,
   pickingQuery,
   orderSelection,
   orderCommand,
@@ -34,6 +35,8 @@ import { simulate } from './invoice-simulation.js';
 import { credits } from './credit-notes.js';
 import { invoiceWorkspace } from './invoice-workspace.js';
 import { billingReadiness } from './billing-readiness.js';
+import { choices } from '../finance/access.js';
+import { readCommercial } from '../finance/commercial.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -51,6 +54,17 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    router.post('/settlement/documents', async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      z.strictObject({}).parse(req.query);
+      res.json(await readCommercial(context(res), settlementScope.parse(req.body)));
+    });
+    router.post('/settlement/options', async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      z.strictObject({}).parse(req.query);
+      z.strictObject({}).parse(req.body);
+      res.json(await choices(context(res)));
+    });
     router.post('/simulations/review/:key/credits', async (req, res) => {
       res.set('Cache-Control', 'private, no-store');
       z.strictObject({}).parse(req.query);

@@ -5,6 +5,7 @@ import { localOutcome, type Lookup } from '../src/modules/sales/invoice-issuance
 import { localCredit } from '../src/modules/sales/credit-evidence.js';
 import { creditRights, type CreditDesk } from '@ims/shared';
 import { closeRead, closeExcel, pricingDay } from '@ims/shared';
+import { settlementRead } from '@ims/shared';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -3307,6 +3308,56 @@ async function creditTrial(physical = true) {
     approveCredit,
   };
 }
+it('settlement options require named customers, explicit sites and a current verified session', async () => {
+  const t = await trial(() => undefined);
+  const read = await person([...new Set(settlementRead)]);
+  const ask = (who = read, body = {}) => t.post(who, '/settlement/options', body);
+  const admin = await person(['*', 'finance.read', 'receipts.create']);
+  t.enroll(admin);
+  await ask(admin).expect(403);
+  await ask().expect(403);
+  t.enroll(read);
+  const r = await ask().expect(200);
+  expect(r.headers['cache-control']).toContain('no-store');
+  expect(r.body.sites).toMatchObject([{ id: warehouseId }]);
+  expect(r.body.customers).toMatchObject([{ id: customerId }]);
+  expect(Object.keys(r.body.customers[0]).sort()).toEqual(['customerNo', 'id', 'isActive', 'name']);
+  await ask(read, { customerId }).expect(400);
+  t.customerScope.set(read.id, []);
+  await ask().expect(403);
+  t.customerScope.set(read.id, [customerId]);
+  t.sites.set(read.id, 'all');
+  await ask().expect(403);
+  t.sites.set(read.id, [warehouseId]);
+  await Session.updateMany({ userId: read.id }, { $set: { revokedAt: new Date() } });
+  await ask().expect(401);
+});
+
+it('settlement sources reconcile the accepted invoice and credit without changing stock or authoring history', async () => {
+  const t = await creditTrial();
+  const user = await person([...new Set(settlementRead)]);
+  t.enroll(user);
+  const read = (site = warehouseId) => t.post(user, '/settlement/documents', { site, customerId });
+  const inspect = async () => (await read().expect(200)).body;
+  await read(String(new Types.ObjectId())).expect(403);
+  expect((await inspect()).documents).toMatchObject([
+    { number: t.invoice, cents: 58, invoice: null },
+  ]);
+  const j = t.creditJudge;
+  await t.step(await t.approveCredit(), 'issue', j);
+  expect((await inspect()).documents).toHaveLength(1);
+  const accepted = await t.step(await t.desk(j), 'lookup', j);
+  const before = await allRecords();
+  expect((await inspect()).documents).toMatchObject([
+    { number: t.invoice, cents: 58, invoice: null },
+    { number: accepted.history.at(-1)!.number, cents: 29, invoice: t.invoice },
+  ]);
+  t.customerScope.set(user.id, [String(new Types.ObjectId())]);
+  const denied = await read().expect(403);
+  expect(JSON.stringify(denied.body)).not.toContain(t.invoice);
+  expect(await allRecords()).toEqual(before);
+});
+
 async function dayTrial() {
   const t = await creditTrial();
   const reader = await person([...new Set([...closeRead, ...closeExcel])]);
