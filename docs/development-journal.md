@@ -1,5 +1,20 @@
 # Development journal
 
+## 30 December 2026 · TRD-6 baseline and impact
+
+At c20693d on work/stage-12-category-review in inventory-category-review, doctor passed offline. Clean tree, refreshed candidate and draft PR #2 matched. Retain 1,019 passing checks from runs 227 and 228. The authenticated fixture excludes shared database ports. Preserve other worktrees and private history.
+
+Class D, scoped to fictional customer receipts and allocation. An operator needs to record evidence, a different person needs to check it and both need an accurate customer statement. First separate financial permissions and protect audit details. Then verify authorized invoice and credit sources, immutable entries, parallel submissions, interrupted requests, independent arithmetic, history, copies and connected inventory invariants. Reuse the review transaction fence and shared experience. No role grants, live collection, provider, stock, ledger or deployment changes. Keep real commissioning blocked.
+
+## 30 December 2026 · TRD-6 account evidence increment
+
+- 6.1 and 6.2. Baseline above. Reviewed Issue #3, access, invoice and credit replay. The specification overlapped day 90 and receipts.create did not distinguish authority. [Twelve proposals](invoice-readiness.md#trd-6-decision-boundary) await the three financial decisions. Treat them as proposals only.
+- 6.3–6.5, 6.7 and 6.8, read side only. d36a7b2 adds the nine exact rights and strict shared contracts. e372514 adds the authenticated, read-only finance adapter, protects ordinary delegation and excludes receipt audit details from general audit. The authorized customer and warehouse restrict the entire source read. Recheck before disclosure. Keep one shared service for Sales and future POS. No balances or financial event writes.
+- 6.9. 3fe96c4 adds a test-only Finance entry, searchable selection, source amounts and credit links, and the shared presentation disclosure. Changing selection clears old figures. The first browser probe watched the visible summary instead of checking the open state. The corrected probe verified expanded history, collapse with headings retained, keyboard operation and no horizontal overflow.
+- 6.6 and 6.10–6.11 remain open for settlement, recovery, correction and document tests. Preserve the existing commercial chain. No money movement, official submissions or live changes. CLI evidence and disclosure review follow in the acceptance record.
+
+Local quality gates passed 1,024 tests, four release checks and five isolated index checks. All builds, type checking, lint, formatting and both dependency audits passed. Preserve the earlier stock reconciliation whitespace warning as separate follow-up. Publication scope covers account and source verification only. Financial decisions remain open.
+
 ## 30 December 2026 · TRD-5J baseline and impact
 
 Owner-approved Class D, authenticated disposable data only. Doctor passed offline in inventory-category-review on work/stage-12-category-review. Local and published draft #2 at `53fe262` agree. Protect all 1,010 tests. Managers need one Nairobi-day exception review across authorized sales, delivery, handover, stock and documents. Reuse Reports and verified source streams. Prove isolation, independence, historical cutoff, cents, physical conservation, audit-only copies and readable print/Excel on fictional workflows. No period lock, settlement, business writes, permission rollout or fiscal integration. Remove the isolated report entry and handler to roll back, retaining audit evidence. [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) records the separate long-term finance commitment.

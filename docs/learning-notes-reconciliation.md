@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · Why an invoice amount is different from an open balance
+
+A KES 0.58 invoice can have a related KES 0.29 credit note. The original invoice still says 0.58. A pending credit has no accepted outcome. Even after acceptance, knowing the two amounts alone does not tell you which money or credit has actually been applied. That needs verified allocation records. Showing a calculated payment balance prematurely could lead a cashier to collect the wrong amount.
+
+The receipt workspace asks the server for one authorized account. The server checks linked records and access again before replying. Simple keeps amounts and credit links visible. Advanced opens source history. Changing customer or site clears the old results. Neither view can move stock or money.
+
 ## 30 December 2026 · One day, two kinds of evidence
 
 A balance answers “how much remains?” Activity answers “what changed today?” When a customer receives one unit but the invoice covers half, a return does not cancel the other half of the billing question. A credit accepted tomorrow reduces tomorrow's provisional net, even when no invoices were accepted then. A negative comparison can be correct. A physical return puts goods back once. Issuing the related credit cannot restore them again.

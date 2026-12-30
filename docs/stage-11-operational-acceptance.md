@@ -1,5 +1,17 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-6 read-only acceptance
+
+Authenticated disposable replicas only. The empty scope, unverified operator, wildcard, wrong site, changed customer assignment and revoked session failed closed. Customer selection omitted contact information. The test repeated the same authorized read around a fictional invoice and related credit. Original invoice 58 cents, pending credit excluded, accepted credit 29 cents linked to the same invoice. All collections were unchanged across the final read and denial. No result asserts an outstanding amount or implies a customer paid.
+
+Focused checks passed 24 delegation, 3 matching backend and 11 receipt/layout tests. An initial lint failure for an inline type import was corrected and the route was tested through HTTP. Edge with intercepted fictional responses at 1280 and 360 pixels passed search, keyboard selection, exact amounts, both presentation choices, layout and clearing the account. The initial browser assertion incorrectly expected a collapsed history heading to disappear. The corrected check exercised the disclosure state without changing application behavior.
+
+Do not infer financial acceptance. Receipt numbering, posting, reallocation, compensation, ageing, recovery, real workbooks, print, end-to-end settlement, live access and release all remain gated.
+
+Local gates on d36a7b2, e372514 and 3fe96c4 passed 161 shared, 585 backend and 278 frontend checks (1,024 total, five additional). Also passed type checks, lint, formatting, builds, four release-content checks, five isolated index checks and full and production dependency audits with zero vulnerabilities reported. The retained stock reconciliation test logged a table whitespace warning. This work did not change that page or assertion. Browser checks used the built app with intercepted responses. No manual financial acceptance or deployment.
+
+Rollback of this increment consists of withdrawing the isolated receipt routes and navigation through a reviewed change. No persistent schema or data rollback is required.
+
 ## TRD-5J disposable verification
 
 30 December 2026, authenticated single-node replicas, fictional actors and transactions. Preserve TRD-5I at `53fe262` (1,010 tests). No initialization, new persistent storage, live grants, external fiscal service, settlement, period locking or deployment.

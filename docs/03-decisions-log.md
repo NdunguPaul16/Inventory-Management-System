@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 30 December 2026 · TRD-6 protected account evidence (D)
+
+Use the existing authenticated commercial trial and explicit warehouse and customer assignments. Read the original invoice and credit evidence with the same verification functions as the commercial review. Require both reads of the transaction snapshot and current access to agree before returning a result. Keep the account unavailable on conflict. Reject wildcard-only grants. Keep private receipt events outside general audit search and detail. No new database objects or live assignments.
+
+The account uses the current restricted commercial review audience, including separation from original authors. Revisit the minimum evidence needed for a dedicated cashier before commissioning. Avoid broadening a cashier's commercial powers solely for access to this trial. Measure repeated evidence replay before increasing volume. Separate the owner decision on settlement from qualified accounting and fiscal release approvals.
+
 ## 30 December 2026 · TRD-5J day review and finance boundary (D)
 
 Use the existing report route family, trial isolation, original terms and audited event streams. Compare at midnight and at the earlier of the next Nairobi midnight or the server observation boundary. Attach carried tasks by source identity. Show day gross invoices less day gross credits only on accepted outcomes. Reconstruct FIFO by posting time, including backdated correction layers. Warehouse-wide physical quantities and costs require separate authority. Reject changed page and copy evidence and abort the copy audit on failed authorization. No business fence increment, new ledger, closing flag or new role grants.

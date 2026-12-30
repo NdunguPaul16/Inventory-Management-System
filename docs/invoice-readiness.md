@@ -2,6 +2,31 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-6 decision boundary
+
+Issue #3 calls for a single customer receipt and allocation service across Sales, POS, receivables and future cash, bank, cashier shift and accounting reconciliation. The trial needs independent preparation, authorization and posting permissions, separately protected recovery and copies, and auditable source links. A simulated document is never evidence of actual collection.
+
+Resolve numbering and external reference reuse, payment matching, splits and advances, credit application, corrections, ageing boundaries, limits and refund treatment with the owner. Keep external transfers, automatic adjustments, write-offs, settlement of refunds and general-ledger posting disabled.
+
+### Proposed trial rules awaiting explicit owner confirmation
+
+| Decision | Recommendation | Acceptance test before use |
+| --- | --- | --- |
+| Receipt numbers and recovery | One permanent SIM-RC number assigned in the posting transaction. Verify the same submission ID after interruption. | Lose the HTTP response, recover the original number and reject changed content under the same ID. |
+| Cash, M-Pesa, bank | Match a fictional voucher or transaction against trusted evidence including scope, method, KES cents and nonfuture Nairobi day. No live provider. | Reject missing evidence, mismatches and sub-cent values. |
+| Reference uniqueness | Trim outer spaces, ignore case and prevent reuse per payment method across customer and warehouse boundaries even after reversal. | Concurrent duplicates yield one posting. Return no details about another account. |
+| Complete or partial settlement | Apply positive cents explicitly to accepted invoices for that customer and site. | Two payments of 20 and 38 cents would settle a 58-cent invoice. Reject a further cent. |
+| Split payment | Append distinct immutable links per source and invoice. | A 100-cent payment split 40 and 50 leaves 10 unallocated. Race two attempts to spend those 10. |
+| Advances | Keep unapplied money available for later authorized allocation. | An unapplied payment leaves the original invoices open. |
+| Credit notes | Apply an accepted note only to its original invoice. Preserve any excess separately. | Block a different invoice and reuse of the same credit. |
+| Underpayment and overpayment | Leave the remaining debt outstanding or show the excess as an advance. | No automatic discounts, write-offs, refunds or netting. |
+| Corrections | Full reversal with compensating links, then a separately authorized replacement if needed. | Recover original outstanding amounts once, retain the original receipt number and all links. |
+| Statements and ageing | Post by server time, keep the payment date distinct. Age from fictional invoice acceptance in Nairobi days 0–30, 31–60, 61–90, 91+. | Check both sides of each boundary, especially day 90. Historical statements exclude later postings and reversals. |
+| Independent authority | Recheck the preparer and independent reviewer at posting with explicit action grants and a 15-minute expiry. | Reject aliases, wildcards, withdrawn assignments, stale terms and expired approvals. |
+| Future accounting | Preserve original identity, method, currency, payment date, posting time, evidence, approval and compensation links. Keep limits disabled and flag potential refunds for later review. | No invented refundable balance, automatic refund, general-ledger entry, tax submission, stock change or second POS ledger. |
+
+These are proposed verification examples. No financial decision is inferred from a passing source read.
+
 ## TRD-5J decision boundary
 
 Only authorized independent readers with explicit close, existing commercial review, issue history, credit history and named customer and active warehouse scope can review the day. Verify posted deliveries net of corrections, handovers, original prices, unit snapshots, tax and residual cents. Use one result per order. Separate return custody, posted restock, documented overbilling and unresolved document outcomes. Never turn an exception into automatic approval, retry, refund, write-off or stock correction.

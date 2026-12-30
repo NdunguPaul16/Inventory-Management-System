@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 30 December 2026 · TRD-6 customer receipt evidence
+
+Finance → Customer receipts is an authenticated disposable trial. Only assigned customers and active warehouses appear. A verified reader with the existing commercial review and invoice and credit history rights plus receipts.history can inspect original accepted amounts and links. An inaccessible source blocks the account. A credit awaiting its outcome is excluded. The page shows neither payment status nor a collectible balance.
+
+Keep preparation, review, posting, allocation, reversal, recovery, print and Excel as distinct protected rights. None is assigned by this change. See [settlement rules under review](invoice-readiness.md#trd-6-decision-boundary) and [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). Sales, POS, cash and bank reconciliation, shifts, receivables, statements and accounting must consume one shared source of evidence.
+
 ## 30 December 2026 · TRD-5J trading day review
 
 The authorized manager selects one site and one Nairobi date in Trading reports. Show assigned orders with activity or unresolved work, distinguish carry-over and withhold unverified figures. Compare invoicing and credit separately from physical stock and FIFO. Read-only comparison, no accounting close or settlement. The retained architecture in [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) uses shared commercial transaction and settlement services for sales, purchasing, returns and POS. Cashiers work within authorized tills and shifts. Separate receipts, payments, refunds and allocations feed accounts receivable and payable, customer and supplier statements, ageing and cash and bank reconciliation. Manufacturing, WIP and inventory financial integration must reuse approved stock movements and original FIFO values. Fiscal integration keeps its own acknowledgement and recovery evidence. Future accounting adds a configurable chart of accounts, posting rules, a balanced double-entry general ledger, controlled reversals, trial balance, profit and loss, balance sheet and cash flow. These are retained deliverables under separate approvals.

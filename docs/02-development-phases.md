@@ -1,5 +1,11 @@
 # Development Phases
 
+## 30 December 2026 · TRD-6 Trading MVP progress
+
+Customer receipts, first increment. Read-only commercial evidence and account selection under existing commercial access plus exact receipt history. The [settlement decisions](invoice-readiness.md#trd-6-decision-boundary) gate financial writes and balance calculations. Next within TRD-6 after confirmation, verify one fictional receipt through independent review, posting, split allocation, reversal and recovery against the connected purchase-to-credit chain. Statements, ageing, authorized print and editable Excel checks remain required. No live activation.
+
+Keep the full phases 0–10 roadmap, one shared Simple/Advanced selector and Standard/Compact authorization configurations. Retain all commissioning, accounting, security, operational and regulatory gates.
+
 ## 30 December 2026 · TRD-5J Trading MVP progress
 
 Read-only day review adds site-level stock comparison and scoped commercial follow-up to Trading reports on authenticated disposable data. [Verification](stage-11-operational-acceptance.md#trd-5j-disposable-verification). Stock and Purchasing remains an internal milestone. All phases 0–10, both experiences and both authorization configurations remain in scope.
