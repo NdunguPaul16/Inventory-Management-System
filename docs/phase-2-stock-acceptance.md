@@ -1,5 +1,37 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## 30 December 2026 · Stock and Purchasing operational pilot proposal
+
+**Awaiting separate operational approval.** No live enrollment, connection, storage change or transaction has been made for this pilot. Keep the existing stock register authoritative during rehearsal and any shadow comparison. The pilot does not depend on enabling customer payments, POS or general-ledger posting.
+
+### Readiness and scope
+
+Proposed first cohort for owner review: one business, two explicitly named internal warehouses for transfers, one supplier and three to five representative items. Run one supervised fictional day, then request authorization for five consecutive shadow trading days with independent close review. Do not infer warehouse, staff or product identities from old screenshots. Exclude unresolved conversion labels, unsupported batch or serial behavior and ambiguous valuations until checked.
+
+| Gate | Evidence required before live entry | Stop condition |
+| --- | --- | --- |
+| Target and recovery | Record exact release, isolated target and owner, limited database account, transaction support and authentication. Inspect current counts, index definitions, audit and stock read-only. Prove encrypted Inventory-only backup, checksums, isolated restore, off-device recovery and retention. | Wrong site, schema drift, untested restore, missing access controls or unknown writers |
+| Operational authorization | Verify real people and aliases privately, independent account protection, second factor, recovery, withdrawal and session revocation. Assign exact duties only after separate sign-off. Document buyer, order reviewer, receiving operator, independent stock poster, count reviewer and authorized cost reader. | Shared login, owner exception, wildcard dependence, inaccessible site or ability to approve own work |
+| Application paths | Verify operational stock assignments at both sites. The commercial trial, purchasing review adapter and trading reports in backend/src/app.ts are test-only. Do not use test mode for operations. Prove the authorized non-test purchasing path and stock reconciliation and copy controls. | Missing operating path or ability to expose another site's commercial values |
+| Receiving | Check order storage and all four receiving stores against backend/src/modules/receiving/storage.ts, including goods_received_notes, goods_receipt_revisions, purchase_fulfillment and receiving_authorities. The earlier empty order installation did not commission receiving. Confirm valid dates and fresh sessions. | Missing storage or index, unresolved fulfillment difference or inactive authority. Request a separate reviewed change before initialization. |
+| Operations | Name the daily reviewer, incident contact, recovery owner, privacy controls for printed sheets, expected alerts, missed-run detection, offline fallback and reconciliation deadline. Confirm hosted isolation separately if proposed. | Missing monitoring, unreconciled differences, unauthorized disclosures or unknown posting outcome |
+
+### Supervised rehearsal and daily sheet
+
+1. **Register** the supplier and products. Check duplicates, category, base unit, historical conversion, legal receipt units, tracking and permitted lookup. Record who verified the conversion.
+2. **Open** with an independent count, signed cost basis and cutoff. Check for earlier movements before opening. Never post opening quantities twice. Record reference, quantity and value by item and location.
+3. **Order** in approved purchase units. Obtain independent approval and compare the printable order with the protected original values in Excel. Verify that approval alone leaves stock unchanged.
+4. **Receive** a partial delivery against the order and then the remainder. Check actual delivery reference, discrepancy reason, destination, conversion snapshot and batch or serial evidence. Verify a duplicate is blocked. Compare printed goods received notes, ordered, delivered and outstanding quantities, FIFO layer value and audit references.
+5. **Move and adjust** a controlled quantity between approved sites. Confirm equal outbound and inbound transfer value. Use a reason and independent controls for an adjustment. Check negative-stock protection on disposable data only.
+6. **Close** in Nairobi time. Record date, site, SKU, base unit, opening, receipts, transfers in and out, signed adjustments, observed closing count, system quantity, layer quantity, layer cents, balance cents, variance, references, preparer, reviewer and sign-off time. For this limited scope, expected closing = opening + posted receipts + transfers in − transfers out + signed adjustments. Track approved reversals once with their original sign inverted. Reconcile each base unit separately. Compare movement totals to the surviving layer and balance values. Require zero unexplained differences at both sites.
+7. **Retain** authorized printable records and editable Excel comparisons. Verify formula recalculation without changing originals. Compare quantities and cents to the signed register daily. Any other business movement during the window must be independently accounted for before sign-off.
+
+### Failure recovery and decision
+
+Pause affected writers, preserve evidence and use the existing register if a check fails. Determine whether an interrupted request committed using its original reference before any retry. Escalate unresolved differences. Correct only through approved compensating workflows. Restore only to a separate environment, reconcile and seek explicit cutover authority. Never erase the ledger or repeat opening stock to fix a difference.
+
+Owner decision required before starting: confirm target and date window, sites, people and duties, permitted data and actions, backup and restore proof, reconciliation deadline, permitted copies and stop authority. A successful shadow period requires all daily sign-offs, independently verified opening and closing values, no unexplained differences or duplicate effects, and a tested fallback. Switching the system of record requires a separate go-live decision.
+
 ## Recovered historical evidence and retest scope, 17 December 2026
 
 The preserved 25 November staging handover records a separate approver posting opening stock, a transfer retaining FIFO value, a valued adjustment and a posted zero-variance count. Reconciliation of four item and location pairs reported zero differences. The tester verified the four required count indexes. This is historical functional acceptance for that sequence only. Recheck the current version independently.

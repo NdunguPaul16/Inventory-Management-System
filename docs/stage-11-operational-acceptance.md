@@ -1,5 +1,25 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-6 fictional settlement
+
+30 December 2026. Authenticated disposable test replicas, named fictional operators and warehouses. No operational pilot or live service. Retain the previous 1,024 tests and read-only source acceptance.
+
+| Scenario | Expected result and observed evidence |
+| --- | --- |
+| Exact KES and ageing | Duplicate lines, over-application, sub-cent and unsafe totals refused. Nairobi day boundaries 0, 30, 31, 60, 61, 90 and 91 placed in exactly one band. |
+| Two invoices | Two accepted 58-cent invoices give 116 cents due. Apply 40 and 50 from 100 by fictional M-Pesa. Due 26 and advance 10. Apply 10 later and settle 8 plus 8 by fictional bank. Five immutable links. No change in downstream stock or accounting collections. |
+| Original credit and correction | After 31 days the 58-cent invoice ages into 31–60. Two 20-cent applications from 70 leave 30 unapplied. Applying 19 of a 29-cent credit is refused, 18 clears the invoice with 11 unused. The earlier statement remains unchanged. Full payment reversal compensates both links, restores 40 due and removes the advance. A separately reviewed 40-cent replacement gets a new receipt number. |
+| Independent verification | Missing grants, aliases, self-approval, future or mismatched evidence, exact expiry, revoked preparer session, withdrawn posting permission and unauthorized copies refused. One competing application succeeds. The other conflicts and the pending decision becomes stale. A modified allocation withholds figures. |
+| Recovery | Simulated audit failure rolls back the transaction. Two simultaneous submissions of the same command return one new and one existing result. Original ID retrieves the committed number. Another operator, changed request and reused normalized reference after reversal are refused. Browser test drops the response and recovers by the same ID. No claim of a provider outage or production failover test. |
+| Connected stock | Purchase, received goods, transfer, FIFO issue, return and credit flow through the existing outbound fixture. A cash voucher of 4,000 cents clears 3,248, leaves 752 unapplied and leaves the credit unused. Reverse the receipt and apply the full 3,248-cent credit. Due, advance and unused credit all become zero. Compare original sales order and downstream collections. Two units worth 1,602 cents persist before the unrelated adjustment. |
+| Presentations and copies | Edge at 1280 and 360 pixels replayed a fictional statement captured from the connected test. Keyboard, payment preview, both modes, history search, layout, two A4 receipts and two A4 statements passed. Checked extracted amounts, warning, page count, receipt scope and rendered mobile pages. No physical print test. |
+| Excel 16 | Opened the four browser downloads with macros and link refresh disabled. Original 4,000 and applied 3,248 cents remain protected. Editing the offline KES comparison by 0.01 changes 7.52 to 7.53 and flags the row and summary for review. Closed without saving. |
+| Scope | A second authorized customer and warehouse saw no other account rows. Reuse of the same normalized method reference with a distinct voucher was refused without exposing the previous receipt number. |
+
+Local gates passed 164 shared, 591 backend and 281 frontend tests (1,036 total, 12 additional), five isolated stock-index tests, four release-content tests, workspace type checks, lint, formatting and production builds. Both dependency audits reported zero vulnerabilities. The first loaded frontend run passed 278 with three five-second timeouts in item units, fallback pricing and receipt recovery. All three passed in a focused rerun and the full suite passed unchanged with fewer concurrent checks. Suspect resource contention. Preserve the existing stock reconciliation table whitespace warning. No weakened assertions or extended existing timeouts.
+
+Outstanding gates include manual operator acceptance, fault testing beyond the simulated interruption, high-volume replay, verified real identity and strong authentication, qualified accounting and fiscal review and explicit operational approvals. No cash collection, external integration, automatic refund, write-off, credit limit, general-ledger posting, migration or release.
+
 ## TRD-6 read-only acceptance
 
 Authenticated disposable replicas only. The empty scope, unverified operator, wildcard, wrong site, changed customer assignment and revoked session failed closed. Customer selection omitted contact information. The test repeated the same authorized read around a fictional invoice and related credit. Original invoice 58 cents, pending credit excluded, accepted credit 29 cents linked to the same invoice. All collections were unchanged across the final read and denial. No result asserts an outstanding amount or implies a customer paid.

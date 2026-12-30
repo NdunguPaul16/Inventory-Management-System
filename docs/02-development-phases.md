@@ -1,5 +1,13 @@
 # Development Phases
 
+## 30 December 2026 · Trading MVP settlement and separate pilot
+
+TRD-6 extends initial read-only evidence to authenticated fictional receipt preparation, review, posting, application, recovery, compensation, customer statements, ageing and protected comparisons. See [operating procedure](invoice-readiness.md#fictional-payment-walkthrough) and [acceptance](stage-11-operational-acceptance.md#trd-6-fictional-settlement). Keep all existing modules and gates. This supersedes the read-only implementation status below.
+
+**Proposed next functional increment, subject to approval:** reconcile a fictional cashier shift by warehouse and payment method. Compare independent counts or simulated provider statements against posted receipts less reversals. Retain unapplied payments, exclude credit notes from cash, identify missing or duplicate tenders and require review of exceptions without adjustment. Reuse TRD-6 evidence under Issue #3. No second ledger or live provider.
+
+The [Stock and Purchasing operational pilot](phase-2-stock-acceptance.md#30-december-2026--stock-and-purchasing-operational-pilot-proposal) can progress independently after its own approval. It retains the existing stock register during comparison. Do not activate test adapters for operations.
+
 ## 30 December 2026 · TRD-6 Trading MVP progress
 
 Customer receipts, first increment. Read-only commercial evidence and account selection under existing commercial access plus exact receipt history. The [settlement decisions](invoice-readiness.md#trd-6-decision-boundary) gate financial writes and balance calculations. Next within TRD-6 after confirmation, verify one fictional receipt through independent review, posting, split allocation, reversal and recovery against the connected purchase-to-credit chain. Statements, ageing, authorized print and editable Excel checks remain required. No live activation.

@@ -2,13 +2,23 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## Fictional payment walkthrough
+
+1. Use only the authenticated disposable host with a trusted fictional voucher lookup. Choose a customer and site in Finance → Customer receipts. Check the original invoice and credit links. Select Open payments. A blank date uses the current account. A specified date is read-only through the end of that Nairobi day.
+2. Record Cash, M-Pesa or Bank, the fictional payment date, amount, voucher or transaction reference and test evidence ID. Enter only intended amounts against open invoices. Leave amounts blank to hold an advance. Check the preview before sending for review.
+3. A separate verified reviewer opens the same account, checks independent evidence, scope and applications, and approves or rejects. Posting requires the same reviewer and a separate posting right. It must complete within 15 minutes with current evidence. Preparation and approval leave balances unchanged.
+4. Use Allocate available funds for a later application. A credit lists only its original open invoice. Search payment history by receipt number, voucher, invoice or evidence. Advanced expands ageing, exact links and approval history. Both modes retain essential controls.
+5. Keep the request ID privately during submission. If uncertain, use Recover a submission → Look up result under the original account and identity. A denied or missing result does not prove failure. If the isolated host retired on transport loss, restart only that trial against the same disposable store with the original verified mappings and recover before another attempt. No automatic repost.
+6. For an error request a full reversal with a reason. Inspect each restored invoice and the advance removed. Use a separately authorized replacement linked to the reversed receipt with new trusted evidence. A reversal is no refund. Keep disputed money on hold.
+7. Request receipt or statement print and Excel copies separately. Original cents are locked for comparison. D–F are editable KES formulas and I flags changed results. Check figures against the server. A workbook can be modified offline and is never an authorization credential or an import path.
+
 ## TRD-6 decision boundary
 
 Issue #3 calls for a single customer receipt and allocation service across Sales, POS, receivables and future cash, bank, cashier shift and accounting reconciliation. The trial needs independent preparation, authorization and posting permissions, separately protected recovery and copies, and auditable source links. A simulated document is never evidence of actual collection.
 
-Resolve numbering and external reference reuse, payment matching, splits and advances, credit application, corrections, ageing boundaries, limits and refund treatment with the owner. Keep external transfers, automatic adjustments, write-offs, settlement of refunds and general-ledger posting disabled.
+The owner approved all twelve rules for authenticated disposable trials on 30 December 2026. Keep external transfers, automatic adjustments, credit limits, write-offs, refunds and general-ledger posting disabled.
 
-### Proposed trial rules awaiting explicit owner confirmation
+### Approved trial rules
 
 | Decision | Recommendation | Acceptance test before use |
 | --- | --- | --- |
@@ -25,7 +35,7 @@ Resolve numbering and external reference reuse, payment matching, splits and adv
 | Independent authority | Recheck the preparer and independent reviewer at posting with explicit action grants and a 15-minute expiry. | Reject aliases, wildcards, withdrawn assignments, stale terms and expired approvals. |
 | Future accounting | Preserve original identity, method, currency, payment date, posting time, evidence, approval and compensation links. Keep limits disabled and flag potential refunds for later review. | No invented refundable balance, automatic refund, general-ledger entry, tax submission, stock change or second POS ledger. |
 
-These are proposed verification examples. No financial decision is inferred from a passing source read.
+See the acceptance record for executed scenarios. Production activation requires separate approval.
 
 ## TRD-5J decision boundary
 

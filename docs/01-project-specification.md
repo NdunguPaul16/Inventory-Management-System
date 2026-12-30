@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 30 December 2026 · TRD-6 fictional customer settlement
+
+At Finance → Customer receipts, choose an assigned warehouse and customer, inspect original documents and open payments. A payment is fictional evidence. Posting records it in the trial. It never charges a customer. The [approved policy table](invoice-readiness.md#trd-6-decision-boundary) governs each application, reversal and historical statement. Earlier read-only milestones below are retained for traceability.
+
+Every user requires verified identity, named customer, explicit warehouse, current session, receipt history and existing commercial evidence rights. Additional exact rights control preparation, allocation (also required for splits on a new receipt), reversal, independent review, posting by that reviewer, own request lookup and copies. Print and Excel also retain their underlying document rights. No role is seeded or changed.
+
+The original invoice and credit views remain separate from payment balances. The shared presentation selector changes how optional details open. Neither it nor Standard or Compact changes the application of these rules. Keep all phases 0–10. One future accounting consumer can recognize each immutable source once under its own independently approved posting and closing rules. No second POS or Sales receipt book.
+
 ## 30 December 2026 · TRD-6 customer receipt evidence
 
 Finance → Customer receipts is an authenticated disposable trial. Only assigned customers and active warehouses appear. A verified reader with the existing commercial review and invoice and credit history rights plus receipts.history can inspect original accepted amounts and links. An inaccessible source blocks the account. A credit awaiting its outcome is excluded. The page shows neither payment status nor a collectible balance.

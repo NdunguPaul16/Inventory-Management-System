@@ -1,5 +1,15 @@
 # Decisions Log
 
+## 30 December 2026 · TRD-6 settlement decisions (D)
+
+Policies 1–3 and the twelve financial decisions are approved for disposable use only. The issue number identifies the archived receipt permanently. The request ID identifies one command, including attempts where the response is lost. Neither replaces the normalized external evidence. Check the trusted voucher against amount, currency, date, site, customer, method and reference at every financial step. Keep a reference consumed even after compensation. In-flight duplicate claims must be withdrawn or rejected before reuse.
+
+The authenticated trial already serializes API writers and contends on a shared MongoDB transaction fence. Append receipt events, separate immutable allocation documents and audit proof together. Reconstruct balances from accepted commercial documents and committed events. Replay validates audit count, proof, order, source links, identity separation, approval window and compensating entries. A second transaction checks current authority and the committed predecessor before return. Unrelated posting on the same account also conservatively invalidates a pending approval. Withdraw or reject and review again. Scope review by person, account, current assignment and session. Underlying commercial access is intentionally restrictive for this trial.
+
+Use posted time and Nairobi calendar days for historical movement and ageing. Record the actual evidence date separately. Reversal restores full receipt applications and removes any advance. An accepted credit stays linked to the original invoice. Display unused money and unused credit separately without determining a refund. Reject unsafe cents and Excel precision overflow.
+
+For future Sales, POS, cashier, receivables, bank and accounting consumers, preserve source event ID, payment and posting dates, customer, site, currency, original amount, tender, voucher, verified preparer and approver, link identifiers and compensation targets. Never infer money movement from an allocation. Before live adoption require independent accounting, privacy, provider, fiscal, operational, identity, recovery, volume and multi-writer design review. A test fence and application audit checks alone do not establish tamper-proof production storage.
+
 ## 30 December 2026 · TRD-6 protected account evidence (D)
 
 Use the existing authenticated commercial trial and explicit warehouse and customer assignments. Read the original invoice and credit evidence with the same verification functions as the commercial review. Require both reads of the transaction snapshot and current access to agree before returning a result. Keep the account unavailable on conflict. Reject wildcard-only grants. Keep private receipt events outside general audit search and detail. No new database objects or live assignments.

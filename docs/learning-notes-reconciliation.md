@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · Recording once and applying later
+
+A cashier records KES 40.00. A KES 32.48 application clears one invoice. The remaining KES 7.52 is an advance. The invoice still records its original amount, and applying the advance to another invoice later would bring in no new cash. A credit is separate from that advance. If the receipt was wrong, add compensation for its applications and reverse the receipt. This preserves both the original statement and the reason the current balance changed.
+
+A network failure can happen after the database commits. Query the original request ID before doing anything else. Two replies may describe the same saved receipt. Counting replies would double the total. When authority changes, distinguish an access denial from a stale statement so the operator knows whether to seek authorization or refresh. In Excel, a one-cent edit demonstrates how a formula can change a comparison without altering protected original cents or the server.
+
 ## 30 December 2026 · Why an invoice amount is different from an open balance
 
 A KES 0.58 invoice can have a related KES 0.29 credit note. The original invoice still says 0.58. A pending credit has no accepted outcome. Even after acceptance, knowing the two amounts alone does not tell you which money or credit has actually been applied. That needs verified allocation records. Showing a calculated payment balance prematurely could lead a cashier to collect the wrong amount.
