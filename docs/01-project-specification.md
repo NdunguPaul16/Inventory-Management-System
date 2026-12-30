@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 30 December 2026 · TRD-5J trading day review
+
+The authorized manager selects one site and one Nairobi date in Trading reports. Show assigned orders with activity or unresolved work, distinguish carry-over and withhold unverified figures. Compare invoicing and credit separately from physical stock and FIFO. Read-only comparison, no accounting close or settlement. The retained architecture in [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) uses shared commercial transaction and settlement services for sales, purchasing, returns and POS. Cashiers work within authorized tills and shifts. Separate receipts, payments, refunds and allocations feed accounts receivable and payable, customer and supplier statements, ageing and cash and bank reconciliation. Manufacturing, WIP and inventory financial integration must reuse approved stock movements and original FIFO values. Fiscal integration keeps its own acknowledgement and recovery evidence. Future accounting adds a configurable chart of accounts, posting rules, a balanced double-entry general ledger, controlled reversals, trial balance, profit and loss, balance sheet and cash flow. These are retained deliverables under separate approvals.
+
 ## 30 December 2026 · TRD-5I fictional customer credits
 
 **Task.** In the authenticated disposable trial a commercial operator can find a confirmed fictional invoice, check posted restocks or independently evidenced quantity overbilling, and submit a full or partial claim. Another verified person checks the reason and quantities and can issue with a separate grant. Simple and Advanced share the same actions, validation and security. Standard and Compact share this workflow.
@@ -270,6 +274,8 @@ eTIMS** for tax invoices.
    document.
 
 ### 1.2 Out of scope for v1
+
+[Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) retains full accounting and advanced POS beyond the Trading MVP. A retained module requires separate implementation and release approval.
 
 - Full general ledger / double-entry accounting (the data model leaves room for it, see §11).
 - Payroll.
@@ -619,6 +625,8 @@ A production order can be linked to a **sales order** (make-to-order) or have no
 
 ## 8. Sales
 
+Under [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3), POS shares customers, prices, discount approvals, stock issue, returns and commercial documents. Scope till opening, cashier shifts, tender capture, receipts and independently reviewed variances by site. One sale has one stock posting even after a lost reply.
+
 ### 8.1 Flow
 
 ```
@@ -710,6 +718,8 @@ interface TaxAuthorityAdapter {
 ---
 
 ## 11. Finance (standalone, v1)
+
+[Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) defines the long-term boundary. Link immutable source identity, revision, site, currency, approved tax and cost snapshots and exact cents to a unique event. Settlement records reference the document and reconcile allocations to the received amount. Financial posting rules consume approved events once. Correct by linked compensating entries after authorization. Period locks, reopening and reversal policy need accounting review and balanced journal tests. Preserve manufacturing input, WIP and finished-goods provenance. No journal or payment arises from viewing a report.
 
 - **Accounts receivable:** invoices, deposits/advances, receipts (cash, M-Pesa,
   bank), allocation of receipts to invoices, customer statements, ageing

@@ -2,6 +2,12 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5J decision boundary
+
+Only authorized independent readers with explicit close, existing commercial review, issue history, credit history and named customer and active warehouse scope can review the day. Verify posted deliveries net of corrections, handovers, original prices, unit snapshots, tax and residual cents. Use one result per order. Separate return custody, posted restock, documented overbilling and unresolved document outcomes. Never turn an exception into automatic approval, retry, refund, write-off or stock correction.
+
+Use **Trading reports → Review trading day**, select a warehouse and Nairobi date, then **Review day**. Select an open task to narrow orders and totals. Carry counts overlap. Warehouse figures stay site-wide under a dedicated additional grant. Review details in either experience. Compare authorized copies against their cutoff. If evidence is withheld, reconcile original records before proceeding. No period is locked.
+
 ## TRD-5I decision boundary
 
 Owner selected all three recommended policies for a restricted fictional trial on 30 December 2026. No statutory validation or production release follows from this rehearsal.

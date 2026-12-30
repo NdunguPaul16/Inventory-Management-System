@@ -1,5 +1,11 @@
 # Development Phases
 
+## 30 December 2026 · TRD-5J Trading MVP progress
+
+Read-only day review adds site-level stock comparison and scoped commercial follow-up to Trading reports on authenticated disposable data. [Verification](stage-11-operational-acceptance.md#trd-5j-disposable-verification). Stock and Purchasing remains an internal milestone. All phases 0–10, both experiences and both authorization configurations remain in scope.
+
+The retained architecture in [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) uses shared commercial transaction and settlement services for sales, purchasing, returns and POS. Cashiers work within authorized tills and shifts. Separate receipts, payments, refunds and allocations feed accounts receivable and payable, customer and supplier statements, ageing and cash and bank reconciliation. Manufacturing, WIP and inventory financial integration must reuse approved stock movements and original FIFO values. Fiscal integration keeps its own acknowledgement and recovery evidence. Future accounting adds a configurable chart of accounts, posting rules, a balanced double-entry general ledger, controlled reversals, trial balance, profit and loss, balance sheet and cash flow. These are retained deliverables under separate approvals.
+
 ## 30 December 2026 · TRD-5I Trading MVP progress
 
 [Customer credit simulations](invoice-readiness.md#trd-5i-decision-boundary) connect independently approved physical returns and trusted quantity corrections to fictional invoices. See [evidence and remaining gates](stage-11-operational-acceptance.md#trd-5i-disposable-verification). All phases 0–10 remain in scope. Trading MVP remains the first commercial boundary.
@@ -677,6 +683,8 @@ creates a finished-good layer at the expected cost, and component stock decrease
 
 ## Phase 5 — Sales
 
+Retain guided POS under [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). Plan item and barcode lookup, guarded discounts, receipts, returns, cash, shift and till balancing and independent exception approval on shared services. Decide hardware, offline behavior and additional tenders separately. Keep Phase 6 fiscal integration distinct from settlement.
+
 **Goal:** sell tables, accessories and services at the right price, with correct COGS. (§8)
 
 Backend:
@@ -726,6 +734,8 @@ outage queues the submissions, which recover automatically. No PDF is final with
 ---
 
 ## Phase 7 — Finance
+
+[Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) sequences separately authorized settlement work. First define event contracts, exact amounts, idempotency, references and correction rules. Then prove customer receipts and partial allocations, advances and statements, supplier payments and FX, refund controls and bank reconciliation in distinct increments. Rehearse purchase through return and settlement with no duplicate stock or financial posting. Require qualified accounting review before expanding to the full ledger.
 
 **Goal:** run the money side without an external accounting package. (§11)
 

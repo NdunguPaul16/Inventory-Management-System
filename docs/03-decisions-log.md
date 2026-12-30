@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 30 December 2026 · TRD-5J day review and finance boundary (D)
+
+Use the existing report route family, trial isolation, original terms and audited event streams. Compare at midnight and at the earlier of the next Nairobi midnight or the server observation boundary. Attach carried tasks by source identity. Show day gross invoices less day gross credits only on accepted outcomes. Reconstruct FIFO by posting time, including backdated correction layers. Warehouse-wide physical quantities and costs require separate authority. Reject changed page and copy evidence and abort the copy audit on failed authorization. No business fence increment, new ledger, closing flag or new role grants.
+
+The retained architecture in [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) uses shared commercial transaction and settlement services for sales, purchasing, returns and POS. Cashiers work within authorized tills and shifts. Separate receipts, payments, refunds and allocations feed accounts receivable and payable, customer and supplier statements, ageing and cash and bank reconciliation. Manufacturing, WIP and inventory financial integration must reuse approved stock movements and original FIFO values. Fiscal integration keeps its own acknowledgement and recovery evidence. Future accounting adds a configurable chart of accounts, posting rules, a balanced double-entry general ledger, controlled reversals, trial balance, profit and loss, balance sheet and cash flow. These are retained deliverables under separate approvals. The review can later read those event streams using the same cutoff without generating them.
+
 ## 30 December 2026 · TRD-5I credit controls (D)
 
 The owner selected the first option for all three [decision groups](invoice-readiness.md#trd-5i-decision-boundary). Use one claim at a time per original invoice and one source per note. A source may cover multiple invoice lines. Hold the invoice when evidence is incomplete or attribution is ambiguous. Count only posted restock or an independently verified, invoice-specific quantity error supplied by a trusted test fixture. Price changes, disputed tax, increases, replacements and held goods stay outside this trial.

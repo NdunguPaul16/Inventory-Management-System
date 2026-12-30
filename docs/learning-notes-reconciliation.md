@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · One day, two kinds of evidence
+
+A balance answers “how much remains?” Activity answers “what changed today?” When a customer receives one unit but the invoice covers half, a return does not cancel the other half of the billing question. A credit accepted tomorrow reduces tomorrow's provisional net, even when no invoices were accepted then. A negative comparison can be correct. A physical return puts goods back once. Issuing the related credit cannot restore them again.
+
+A snapshot is the report's fingerprint. Pages and copies reuse its cutoff and compare it with freshly authorized evidence. This prevents quietly mixing results from different scopes. Excel models a comparison locally. Sheet protection reduces accidental edits. Only the server can authenticate business evidence.
+
 ## 30 December 2026 · One return, two independent facts
 
 A customer brought back two pieces. The warehouse restored the original cost of KES 16.02. The original selling amount including tax was KES 32.48. The first number measures stock value. The second measures what was billed. Issuing the fictional credit changes neither the stock quantity nor the saved bill. Subtract only accepted notes when showing the remaining amount.
