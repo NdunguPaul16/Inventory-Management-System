@@ -1,3 +1,15 @@
+export const settlementRights = {
+  read: 'receipts.history',
+  prepare: 'receipts.prepare',
+  review: 'receipts.review',
+  post: 'receipts.post',
+  allocate: 'receipts.allocate',
+  reverse: 'receipts.reverse',
+  recover: 'receipts.recover',
+  print: 'receipts.print',
+  excel: 'receipts.export',
+} as const;
+
 export const commercialRights = {
   request: 'sales.reviews.request',
   review: 'sales.reviews.review',
@@ -126,6 +138,7 @@ export const KNOWN_PERMISSIONS = [
   'customers.deactivate',
   'sales.read',
   ...Object.values(commercialRights),
+  ...Object.values(settlementRights),
   'sales.pricing.resolve',
   'sales.pricing.read',
   'sales.pricing.manage',
