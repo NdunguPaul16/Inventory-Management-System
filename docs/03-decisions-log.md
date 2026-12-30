@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 30 December 2026 · TRD-5H policy review (D)
+
+A successful check of a fictional buyer, order and tax amount does not establish invoice issuance. Keep that distinction visible through interruptions. Recovery starts with a fresh, authorized read of stored evidence. A second application must recover without trusting the first application's memory. Link [the policy decision sheet](invoice-readiness.md#trd-5h-decision-boundary) to the connected test and preserve the separate production decisions.
+
 ## 29 December 2026 · TRD-5G decisions (D)
 
 - Start the seller list from authorized confirmed orders, since a draft-based directory cannot find an order with no allocation. Reuse the existing evidence and allocation replay. Multiple deliveries can support one order, and a draft has no manufactured one-to-one link to a delivery. Present quantities at original line position. Never spread them arbitrarily across notes.

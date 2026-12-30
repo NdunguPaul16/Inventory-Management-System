@@ -1,5 +1,9 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · Recovering a lost answer
+
+An operator can lose a response after the database commits. A second application may have no memory of the request. Retrieve the original evidence with current permissions before deciding what to do. Repeating the same private request in the test found one existing copy. Removing access then prevented even that replay. A saved copy, a local comparison and a fiscal outcome answer different questions.
+
 ## 29 December 2026 · Finding a delivery before a draft exists
 
 A list built from drafts can never show the first draft that still needs creating. Start with orders that have posted deliveries. Check the customer handover, then look up the claims on each original order line. Two lines for the same product can have different prices. Multiplying every draft by every delivery would count the same goods twice.

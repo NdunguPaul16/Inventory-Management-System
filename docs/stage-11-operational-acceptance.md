@@ -1,5 +1,11 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## TRD-5H pre-issue verification
+
+**30 December 2026 · `0941b42` · Authenticated disposable data.** The three outbound tests pass. The new connected exercise starts with the existing supplier, approved order, two goods receipts, opening stock, transfers, two customer sales and corrected issues. It follows the retail order to verified handover of two pieces, billing readiness, one private allocation, independent approval, private preparation and a local match for KES 32.48. Compared the underlying stock, cost layers and downstream collections before and after. The existing closing and restore checks remain intact.
+
+Three selected commercial tests also pass. Separate application processes exercise competing stock issues, competing delivery corrections and recovery of a committed private copy. Only the HTTP status crosses back from the writer. A subsequent authenticated read recovers its reference, replay returns it without duplication and customer withdrawal denies another retrieval. This covers host exit after commit. In-flight failure, synthetic invoice authorization and outcome recovery require their own evidence. No official invoice or accounting action occurred.
+
 ## TRD-5G disposable verification
 
 **29 December 2026 · D.** Baseline `e2e9f57`. Authenticated temporary loopback replica, random per-file database, fictional identities and trusted trial assignments. No shared storage, real commercial records, taxpayer data or external service.

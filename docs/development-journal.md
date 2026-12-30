@@ -1,5 +1,13 @@
 # Development journal
 
+## 30 December 2026 · TRD-5H controlled fictional issuance
+
+**1 · before implementation, D.** Doctor passed offline with no configured database or live API credentials. Clean `inventory-category-review`, `work/stage-12-category-review`, fetched candidate and open draft PR #2 at `e4a1f56`. No upstream. Preserve 979 checks, 11 worktrees and 36 unrelated unpublished commits. The authenticated ephemeral fixture checks its random name and loopback endpoint. Reuse the same sales trial, sealed private documents, authorized customer and site assignments and transaction controls. Prove independent authorization, allocation conservation, interrupted processing, controlled history and marked copies. No live issue, numbering, posting, settlement, official interface, commissioning or merge.
+
+**2 · policy review.** The existing copy tests local data matching. It cannot establish an official response. Preserve original KES cents, historical unit and price evidence, line, rate group and cumulative checks and timing holds. Retain pre-handover correction and physical return boundaries. Request explicit fictional sequence, separation and portion decisions. Keep legal timing, authority sequencing, credits and replacement policy outside this exercise.
+
+**Pre-issue acceptance · `0941b42`.** Extended the existing connected purchasing test to reach verified handover, billing, private preparation and mock matching. The two issued pieces have 2,800 net cents, 448 tax cents and 3,248 gross cents. The corrected piece was counted once. Checked all three sites, FIFO and downstream records unchanged by commercial preparation. A separate authenticated process saved a private copy and exited. Another host recovered the record, recognized a duplicate and refused replay after customer withdrawal. Outbound 3/3, selected cross-process 3/3, backend type check and focused lint passed. [Limits](stage-11-operational-acceptance.md#trd-5h-pre-issue-verification) remain. No new financial behavior in this commit.
+
 ## 29 December 2026 · TRD-5G billing readiness
 
 **1 · before implementation, D.** Doctor passed offline in `inventory-category-review` on `work/stage-12-category-review`. Clean HEAD, fetched release candidate and draft PR #2 matched `e2e9f57`. Retain 965 checks, 11 worktrees and 36 unrelated local commits. Owner authorized authenticated disposable trials only. Help a seller find unclaimed handovers, inspect exceptions and open private preparation. Reuse the existing simulation, evidence, reconciliation, presentation and Excel paths. Check exact amounts, revoked access, races, records before and after, browser behavior and desktop Excel. No issuance, external submission, posting, settlement, persistent provisioning or release.

@@ -1,5 +1,9 @@
 # Development Phases
 
+## 30 December 2026 · TRD-5H in progress
+
+The owner authorized a controlled fictional issuance and recovery trial. [Decisions](invoice-readiness.md#trd-5h-decision-boundary) precede financial implementation. [Connected acceptance](stage-11-operational-acceptance.md#trd-5h-pre-issue-verification) now reaches the private copy from an approved purchase. Preserve every commercial, stock, commissioning and release gate below.
+
 ## 29 December 2026 · TRD-5G Trading MVP progress
 
 [Billing readiness](invoice-readiness.md#trd-5g-billing-readiness) connects verified handovers to private drafts. [Acceptance](stage-11-operational-acceptance.md#trd-5g-disposable-verification) covers authorized fictional transactions only. Retain the Stock and Purchasing internal milestone, Trading MVP commercial boundary, both configurations, both experiences and every phase 0–10 commitment.

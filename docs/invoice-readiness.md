@@ -2,6 +2,18 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5H decision boundary
+
+**30 December 2026 · D · Proposed for the authenticated fictional host only.** Existing private documents and matches remain pre-issue evidence. The [rounding examples](#financial-decision-sheet) and [timing review](#regulatory-matrix) remain open for qualified review before any real use.
+
+| Decision | Proposed disposable behavior | Keep on hold |
+| --- | --- | --- |
+| Sequence and recovery | Assign one permanent SIM-INV reference to an eligible allocation in a committed transaction. Retain pending, accepted, rejected, uncertain and conflicting outcomes in sequence. After interruption read the existing result first. | Official numbering, external calls, automatic resubmission, replacements, voids and reuse of committed numbers |
+| Independent authority | Require a verified person independent of every preparer, a matched copy, current approval and dedicated action grants. The final reviewer could also issue under a separate grant. Recheck active sites, customer, session and roles. | Self-approval, alternate accounts for the same person, wildcard grants, unassigned sites, single-owner exceptions and live activation |
+| Timing, amounts and corrections | Limit complete or partial portions to attested fictional supplies with no earlier unresolved claim, original units and prices, matching cumulative, line and grouped cents. Preserve allocations after submission. Flag later physical returns separately. | Ambiguous timing, changes to buyer or evidence, rounding conflicts, corrections to issued evidence, credits, refunds, receivables, payments and accounting postings |
+
+Before changing financial behavior, record the owner's choices. Existing purchase and receiving quantities, residual cents, cost layers, order fulfillment and return custody have separate owners. A commercial operation cannot post stock or calculate a second FIFO cost.
+
 ## TRD-5G billing readiness
 
 **Fictional seller walkthrough.** Open Draft sales → Billing readiness. Choose Ready for a private draft, a customer name or number and an assigned warehouse. Apply filters. Use Find a reference for an order, delivery or private draft. All tasks and history includes holds and fully allocated handovers. There may still be undelivered quantities on an order whose verified handovers are fully allocated.
