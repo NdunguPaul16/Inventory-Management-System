@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 30 December 2026 · TRD-5I fictional customer credits
+
+**Task.** In the authenticated disposable trial a commercial operator can find a confirmed fictional invoice, check posted restocks or independently evidenced quantity overbilling, and submit a full or partial claim. Another verified person checks the reason and quantities and can issue with a separate grant. Simple and Advanced share the same actions, validation and security. Standard and Compact share this workflow.
+
+**Trust boundary.** `POST /sales/reviews/simulations/review/:key/credits` uses the existing authenticated trial, private review reference, explicit customer assignment, original site and every return destination. Exact credit grants supplement existing order, invoice and document rights. Only the server supplies source evidence, amounts and outcomes. Read each revision in order with its matching restricted audit proof. An accepted note remains linked to the immutable original. Original invoiced amount less accepted credits is a comparison, never a customer account balance.
+
+**Integration boundary.** A future separately authorized accounting or POS consumer can use a permanent accepted number, original invoice, source, currency, item shares, quantities, net, tax, gross, outcome and evidence history. Deduplicate by authoritative issuer and number. No consumer, payment, refund, credit balance, fiscal channel or ledger entry is activated. See [decisions and walkthrough](invoice-readiness.md#trd-5i-decision-boundary).
+
 ## 30 December 2026 · TRD-5H controlled fictional issuance
 
 **Outcome.** An independent final reviewer can confirm a matched portion once, find its permanent simulation number, look up the saved result and retrieve authorized copies. Seller preparation retains allocated quantities. The [decision sheet and walkthrough](invoice-readiness.md#trd-5h-decision-boundary) define the trial. Both presentation experiences and both authorization configurations share the authenticated commercial service. No production route is enabled.

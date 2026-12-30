@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 30 December 2026 · TRD-5I credit controls (D)
+
+The owner selected the first option for all three [decision groups](invoice-readiness.md#trd-5i-decision-boundary). Use one claim at a time per original invoice and one source per note. A source may cover multiple invoice lines. Hold the invoice when evidence is incomplete or attribution is ambiguous. Count only posted restock or an independently verified, invoice-specific quantity error supplied by a trusted test fixture. Price changes, disputed tax, increases, replacements and held goods stay outside this trial.
+
+Use the original quantity scale, conversion and cent totals. Compute cumulative shares using scaled integers and compare with the original order price, line tax and grouped schedule. A disagreement blocks the adjustment. Keep the original unaltered. The credit has its own private revision history, separate audit proof and numbering counter in the existing trial event store. No new collection, index or persistent activation.
+
+Only a verified independent person may approve. The reviewer needs a separate issuance grant and approval younger than 15 minutes. Authorize and bind the source, customer, people, sessions and current roles again before committing. Retain one permanent SIM-CN number through explicit lookup. Hold numbered rejections and conflicts. An accepted credit and a posted return remain separate facts. Any future integration with refunds, payments or accounting requires a separate design and approval.
+
 ## 30 December 2026 · TRD-5H policy review (D)
 
 A successful check of a fictional buyer, order and tax amount does not establish invoice issuance. Keep that distinction visible through interruptions. Recovery starts with a fresh, authorized read of stored evidence. A second application must recover without trusting the first application's memory. Link [the policy decision sheet](invoice-readiness.md#trd-5h-decision-boundary) to the connected test and preserve the separate production decisions.

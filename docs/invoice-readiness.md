@@ -2,6 +2,33 @@
 
 29 December 2026 · Trading MVP · Domestic fictional goods, KES. No authority to invoice. The assessment answers “what do we know and what must someone check now?” A hold prevents software issuance. A hold cannot extend a statutory deadline. Escalate possible earlier supplies immediately to the responsible tax professional and use the business's authorized reporting process.
 
+## TRD-5I decision boundary
+
+Owner selected all three recommended policies for a restricted fictional trial on 30 December 2026. No statutory validation or production release follows from this rehearsal.
+
+| Decision | Recommended control and reason |
+| --- | --- |
+| Full and partial amounts | Use eligible base quantities by original invoice line. Allow the last part to close that line. Never sum unlike units. |
+| Customer returns | Match customer, delivery, item, line and authorized sites. Only independently approved, posted restock is proposed. Hold uninspected, damaged, quarantined and ambiguous allocations. |
+| Commercial errors | Accept only independently verified overbilling quantities from the trusted fixture. Exclude repricing, increases, replacements and tax disputes. |
+| Prices | Freeze the invoice unit price. No price input, current catalogue lookup or FIFO valuation. |
+| Conversion and tax | Reuse the original factor, tax classification and rate. Stop on missing evidence or disagreement. Qualified statutory, timing, tax and rounding review remains mandatory. |
+| Residual cents | Calculate cumulative entitlement less previously credited cents, separately for net and tax. Check line and grouped arithmetic independently. |
+| Excess and duplicates | Cap by both source and invoice. Serialize one active claim, deduplicate requests and reconcile history before each decision. |
+| Number and recovery | Commit one SIM-CN number and linked evidence first. Look up the same reference on interruption. Freeze conflicts and rejections after numbering. |
+| Independence | Verified preparer and independent reviewer, separate issue grant, fresh approval for 15 minutes. No wildcard or one-person exception. |
+| Future settlement | Keep a distinct immutable credit record for possible later allocation. No automatic refund, balance, tax filing, accounting or repeat stock receipt. |
+
+### Credit walkthrough on protected fictional evidence
+
+1. In Draft sales, open reconciliation and select accepted simulations. Find the original invoice by number. Assigned history readers can also narrow by SIM-CN, CD, RT or ERR reference. Open independent review and choose **Review credits**.
+2. Choose one verified source. Compare billed, credited, uncredited, eligible and held quantities per line. Use all eligible quantities or enter smaller base quantities. Respect whole packs and serials. Save the draft with a reason. Edit before submitting. A changed draft must be saved before review.
+3. A different verified person reviews the original terms and reason, then approves or rejects. The preparer may withdraw an unnumbered claim. Stop on a changed or expired approval. Reject or withdraw the unnumbered claim before a fresh review.
+4. The approving reviewer with a separate issue grant confirms the figures. After any interruption reopen credit history. Use **Check saved credit outcome** on the existing number. Never resubmit a disputed number. Pending or uncertain results require explicit lookup. Declined and conflicting numbers remain frozen for separate resolution.
+5. Inspect the accepted note, prior amounts and remainder. Use separate print/PDF and Excel grants. Review changed or held cells in the editable comparison. Retain the server history as the authoritative record. No payment or physical movement follows.
+
+**Failure and rollback.** An aborted transaction cannot leave a number without its event and audit. If the outcome is unknown, retain all records and compare the original claim before further action. Suspend new trial commands on an integrity failure. Preserve the replica and investigate audit and event sequences together. Never remove or reuse a number. A code rollback must retain a compatible history reader. There is no persistent migration to reverse.
+
 ## TRD-5H decision boundary
 
 **30 December 2026 · D · Owner approved all three first choices for the authenticated fictional host only.** Existing private documents and matches remain pre-issue evidence. The [rounding examples](#financial-decision-sheet) and [timing review](#regulatory-matrix) remain open for qualified review before any real use.

@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · One return, two independent facts
+
+A customer brought back two pieces. The warehouse restored the original cost of KES 16.02. The original selling amount including tax was KES 32.48. The first number measures stock value. The second measures what was billed. Issuing the fictional credit changes neither the stock quantity nor the saved bill. Subtract only accepted notes when showing the remaining amount.
+
+For a KES 0.58 portion, the first half credits 25 net cents plus 4 tax cents. The other half uses what remains. Calculate a cumulative share and subtract earlier shares so the final part cannot lose a cent. If a separately calculated line or rate group disagrees, pause. Arithmetic alone cannot decide fiscal policy.
+
+A disconnected browser may have missed a successful commit. Read the original invoice, locate the numbered credit and check its result. Repeating an identical request must find a single stored event. A changed request must be checked against the latest version. Test that existing audit events remain byte-for-byte equivalent and that the expected additional events appear in order. A simulation workbook can show the effect of a change without sending it back to Inventory.
+
 ## 30 December 2026 · Recovering a lost answer
 
 An operator can lose a response after the database commits. A second application may have no memory of the request. Retrieve the original evidence with current permissions before deciding what to do. Repeating the same private request in the test found one existing copy. Removing access then prevented even that replay. A saved copy, a local comparison and a fiscal outcome answer different questions.

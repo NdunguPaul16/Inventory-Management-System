@@ -1,5 +1,21 @@
 # Development journal
 
+## 30 December 2026 · TRD-5I baseline and impact
+
+The operator needs a traceable adjustment linked to an issued fictional invoice. The independent reviewer needs proof that the physical return has already been counted. Class D, restricted to fictional accounts and authenticated temporary replicas. No persistent switch, settlement or fiscal integration. Keep the original sale, invoice, receipt and stock ledger immutable.
+
+Doctor passed on the clean authoritative category review worktree at `6b3e3ab`, matching the remote candidate and draft PR #2. Retain the 997 checks evidenced in #219 and #220. Both dependency audits returned zero vulnerabilities. The existing trial isolates application access and already reconciles posted return evidence. Verify that connection before adding credit actions. See [policy proposals](invoice-readiness.md#trd-5i-decision-boundary).
+
+**2 · owner decisions.** All three proposed policies accepted for the disposable trial. Preserve original terms and match only authorized posted restock or trusted quantity overbilling. No silent price changes or tax decisions. [Decision matrix](invoice-readiness.md#trd-5i-decision-boundary).
+
+**3–5 · commercial service.** Shared strict commands and exact allocations, separate restricted audit proof and append-only credit events. Search and history require authorized customers and warehouses. Grant preparation, independent review, issuance, recovery, print and export separately. Reconcile under the common trial transaction fence and recheck current access in a fresh snapshot. Only the independently approved claim may be numbered. Its local result is a separate lookup. No changes to roles or live data.
+
+**6–7 · usability and documents.** Before this change a return left a review flag on a fictional invoice. Reviewers can now follow a claim from source selection to accepted copy. Shared disclosure preserves essential quantities and warnings. Edge at 360 and 1280 pixels, two A4 PDF outputs and both downloads in Excel 16 passed. [Evidence](stage-11-operational-acceptance.md#trd-5i-disposable-verification).
+
+**Investigation.** The first copy test looked for a current draft after acceptance had closed it. Read the immutable accepted record instead. A new assertion compared stock and audit as one unchanged snapshot, then excluded prior credit events. Compare every original audit row and the ordered append separately from the unchanged physical records. The UI fixture needed the credit route on the document reviewer. The sheet title union needed the exact new name. Preserve existing business assertions, runtime validation and the finite title list.
+
+**8 · verified locally.** Shared contracts and arithmetic `71ee7da`, guided credit workflow and documents `3eaafef`, service and connected tests `ce60042`. Full suites passed 159 shared, 580 backend and 271 frontend, retaining 997 and adding 13. Lint, type checks, formatting, production builds, 4 release-content tests, 5 isolated index tests and both audits passed. Vite warned about the 548.18 kB main chunk. Reuse the existing provider mapping because hosting, environment, automation, base and target are unchanged. Review exact ancestry and paths before fast-forward publication. Keep draft PR #2, no activation or production merge.
+
 ## 30 December 2026 · TRD-5H controlled fictional issuance
 
 **1 · before implementation, D.** Doctor passed offline with no configured database or live API credentials. Clean `inventory-category-review`, `work/stage-12-category-review`, fetched candidate and open draft PR #2 at `e4a1f56`. No upstream. Preserve 979 checks, 11 worktrees and 36 unrelated unpublished commits. The authenticated ephemeral fixture checks its random name and loopback endpoint. Reuse the same sales trial, sealed private documents, authorized customer and site assignments and transaction controls. Prove independent authorization, allocation conservation, interrupted processing, controlled history and marked copies. No live issue, numbering, posting, settlement, official interface, commissioning or merge.
