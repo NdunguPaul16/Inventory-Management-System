@@ -1,5 +1,11 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## Stock pilot verification · 30 December 2026
+
+[Scenario, independent figures, five-day schedule and access gates](phase-2-stock-acceptance.md#operational-decision--30-december-2026). On the 74e8f89 baseline the focused run passed 107 backend and 64 frontend tests including the new pilot. The separate receiving compatibility characterization passed by confirming the O01 blocker. Further verification extended that single pilot test with the existing encrypted snapshot helper. The focused rerun passed, including tamper rejection and independently checking six restored positions on a second authenticated replica. Exact purchase and receiving storage inspections and six posted count audit checks succeeded. The helper compares records, validators and selected index properties and checks the original snapshot again. This does not prove service recovery time, scheduled backup, protected retention or alerting.
+
+No change to runtime authorization, opening exceptions, stock or financial rules. No owner-operated physical test, persistent commissioning or pilot sign-off. Preserve the historical evidence below.
+
 ## TRD-6 fictional settlement
 
 30 December 2026. Authenticated disposable test replicas, named fictional operators and warehouses. No operational pilot or live service. Retain the previous 1,024 tests and read-only source acceptance.

@@ -1,5 +1,19 @@
 # Decisions Log
 
+## 30 December 2026 · Stock and Purchasing pilot (B)
+
+Extend verification only. The owner approved the readiness assessment and supervised fictional day. Scope all stock users by explicit site IDs, include zero positions, independently value the shortage, preserve the opening and transfer retry checks and keep acceptance separate from runtime commissioning. [Evidence and decisions](phase-2-stock-acceptance.md#operational-decision--30-december-2026). O01 and live authority remain P0. Do not install the four stores before a compatible launcher is proven. No change to production routes, approved business rules or persistent state.
+
+## TRD-7 policy proposal
+
+30 December 2026. Class D. The owner approved disposable implementation subject to explicit resolution of the following financial decisions. This proposal does not grant authority to open tills. Read alongside [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3).
+
+1. Bind a verified cashier and active warehouse to one assigned till using server-side evidence. Enforce at most one active shift per verified person across accounts and per till. Use a permanent, transactionally allocated SIM-SH number. Record an independently verified opening float in whole KES cents including zero. Stop new payments at the earlier of twelve hours and Nairobi midnight. Require a supervised overdue close and prohibit silent rollover.
+2. Link posted receipt evidence once to the preparing cashier's open shift in the same posting transaction. Include all advances. Exclude draft receipts, invoice applications, subsequent allocations and credit notes. Subtract an approved same-shift reversal once from its method. Preserve immutable closed results. Show a later reversal separately by posting day with its original reference, never as a cash payout. Preserve unassigned historical receipts separately. Never infer cashier ownership from the independent poster or from time alone.
+3. Compare opening float plus net cash to a blind cashier count and independent recount. Compare M-Pesa and bank separately with trusted fictional evidence. Actual less expected is the signed difference. No tolerance or cross-method netting. Preserve each submitted version and discrepancy reason. Require an independent verified reviewer and flag unresolved closes without adjustments. Check authority and sources again at close. Recover uncertain commands by their original request ID. Same input yields the committed result. Reject changed requests. No automatic retries, refunds, write-offs or general-ledger postings.
+
+Required proof includes competing openings and closes, expiry, withdrawn access, alternate accounts, balanced and discrepant shifts, late corrections, historical statements, date cutoffs, audit rollback, protected copies, Excel and both presentations. Keep any new adapter within the authenticated disposable trial. No parallel payment store.
+
 ## 30 December 2026 · TRD-6 settlement decisions (D)
 
 Policies 1–3 and the twelve financial decisions are approved for disposable use only. The issue number identifies the archived receipt permanently. The request ID identifies one command, including attempts where the response is lost. Neither replaces the normalized external evidence. Check the trusted voucher against amount, currency, date, site, customer, method and reference at every financial step. Keep a reference consumed even after compensation. In-flight duplicate claims must be withdrawn or rejected before reuse.

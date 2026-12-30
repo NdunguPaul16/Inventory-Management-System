@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · Why two correct numbers can differ
+
+A partial delivery of four latches followed by six adds ten. Seven transferred to another site moved KES 62.20 but added no company value. When only six were counted there, the missing latch cost KES 8.05 from the oldest opening layer. Using the new purchase price of KES 10 would overstate the loss by KES 1.95. A zero difference in quantities cannot prove value is correct. Compare signed movements, remaining layers, book value and independent count evidence.
+
+First use also updates the item and location to guard against concurrent changes. Refresh both before preparing an order. A stale-version refusal is a reason to check current data, never to disable validation. A workbook is an offline calculation aid. Even a correct recalculation cannot prove nobody edited the recorded amounts.
+
 ## 30 December 2026 · Recording once and applying later
 
 A cashier records KES 40.00. A KES 32.48 application clears one invoice. The remaining KES 7.52 is an advance. The invoice still records its original amount, and applying the advance to another invoice later would bring in no new cash. A credit is separate from that advance. If the receipt was wrong, add compensation for its applications and reverse the receipt. This preserves both the original statement and the reason the current balance changed.

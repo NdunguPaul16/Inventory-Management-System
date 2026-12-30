@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## 30 December 2026 · Operating boundaries
+
+Stock and Purchasing may progress independently of POS, manufacturing and accounting. [Controlled comparison](phase-2-stock-acceptance.md#operational-decision--30-december-2026) requires two assigned sites, independent opening checks, preserved conversion snapshots, matched goods notes and three-way ledger reconciliation against a separate physical register. The register remains authoritative until an explicit cutover.
+
+TRD-7 is an authorized fictional extension subject to [financial policy decisions](03-decisions-log.md#trd-7-policy-proposal). A cashier must be distinguishable from a receipt's independent poster. The existing receipt service remains the financial source for reconciliation across Sales, future POS and Finance under [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). No allocation, advance application or credit may create another collection. No implementation or operational activation is claimed here.
+
 ## 30 December 2026 · TRD-6 fictional customer settlement
 
 At Finance → Customer receipts, choose an assigned warehouse and customer, inspect original documents and open payments. A payment is fictional evidence. Posting records it in the trial. It never charges a customer. The [approved policy table](invoice-readiness.md#trd-6-decision-boundary) governs each application, reversal and historical statement. Earlier read-only milestones below are retained for traceability.

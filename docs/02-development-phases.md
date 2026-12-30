@@ -1,5 +1,11 @@
 # Development Phases
 
+## 30 December 2026 · Stock operations and TRD-7
+
+The approved [fictional stock day and five-day plan](phase-2-stock-acceptance.md#operational-decision--30-december-2026) reached the persistent commissioning boundary. Prioritize O01, explicit operational site assignments, authorization and opening controls. Preserve the current register until separate acceptance. Finance, POS and manufacturing are independent of this milestone.
+
+The owner authorized TRD-7 on fictional data subject to explicit policy decisions. [Proposals](03-decisions-log.md#trd-7-policy-proposal) await confirmation. Do not change TRD-6 posting or begin a cashier ledger.
+
 ## 30 December 2026 · Trading MVP settlement and separate pilot
 
 TRD-6 extends initial read-only evidence to authenticated fictional receipt preparation, review, posting, application, recovery, compensation, customer statements, ageing and protected comparisons. See [operating procedure](invoice-readiness.md#fictional-payment-walkthrough) and [acceptance](stage-11-operational-acceptance.md#trd-6-fictional-settlement). Keep all existing modules and gates. This supersedes the read-only implementation status below.

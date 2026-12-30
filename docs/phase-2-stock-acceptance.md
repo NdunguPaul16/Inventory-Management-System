@@ -1,6 +1,82 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## Operational decision · 30 December 2026
+
+**Fictional rehearsal passed. Persistent commissioning is blocked.** The register in current use remains authoritative. The owner approved this assessment and one supervised fictional rehearsal. The five comparison days, real data entry and switching registers each need separate authorization. No Finance, POS, Manufacturing or GL rollout is required.
+
+### One-day evidence
+
+The [repeatable pilot](../backend/test/stock-pilot.test.ts) uses the [existing scenario](../backend/test/stock-purchasing-scenario.ts), authenticated HTTP logins, a separate temporary replica and explicit site lists. A catalogue clerk registered one trial supplier and three items and duplicate checks ran. A stock clerk requested openings, a different system manager approved and posted them. Buyer and reviewer were separate, as were receiving preparer and poster. A separate valuation reader checked both sites. Fixtures provision authority directly and use a test login limiter. This is supervised engineering evidence, without staff, live enrollment or provider acceptance.
+
+| SKU and warehouse | Expected pieces before count | Physical | Surviving FIFO calculation in cents | Closing KES |
+| --- | ---: | ---: | --- | ---: |
+| LATCH · Store | 4 + 4 + 6 − 7 = 7 | 7 | 7 × 1,000 | 70.00 |
+| LATCH · Riverside | 7 | 6 | 3 × 805 + 3 × 1,000 | 54.15 |
+| HINGE · Store | 5 + 2 = 7 | 7 | 5 × 249 + 2 × 1,234 | 37.13 |
+| BOLT · Store | 3 | 3 | 3 × 1,200 | 36.00 |
+| HINGE and BOLT · Riverside | 0 each | 0 each | Two separate zero counts | 0.00 |
+
+Opening KES 80.65 plus receipts 100.00 plus authorized adjustment 24.68 less counted shortage 8.05 = **KES 197.28**. Store 143.13 plus Riverside 54.15 agrees. Transferring seven latches moved 4 × 805 + 3 × 1,000 = 6,220 cents in each direction. The missing piece used the oldest slice at the destination. An independent reviewer authorized the variance. Zero unexplained differences across six SKU/site pairs. Ten movements each had a matching directional audit event and actor. Product, supplier, action and count posting events were checked separately.
+
+The first order attempt returned 409 because first-use locking had advanced the warehouse timestamp. The regression now requires a stale selection to fail and reloads the current warehouse and product before saving. Approval changed no stock. One box of ten became four pieces on the first receipt and six on the second. Outstanding went from ten to six to zero. Both notes reconciled. Duplicate delivery references, self-posting and transfer without both sites failed. Replaying approved actions and the transfer created no additional movements.
+
+The order and two notes each rendered on one A4 page in offline Edge using the application print components with the authorized fictional API responses. Checked supplier, reference, product, quantities, residuals, KES 100/40/60 and layout. Physical print and owner sign-off remain open. Excel 16 opened the four real export formats. Unsaved edits recalculated the purchase from 100 to 200, the two receipt projections from 40 and 60 to 50 each, and the stock page from 197.28 to 197.29. Original comparison cells retained their values during these edits but these sheets are **unlocked**. Keep server snapshots authoritative and reconcile every page. The balance export covers one page only. These are temporary exercises, never orders for supply.
+
+The final pilot regression additionally used the existing in-memory encrypted snapshot helper. It rejected altered ciphertext and verified a restore on a second temporary authenticated replica. All six positions, both schema inspections and six count posting events matched. This is an isolated restore check, not a live backup.
+
+### Shortest commissioning path
+
+| Priority | Current evidence | Required evidence or owner decision |
+| --- | --- | --- |
+| P0 · storage O01 | Last approved persistent evidence was 21 collections and 58 indexes. No new live inspection. [Compatibility test](../backend/scripts/receiving-compatibility.test.mjs) confirmed those definitions pass on a disposable replica. Exact receiving definitions pass inspectReceiving but fail the local launcher and prior-record checks at 25 and 69. Partial 22/59 and extra-index 25/70 fail closed. | First authorize a disposable-only compatibility correction to check-local, diagnose-local and dev-local. Validate the exact four validators, index keys and options, protected namespace and records, roles, audit, category and order compatibility. Reject extra, missing and partial definitions. Do not relax checks by count alone. Change the positive fixture expectation only with the corrected guard and retain negative tests. |
+| P0 · sites S03 | [Application wiring](../backend/src/app.ts) accepts a trusted stockAssignment. Neither index.ts nor dev-local.mjs supplies one. [Stock routes](../backend/src/modules/inventory/routes.ts) reject an absent scope. Item, location and supplier routes have their own permissions. | Authorize trusted non-test assignments with verified identity, exact active site IDs, expiry, withdrawal and fresh session checks. Deny wildcards, stale assignments, partial transfer access and missing data. Rehearse both sites under the intended launcher without test hooks. |
+| P0 · access | PO and GRN routes are mounted. The policy review adapter, commercial trial, experience trial and trading reports require test mode. Ordinary dedicated PO enrollment exists. Exact standard duties exclude PO export and history. The fixture adds those rights and cancellation outside normal enrollment. Receiving grants are fixture-provisioned. | Approve a non-test enrollment, withdrawal and copy path. Verify people across aliases, second factor, account recovery and revocation. No fixture imports, direct role edits, hidden wildcard grants or Compact activation. Use ordinary scoped balances, reconciliation and validated copies for this pilot. Keep the trading reports adapter isolated. |
+| P0 · opening I02 | Approved action replay is safe. A new request has its own identity. A repeated human sheet reference is insufficient protection. The wildcard bootstrap exception permits initial self-approval before operational movements. | Reject wildcard opening access in the pilot. Require independent sign-off, a frozen dated sheet, unique load identity, no prior movement for that pair, explicit cutoff and closed opening window. Prove duplicate submissions and concurrent openings cannot double post before authorizing a live opening. |
+| P0 · tracking I01/I03 | GRN records lots and serials. FIFO transfer carries origin layer date, value and batch. Ordinary opening, inbound adjustment and surplus count lack equivalent lot capture. Serial checks include duplicates, locations and count membership. Physical serial custody alone does not prove which FIFO slice was costed. | Start with untracked products only. Exclude unresolved historical pack labels. Require a separate traceability decision and proof across inbound, count, transfer and reversal before tracked business stock. |
+| P0 · monetary units and audit | Order price is KES per purchase unit. Opening, import, inbound adjustment and count surplus use whole cents per base unit. Balances display KES. Entry of 805 means KES 8.05. A cost-blind actor can lack the amounts needed for review. | Require unambiguous KES and cents previews, authorized independent cost comparison before posting and signed original sheets. Check audit linkage, actor separation, permission loss, stale counts and rollback. A quantity-only reconciliation hides value-only differences. Require a valuation-authorized close. |
+| P0 · recovery | Existing order backup and isolated restoration, source checks and the encrypted disposable trading-day recovery test remain valid within their scopes. No claim about current persistent readiness, off-device recovery or a real outage. | Before persistence, obtain read-only target inventory, explicit change window, quiesce writers, fresh encrypted Inventory-only backup and checksum, independent off-device restore, key recovery, retention, tested notification and agreed maximum loss and recovery time. Compare raw records, validators, indexes, authorities and ledger after restore. |
+
+### Separate approvals in order
+
+1. **Engineering only.** Approve the narrow guard, assignment, opening, cost review, authorized copies and enrollment corrections above on disposable replicas. Demonstrate them against a non-test configuration on fictional data. No database installation follows from this decision.
+2. **Storage only.** After a fresh read-only comparison and successful restoration rehearsal, approve one named local target, exact reviewed commit, window and operator. Only if 21/58 still matches and all four stores are absent, propose empty goods_received_notes (four secondary indexes), goods_receipt_revisions (two), purchase_fulfillment (none) and receiving_authorities (one). Four automatic primary indexes give eleven additional indexes overall. Use [exact definitions](../backend/src/modules/receiving/storage.ts), one reviewed transaction, post-commit comparison and newly compatible runtime checks. Stop on drift or unknown outcome. No account, role, seed, historical record or stock change in this step.
+3. **Identity only.** Sign off named real people privately, verified person bindings, named source A and destination B, expiry, recovery and revocation drill. Separate control of enrollment from business approval. Never treat this table as a grant script. Each code below is a required capability or proposed separately reviewed extension. Deny everything else.
+
+| Duty | Scope and exact access for review |
+| --- | --- |
+| Catalogue | suppliers.read, suppliers.create, inventory.items.read, inventory.items.create, inventory.categories.read and inventory.locations.read. Approve new categories or warehouse setup separately. Catalogue is shared. |
+| Enrollment | Separate dedicated purchasing.access.request and purchasing.access.review identities. Neither is the target. |
+| Buyer at A | purchasing.orders.read, purchasing.drafts.create, purchasing.drafts.edit, purchasing.orders.submit |
+| Reviewer at A | purchasing.orders.read, purchasing.orders.approve, purchasing.orders.reject. Keep purchasing.orders.cancel, purchasing.audit.read and purchasing.orders.export unassigned pending a reviewed copy path. |
+| Receiving at A | Dedicated purchasing.receipts.read, .prepare and .submit. Separate inspector with purchasing.receipts.read, .review, .post, .costs.read and .reconcile. Exact cost access is mandatory to post and reconcile. Review .audit and .export separately for named evidence readers. No .reverse by default. One active non-system role bound to one warehouse, limited dates and a fresh session. |
+| Clerk | inventory.requests.read, inventory.opening.request during opening only, inventory.adjustments.request, inventory.counts.read, inventory.counts.freeze and inventory.counts.enter at approved sites. Limit inventory.transfers.post to the named A/B mover. |
+| Independent stock approver | System stock-approver check plus inventory.requests.read, inventory.counts.read and the approve/post pair for inventory.opening, inventory.adjustments and inventory.counts at assigned sites. Approver posts the same request. Review the full seeded role and exact cost rights before assignment. No automatic grant of the broad role. |
+| Close reviewer | inventory.balances.read, inventory.balances.export, inventory.reconciliation.read and inventory.valuation.read at A and B. For detailed investigation separately authorize inventory.movements.read, inventory.layers.read and inventory.costs.read. Never infer these from Admin. |
+
+4. **Five shadow days only.** Approve dates, people, sites, supplier, SKUs, cost source, opening sheet, permitted transactions, copy custody, stop authority and daily Nairobi cutoff. Keep the original register authoritative. Do not trade in a test environment. No invented variances, deliberate duplicates or negative tests in operational data.
+5. **Cutover only.** Require five complete signed closes with no unexplained quantity or cent differences, no duplicate effects, resolved incidents, witnessed recovery and explicit acceptance before changing the authoritative register.
+
+### Five-day shadow schedule
+
+| Day | Supervised focus | Required evidence in addition to daily close |
+| --- | --- | --- |
+| 1 | Verify products and supplier. Independently count opening at A and B once. | Signed cutoff, cost basis, units, prior movement check and every opening reference |
+| 2 | Compare authorized orders and partial receipts when they occur. | PO revision, pack snapshot, slip, GRN, outstanding quantity, remaining cents |
+| 3 | Complete receipts and compare authorized transfers. | Both legs, same cents, lot exclusions, source layer dates and physical arrival |
+| 4 | Check adjustments, independent counts, exceptions and recovery ownership. | Reasons and review links, stale count resolution, no repeated opening |
+| 5 | Repeat full count and compare cumulative register and FIFO values. | Independent reviewer, signed incident list, owner decision or extension |
+
+Use actual approved activity only. Mark missing scenarios as unobserved and extend comparison if needed. Each evening freeze writers at the agreed time, account for all other movements, export every page under current rights and complete one row per SKU, base unit and site including zeros. Record dated reviewer initials in the private register only.
+
+| Day/site/SKU/unit | Opening | Receipts | In | Out | Signed adjustments and count | Expected | Physical | Book | Layer quantity | Movement / layer / book cents | Difference and reason | References | Prepared / reviewed / time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Blank daily record | | | | | | | | | | | | | |
+
+Expected = opening + posted receipts + inbound transfers − outbound transfers + signed adjustments and posted count variances. Never count a correction twice. Independently compare signed movement value with remaining FIFO layer cents and book value. If recovery, scope, evidence or arithmetic fails, suspend affected writers, retain the signed register and investigate original request IDs before any retry. Preserve committed records. Restore only in isolation and seek explicit authorization for recovery or cutover.
+
 ## 30 December 2026 · Stock and Purchasing operational pilot proposal
+
+Historical proposal. The decision above supersedes the rehearsal status. The commissioning gates still apply.
 
 **Awaiting separate operational approval.** No live enrollment, connection, storage change or transaction has been made for this pilot. Keep the existing stock register authoritative during rehearsal and any shadow comparison. The pilot does not depend on enabling customer payments, POS or general-ledger posting.
 
