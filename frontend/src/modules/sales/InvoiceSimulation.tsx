@@ -14,6 +14,7 @@ import {
   simulationWarning,
   type Simulation,
   type CommercialDocument,
+  type TrialInvoice,
   type SimulationCommand,
   type SimulationRevision,
 } from '@ims/shared';
@@ -470,7 +471,9 @@ export function InvoiceSimulation({
     command: SimulationCommand;
     payload?: string | null;
   } | null>(null);
-  const [copy, setCopy] = useState<CommercialDocument | null>(null);
+  const [copy, setCopy] = useState<{ doc: CommercialDocument; invoice?: TrialInvoice } | null>(
+    null,
+  );
   const close = useCallback(() => setCopy(null), []);
   const reference = privateReference.safeParse(lookup).data;
   const current = result?.current;
@@ -495,27 +498,60 @@ export function InvoiceSimulation({
         data.lines.length !== data.order.lines.length
       )
         throw Error('Scope changed');
-      if (command?.action === 'preview' || command?.action === 'excel') {
+      if (
+        command?.action === 'trialIssue' ||
+        command?.action === 'trialLookup' ||
+        command?.action === 'trialPrint' ||
+        command?.action === 'trialExcel'
+      ) {
+        const d = data.document,
+          invoice = d?.issuance?.invoice;
+        if (
+          !d?.record ||
+          !expectedPayload ||
+          d.payload !== expectedPayload ||
+          !invoice ||
+          d.record.source !== command.reference ||
+          d.record.revision !== command.revision ||
+          d.record.preparation !== command.preparation ||
+          ('number' in command && invoice.number !== command.number) ||
+          JSON.stringify(d.record) !== JSON.stringify(result?.document?.record)
+        )
+          throw Error('Reopen original evidence');
+      }
+      if (
+        command?.action === 'preview' ||
+        command?.action === 'excel' ||
+        command?.action === 'trialPrint' ||
+        command?.action === 'trialExcel'
+      ) {
         const d = data.document;
+        const issued = 'number' in command ? d?.issuance?.invoice : null;
+        const exporting = command.action === 'trialExcel' || command.action === 'excel';
         if (
           !d ||
-          !(command.action === 'excel'
-            ? d.canExport && d.history.at(-1)?.state === 'matched' && d.history.at(-1)?.receipt
-            : d.canPrint) ||
-          d.hold ||
+          (issued
+            ? !(
+                issued.history.at(-1)?.state === 'accepted' &&
+                (exporting ? d.issuance?.canExport : d.issuance?.canPrint)
+              )
+            : !(command.action === 'excel'
+                ? d.canExport && d.history.at(-1)?.state === 'matched' && d.history.at(-1)?.receipt
+                : d.canPrint) ||
+              d.hold ||
+              data.approval !== 'Current' ||
+              data.holds.length ||
+              !data.readiness?.taxCheck?.matches ||
+              data.readiness.holds.length ||
+              !data.readiness?.records.some(
+                (r) =>
+                  r.state === 'Current' &&
+                  r.preparation === command.preparation &&
+                  r.revision === command.revision &&
+                  r.reference === command.reference,
+              )) ||
           !d.record ||
           !d.payload ||
-          data.approval !== 'Current' ||
-          data.holds.length ||
-          !data.readiness?.taxCheck?.matches ||
-          data.readiness.holds.length ||
-          !data.readiness?.records.some(
-            (r) =>
-              r.state === 'Current' &&
-              r.preparation === command.preparation &&
-              r.revision === command.revision &&
-              r.reference === command.reference,
-          ) ||
           d.record.source !== reference ||
           d.record.revision !== command.revision ||
           d.record.preparation !== command.preparation ||
@@ -526,7 +562,7 @@ export function InvoiceSimulation({
           setError('Document evidence changed. Reopen the draft and review it before continuing.');
           return;
         }
-        if (command.action === 'preview') setCopy(d.record);
+        if (!exporting) setCopy({ doc: d.record, ...(issued && { invoice: issued }) });
         else {
           setRetry(null);
           setResult(data);
@@ -538,8 +574,9 @@ export function InvoiceSimulation({
             const bytes = invoiceWorkbook(
               d.record,
               data.lines.map((l) => l.whole),
+              issued ?? undefined,
             );
-            downloadSheet(bytes, d.record.reference + '-simulation.xlsx');
+            downloadSheet(bytes, (issued?.number ?? d.record.reference) + '-simulation.xlsx');
             setMessage('Excel comparison prepared. Local changes cannot update Inventory.');
           } catch (e) {
             setError(
@@ -554,9 +591,11 @@ export function InvoiceSimulation({
       setResult(data);
       setRetry(null);
       setMessage(
-        command
-          ? 'Request verified. Check the latest revision below.'
-          : 'Eligibility checked. No invoice issued.',
+        data.document?.issuance?.invoice
+          ? 'Original fictional record verified. Check its saved result below.'
+          : command
+            ? 'Request verified. Check the latest revision below.'
+            : 'Eligibility checked. No invoice issued.',
       );
     } catch (e) {
       if (e instanceof ApiRequestError && [400, 401, 403, 404, 409].includes(e.status)) {
@@ -568,6 +607,12 @@ export function InvoiceSimulation({
             : e.status === 400
               ? 'Check the quantities and decision reason. Reload before retrying.'
               : 'Draft unavailable. Check the private reference, permissions and warehouse access.',
+        );
+      } else if (command?.action.startsWith('trial')) {
+        setRetry(null);
+        setResult(null);
+        setError(
+          'Result unverified. Open the private draft again to check the saved number. Do not submit a replacement.',
         );
       } else {
         setRetry(command ? { command, payload: expectedPayload } : null);
@@ -633,7 +678,7 @@ export function InvoiceSimulation({
       )}
       <p role="status">{busy ? 'Verifying draft…' : message}</p>
       {error && <p role="alert">{error}</p>}
-      {copy && <PrintSimulation doc={copy} close={close} />}
+      {copy && <PrintSimulation {...copy} close={close} />}
       {result && (
         <div key={result.binding} className="space-y-3">
           <p className="font-semibold">

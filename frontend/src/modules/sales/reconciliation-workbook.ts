@@ -164,7 +164,12 @@ export function reconciliationWorkbook(report: WorkspaceResult) {
           amount('K' + n, d.portion.taxCents) +
           numeric('L' + n, active ? '1' : '0') +
           label('M' + n, d.warehouse) +
-          label('N' + n, d.document ?? 'None') +
+          label(
+            'N' + n,
+            d.invoice
+              ? [d.document, d.invoice.number, d.invoice.state].join(' · ')
+              : (d.document ?? 'None'),
+          ) +
           label('O' + n, d.status + ' · ' + d.approval) +
           label('P' + n, d.expiresAt ?? 'None') +
           label('Q' + n, d.preparation ?? 'None') +

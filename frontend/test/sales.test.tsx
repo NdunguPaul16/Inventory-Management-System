@@ -22,6 +22,7 @@ import {
   invoiceCheckAccess,
   simulationAccess,
   simulationWarning,
+  trialWarning,
   preparationWarning,
   commercialDocument,
 } from '@ims/shared';
@@ -940,7 +941,10 @@ const built = {
     payload: 'MOCK-' + 'a'.repeat(64),
   },
 };
-async function documentReview(answer: (body: Record<string, unknown>) => Response) {
+async function documentReview(
+  answer: (body: Record<string, unknown>) => Response,
+  extra: string[] = [],
+) {
   start(
     [
       ...simulationAccess,
@@ -951,6 +955,7 @@ async function documentReview(answer: (body: Record<string, unknown>) => Respons
       rights.documentPrint,
       rights.documentExport,
       rights.export,
+      ...extra,
     ],
     (url, body) =>
       url.endsWith('/simulations/review/' + pending.reference) ? answer(body) : list(),
@@ -1050,6 +1055,106 @@ const matchedCopy = {
     ],
   },
 };
+const trialRoles = [
+  rights.issueHistory,
+  rights.trialIssue,
+  rights.trialLookup,
+  rights.trialPrint,
+  rights.trialExcel,
+];
+const trialNo = 'SIM-INV-00000001';
+function fictional(stage: number) {
+  const history = [
+    { state: 'pending', receipt: null, at: order.confirmedAt },
+    { state: 'uncertain', receipt: null, at: order.confirmedAt },
+    { state: 'accepted', receipt: 'SIM-ACK-A001', at: order.confirmedAt },
+  ].slice(0, stage);
+  return {
+    ...matchedCopy,
+    binding: String(stage + 5).repeat(64),
+    document: {
+      ...matchedCopy.document,
+      issuance: {
+        invoice: stage
+          ? { number: trialNo, warning: trialWarning, returnReview: false, history }
+          : null,
+        priorHold: false,
+        canStart: !stage,
+        canLookup: stage === 1 || stage === 2,
+        canPrint: stage === 3,
+        canExport: stage === 3,
+      },
+    },
+  };
+}
+it('trial invoice keeps the independent confirmation across modes and checks the same reference through uncertainty', async () => {
+  const writes: Record<string, unknown>[] = [];
+  const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  try {
+    await documentReview((body) => {
+      if (body.action) writes.push(body);
+      return jsonResponse(200, { data: fictional(Math.min(3, writes.length)) });
+    }, trialRoles);
+    const save = button('Record fictional invoice');
+    expect(save).toBeDisabled();
+    const agree = screen.getByRole('checkbox', { name: /I checked the buyer/ });
+    agree.focus();
+    await userEvent.keyboard(' ');
+    await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+    expect(save).toBeEnabled();
+    await userEvent.click(save);
+    expect(await screen.findByText(/Pending\. Look up/)).toBeVisible();
+    expect(screen.queryByText('Record fictional invoice')).toBeNull();
+    await userEvent.click(button('Look up saved result'));
+    expect(await screen.findByText(/Result unknown/)).toBeVisible();
+    await userEvent.click(screen.getByRole('radio', { name: 'Simple' }));
+    await userEvent.click(button('Look up saved result'));
+    expect(await screen.findByText(/Accepted in the simulation/)).toBeVisible();
+    await userEvent.click(button('Compare fictional invoice in Excel'));
+    await screen.findByText(/Excel comparison prepared/);
+    expect(writes.map((w) => w.action)).toEqual([
+      'trialIssue',
+      'trialLookup',
+      'trialLookup',
+      'trialExcel',
+    ]);
+    expect(writes.slice(1).every((w) => w.number === trialNo)).toBe(true);
+    expect(download).toHaveBeenCalledWith(expect.any(Uint8Array), trialNo + '-simulation.xlsx');
+    const xml = strFromU8(unzipSync(download.mock.calls[0]![0])['xl/worksheets/sheet1.xml']!);
+    expect(xml).toContain(trialWarning);
+    expect(xml).toContain(trialNo);
+    expect(xml).toContain('SIM-ACK-A001');
+    expect(xml).toContain('<f>');
+  } finally {
+    download.mockRestore();
+  }
+});
+it('trial invoice reloads after a lost reply without repeating submission or exporting a different record', async () => {
+  const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  const writes: string[] = [];
+  try {
+    await documentReview((body) => {
+      if (body.action) writes.push(String(body.action));
+      if (body.action === 'trialIssue') throw Error('disconnected');
+      const data = fictional(writes.length ? 3 : 0);
+      if (body.action === 'trialExcel') data.document.issuance.invoice!.number = 'SIM-INV-00000099';
+      return jsonResponse(200, { data });
+    }, trialRoles);
+    await userEvent.click(screen.getByRole('checkbox', { name: /I checked the buyer/ }));
+    await userEvent.click(button('Record fictional invoice'));
+    expect(await screen.findByText(/Result unverified/)).toBeVisible();
+    expect(screen.queryByText('Retry same request')).toBeNull();
+    await userEvent.click(button('Open private draft'));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Compare fictional invoice in Excel' }),
+    );
+    expect(await screen.findByText(/Result unverified/)).toBeVisible();
+    expect(writes).toEqual(['trialIssue', 'trialExcel']);
+    expect(download).not.toHaveBeenCalled();
+  } finally {
+    download.mockRestore();
+  }
+});
 const billingScreen = billingResult.parse({
   warning: billingWarning,
   checkedAt: order.confirmedAt,

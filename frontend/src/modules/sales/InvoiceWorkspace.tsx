@@ -107,6 +107,11 @@ function Entry({ item, open }: { item: WorkspaceRow; open: () => void }) {
           <p className="text-sm text-slate-700">
             {warehouse} · {reference} · {item.status}
           </p>
+          {item.invoice && (
+            <p className="font-semibold">
+              Fictional invoice · {item.invoice.number} · {item.invoice.state}
+            </p>
+          )}
           {item.document && (
             <p className="text-sm">
               {item.document} · {item.acknowledgement ?? 'Awaiting check'}
@@ -356,11 +361,18 @@ export function InvoiceWorkspace({
                     onChange={(e) => setFilters({ ...filters, task: e.target.value })}
                   >
                     <option value="">All tasks and history</option>
-                    {Object.entries(billing ? billingTasks : taskLabels).map(([key, value]) => (
-                      <option key={key} value={key}>
-                        {value}
-                      </option>
-                    ))}
+                    {Object.entries(billing ? billingTasks : taskLabels)
+                      .filter(
+                        ([key]) =>
+                          billing ||
+                          !['issued', 'recovery'].includes(key) ||
+                          user?.permissions.includes('sales.orders.issuance.read'),
+                      )
+                      .map(([key, value]) => (
+                        <option key={key} value={key}>
+                          {value}
+                        </option>
+                      ))}
                   </select>
                 </label>
                 <label>
@@ -396,6 +408,9 @@ export function InvoiceWorkspace({
               <ExperienceDetails title="Find a reference" keepOpen={!!filters.reference}>
                 <label className="mb-3 block">
                   {billing ? 'Order, delivery or draft' : 'Order, draft or mock document'}
+                  {!billing &&
+                    user?.permissions.includes('sales.orders.issuance.read') &&
+                    ' · includes fictional invoice numbers'}
                   <input
                     maxLength={120}
                     className={field}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   documentWarning,
+  trialWarning,
+  type TrialInvoice,
   kesText,
   type CommercialDocument,
   type Simulation,
@@ -28,13 +30,15 @@ const outcomes = {
   conflict: 'Conflicting mock evidence. Stop and reconcile the references with a supervisor.',
   cancelled: 'Mock cancelled. Keep this reference for review.',
 };
-function Sheet({ doc }: { doc: CommercialDocument }) {
+function Sheet({ doc, invoice }: { doc: CommercialDocument; invoice?: TrialInvoice }) {
   return (
     <table className="commercial-sheet w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
       <thead>
         <tr>
           <th className="border-y-2 border-amber-700 bg-amber-50 p-3 text-base text-amber-950">
-            {documentWarning} · {doc.reference}
+            {invoice
+              ? invoice.warning + ' · ' + invoice.number
+              : documentWarning + ' · ' + doc.reference}
           </th>
         </tr>
       </thead>
@@ -48,6 +52,15 @@ function Sheet({ doc }: { doc: CommercialDocument }) {
             <p>
               Generated {at(doc.generatedAt)} · Supply {at(doc.suppliedAt)}
             </p>
+            {invoice && (
+              <p>
+                Original copy {doc.reference} · Recorded {at(invoice.history[0]!.at)} ·{' '}
+                {invoice.history.at(-1)!.state} {invoice.history.at(-1)!.receipt}
+              </p>
+            )}
+            {invoice?.returnReview && (
+              <p>Return under review. Original figures preserved. No credit applied.</p>
+            )}
             <p>
               <strong>Seller</strong> · {doc.seller.name} · {doc.seller.address} ·{' '}
               {doc.seller.marker}
@@ -117,12 +130,20 @@ function Sheet({ doc }: { doc: CommercialDocument }) {
     </table>
   );
 }
-export function PrintSimulation({ doc, close }: { doc: CommercialDocument; close: () => void }) {
+export function PrintSimulation({
+  doc,
+  close,
+  invoice,
+}: {
+  doc: CommercialDocument;
+  close: () => void;
+  invoice?: TrialInvoice;
+}) {
   return createPortal(
     <PrintCopy close={close}>
       <style>{`@media print {
         @page {size: A4 portrait; margin: 14mm 14mm 19mm;
-          @bottom-left {content: "NOT ISSUED — SIMULATION ONLY";font: bold 9pt sans-serif;}
+          @bottom-left {content: "${invoice ? trialWarning : documentWarning}";font: bold 9pt sans-serif;}
           @bottom-right {content: "Page " counter(page) " of " counter(pages);font: 9pt sans-serif;}
         }
         .commercial-sheet {font:10pt/1.4 Arial,sans-serif;color:#11213e;width:100%;border-collapse:collapse}
@@ -131,9 +152,146 @@ export function PrintSimulation({ doc, close }: { doc: CommercialDocument; close
         .commercial-sheet tr {break-inside:avoid}
         .commercial-sheet td {padding:7pt 0}
       }`}</style>
-      <Sheet doc={doc} />
+      <Sheet doc={doc} {...(invoice && { invoice })} />
     </PrintCopy>,
     document.body,
+  );
+}
+const resultText = {
+  pending: 'Pending. Look up the saved result before doing anything else.',
+  uncertain: 'Result unknown. Check this same reference again. Never create a replacement.',
+  accepted: 'Accepted in the simulation. No payment is due.',
+  rejected: 'Rejected. Keep the reference and ask a supervisor to review the evidence.',
+  conflict: 'Conflicting evidence. Stop and reconcile the original with a supervisor.',
+};
+function Issuance({
+  status,
+  doc,
+  binding,
+  busy,
+  send,
+}: {
+  status: NonNullable<NonNullable<Simulation['document']>['issuance']>;
+  doc: CommercialDocument;
+  binding: string;
+  busy: boolean;
+  send: (c: SimulationCommand) => void;
+}) {
+  const [checked, setChecked] = useState(false);
+  const { invoice, canStart, canPrint, canExport, canLookup, priorHold } = status;
+  const outcome = invoice?.history.at(-1);
+  const base = () => ({
+    binding,
+    requestId: crypto.randomUUID(),
+    preparation: doc.preparation,
+    reference: doc.source,
+    revision: doc.revision,
+  });
+  return (
+    <section
+      aria-label="Fictional issuance"
+      className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4"
+    >
+      <h5 className="font-semibold">{invoice ? invoice.number : 'Confirm a fictional invoice'}</h5>
+      <p className="text-sm">
+        {doc.buyer.name} · {doc.warehouse} · KES {kesText(doc.grossCents)} · No fiscal value
+      </p>
+      {invoice && outcome ? (
+        <>
+          <p role="status" className="font-semibold">
+            {resultText[outcome.state]}
+          </p>
+          {invoice.returnReview && (
+            <p role="alert">
+              Physical return recorded. Review credit separately. The original amounts stay
+              unchanged.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {canLookup && (
+              <button
+                type="button"
+                className={primary}
+                disabled={busy}
+                onClick={() => send({ ...base(), action: 'trialLookup', number: invoice.number })}
+              >
+                Look up saved result
+              </button>
+            )}
+            {canPrint && (
+              <button
+                type="button"
+                className={secondary}
+                disabled={busy}
+                onClick={() => send({ ...base(), action: 'trialPrint', number: invoice.number })}
+              >
+                Print fictional invoice or save PDF
+              </button>
+            )}
+            {canExport && (
+              <button
+                type="button"
+                className={secondary}
+                disabled={busy}
+                onClick={() => send({ ...base(), action: 'trialExcel', number: invoice.number })}
+              >
+                Compare fictional invoice in Excel
+              </button>
+            )}
+          </div>
+          {!canLookup && ['pending', 'uncertain'].includes(outcome.state) && (
+            <p>Ask an authorized reviewer to check this saved number.</p>
+          )}
+          {canPrint && (
+            <p className="text-sm">Choose A4 portrait. Turn off browser headers and footers.</p>
+          )}
+          {canExport && (
+            <p className="text-sm">
+              Change quantities and prices locally. Your saved figures stay protected.
+            </p>
+          )}
+          <ExperienceDetails title="Fictional issue and recovery history">
+            <ol>
+              {invoice.history.map((r, i) => (
+                <li key={i}>
+                  {at(r.at)} · {r.state} {r.receipt}
+                </li>
+              ))}
+            </ol>
+          </ExperienceDetails>
+        </>
+      ) : canStart ? (
+        <>
+          <p>
+            Approval and local match verified. Confirm once to freeze this share and keep its
+            number, even if rejected.
+          </p>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={busy}
+              onChange={(e) => setChecked(e.target.checked)}
+            />
+            I checked the buyer, handovers and amounts for this simulation.
+          </label>
+          <button
+            type="button"
+            disabled={!checked || busy}
+            className={primary}
+            onClick={() => send({ ...base(), action: 'trialIssue', confirm: true })}
+          >
+            Record fictional invoice
+          </button>
+        </>
+      ) : (
+        <p>
+          {priorHold
+            ? 'Reconcile earlier allocations before issuing this share.'
+            : 'The authorized final reviewer needs a current approval and matching local check.'}
+        </p>
+      )}
+    </section>
   );
 }
 export function DocumentReview({
@@ -174,7 +332,10 @@ export function DocumentReview({
       {!record && (
         <p className="rounded-lg bg-amber-50 p-3 font-semibold text-amber-950">{documentWarning}</p>
       )}
-      {hold && <p role="alert">{holdText[hold]}</p>}
+      {hold && !status.issuance?.invoice && <p role="alert">{holdText[hold]}</p>}
+      {hold && status.issuance?.invoice && (
+        <p>Preparation is closed. Review the original fictional record below.</p>
+      )}
       {status.available && !hold && (
         <>
           <p>
@@ -202,13 +363,25 @@ export function DocumentReview({
       )}
       {record && (
         <>
-          <Sheet doc={record} />
-          {state && (
+          <Sheet
+            doc={record}
+            {...(status.issuance?.invoice && { invoice: status.issuance.invoice })}
+          />
+          {status.issuance && (status.issuance.invoice || state === 'matched') && (
+            <Issuance
+              doc={record}
+              status={status.issuance}
+              binding={result.binding}
+              busy={busy}
+              send={send}
+            />
+          )}
+          {state && !status.issuance?.invoice && (
             <p role="status" className="rounded-lg bg-slate-100 p-3">
               {outcomes[state]}
             </p>
           )}
-          {!hold && (
+          {!hold && !status.issuance?.invoice && (
             <div className="flex flex-wrap gap-2">
               {status.canCheck && (
                 <button
@@ -246,13 +419,13 @@ export function DocumentReview({
               )}
             </div>
           )}
-          {!hold && status.canPrint && (
+          {!hold && !status.issuance?.invoice && status.canPrint && (
             <p className="text-sm">
               Use A4 portrait and turn off browser headers and footers. Choose Save as PDF for a
               digital copy.
             </p>
           )}
-          {!hold && status.canExport && state === 'matched' && (
+          {!hold && !status.issuance?.invoice && status.canExport && state === 'matched' && (
             <p className="text-sm">
               Compare the saved figures with editable quantities and prices. Excel changes stay on
               this device.

@@ -1,4 +1,10 @@
-import { commercialDocument, kesText, type CommercialDocument } from '@ims/shared';
+import {
+  commercialDocument,
+  kesText,
+  trialInvoice,
+  type TrialInvoice,
+  type CommercialDocument,
+} from '@ims/shared';
 import { label, formula, numeric, row, singleSheet } from '../../lib/single-sheet';
 
 // Keep every intermediate integer inside Excel's 15 significant digits.
@@ -13,7 +19,14 @@ const edit = (cell: string, expression: string) => formula(cell, expression, 8);
 const calc = (cell: string, expression: string) =>
   formula(cell, expression, cell.startsWith('I') ? 9 : 3);
 
-export function invoiceWorkbook(record: CommercialDocument, whole: boolean[]) {
+export function invoiceWorkbook(
+  record: CommercialDocument,
+  whole: boolean[],
+  issued?: TrialInvoice,
+) {
+  const invoice = issued && trialInvoice.parse(issued);
+  if (invoice && invoice.history.at(-1)?.state !== 'accepted')
+    throw new RangeError('Unconfirmed outcome');
   const doc = commercialDocument.parse(record);
   if (
     BigInt(doc.grossCents) * 10000n > max ||
@@ -28,19 +41,31 @@ export function invoiceWorkbook(record: CommercialDocument, whole: boolean[]) {
     row(
       2,
       label('B2', 'Inventory inc', 1) +
-        label('C2', doc.warning, 1) +
+        label('C2', invoice?.warning ?? doc.warning, 1) +
         ['D', 'E', 'F', 'G', 'H', 'I'].map((c) => label(c + '2', '', 1)).join(''),
-      25,
+      invoice ? 42 : 25,
     ),
     row(
       3,
       label('B3', 'Invoice comparison') +
-        label('C3', doc.reference) +
+        label('C3', invoice?.number ?? doc.reference) +
         label('D3', doc.order) +
         label('F3', 'Prices before tax') +
-        label('I3', 'Private copy'),
+        label('I3', invoice ? 'Accepted simulation' : 'Private copy'),
       22,
     ),
+    ...(invoice
+      ? [
+          row(
+            4,
+            label('B4', 'Source copy') +
+              label('C4', doc.reference) +
+              label('D4', invoice.history.at(-1)!.receipt!) +
+              label('F4', invoice.returnReview ? 'Review return' : 'No credit applied'),
+            26,
+          ),
+        ]
+      : []),
     row(
       5,
       label('B5', 'Customer', 2) +
