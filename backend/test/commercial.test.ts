@@ -2,6 +2,8 @@ import { orderTable } from '../src/modules/sales/order-store.js';
 import { rehearsal } from './fiscal-rehearsal.js';
 import { localMatch, mockPayload, type MockCheck } from '../src/modules/sales/mock-fiscal.js';
 import { localOutcome, type Lookup } from '../src/modules/sales/invoice-issuance.js';
+import { localCredit } from '../src/modules/sales/credit-evidence.js';
+import { creditRights, type CreditDesk } from '@ims/shared';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -259,7 +261,12 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const customerScope = new Map<string, string[]>();
   const supplies = new Map<string, unknown>();
   const parties = new Map<string, unknown>();
-  const mock: { respond?: (input: MockCheck) => unknown; lookup?: (query: Lookup) => unknown } = {};
+  const mock: {
+    respond?: (input: MockCheck) => unknown;
+    lookup?: (query: Lookup) => unknown;
+    credit?: (query: Lookup) => unknown;
+    errors?: unknown;
+  } = {};
   let time = Date.now();
   const server = createTestApp(undefined, (id) => sites.get(id), {
     db: mongoose.connection.db!,
@@ -272,6 +279,8 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     documentParties: (id) => parties.get(id),
     mockResponse: (input) => (mock.respond ? mock.respond(input) : localMatch(input.payload)),
     invoiceOutcome: (q) => (mock.lookup ?? localOutcome)(q),
+    creditOutcome: (q) => (mock.credit ?? localCredit)(q),
+    creditErrors: () => mock.errors ?? [],
     policy: () => policy,
     now: () => new Date(time),
   });
@@ -3219,6 +3228,308 @@ it('trial invoice preserves original cents and delivery links across later retur
   expect(await t.journal()).toHaveLength(4);
 }, 30000);
 
+const creditGrants = [
+  ...sealRights,
+  ...docRights,
+  ...invoiceGrants,
+  rights.creditHistory,
+  ...Object.values(creditRights),
+];
+async function creditTrial(physical = true) {
+  const t = await invoiceTrial();
+  const issued = await t.move(t.follow(await t.move(t.start())));
+  const invoice = invoiceOf(issued).number;
+  const error = {
+    reference: 'ERR-TEST01',
+    invoice,
+    order: t.doc.number,
+    customerNo: t.doc.customer.customerNo,
+    warehouseId,
+    delivery: t.note.number,
+    line: 1,
+    base: '0.5',
+    kind: 'quantity-overbilled',
+    independentlyVerified: true,
+    taxAgreed: true,
+  };
+  let source = error.reference;
+  if (physical) {
+    const post = await t.prepareReturn('0.5');
+    source = post.reference;
+    await t.ret(post, t.returnJudge).expect(201);
+  } else t.mock.errors = [error];
+  const writer = await person(creditGrants),
+    judge = await person(creditGrants);
+  t.enroll(writer);
+  t.enroll(judge);
+  const run = (body: object, user = writer) => t.post(user, t.inspect(t.ref) + '/credits', body);
+  const desk = async (user = writer): Promise<CreditDesk> =>
+    (await run({ action: 'history' }, user).expect(200)).body.data;
+  const command = (v: CreditDesk, action: string, options: object = {}) => ({
+    action,
+    binding: v.binding,
+    requestId: randomUUID(),
+    ...(action === 'create'
+      ? { source, quantities: ['0.25'] }
+      : v.current
+        ? { reference: v.current.reference, version: v.current.version }
+        : {}),
+    ...(['create', 'edit', 'approve', 'reject', 'withdraw'].includes(action) && {
+      reason: 'Checked fictional return and invoice',
+    }),
+    ...(action === 'issue' && { confirm: true }),
+    ...(action === 'lookup' && { number: v.current!.number }),
+    ...options,
+  });
+  const step = async (
+    v: CreditDesk,
+    action: string,
+    user = writer,
+    options: object = {},
+  ): Promise<CreditDesk> => (await run(command(v, action, options), user).expect(201)).body.data;
+  const approveCredit = async () => {
+    await step(await step(await desk(), 'create'), 'submit');
+    return step(await desk(judge), 'approve', judge);
+  };
+  return {
+    ...t,
+    issued,
+    invoice,
+    error,
+    source,
+    writer,
+    creditJudge: judge,
+    run,
+    desk,
+    commandCredit: command,
+    step,
+    approveCredit,
+  };
+}
+it('trial credit preserves invoice, stock and settlement across partial credit, duplicate submission and lost outcome', async () => {
+  const t = await creditTrial();
+  const j = t.creditJudge;
+  const physical = async () =>
+    (await allRecords()).filter(
+      ([n]) => !['sales_review_events', 'audit_logs'].includes(String(n)),
+    );
+  const before = await physical();
+  const initial = await t.desk();
+  expect(initial.hold).toBeNull();
+  expect(initial.sources[0]?.available).toEqual(['0.5']);
+  expect(initial.remaining[0]?.grossCents).toBe(58);
+  await t.run(t.commandCredit(initial, 'create', { quantities: ['0.51'] })).expect(409);
+  await t.run(t.commandCredit(initial, 'create', { quantities: ['0.001'] })).expect(409);
+  const approved = await t.approveCredit();
+  const issue = t.commandCredit(approved, 'issue');
+  const race = await Promise.all([t.run(issue, j), t.run(issue, j)]);
+  expect(race.map((r) => r.status).sort()).toEqual([200, 201]);
+  const pending = await t.desk(j);
+  expect(pending.current?.number).toMatch(/^SIM-CN-\d{8}$/);
+  t.mock.credit = () => null;
+  const uncertain = await t.step(pending, 'lookup', j);
+  expect(uncertain.current?.status).toBe('Uncertain');
+  t.advance(900001);
+  t.mock.credit = localCredit;
+  const accepted = await t.step(await t.desk(j), 'lookup', j);
+  expect(accepted.history.at(-1)).toMatchObject({
+    status: 'Accepted',
+    number: pending.current!.number,
+    totals: { netCents: 25, taxCents: 4, grossCents: 29 },
+  });
+  expect(accepted.sources[0]?.available).toEqual(['0.25']);
+  expect(accepted.remaining[0]?.grossCents).toBe(29);
+  const note = accepted.history.at(-1)!;
+  for (const action of ['print', 'excel']) {
+    const copy = await t.step(await t.desk(j), action, j, {
+      reference: note.reference,
+      version: note.version,
+      number: note.number,
+    });
+    expect(copy.history).toEqual(accepted.history);
+  }
+  const closed = await t.step(await t.step(await t.approveCredit(), 'issue', j), 'lookup', j);
+  expect(closed.prior[0]?.grossCents).toBe(58);
+  expect(closed.remaining[0]?.grossCents).toBe(0);
+  expect(closed.actions).not.toContain('create');
+  expect((await t.readFinal()).document!.record).toEqual(t.issued.document!.record);
+  expect(await physical()).toEqual(before);
+}, 30000);
+it('trial credit holds damaged and quarantined quantities and checks both warehouses', async () => {
+  const t = await creditTrial(false);
+  t.mock.errors = [];
+  const other = String(
+    (
+      await Location.create({
+        name: 'Training return warehouse',
+        code: randomUUID().slice(0, 8),
+        type: 'WAREHOUSE',
+      })
+    )._id,
+  );
+  for (const a of [t.clerk, t.returnJudge]) t.sites.set(a.id, [warehouseId, other]);
+  const { reference } = (await t.ret(await t.claim('0.5', other)).expect(201)).body.data;
+  await t.run({ action: 'history' }).expect(403);
+  t.sites.set(t.writer.id, [warehouseId, other]);
+  expect((await t.desk()).actions).not.toContain('create');
+  await t.ret(t.receive(reference, '0.5')).expect(201);
+  await t
+    .ret({
+      action: 'inspect',
+      revision: 2,
+      reference,
+      requestId: randomUUID(),
+      inspection: 'Checked fictional seals',
+      lines: [{ row: 1, restock: '0.25', damaged: '0.125', quarantine: '0.125' }],
+    })
+    .expect(201);
+  await t.ret(t.decide(reference), t.returnJudge).expect(201);
+  expect((await t.desk()).actions).not.toContain('create');
+  await t.ret(t.returnPost(reference), t.returnJudge).expect(201);
+  const v = await t.desk();
+  expect(v.sources[0]).toMatchObject({ available: ['0.25'], held: ['0.25'] });
+  await t.run(t.commandCredit(v, 'create', { source: reference, quantities: ['0.5'] })).expect(409);
+  await t.step(v, 'create', t.writer, { source: reference });
+  await t.run({ action: 'history' }, t.creditJudge).expect(403);
+  expect(
+    (
+      await StockMovement.findOne({ itemId, movementType: 'SALE_RETURN' }).orFail()
+    ).quantity.toString(),
+  ).toBe('0.25');
+}, 30000);
+it('trial credit checks overbilling evidence, simultaneous edits, independent people, rejection and withdrawal', async () => {
+  const t = await creditTrial(false);
+  const j = t.creditJudge;
+  const before = await snapshotStockState();
+  t.mock.errors = [{ ...t.error, taxAgreed: false }];
+  expect((await t.desk()).actions).not.toContain('create');
+  t.mock.errors = [t.error];
+  const draft = await t.step(await t.desk(), 'create');
+  const edit = t.commandCredit(draft, 'edit', { quantities: ['0.5'] });
+  const race = await Promise.all([t.run(edit), t.run({ ...edit, requestId: randomUUID() })]);
+  expect(race.map((r) => r.status).sort()).toEqual([201, 409]);
+  const revised = await t.desk();
+  expect(revised.current?.totals.grossCents).toBe(58);
+  const submitted = await t.step(revised, 'submit');
+  await t.run(t.commandCredit(submitted, 'approve')).expect(403);
+  const alt = await person(creditGrants);
+  t.enroll(alt, t.verified.get(t.writer.id)!.person);
+  await t.run(t.commandCredit(await t.desk(alt), 'approve'), alt).expect(403);
+  const rejected = await t.step(await t.desk(j), 'reject', j);
+  expect(rejected.history.at(-1)?.status).toBe('Rejected');
+  await t.step(await t.step(await t.desk(), 'create'), 'withdraw');
+  const approved = await t.approveCredit();
+  t.mock.errors = [{ ...t.error, base: '0.1' }];
+  await t.run(t.commandCredit(approved, 'issue'), j).expect(409);
+  expect((await t.desk(j)).actions).not.toContain('issue');
+  const [audits, ...stock] = await snapshotStockState();
+  expect(stock).toEqual(before.slice(1));
+  expect(audits!.slice(0, before[0]!.length)).toEqual(before[0]);
+  expect(audits!.slice(before[0]!.length).map((a) => a.action)).toEqual(
+    ['create', 'edit', 'submit', 'reject', 'create', 'withdraw', 'create', 'submit', 'approve'].map(
+      (action) => 'invoice-credit.' + action,
+    ),
+  );
+}, 30000);
+it('trial credit requires exact grants and active sessions, checks approval expiry and rolls the counter back', async () => {
+  const t = await creditTrial(false),
+    j = t.creditJudge;
+  const wild = await person([...sealRights, ...docRights, ...invoiceGrants, '*']);
+  t.enroll(wild);
+  await t.run({ action: 'history' }, wild).expect(403);
+  t.customerScope.set(j.id, []);
+  await t.run({ action: 'history' }, j).expect(404);
+  t.customerScope.set(j.id, [customerId]);
+  const approved = await t.approveCredit();
+  const cmd = t.commandCredit(approved, 'issue');
+  const fail = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(Error('interrupted'));
+  try {
+    await t.run(cmd, j).expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect((await t.desk(j)).binding).toBe(approved.binding);
+  const original = AuditLog.create.bind(AuditLog);
+  const race = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof original>
+  ) => {
+    const result = await original(...args);
+    await Role.updateOne({ _id: j.role }, { $pull: { permissions: rights.creditIssue } });
+    return result;
+  }) as typeof original);
+  try {
+    await t.run(cmd, j).expect(403);
+  } finally {
+    race.mockRestore();
+  }
+  expect((await t.desk()).current?.number).toBeNull();
+  t.advance(900000);
+  expect((await t.desk()).hold).toMatch(/expired/);
+  await Session.updateMany({ userId: t.writer.id }, { revokedAt: new Date() });
+  await t.run({ action: 'history' }).expect(401);
+}, 30000);
+for (const rejected of [true, false])
+  it(
+    'trial credit freezes ' +
+      (rejected ? 'rejection' : 'conflicting cents') +
+      ' and detects changed history',
+    async () => {
+      const t = await creditTrial(false),
+        j = t.creditJudge;
+      const pending = await t.step(await t.approveCredit(), 'issue', j);
+      t.mock.credit = (q) =>
+        rejected
+          ? { ...q, state: 'rejected', receipt: null }
+          : { ...localCredit(q), taxCents: 777 };
+      const v = await t.step(pending, 'lookup', j);
+      expect(v.current?.status).toBe(rejected ? 'Declined' : 'Conflict');
+      expect(v.actions).toEqual([]);
+      expect((await t.desk()).actions).toEqual([]);
+      expect(v.prior[0]?.grossCents).toBe(0);
+      expect(JSON.stringify(v)).not.toMatch(
+        /person|sessionId|fingerprint|margin|costCents|actorId|stamp/i,
+      );
+      await mongoose.connection
+        .db!.collection('sales_review_events')
+        .updateOne(
+          { kind: 'invoice-credit', source: t.ref },
+          { $set: { 'record.reason': 'Altered' } },
+        );
+      await t.run({ action: 'history' }).expect(409);
+    },
+    30000,
+  );
+it('trial credit search filters by assigned customer, exact history and separate copy rights', async () => {
+  const t = await creditTrial(false),
+    j = t.creditJudge;
+  const issued = await t.step(await t.approveCredit(), 'issue', j);
+  const accepted = await t.step(issued, 'lookup', j);
+  const note = accepted.history.at(-1)!;
+  const limited = await workspaceOperator(t, [...deskGrants, rights.issueHistory, '*']);
+  const authorized = await workspaceOperator(t, [
+    ...deskGrants,
+    rights.issueHistory,
+    rights.creditHistory,
+  ]);
+  expect((await limited.run({ reference: note.number }).expect(200)).body.total).toBe(0);
+  expect((await authorized.run({ reference: note.number }).expect(200)).body.total).toBe(1);
+  const v = await t.desk(authorized.who);
+  for (const action of ['print', 'excel']) {
+    expect(v.actions).not.toContain(action);
+    await t
+      .run(
+        t.commandCredit(v, action, {
+          reference: note.reference,
+          version: note.version,
+          number: note.number,
+        }),
+        authorized.who,
+      )
+      .expect(403);
+  }
+  t.customerScope.set(authorized.who.id, []);
+  expect((await authorized.run({ reference: note.number }).expect(200)).body.total).toBe(0);
+}, 30000);
 const exportRights = [...sealRights, rights.document, rights.documentExport, rights.export];
 it('commercial workbook requires an independent site reviewer, both export rights and a current matched record', async () => {
   const t = await documentTrial();

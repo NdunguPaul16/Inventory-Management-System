@@ -20,6 +20,7 @@ import { clock, transaction, eventStore } from './review-trial.js';
 import { warehouseOptions } from './warehouses.js';
 import { requireOrders } from './order-store.js';
 import { simulationReader, type SimulationEvent } from './invoice-simulation.js';
+import { creditMatches } from './credit-notes.js';
 
 const conflict = () => AppError.conflict('Refresh and reconcile the private evidence.');
 const noticeWindow = 5 * 60 * 1000;
@@ -231,6 +232,13 @@ async function project(ctx: ReviewContext, q: WorkspaceQuery, s: ClientSession) 
       q.reference &&
       ![row.reference, row.order, row.document ?? '', row.invoice?.number ?? ''].some((r) =>
         nameKey(r).includes(nameKey(q.reference)),
+      ) &&
+      !(
+        has(grant.creditHistory) &&
+        row.invoice?.state === 'accepted' &&
+        /^(SIM-CN-|CD-|RT-|ERR-)/i.test(q.reference) &&
+        (q.format === 'screen' || has(grant.creditExport)) &&
+        (await creditMatches(ctx, s, row.reference, row.invoice.number, q.reference))
       )
     )
       continue;

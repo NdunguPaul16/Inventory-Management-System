@@ -7,6 +7,7 @@ import {
   orderDocument,
   z,
   type InvoiceCheck,
+  type CustomerReturn,
 } from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import { AuditLog } from '../audit/model.js';
@@ -200,6 +201,7 @@ export async function invoiceEvidence(
       returned: new Q(0),
     }));
     const returnProofs: string[] = [];
+    const returns: CustomerReturn[] = [];
     const deliveries: InvoiceCheck['deliveries'] = [];
     for (const row of list) {
       const { note } = row;
@@ -229,6 +231,7 @@ export async function invoiceEvidence(
       if (ledger.events.length) {
         returnProofs.push(ledger.chain);
         const latest = new Map(ledger.events.map((e) => [e.record.reference, e.record]));
+        returns.push(...latest.values());
         for (const r of latest.values())
           for (const part of r.lines) {
             const line = lines[part.line - 1];
@@ -286,6 +289,7 @@ export async function invoiceEvidence(
       destinations,
       returned: lines.map((l) => l.returned.toFixed()),
       returnProofs,
+      returns,
       proof: digest([
         order.document,
         order.review.basis.binding,

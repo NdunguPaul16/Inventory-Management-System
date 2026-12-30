@@ -107,7 +107,12 @@ function authorized(actor: Authority, site: string) {
     simulationAccess.every((g) => actor.permissions.includes(g))
   );
 }
-async function witnessCurrent(ctx: ReviewContext, s: ClientSession, w: Witness, site: string) {
+export async function witnessCurrent(
+  ctx: ReviewContext,
+  s: ClientSession,
+  w: Witness,
+  site: string,
+) {
   try {
     const who = await authority(ctx, w.id, 'reader', s);
     return (
@@ -132,6 +137,7 @@ async function source(ctx: ReviewContext, s: ClientSession, order: StoredOrder, 
     proof,
     returned,
     returnProofs,
+    returns,
   } = await invoiceEvidence(ctx, order, sites, s);
   const doc = order.document;
   const holds: Simulation['holds'] = data.reasons.filter((r) => r !== 'timing' && r !== 'partial');
@@ -192,6 +198,9 @@ async function source(ctx: ReviewContext, s: ClientSession, order: StoredOrder, 
     returned,
     returnProofs,
     proof: digest([proof, attestation, holds]),
+    // Returns are expected after issue. Every other component must still match.
+    originalProof: digest([proof, attestation, holds.filter((h) => h !== 'returns')]),
+    returns,
   };
 }
 
@@ -347,12 +356,8 @@ export function simulationReader(
       : tail;
     if (review && !selected) throw AppError.notFound();
     const current = selected?.record ?? null;
-    const { data, attestation, proof, holds, returned, returnProofs } = await source(
-      ctx,
-      s,
-      order,
-      sites,
-    );
+    const { data, attestation, proof, holds, returned, returnProofs, originalProof, returns } =
+      await source(ctx, s, order, sites);
     const now = clock(ctx),
       site = order.document.warehouseId;
     const relevant = review ? events.filter((e) => e.record.reference === scope.reference) : events;
@@ -512,6 +517,8 @@ export function simulationReader(
       evidence: data,
       returned,
       returnProofs,
+      returns,
+      originalProof,
       used,
       potential,
       documentState,

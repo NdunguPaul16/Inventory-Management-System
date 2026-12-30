@@ -18,6 +18,7 @@ import {
   saleParams,
   privateReference,
   simulationCommand,
+  creditCommand,
   workspaceQuery,
   billingQuery,
   z,
@@ -30,6 +31,7 @@ import { searchPicking, previewPicking } from './picking.js';
 import { deliveryRoutes } from './delivery-routes.js';
 import { assessInvoice } from './invoice-check.js';
 import { simulate } from './invoice-simulation.js';
+import { credits } from './credit-notes.js';
 import { invoiceWorkspace } from './invoice-workspace.js';
 import { billingReadiness } from './billing-readiness.js';
 import { isolated, type CommercialTrial } from './review-access.js';
@@ -49,6 +51,16 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    router.post('/simulations/review/:key/credits', async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      z.strictObject({}).parse(req.query);
+      const result = await credits(
+        context(res),
+        privateReference.parse(req.params.key),
+        creditCommand.parse(req.body),
+      );
+      res.status(result.status).json(result.body);
+    });
     router.post('/simulations/billing', async (req, res) => {
       res.set('Cache-Control', 'private, no-store');
       z.strictObject({}).parse(req.query);

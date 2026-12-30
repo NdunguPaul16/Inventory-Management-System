@@ -561,4 +561,107 @@ it('connects purchased stock and net delivered goods to billing without another 
   expect((await report()).body.summary).toMatchObject({ full: 1, readyGrossCents: 0 });
   expect(await downstreamState()).toEqual(before);
   await verifyClosing(db, b.item.id, day.locations);
+
+  // The return alone restores the 1602 cost cents. The separate credit reverses
+  // the 3248 billed cents without restoring another item or changing that order.
+  const rights = [
+    ...pickingPermissions,
+    r.issued,
+    r.returnRead,
+    r.returnRequest,
+    r.returnReceive,
+    r.returnInspect,
+    r.returnReview,
+    r.returnPost,
+  ];
+  const clerk = await day.staff('Returns clerk', rights),
+    checker = await day.staff('Inspection reviewer', rights);
+  const returns = (actor: Actor, body: object) =>
+    post(actor, reviews + '/deliveries/' + doc.id + '/returns', {
+      number: note.number,
+      version: note.version,
+      ...body,
+    });
+  const { binding } = (await returns(clerk, { action: 'history' }).expect(200)).body;
+  const claim = (
+    await returns(clerk, {
+      action: 'request',
+      binding,
+      requestId: randomUUID(),
+      destination: warehouseId,
+      reason: 'Complete fictional return',
+      lines: [{ row: 1, quantity: '2' }],
+    }).expect(201)
+  ).body.data;
+  const transition = (body: object, actor = clerk) =>
+    returns(actor, { reference: claim.reference, requestId: randomUUID(), ...body }).expect(201);
+  await transition({
+    action: 'receive',
+    revision: 1,
+    counts: [{ row: 1, quantity: '2' }],
+    discrepancy: null,
+  });
+  await transition({
+    action: 'inspect',
+    revision: 2,
+    lines: [{ row: 1, restock: '2', damaged: '0', quarantine: '0' }],
+    inspection: 'Seals checked',
+  });
+  await transition(
+    { action: 'review', revision: 3, decision: 'Approved', reason: 'Verified complete return' },
+    checker,
+  );
+  await transition({ action: 'post', revision: 4 }, checker);
+  await position(db, b.item.id, warehouseId)('2', 1602);
+  const restored = await downstreamState();
+  const base = [...workspaceAccess, r.issueHistory, r.creditHistory];
+  const writer = await day.staff('Credit clerk', [...base, r.creditPrepare]);
+  const judge = await day.staff('Credit reviewer', [
+    ...base,
+    r.creditReview,
+    r.creditIssue,
+    r.creditRecover,
+  ]);
+  for (const a of [writer, judge]) customers.set(a.id, [customerId]);
+  const run = (actor: Actor, body: object) => post(actor, path + '/credits', body);
+  const history = async (actor: Actor) =>
+    (await run(actor, { action: 'history' }).expect(200)).body.data;
+  const startCredit = await history(writer);
+  const draftNote = (
+    await run(writer, {
+      action: 'create',
+      source: claim.reference,
+      binding: startCredit.binding,
+      quantities: ['2'],
+      reason: 'Complete return verified',
+      requestId: randomUUID(),
+    }).expect(201)
+  ).body.data;
+  const advance = async (actor: Actor, v: typeof draftNote, action: string, extra: object = {}) =>
+    (
+      await run(actor, {
+        action,
+        reference: v.current.reference,
+        version: v.current.version,
+        binding: v.binding,
+        requestId: randomUUID(),
+        ...extra,
+      }).expect(201)
+    ).body.data;
+  await advance(writer, draftNote, 'submit');
+  const approved = await advance(judge, await history(judge), 'approve', {
+    reason: 'Original invoice and return checked',
+  });
+  const numbered = await advance(judge, approved, 'issue', { confirm: true });
+  const accepted = await advance(judge, numbered, 'lookup', { number: numbered.current.number });
+  expect(accepted.history.at(-1)).toMatchObject({
+    status: 'Accepted',
+    invoice: frozen.number,
+    totals: { netCents: 2800, taxCents: 448, grossCents: 3248 },
+  });
+  expect(accepted.remaining[0].base).toBe('0');
+  expect((await read()).document?.record).toEqual(recovered.document!.record);
+  expect(await downstreamState()).toEqual(restored);
+  await position(db, b.item.id, warehouseId)('2', 1602);
+  expect(await orderTable(db).findOne({ _id: order!._id })).toEqual(order);
 });

@@ -36,6 +36,8 @@ export interface CommercialTrial {
   documentParties?: (orderId: string) => unknown;
   mockResponse?: (check: MockCheck) => unknown;
   invoiceOutcome?: (query: Lookup) => unknown;
+  creditErrors?: (invoice: string) => unknown;
+  creditOutcome?: (query: Lookup) => unknown;
   // Only the authenticated single-writer fixture can supply a tax schedule.
   tax?: (draft: SaleSnapshot) => unknown;
   // Independent, verified account-to-person bindings. Revision changes on withdrawal/re-enrollment.
