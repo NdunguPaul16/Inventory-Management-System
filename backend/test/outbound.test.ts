@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { billingAccess, workspaceAccess, type Simulation } from '@ims/shared';
+import { orderTable } from '../src/modules/sales/order-store.js';
+import { issueTable } from '../src/modules/sales/issue-store.js';
+import { attestHandover } from './return-handover.js';
 import { beforeAll, it, expect } from 'vitest';
 import mongoose from 'mongoose';
 import { commercialRights as r, draftRights, pricingRights, pickingPermissions } from '@ims/shared';
@@ -15,11 +19,19 @@ const sites = new Map<string, string[]>();
 async function tradingDay() {
   await provisionSales();
   const db = mongoose.connection.db!;
+  const customers = new Map<string, string[]>(),
+    supplies = new Map<string, unknown>(),
+    histories = new Map<string, unknown>(),
+    parties = new Map<string, unknown>();
   const b = await stockBusiness({
     stockAssignment: (id) => sites.get(id),
     commercialReview: {
       db,
       identify: (id) => people.get(id),
+      invoiceCustomers: (id) => customers.get(id) ?? [],
+      invoiceSupply: (id) => supplies.get(id),
+      invoiceHistory: (id) => histories.get(id),
+      documentParties: (id) => parties.get(id),
       policy: () => ({ version: 1, floorBps: 0 }),
       clearForCorrection: () => true,
       tax: (d) => ({
@@ -93,6 +105,8 @@ async function tradingDay() {
   const pricing = await staff('Price manager', [...common, ...Object.values(pricingRights)]);
   const seller = await staff('Sales desk', [
     ...common,
+    ...billingAccess,
+    r.simulationCreate,
     'customers.create',
     ...Object.values(draftRights),
     r.request,
@@ -153,6 +167,11 @@ async function tradingDay() {
     auditor,
     outsider,
     finance,
+    customers,
+    supplies,
+    histories,
+    parties,
+    staff,
   };
 }
 type Day = Awaited<ReturnType<typeof tradingDay>>;
@@ -434,4 +453,105 @@ it('reconciles actual receipts, sales, corrections and reissues across three sit
 
 it('rejects tampered data and reconciles the encrypted trading day on a second authenticated replica', async () => {
   await restoreTradingDay(day.db, day.b.item.id, day.locations);
+});
+
+it('connects purchased stock and net delivered goods to billing without another FIFO issue', async () => {
+  const { b, db, seller, post, customers, supplies, histories, parties } = day;
+  const warehouseId = b.branch.id;
+  const order = await orderTable(db).findOne({ 'document.warehouseId': warehouseId });
+  const doc = order!.document;
+  const customerId = doc.customer.id;
+  const note = (await issueTable(db).find({ orderId: doc.id }).toArray()).find(
+    (e) => e.note.content.lines[0]?.plannedBase === '2',
+  )!.note;
+  const root = reviews + '/simulations/';
+  const before = await downstreamState();
+  const report = () =>
+    post(seller, root + 'billing', { warehouseId, reference: doc.number }).expect(200);
+  customers.set(seller.id, [customerId]);
+  expect((await report()).body.summary.ready).toBe(0);
+  await attestHandover(note.number);
+  histories.set(doc.id, {
+    orderId: doc.id,
+    warehouseId,
+    customerId,
+    firstPaymentAt: null,
+    claims: [],
+  });
+  supplies.set(doc.id, {
+    orderId: doc.id,
+    warehouseId,
+    customerId,
+    supplyId: randomUUID(),
+    version: 1,
+    domestic: true,
+    partiesVerified: true,
+    singleSupply: true,
+    earlierEventsExcluded: true,
+    historyComplete: true,
+    at: note.postedAt,
+    deliveries: [note.number],
+  });
+  parties.set(doc.id, {
+    orderId: doc.id,
+    warehouseId,
+    customerId,
+    version: 1,
+    seller: { name: 'Training seller', address: 'Training Road', marker: 'MOCK-SELLER-111' },
+    buyer: { name: doc.customer.name, address: 'Training Avenue', marker: 'MOCK-BUYER-222' },
+  });
+  const ready = (await report()).body;
+  expect(ready.summary).toMatchObject({ ready: 1, readyGrossCents: 3248 });
+  expect(ready.data[0].lines[0]).toMatchObject({
+    handedOver: '2',
+    corrected: '1',
+    unclaimed: { base: '2', grossCents: 3248 },
+  });
+  const operator = await day.staff(
+    'Independent private reviewer',
+    [...workspaceAccess],
+    [warehouseId],
+  );
+  customers.set(operator.id, [customerId]);
+  const bill = root + 'billing/' + doc.id;
+  const start = (await day.get(seller, bill).expect(200)).body.data;
+  const draft = (
+    await post(seller, bill, {
+      action: 'create',
+      binding: start.binding,
+      requestId: randomUUID(),
+      quantities: ['2'],
+    }).expect(201)
+  ).body.data;
+  const reference = draft.current.reference;
+  const path = root + 'review/' + reference;
+  const read = async (): Promise<Simulation> =>
+    (await day.get(operator, path).expect(200)).body.data;
+  let view = await read();
+  const perform = async (action: string, other: object = {}) => {
+    const response = await post(operator, path, {
+      action,
+      reference,
+      revision: view.current!.revision,
+      requestId: randomUUID(),
+      binding: view.binding,
+      ...other,
+    }).expect(201);
+    view = response.body.data;
+  };
+  for (const action of ['approve', 'prepare'])
+    await perform(action, { reason: 'Independent handover and terms checked' });
+  const preparation = view.readiness!.records[0]!.preparation;
+  for (const action of ['document', 'mock']) await perform(action, { preparation });
+  expect(view.document?.history.at(-1)?.state).toBe('matched');
+  expect(view.document?.record).toMatchObject({
+    order: doc.number,
+    deliveries: [note.number],
+    grossCents: 3248,
+    netCents: 2800,
+    taxCents: 448,
+  });
+  expect((await report()).body.summary).toMatchObject({ full: 1, readyGrossCents: 0 });
+  expect(await downstreamState()).toEqual(before);
+  await verifyClosing(db, b.item.id, day.locations);
 });

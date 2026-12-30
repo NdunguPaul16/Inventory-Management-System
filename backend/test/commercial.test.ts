@@ -2652,6 +2652,62 @@ async function documentTrial() {
   const slot = (offset: number) => String(initial + offset).padStart(8, '0');
   return { ...t, evidence, ready, command, send, journal, slot };
 }
+async function finishInSeparateHost(
+  t: Awaited<ReturnType<typeof documentTrial>>,
+  body: object,
+  actor = t.judge,
+) {
+  const worker = fork(new URL('./issue-worker.mjs', import.meta.url), [], {
+    execArgv: ['--import', 'tsx'],
+    silent: true,
+  });
+  const exited = once(worker, 'exit');
+  const next = () =>
+    Promise.race([once(worker, 'message').then(([value]) => value), exited.then(() => -1)]);
+  try {
+    const ready = next();
+    worker.send({
+      uri: inject('mongoUri'),
+      dbName: mongoose.connection.db!.databaseName,
+      people: Object.fromEntries(t.verified),
+      sites: Object.fromEntries(t.sites),
+      actor: actor.token,
+      path: url + t.inspect(t.ref),
+      body,
+      now: t.ready.checkedAt,
+      commercial: {
+        customerId,
+        orderId: t.doc.id,
+        tax: schedule(t.draft),
+        history: t.external,
+        supply: t.supply,
+        parties: t.evidence,
+      },
+    });
+    expect(await ready).toBe('ready');
+    const status = next();
+    worker.send('post');
+    expect(await status).toBe(201);
+    expect((await exited)[0]).toBe(0);
+  } finally {
+    if (worker.connected) worker.disconnect();
+  }
+}
+
+it('recovers a committed fictional copy after the original HTTP host exits without handing back the document', async () => {
+  const t = await documentTrial();
+  const request = t.command(t.ready);
+  await finishInSeparateHost(t, request);
+  const restored = await t.readFinal();
+  expect(restored.document?.history.map((h) => h.state)).toEqual(['pending']);
+  expect(restored.document?.record?.reference).toBe('MOCK-DOC-' + t.slot(1));
+  expect((await t.seal(request).expect(200)).body.data.document).toEqual(restored.document);
+  expect(await t.journal()).toHaveLength(1);
+  t.customerScope.set(t.judge.id, []);
+  await t.seal(request).expect(404);
+  expect(await t.journal()).toHaveLength(1);
+}, 30000);
+
 it('fictional document preserves the approved partial, reconciles the mock and leaves business records unchanged', async () => {
   const t = await documentTrial();
   const other = async () =>
