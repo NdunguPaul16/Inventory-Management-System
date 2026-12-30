@@ -2,6 +2,7 @@ import mongoose, { type ClientSession } from 'mongoose';
 import { Router, type ErrorRequestHandler } from 'express';
 import {
   reportQuery,
+  closeQuery,
   reportPageSize,
   reportExportLimit,
   reportOptions,
@@ -20,6 +21,7 @@ import { bounded, filterRows, totals } from './common.js';
 import { inventory } from './inventory.js';
 import { purchasing } from './purchasing.js';
 import { outbound } from './outbound.js';
+import { tradingDay } from './trading-close.js';
 
 function source(q: ReportQuery, a: Access, s: ClientSession): Promise<ReportRow[]> {
   switch (q.kind) {
@@ -99,6 +101,12 @@ export function reportRoutes(assign: StockAssignment, account: string, trial?: C
   router.get('/options', async (_req, res) => {
     const a = await access({ assign, account, trial, auth: res.locals.auth! });
     res.json(reportOptions.parse({ data: a.options }));
+  });
+  router.post('/close', async (req, res) => {
+    const input = closeQuery.safeParse(req.body);
+    if (!input.success)
+      throw AppError.badRequest('Check the selected trading day and report scope.');
+    res.json(await tradingDay({ assign, account, trial, auth: res.locals.auth! }, input.data));
   });
   router.post('/run', async (req, res) => {
     const input = reportQuery.safeParse(req.body);

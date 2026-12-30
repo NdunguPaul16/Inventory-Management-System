@@ -227,6 +227,30 @@ function allocate(order: StoredOrder, prior: string[], quantities: string[], han
     throw AppError.conflict('Use eligible quantities.');
   }
 }
+export { reconcile as reconcileAllocations };
+export async function auditedAllocations(ctx: ReviewContext, id: string, s: ClientSession) {
+  const table = ctx.trial.db.collection<Event>(eventStore);
+  const events = await table
+    .find({ kind, orderId: id }, { session: s })
+    .sort({ sequence: 1 })
+    .toArray();
+  const audits = await AuditLog.find({ entityType: 'invoice_simulation', entityId: id })
+    .session(s)
+    .lean();
+  check(
+    audits.length === events.length &&
+      events.every((e) =>
+        audits.some(
+          (a) =>
+            String(a.actorId) === e.actor.id &&
+            a.action === kind + '.' + e.action &&
+            a.after?.sequence === e.sequence &&
+            a.after?.proof === digest(e),
+        ),
+      ),
+  );
+  return events;
+}
 function reconcile(order: StoredOrder, events: Event[]) {
   // Only the newest active allocation can change. Replaying from the beginning
   // makes residual cents deterministic without rewriting an older review.
@@ -326,25 +350,7 @@ export function simulationReader(
     )
       throw AppError.notFound();
     if (review) allow(order.creator !== actor.id && order.person !== actor.person);
-    const events = await table
-      .find({ kind, orderId: id }, { session: s })
-      .sort({ sequence: 1 })
-      .toArray();
-    const audits = await AuditLog.find({ entityType: 'invoice_simulation', entityId: id })
-      .session(s)
-      .lean();
-    check(
-      audits.length === events.length &&
-        events.every((e) =>
-          audits.some(
-            (a) =>
-              String(a.actorId) === e.actor.id &&
-              a.action === kind + '.' + e.action &&
-              a.after?.sequence === e.sequence &&
-              a.after?.proof === digest(e),
-          ),
-        ),
-    );
+    const events = await auditedAllocations(ctx, id, s);
     const { active, used, before, empty } = reconcile(order, events);
     const ledger = await issueLedger(ctx, s, id, active);
     const settled = new Set(

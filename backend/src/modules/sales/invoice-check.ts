@@ -18,7 +18,7 @@ import { readDraft } from './directory.js';
 import { requireIssues } from './issue-store.js';
 import { requireOrders, type StoredOrder } from './order-store.js';
 import { deliveryState } from './picking.js';
-import { eventsFor, returnsKind, returnLedger } from './return-ledger.js';
+import { eventsFor, returnsKind, returnLedger, type ReturnEvent } from './return-ledger.js';
 import { allow, principal, invoiceAudience, type ReviewContext } from './review-access.js';
 import { clock, decisionFor, period, stores, transaction } from './review-trial.js';
 import { SaleQuantity as Q, warehouseOptions } from './warehouses.js';
@@ -202,6 +202,7 @@ export async function invoiceEvidence(
     }));
     const returnProofs: string[] = [];
     const returns: CustomerReturn[] = [];
+    const returnEvents: ReturnEvent[] = [];
     const deliveries: InvoiceCheck['deliveries'] = [];
     for (const row of list) {
       const { note } = row;
@@ -230,6 +231,7 @@ export async function invoiceEvidence(
       // and serials. Never offset an order or infer settlement from a return.
       if (ledger.events.length) {
         returnProofs.push(ledger.chain);
+        returnEvents.push(...ledger.events);
         const latest = new Map(ledger.events.map((e) => [e.record.reference, e.record]));
         returns.push(...latest.values());
         for (const r of latest.values())
@@ -287,6 +289,10 @@ export async function invoiceEvidence(
     return {
       result,
       destinations,
+      claims: prior === undefined ? [] : history.parse(prior).claims,
+      list,
+      changes,
+      returnEvents,
       returned: lines.map((l) => l.returned.toFixed()),
       returnProofs,
       returns,

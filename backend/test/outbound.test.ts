@@ -1,4 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import {
+  closeRead,
+  closeStock,
+  closeExcel,
+  closePrint,
+  pricingDay,
+  type TradingClose,
+} from '@ims/shared';
+import { postAdjustment } from '../src/modules/inventory/engine/service.js';
+import { AuditLog } from '../src/modules/audit/model.js';
 import { billingAccess, workspaceAccess, type Simulation } from '@ims/shared';
 import { orderTable } from '../src/modules/sales/order-store.js';
 import { issueTable } from '../src/modules/sales/issue-store.js';
@@ -429,6 +439,22 @@ beforeAll(async () => {
   await bulk.progress('Fully delivered', '0');
 
   const piece = await dispatch(day, retail.id, '1', false);
+  const observer = await day.staff('Independent day reader', [...closeRead, ...closeStock]);
+  day.customers.set(observer.id, [id]);
+  const partial = await post(observer, '/reports/close', {
+    day: pricingDay(new Date()),
+    site: b.branch.id,
+    task: 'deliveries',
+  }).expect(200);
+  expect(partial.body.rows[0].lines[0]).toMatchObject({
+    ordered: '2',
+    issued: '1',
+    outstanding: '1',
+    handed: '0',
+  });
+  expect(partial.body.stock).toMatchObject([
+    { opening: '0', incoming: '2', outgoing: '1', closing: '1', fifoCents: 801 },
+  ]);
   await branch('1', 801);
   await retail.progress('Partially delivered', '1');
   // Half of 801 cents rounds to 401. The last half must recover only the remaining 400.
@@ -461,6 +487,16 @@ it('connects purchased stock and net delivered goods to billing without another 
   const order = await orderTable(db).findOne({ 'document.warehouseId': warehouseId });
   const doc = order!.document;
   const customerId = doc.customer.id;
+  const reader = await day.staff(
+    'End of day reviewer',
+    [...closeRead, ...closeStock, ...closePrint, ...closeExcel, 'inventory.balances.export'],
+    [warehouseId],
+  );
+  customers.set(reader.id, [customerId]);
+  const query = { day: pricingDay(new Date()), site: warehouseId };
+  const close = async (options: object = {}): Promise<TradingClose> =>
+    (await post(reader, '/reports/close', { ...query, ...options }).expect(200)).body;
+  expect((await close()).rows[0]?.tasks).toEqual(['handover']);
   const note = (await issueTable(db).find({ orderId: doc.id }).toArray()).find(
     (e) => e.note.content.lines[0]?.plannedBase === '2',
   )!.note;
@@ -524,6 +560,7 @@ it('connects purchased stock and net delivered goods to billing without another 
     }).expect(201)
   ).body.data;
   const reference = draft.current.reference;
+  expect((await close()).rows[0]?.tasks).toEqual(expect.arrayContaining(['billing', 'approval']));
   const path = root + 'review/' + reference;
   const read = async (): Promise<Simulation> =>
     (await day.get(operator, path).expect(200)).body.data;
@@ -554,10 +591,18 @@ it('connects purchased stock and net delivered goods to billing without another 
   await perform('trialIssue', { preparation, confirm: true });
   const frozen = view.document!.issuance!.invoice!;
   expect(frozen.history[0]?.state).toBe('pending');
+  const interrupted = await close();
+  expect(interrupted.invoiceCents).toBe(0);
+  expect(interrupted.rows[0]?.tasks).toContain('lookup');
   await perform('trialLookup', { preparation, number: frozen.number });
   const recovered = await read();
   expect(recovered.document?.issuance?.invoice?.history.at(-1)?.state).toBe('accepted');
   expect(recovered.document?.record?.grossCents).toBe(3248);
+  expect(await close()).toMatchObject({
+    invoiceCents: 3248,
+    netCents: 3248,
+    rows: [{ tasks: [], lines: [{ billed: '2', unbilled: '0' }] }],
+  });
   expect((await report()).body.summary).toMatchObject({ full: 1, readyGrossCents: 0 });
   expect(await downstreamState()).toEqual(before);
   await verifyClosing(db, b.item.id, day.locations);
@@ -614,6 +659,10 @@ it('connects purchased stock and net delivered goods to billing without another 
   await transition({ action: 'post', revision: 4 }, checker);
   await position(db, b.item.id, warehouseId)('2', 1602);
   const restored = await downstreamState();
+  expect((await close()).rows[0]).toMatchObject({
+    tasks: ['returns'],
+    lines: [{ awaiting: '2', restocked: '2' }],
+  });
   const base = [...workspaceAccess, r.issueHistory, r.creditHistory];
   const writer = await day.staff('Credit clerk', [...base, r.creditPrepare]);
   const judge = await day.staff('Credit reviewer', [
@@ -649,10 +698,15 @@ it('connects purchased stock and net delivered goods to billing without another 
       }).expect(201)
     ).body.data;
   await advance(writer, draftNote, 'submit');
+  expect((await close()).rows[0]?.tasks).toContain('credit');
   const approved = await advance(judge, await history(judge), 'approve', {
     reason: 'Original invoice and return checked',
   });
   const numbered = await advance(judge, approved, 'issue', { confirm: true });
+  expect(await close()).toMatchObject({
+    creditCents: 0,
+    rows: [{ tasks: expect.arrayContaining(['recovery', 'returns']) }],
+  });
   const accepted = await advance(judge, numbered, 'lookup', { number: numbered.current.number });
   expect(accepted.history.at(-1)).toMatchObject({
     status: 'Accepted',
@@ -664,4 +718,39 @@ it('connects purchased stock and net delivered goods to billing without another 
   expect(await downstreamState()).toEqual(restored);
   await position(db, b.item.id, warehouseId)('2', 1602);
   expect(await orderTable(db).findOne({ _id: order!._id })).toEqual(order);
+  const events = () => db.collection('sales_review_events').find().sort({ _id: 1 }).toArray();
+  const original = await events();
+  const result = await close();
+  expect(result).toMatchObject({
+    total: 1,
+    invoiceCents: 3248,
+    creditCents: 3248,
+    netCents: 0,
+    stockWarning: null,
+    stock: [{ opening: '0', closing: '2', fifo: '2', closingCents: 1602, fifoCents: 1602 }],
+    rows: [{ tasks: [], lines: [{ outstanding: '0', billed: '2', credited: '2', awaiting: '0' }] }],
+  });
+  const { snapshot, cutoff } = result;
+  const copies = () =>
+    AuditLog.countDocuments({ entityType: 'trading_report', entityId: snapshot });
+  expect(await copies()).toBe(0);
+  for (const format of ['print', 'excel'])
+    expect(await close({ format, snapshot, cutoff })).toEqual(result);
+  expect(await copies()).toBe(2);
+  expect(await events()).toEqual(original);
+  expect(await downstreamState()).toEqual(restored);
+  await postAdjustment({
+    itemId: b.item.id,
+    locationId: warehouseId,
+    direction: 'OUT',
+    quantity: '1',
+    postedBy: day.manager.id,
+    reason: 'Fictional count adjustment',
+    idempotencyKey: randomUUID(),
+    sourceDoc: { type: 'fixture', id: randomUUID(), number: 'A1' },
+  });
+  expect((await close()).stock).toMatchObject([
+    { closing: '1', fifo: '1', closingCents: 801, fifoCents: 801 },
+  ]);
+  expect((await close({ snapshot, cutoff })).stock).toEqual(result.stock);
 });

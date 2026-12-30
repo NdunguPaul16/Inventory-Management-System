@@ -26,6 +26,9 @@ const restricted = new Set<string>([
   'inventory.costs.read',
   'inventory.valuation.read',
   'inventory.balances.export',
+  'reports.close.read',
+  'reports.close.stock',
+  'reports.close.export',
 ]);
 const ordinary = (p: string) => exact.has(p) && !restricted.has(p) && !/^(users|roles)\./.test(p);
 const systemAdmin = (r: RoleDoc) =>

@@ -4,6 +4,7 @@ import { localMatch, mockPayload, type MockCheck } from '../src/modules/sales/mo
 import { localOutcome, type Lookup } from '../src/modules/sales/invoice-issuance.js';
 import { localCredit } from '../src/modules/sales/credit-evidence.js';
 import { creditRights, type CreditDesk } from '@ims/shared';
+import { closeRead, closeExcel, pricingDay } from '@ims/shared';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
 import { noteTable } from '../src/modules/sales/delivery-store.js';
@@ -3306,6 +3307,132 @@ async function creditTrial(physical = true) {
     approveCredit,
   };
 }
+async function dayTrial() {
+  const t = await creditTrial();
+  const reader = await person([...new Set([...closeRead, ...closeExcel])]);
+  t.enroll(reader);
+  const day = pricingDay(new Date(t.issued.checkedAt));
+  const close = (options: object = {}, user = reader) =>
+    request(t.server)
+      .post('/api/v1/reports/close')
+      .set('Authorization', user.token)
+      .send({ day, site: warehouseId, ...options });
+  return { ...t, reader, close, day };
+}
+it('day close carries yesterday’s return but books only the subsequent accepted partial credit on its Nairobi day', async () => {
+  const t = await dayTrial();
+  const j = t.creditJudge;
+  const numbered = await t.step(await t.approveCredit(), 'issue', j);
+  t.advance(86400000);
+  const accepted = await t.step(await t.desk(j), 'lookup', j);
+  const day = pricingDay(new Date(accepted.history.at(-1)!.at));
+  expect(day).not.toBe(t.day);
+  const before = await allRecords();
+  const previous = (await t.close().expect(200)).body;
+  expect(previous).toMatchObject({
+    invoiceCents: 58,
+    creditCents: 0,
+    netCents: 58,
+    stock: null,
+    rows: [
+      {
+        tasks: expect.arrayContaining(['recovery', 'returns']),
+        carried: [],
+        lines: [{ billed: '0.5', awaiting: '0.5', credited: '0' }],
+      },
+    ],
+  });
+  expect(previous.rows[0].events.at(-1).ref).toBe(numbered.current!.number);
+  const today = (await t.close({ day, task: 'returns' }).expect(200)).body;
+  expect(today).toMatchObject({
+    invoiceCents: 0,
+    creditCents: 29,
+    netCents: -29,
+    activity: 1,
+    rows: [
+      {
+        carried: ['returns', 'billing'],
+        lines: [{ handed: '1', unbilled: '0.5', credited: '0.25', awaiting: '0.25' }],
+      },
+    ],
+  });
+  expect((await t.close({ day, task: 'recovery' }).expect(200)).body).toMatchObject({
+    total: 0,
+    netCents: 0,
+    rows: [],
+    tasks: [],
+  });
+  expect(await allRecords()).toEqual(before);
+});
+it('day close rejects wildcard, self-review, wrong sites, changed audience, stale copies and revoked sessions without disclosure', async () => {
+  const t = await dayTrial();
+  const admin = await person(['*']);
+  t.enroll(admin);
+  await t.close({}, admin).expect(403);
+  const alias = await person([...closeRead]);
+  t.enroll(alias, t.verified.get(maker.id)!.person);
+  expect((await t.close({}, alias).expect(200)).body).toMatchObject({
+    rows: [],
+    total: 0,
+    netCents: 0,
+  });
+  await t.close({ site: String(new Types.ObjectId()) }).expect(403);
+  const { snapshot, cutoff } = (await t.close().expect(200)).body;
+  const copy = { snapshot, cutoff, format: 'excel' };
+  await t.close({ ...copy, format: 'print' }).expect(403);
+  await t.close({ ...copy, task: 'credit' }).expect(409);
+  await t.close({ ...copy, cutoff: new Date(Date.parse(cutoff) - 1).toISOString() }).expect(409);
+  await t.close({ page: 2, cutoff, snapshot }).expect(409);
+  t.customerScope.set(t.reader.id, []);
+  expect((await t.close().expect(200)).body).toMatchObject({
+    total: 0,
+    activity: 0,
+    tasks: [],
+    stock: null,
+    invoiceCents: 0,
+    rows: [],
+  });
+  expect(JSON.stringify((await t.close(copy).expect(409)).body)).not.toContain(t.invoice);
+  t.customerScope.delete(t.reader.id);
+  const insert = AuditLog.create.bind(AuditLog);
+  const revoke = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof insert>
+  ) => {
+    const result = await insert(...args);
+    await Role.updateOne(
+      { _id: t.reader.role },
+      { $pull: { permissions: 'reports.close.export' } },
+    );
+    return result;
+  }) as typeof insert);
+  try {
+    await t.close(copy).expect(403);
+  } finally {
+    revoke.mockRestore();
+  }
+  expect(await AuditLog.countDocuments({ entityType: 'trading_report', entityId: snapshot })).toBe(
+    0,
+  );
+  await Session.updateMany({ userId: t.reader.id }, { revokedAt: new Date() });
+  await t.close().expect(401);
+});
+it('day close withholds corrupted or duplicate restoration figures and never repairs the source', async () => {
+  const t = await dayTrial();
+  const move = await StockMovement.findOne({ itemId, 'sourceDoc.type': 'CUSTOMER_RETURN' })
+    .lean()
+    .orFail();
+  await StockMovement.create({
+    ...move,
+    _id: new Types.ObjectId(),
+    movementNo: randomUUID(),
+    idempotencyKey: randomUUID(),
+  });
+  const before = await allRecords();
+  const failed = await t.close().expect(409);
+  expect(failed.body.error.message).toContain('duplicate stock');
+  expect(JSON.stringify(failed.body)).not.toContain(t.invoice);
+  expect(await allRecords()).toEqual(before);
+});
 it('trial credit preserves invoice, stock and settlement across partial credit, duplicate submission and lost outcome', async () => {
   const t = await creditTrial();
   const j = t.creditJudge;

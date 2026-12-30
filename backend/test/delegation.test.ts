@@ -367,6 +367,9 @@ it('protects valuation and copying from ordinary role changes and implicit syste
     'inventory.valuation.read',
     'inventory.costs.read',
     'inventory.balances.export',
+    'reports.close.read',
+    'reports.close.stock',
+    'reports.close.export',
   ]) {
     const sensitive = await custom([grant]);
     await role(admin, [grant]).expect(403);
