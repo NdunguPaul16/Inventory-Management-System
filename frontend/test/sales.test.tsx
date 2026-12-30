@@ -23,6 +23,9 @@ import {
   simulationAccess,
   simulationWarning,
   trialWarning,
+  creditRecord,
+  creditCopy,
+  creditWarning,
   preparationWarning,
   commercialDocument,
 } from '@ims/shared';
@@ -958,7 +961,10 @@ async function documentReview(
       ...extra,
     ],
     (url, body) =>
-      url.endsWith('/simulations/review/' + pending.reference) ? answer(body) : list(),
+      url.endsWith('/simulations/review/' + pending.reference) ||
+      url.endsWith('/simulations/review/' + pending.reference + '/credits')
+        ? answer(body)
+        : list(),
     true,
   );
   const ref = await screen.findByLabelText('Private draft reference', {}, lazyRouteWait);
@@ -1087,6 +1093,176 @@ function fictional(stage: number) {
     },
   };
 }
+const creditRole = [
+  ...trialRoles,
+  rights.creditHistory,
+  rights.creditPrepare,
+  rights.creditReview,
+  rights.creditIssue,
+  rights.creditRecover,
+  rights.creditPrint,
+  rights.creditExport,
+];
+const eligibleCredit = {
+  warning: creditWarning,
+  invoice: trialNo,
+  binding: 'e'.repeat(64),
+  hold: null,
+  history: [],
+  current: null,
+  sources: [
+    {
+      source: 'RT-2026-00001',
+      delivery: sheet.deliveries[0],
+      site: 'Store',
+      available: ['10'],
+      held: ['0'],
+    },
+  ],
+  prior: [none],
+  remaining: [one],
+  whole: [false],
+  actions: ['create'],
+};
+const creditNote = {
+  warning: creditWarning,
+  invoice: trialNo,
+  source: 'RT-2026-00001',
+  reference: 'CD-' + 'C'.repeat(24),
+  version: 1,
+  at: order.confirmedAt,
+  status: 'Draft',
+  receipt: null,
+  number: null,
+  decision: null,
+  expiresAt: null,
+  reason: 'Verified restock',
+  lines: [one],
+  totals: pending.totals,
+  prior: [none],
+  remaining: [none],
+};
+it('customer credit guides whole pack entry, keeps the draft across modes and sends no money', async () => {
+  const writes: Record<string, unknown>[] = [];
+  await documentReview((body) => {
+    if (!body.action) return jsonResponse(200, { data: fictional(3) });
+    writes.push(body);
+    return jsonResponse(200, {
+      data:
+        body.action === 'history'
+          ? eligibleCredit
+          : {
+              ...eligibleCredit,
+              current: creditNote,
+              history: [creditNote],
+              actions: ['edit', 'submit', 'withdraw'],
+            },
+    });
+  }, creditRole);
+  await userEvent.click(button('Review credits'));
+  const save = await screen.findByRole('button', { name: 'Save credit draft' });
+  await userEvent.type(screen.getByLabelText('Reason for credit'), creditNote.reason);
+  const qty = screen.getByLabelText(/Credit quantity/);
+  await userEvent.clear(qty);
+  await userEvent.type(qty, '5');
+  expect(save).toBeDisabled();
+  await userEvent.click(button('Use all eligible quantities'));
+  await userEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+  expect(qty).toHaveValue('10');
+  expect(screen.getByText(/Proposed credit · KES 1.45/)).toBeVisible();
+  await userEvent.click(save);
+  expect(
+    await screen.findByRole('button', { name: 'Submit for independent review' }),
+  ).toBeEnabled();
+  expect(writes[1]).toEqual({
+    action: 'create',
+    binding: eligibleCredit.binding,
+    requestId: expect.any(String),
+    source: creditNote.source,
+    reason: creditNote.reason,
+    quantities: ['10'],
+  });
+  await userEvent.clear(qty);
+  expect(button('Save changes before submitting')).toBeDisabled();
+  expect(screen.queryByText('Approve credit')).toBeNull();
+});
+it('customer credit checks a lost submission by history and refuses a mismatched copy', async () => {
+  const actions: string[] = [];
+  const approved = {
+    ...creditNote,
+    status: 'Approved',
+    decision: 'Checked evidence',
+    expiresAt: until,
+  };
+  const numbered = { ...approved, version: 2, status: 'Pending', number: 'SIM-CN-00000001' };
+  const accepted = { ...numbered, version: 3, status: 'Accepted', receipt: 'SIM-CACK-001' };
+  const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});
+  try {
+    await documentReview((body) => {
+      if (!body.action) return jsonResponse(200, { data: fictional(3) });
+      const action = String(body.action);
+      actions.push(action);
+      if (action === 'issue') throw Error('simulated lost reply');
+      const current = actions.length === 1 ? approved : action === 'history' ? numbered : null;
+      return jsonResponse(200, {
+        data: {
+          ...eligibleCredit,
+          current,
+          history: [
+            current ?? (action === 'excel' ? { ...accepted, number: 'SIM-CN-00000002' } : accepted),
+          ],
+          actions: current
+            ? ['number' in current && current.number ? 'lookup' : 'issue']
+            : ['excel'],
+        },
+      });
+    }, creditRole);
+    await userEvent.click(button('Review credits'));
+    const issue = await screen.findByRole('button', { name: 'Record fictional credit' });
+    expect(issue).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: /I verified the original invoice/ }),
+    );
+    await userEvent.click(issue);
+    expect(await screen.findByText(/Reopen credit history/)).toBeVisible();
+    await userEvent.click(button('Review credits'));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Check saved credit outcome' }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Compare credit in Excel' }));
+    expect(await screen.findByText(/Reopen credit history/)).toBeVisible();
+    expect(actions).toEqual(['history', 'issue', 'history', 'lookup', 'excel']);
+    expect(download).not.toHaveBeenCalled();
+  } finally {
+    download.mockRestore();
+  }
+});
+it('customer credit comparison retains warning, original invoice and protected credit reconciliation', () => {
+  const note = creditRecord.parse({
+    ...creditNote,
+    status: 'Accepted',
+    number: 'SIM-CN-00000001',
+    receipt: 'SIM-CACK-01',
+  });
+  const bytes = invoiceWorkbook(
+    creditCopy(commercialDocument.parse(sheet), note),
+    [false],
+    undefined,
+    note,
+  );
+  const xml = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']!);
+  for (const s of [
+    creditWarning,
+    trialNo,
+    note.number!,
+    note.source,
+    'Review credit',
+    'What-if remainder',
+    'sheetProtection',
+    'H20-H21-H10',
+  ])
+    expect(xml).toContain(s);
+});
 it('trial invoice keeps the independent confirmation across modes and checks the same reference through uncertainty', async () => {
   const writes: Record<string, unknown>[] = [];
   const download = vi.spyOn(sheets, 'downloadSheet').mockImplementation(() => {});

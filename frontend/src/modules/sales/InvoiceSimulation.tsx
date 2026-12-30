@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { DocumentReview, PrintSimulation } from './CommercialDocument';
+import { CreditPanel } from './CreditPanel';
 import {
   kesText,
   checkPreparationTax,
@@ -734,6 +735,16 @@ export function InvoiceSimulation({
             </div>
           )}
           <Evidence result={result} />
+          {!orderId &&
+            user?.permissions.includes(commercialRights.creditHistory) &&
+            result.document?.record &&
+            result.document.issuance?.invoice?.history.at(-1)?.state === 'accepted' && (
+              <CreditPanel
+                key={result.document.issuance.invoice.number}
+                invoice={result.document.issuance.invoice.number}
+                doc={result.document.record}
+              />
+            )}
           <Decision {...props} result={result} />
           <FinalReview
             result={result}

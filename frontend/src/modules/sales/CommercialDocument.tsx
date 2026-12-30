@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 import {
   documentWarning,
   trialWarning,
+  creditWarning,
+  type CreditRecord,
+  simulationTotal,
   type TrialInvoice,
   kesText,
   type CommercialDocument,
@@ -30,15 +33,25 @@ const outcomes = {
   conflict: 'Conflicting mock evidence. Stop and reconcile the references with a supervisor.',
   cancelled: 'Mock cancelled. Keep this reference for review.',
 };
-function Sheet({ doc, invoice }: { doc: CommercialDocument; invoice?: TrialInvoice }) {
+function Sheet({
+  doc,
+  invoice,
+  credit,
+}: {
+  doc: CommercialDocument;
+  invoice?: TrialInvoice;
+  credit?: CreditRecord;
+}) {
   return (
     <table className="commercial-sheet w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
       <thead>
         <tr>
           <th className="border-y-2 border-amber-700 bg-amber-50 p-3 text-base text-amber-950">
-            {invoice
-              ? invoice.warning + ' · ' + invoice.number
-              : documentWarning + ' · ' + doc.reference}
+            {credit
+              ? creditWarning + ' · ' + credit.number
+              : invoice
+                ? invoice.warning + ' · ' + invoice.number
+                : documentWarning + ' · ' + doc.reference}
           </th>
         </tr>
       </thead>
@@ -47,11 +60,27 @@ function Sheet({ doc, invoice }: { doc: CommercialDocument; invoice?: TrialInvoi
           <td className="space-y-1 py-3">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1 border-b border-slate-300 pb-2">
               <strong className="text-lg text-slate-900">Inventory inc</strong>
-              <span className="font-semibold">Commercial invoice simulation</span>
+              <span className="font-semibold">
+                {credit ? 'Customer credit simulation' : 'Commercial invoice simulation'}
+              </span>
             </div>
             <p>
-              Generated {at(doc.generatedAt)} · Supply {at(doc.suppliedAt)}
+              {credit ? 'Original invoice' : 'Generated'} {at(doc.generatedAt)} · Supply{' '}
+              {at(doc.suppliedAt)}
             </p>
+            {credit && (
+              <>
+                <p>
+                  {credit.invoice} · {credit.source} · {credit.reference}
+                </p>
+                <p>
+                  Accepted {at(credit.at)} · {credit.receipt}
+                </p>
+                <p>
+                  {credit.reason} · {credit.decision}
+                </p>
+              </>
+            )}
             {invoice && (
               <p>
                 Original copy {doc.reference} · Recorded {at(invoice.history[0]!.at)} ·{' '}
@@ -59,7 +88,7 @@ function Sheet({ doc, invoice }: { doc: CommercialDocument; invoice?: TrialInvoi
               </p>
             )}
             {invoice?.returnReview && (
-              <p>Return under review. Original figures preserved. No credit applied.</p>
+              <p>Original figures preserved. Review any credit separately.</p>
             )}
             <p>
               <strong>Seller</strong> · {doc.seller.name} · {doc.seller.address} ·{' '}
@@ -99,6 +128,13 @@ function Sheet({ doc, invoice }: { doc: CommercialDocument; invoice?: TrialInvoi
               Net KES {kesText(doc.netCents)} · Tax KES {kesText(doc.taxCents)} · No discounts
             </p>
             <p className="text-lg font-semibold">Simulation total KES {kesText(doc.grossCents)}</p>
+            {credit && (
+              <p>
+                Prior credits KES {kesText(simulationTotal(credit.prior).grossCents)} · Invoice less
+                credits KES {kesText(simulationTotal(credit.remaining).grossCents)} · No refund or
+                stock change
+              </p>
+            )}
             <p className="mt-2 font-semibold">Tax breakdown in KES</p>
             {[
               ...new Set(
@@ -118,7 +154,8 @@ function Sheet({ doc, invoice }: { doc: CommercialDocument; invoice?: TrialInvoi
               );
             })}
             <p>
-              Independent review {at(doc.reviewedAt)} · {doc.preparation}
+              {credit ? 'Invoice review' : 'Independent review'} {at(doc.reviewedAt)} ·{' '}
+              {doc.preparation}
             </p>
             <p>
               Private draft {doc.source} · Revision {doc.revision}
@@ -134,16 +171,18 @@ export function PrintSimulation({
   doc,
   close,
   invoice,
+  credit,
 }: {
   doc: CommercialDocument;
   close: () => void;
   invoice?: TrialInvoice;
+  credit?: CreditRecord;
 }) {
   return createPortal(
     <PrintCopy close={close}>
       <style>{`@media print {
         @page {size: A4 portrait; margin: 14mm 14mm 19mm;
-          @bottom-left {content: "${invoice ? trialWarning : documentWarning}";font: bold 9pt sans-serif;}
+          @bottom-left {content: "${credit ? creditWarning : invoice ? trialWarning : documentWarning}";font: bold 9pt sans-serif;}
           @bottom-right {content: "Page " counter(page) " of " counter(pages);font: 9pt sans-serif;}
         }
         .commercial-sheet {font:10pt/1.4 Arial,sans-serif;color:#11213e;width:100%;border-collapse:collapse}
@@ -152,7 +191,7 @@ export function PrintSimulation({
         .commercial-sheet tr {break-inside:avoid}
         .commercial-sheet td {padding:7pt 0}
       }`}</style>
-      <Sheet doc={doc} {...(invoice && { invoice })} />
+      <Sheet doc={doc} {...(invoice && { invoice })} {...(credit && { credit })} />
     </PrintCopy>,
     document.body,
   );

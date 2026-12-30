@@ -1,5 +1,8 @@
 import {
   commercialDocument,
+  creditRecord,
+  simulationTotal,
+  type CreditRecord,
   kesText,
   trialInvoice,
   type TrialInvoice,
@@ -23,7 +26,18 @@ export function invoiceWorkbook(
   record: CommercialDocument,
   whole: boolean[],
   issued?: TrialInvoice,
+  note?: CreditRecord,
 ) {
+  const credit = note && creditRecord.parse(note);
+  if (
+    credit &&
+    (issued ||
+      credit.status !== 'Accepted' ||
+      !credit.receipt ||
+      !credit.number ||
+      credit.totals.grossCents !== record.grossCents)
+  )
+    throw new RangeError('Unconfirmed credit');
   const invoice = issued && trialInvoice.parse(issued);
   if (invoice && invoice.history.at(-1)?.state !== 'accepted')
     throw new RangeError('Unconfirmed outcome');
@@ -41,31 +55,42 @@ export function invoiceWorkbook(
     row(
       2,
       label('B2', 'Inventory inc', 1) +
-        label('C2', invoice?.warning ?? doc.warning, 1) +
+        label('C2', credit?.warning ?? invoice?.warning ?? doc.warning, 1) +
         ['D', 'E', 'F', 'G', 'H', 'I'].map((c) => label(c + '2', '', 1)).join(''),
-      invoice ? 42 : 25,
+      invoice || credit ? 42 : 25,
     ),
     row(
       3,
-      label('B3', 'Invoice comparison') +
-        label('C3', invoice?.number ?? doc.reference) +
+      label('B3', credit ? 'Credit comparison' : 'Invoice comparison') +
+        label('C3', credit?.number ?? invoice?.number ?? doc.reference) +
         label('D3', doc.order) +
         label('F3', 'Prices before tax') +
-        label('I3', invoice ? 'Accepted simulation' : 'Private copy'),
+        label('I3', invoice || credit ? 'Accepted simulation' : 'Private copy'),
       22,
     ),
-    ...(invoice
+    ...(credit
       ? [
           row(
             4,
-            label('B4', 'Source copy') +
-              label('C4', doc.reference) +
-              label('D4', invoice.history.at(-1)!.receipt!) +
-              label('F4', invoice.returnReview ? 'Review return' : 'No credit applied'),
-            26,
+            label('B4', 'Invoice and source') +
+              label('C4', credit.invoice) +
+              label('D4', credit.receipt!) +
+              label('F4', credit.source),
+            32,
           ),
         ]
-      : []),
+      : invoice
+        ? [
+            row(
+              4,
+              label('B4', 'Source copy') +
+                label('C4', doc.reference) +
+                label('D4', invoice.history.at(-1)!.receipt!) +
+                label('F4', invoice.returnReview ? 'Review return' : 'Original amounts'),
+              26,
+            ),
+          ]
+        : []),
     row(
       5,
       label('B5', 'Customer', 2) +
@@ -218,7 +243,7 @@ export function invoiceWorkbook(
       24,
     ),
     row(total + 1, '', 7),
-    title(total + 2, 'Saved approval'),
+    title(total + 2, credit ? 'Saved credit' : 'Saved approval'),
     header(total + 3, [
       'Item / SKU',
       'Description',
@@ -261,11 +286,64 @@ export function invoiceWorkbook(
       row(end + 4 + i, label('B' + (end + 4 + i), 'Delivery') + label('C' + (end + 4 + i), dn), 18),
     ),
   );
+  const footer = end + 3 + doc.deliveries.length;
+  if (credit) {
+    const prior = simulationTotal(credit.prior),
+      remaining = simulationTotal(credit.remaining);
+    const billed = simulationTotal([credit.totals, prior, remaining]);
+    if (BigInt(billed.grossCents) * 10000n > max)
+      throw new RangeError('Credit exceeds Excel limits');
+    for (const [i, [name, value]] of (
+      [
+        ['Original invoice', billed],
+        ['Earlier credits', prior],
+        ['After this credit', remaining],
+      ] as const
+    ).entries()) {
+      const at = footer + i + 1;
+      rows.push(
+        row(
+          at,
+          label('B' + at, name, 2) +
+            amount('F' + at, value.netCents) +
+            amount('G' + at, value.taxCents) +
+            amount('H' + at, value.grossCents),
+          24,
+        ),
+      );
+    }
+    const r = footer + 4;
+    rows.push(
+      row(
+        r,
+        label('B' + r, 'What-if remainder', 2) +
+          ['F', 'G', 'H']
+            .map((c) =>
+              edit(c + r, `IFERROR(ROUND(${c}${r - 3}-${c}${r - 2}-${c}${total},2),"Hold")`),
+            )
+            .join('') +
+          calc(
+            'I' + r,
+            `IFERROR(IF(AND(I${total}="Matches",F${r}=F${r - 1},G${r}=G${r - 1},H${r}=H${r - 1}),"Matches","Review credit"),"Check formula")`,
+          ),
+        25,
+      ),
+    );
+    rows.push(
+      row(
+        r + 1,
+        label('B' + (r + 1), 'Credit reference') +
+          label('C' + (r + 1), credit.reference) +
+          label('D' + (r + 1), credit.at),
+        35,
+      ),
+    );
+  }
   return singleSheet(
     rows,
     [2.83, 23, 55, 20, 20, 21, 19, 20, 24, 19, 18, 16, 19, 19, 21, 19, 19, 17, 22, 22, 18, 21],
-    'Invoice comparison',
+    credit ? 'Credit comparison' : 'Invoice comparison',
     'D9',
-    { lastLine: last, lastRow: end + 3 + doc.deliveries.length },
+    { lastLine: last, lastRow: footer + (credit ? 5 : 0) },
   );
 }

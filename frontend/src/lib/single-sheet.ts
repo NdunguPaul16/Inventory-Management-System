@@ -113,6 +113,7 @@ export function singleSheet(
     | 'Draft sale'
     | 'Sales order'
     | 'Invoice comparison'
+    | 'Credit comparison'
     | 'Reconciliation'
     | 'Billing readiness'
     | 'Posted delivery'

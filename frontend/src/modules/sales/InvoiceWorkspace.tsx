@@ -411,6 +411,9 @@ export function InvoiceWorkspace({
                   {!billing &&
                     user?.permissions.includes('sales.orders.issuance.read') &&
                     ' · includes fictional invoice numbers'}
+                  {!billing &&
+                    user?.permissions.includes('sales.orders.credits.read') &&
+                    ' · search credits with SIM-CN-, CD-, RT- or ERR-'}
                   <input
                     maxLength={120}
                     className={field}
