@@ -1,5 +1,9 @@
 # Development journal
 
+## 30 December 2026 · TRD-6 settlement publication
+
+Published 1a81118, a1a696e, a985011 and [e3efab3](https://github.com/NdunguPaul16/Inventory-Management-System/commit/e3efab356bb0d29abffd685bcaa1c8bb0d79cd60) by fast-forward from 3dcfa0a. Verified the exact release-candidate head on GitHub and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). [Push 233](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52739966982) and [PR 234](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52739973355) each passed 164 shared, 591 backend, 281 frontend and five isolated stock-index checks, plus the production build. Reuse the original submission ID after an uncertain response. This recovers the original receipt without posting twice. Keep [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3) open for shared accounting and POS integration. Fictional verification only. The proposed Stock and Purchasing pilot requires separate approval. No live money movement, operational activation or release.
+
 ## 30 December 2026 · TRD-6 approval and implementation impact
 
 The owner approved all twelve decisions and Policies 1–3 for authenticated fictional trials only. Class D. Doctor passed offline on work/stage-12-category-review in inventory-category-review. Refreshed remote, clean checkout and draft PR matched 3dcfa0a. Retain 1,024 tests. Keep the existing evidence view. Extend the trial with shared receipt records, separate allocation links, independent authority, reversible posting, replay, verified copies and connected purchase-to-credit tests. No persistent DDL, live grants, money transfer, general ledger or fiscal activation. Prepare a separately gated stock pilot proposal only.
