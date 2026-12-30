@@ -36,3 +36,4 @@ export * from './issues.js';
 export * from './delivery-reversals.js';
 export * from './customer-returns.js';
 export * from './trading-reports.js';
+export * from './trading-close.js';
