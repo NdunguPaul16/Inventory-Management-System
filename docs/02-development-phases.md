@@ -4,7 +4,7 @@
 
 The approved [fictional stock day and five-day plan](phase-2-stock-acceptance.md#operational-decision--30-december-2026) reached the persistent commissioning boundary. Prioritize O01, explicit operational site assignments, authorization and opening controls. Preserve the current register until separate acceptance. Finance, POS and manufacturing are independent of this milestone.
 
-The owner authorized TRD-7 on fictional data subject to explicit policy decisions. [Proposals](03-decisions-log.md#trd-7-policy-proposal) await confirmation. Do not change TRD-6 posting or begin a cashier ledger.
+TRD-7 implements the [three accepted policies](03-decisions-log.md#trd-7-approved-shift-policies) in authenticated disposable trials. Cashiers and independent reviewers reconcile the original TRD-6 receipts with till evidence. [Acceptance](stage-11-operational-acceptance.md#trd-7-cashier-verification) remains separate from live commissioning. Retain POS, receivables, cash and bank, accounting and fiscal integration in their approved phases. No live cashier or settlement authority.
 
 ## 30 December 2026 · Trading MVP settlement and separate pilot
 

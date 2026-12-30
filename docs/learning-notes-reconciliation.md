@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 30 December 2026 · Counting a payment once
+
+A customer pays KES 1.00, applies KES 0.90 across two invoices and uses the KES 0.10 advance later. The cashier collected KES 1.00 once. Counting each application as a new payment would distort the shift. Trace each amount to its permanent receipt, then use the original method for a reversal.
+
+In the shift trial a KES 20.00 float and KES 12.50 in cash require KES 32.50 in the drawer. Only KES 12.50 belongs to the day's new cash. A KES 0.50 shortage and a KES 0.50 M-Pesa excess each need investigation even though their sum is zero. A matching spreadsheet check means the copy agrees with the recorded values. It says nothing about whether the drawer balanced.
+
+A lost response may follow a successful commit. Keep the request ID and look up that same command before attempting anything else. Keep the original count and its evidence even when the reviewer finds a mistake. The supervisor needs both versions to explain the decision.
+
 ## 30 December 2026 · Why two correct numbers can differ
 
 A partial delivery of four latches followed by six adds ten. Seven transferred to another site moved KES 62.20 but added no company value. When only six were counted there, the missing latch cost KES 8.05 from the oldest opening layer. Using the new purchase price of KES 10 would overstate the loss by KES 1.95. A zero difference in quantities cannot prove value is correct. Compare signed movements, remaining layers, book value and independent count evidence.

@@ -4,7 +4,16 @@
 
 Stock and Purchasing may progress independently of POS, manufacturing and accounting. [Controlled comparison](phase-2-stock-acceptance.md#operational-decision--30-december-2026) requires two assigned sites, independent opening checks, preserved conversion snapshots, matched goods notes and three-way ledger reconciliation against a separate physical register. The register remains authoritative until an explicit cutover.
 
-TRD-7 is an authorized fictional extension subject to [financial policy decisions](03-decisions-log.md#trd-7-policy-proposal). A cashier must be distinguishable from a receipt's independent poster. The existing receipt service remains the financial source for reconciliation across Sales, future POS and Finance under [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). No allocation, advance application or credit may create another collection. No implementation or operational activation is claimed here.
+### TRD-7 cashier shifts
+
+The [approved disposable trial](03-decisions-log.md#trd-7-approved-shift-policies) reuses TRD-6 as the collection source across Sales, future POS and Finance under [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). A receipt records the preparing cashier's shift at preparation and checks it again at independent posting. Only posted payments count. Applying an advance or a credit never creates a collection. Preserve legacy receipts separately, without inferring ownership. No second ledger or new database collection.
+
+Finance → Cashier shifts uses the existing commercial trial. The server requires exact settlement read rights, shifts.read, a verified identity, active assigned site and trusted till duty. Separate shifts.open, shifts.count, shifts.review, shifts.recover, shifts.print and shifts.export rights protect actions. Copies also require underlying receipt copy rights. No role defaults. Exclude sensitive shift evidence from general audit history. Use the existing serial transaction boundary, session checks, immutable events and linked audit proofs. The authenticated trial is the only host allowed to supply the assignment and verified evidence adapters.
+
+1. The cashier confirms the float, opens a permanent SIM-SH shift and prepares receipts. The independent receipt poster does not own the collections.
+2. Stop at 12 hours, Nairobi midnight or submission, whichever occurs first. Cash counts include the float. Retain every count and reason. Keep expected amounts out of the cashier count form, including revisions.
+3. The independent reviewer checks cash and separate electronic evidence. Any shortage, excess or recount mismatch needs a reason. Keep flagged closes visible without posting adjustments. No rollover or money movement.
+4. Daily totals show authorized shifts by Nairobi opening date and exclude floats. Late reversals appear on their posting date. Cashiers see only their shifts. Reviewers see independent shifts at their assigned till. Use the original request ID after an interruption. Reauthorize each print and spreadsheet copy against the current report. Both presentations share the same services.
 
 ## 30 December 2026 · TRD-6 fictional customer settlement
 

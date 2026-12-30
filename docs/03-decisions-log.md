@@ -4,15 +4,17 @@
 
 Extend verification only. The owner approved the readiness assessment and supervised fictional day. Scope all stock users by explicit site IDs, include zero positions, independently value the shortage, preserve the opening and transfer retry checks and keep acceptance separate from runtime commissioning. [Evidence and decisions](phase-2-stock-acceptance.md#operational-decision--30-december-2026). O01 and live authority remain P0. Do not install the four stores before a compatible launcher is proven. No change to production routes, approved business rules or persistent state.
 
-## TRD-7 policy proposal
+## TRD-7 approved shift policies
 
-30 December 2026. Class D. The owner approved disposable implementation subject to explicit resolution of the following financial decisions. This proposal does not grant authority to open tills. Read alongside [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3).
+30 December 2026. Class D. The owner accepted all three recommendations for authenticated disposable trials. No live till may open. Read alongside [Issue #3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3).
 
 1. Bind a verified cashier and active warehouse to one assigned till using server-side evidence. Enforce at most one active shift per verified person across accounts and per till. Use a permanent, transactionally allocated SIM-SH number. Record an independently verified opening float in whole KES cents including zero. Stop new payments at the earlier of twelve hours and Nairobi midnight. Require a supervised overdue close and prohibit silent rollover.
 2. Link posted receipt evidence once to the preparing cashier's open shift in the same posting transaction. Include all advances. Exclude draft receipts, invoice applications, subsequent allocations and credit notes. Subtract an approved same-shift reversal once from its method. Preserve immutable closed results. Show a later reversal separately by posting day with its original reference, never as a cash payout. Preserve unassigned historical receipts separately. Never infer cashier ownership from the independent poster or from time alone.
 3. Compare opening float plus net cash to a blind cashier count and independent recount. Compare M-Pesa and bank separately with trusted fictional evidence. Actual less expected is the signed difference. No tolerance or cross-method netting. Preserve each submitted version and discrepancy reason. Require an independent verified reviewer and flag unresolved closes without adjustments. Check authority and sources again at close. Recover uncertain commands by their original request ID. Same input yields the committed result. Reject changed requests. No automatic retries, refunds, write-offs or general-ledger postings.
 
-Required proof includes competing openings and closes, expiry, withdrawn access, alternate accounts, balanced and discrepant shifts, late corrections, historical statements, date cutoffs, audit rollback, protected copies, Excel and both presentations. Keep any new adapter within the authenticated disposable trial. No parallel payment store.
+The first count ends collection. Preserve its receipt fingerprint and included reversal references through all recounts. Treat subsequent corrections and corrections posted at or beyond the cutoff as late. A different verified person checks every close. A changed count requires a reason, and any difference between the latest count and recount also flags the close. Neither shift evidence nor a workbook may change customer balances. Keep the receipt journal authoritative.
+
+The server resolves the till, verified person, role, assignment revision, float and electronic totals. Trial till codes are unique across sites. An interrupted operator looks up the original request under the same verified assignment. A supervisor cannot assume the operator’s identity. Missing authorizations and incomplete customer scope block the task. Escalate lost assignments or an abandoned open till for separately authorized recovery.
 
 ## 30 December 2026 · TRD-6 settlement decisions (D)
 
