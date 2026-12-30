@@ -114,6 +114,7 @@ export function singleSheet(
     | 'Sales order'
     | 'Invoice comparison'
     | 'Credit comparison'
+    | 'Trading close'
     | 'Reconciliation'
     | 'Billing readiness'
     | 'Posted delivery'

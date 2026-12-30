@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ExperienceDetails } from '../../components/Experience';
 import {
   reportOptions,
+  closeRead,
   reportQuery,
   tradingReport,
   reportTitles,
@@ -24,6 +25,7 @@ import { PrintCopy } from '../sales/DraftDocument';
 import { reportWorkbook } from './report-workbook';
 import { groups, tasks, localTime } from './metrics';
 import { Presentation } from './Presentation';
+import { TradingDay } from './TradingClose';
 
 type Options = z.infer<typeof reportOptions>['data'];
 const endpoint = '/reports/run';
@@ -76,10 +78,14 @@ function Workspace({ options }: { options: Options }) {
   const sites = Array.from(new Map(options.flatMap((o) => o.sites).map((x) => [x.id, x])).values());
   const [site, setSite] = useState(sites[0]?.id ?? '');
   const allowed = options.filter((o) => o.sites.some((s) => s.id === site));
-  const [kind, select] = useState<ReportKind | ''>('');
+  const { user } = useAuth();
+  const dayReview =
+    closeRead.every((p) => user?.permissions.includes(p)) &&
+    allowed.some((o) => o.kind === 'deliveries');
+  const [kind, select] = useState<ReportKind | '' | 'close'>('');
   const [focus, open] = useState(false);
   const option = allowed.find((o) => o.kind === kind);
-  function change(next: ReportKind | '', only = false) {
+  function change(next: typeof kind, only = false) {
     select(next);
     open(only);
   }
@@ -109,9 +115,10 @@ function Workspace({ options }: { options: Options }) {
             <select
               className={field}
               value={kind}
-              onChange={(e) => change(e.target.value as ReportKind | '')}
+              onChange={(e) => change(e.target.value as typeof kind)}
             >
               <option value="">Management overview</option>
+              {dayReview && <option value="close">Trading day close</option>}
               {Object.entries(groups).map(([group, kinds]) => {
                 const available = kinds.filter((k) => allowed.some((o) => o.kind === k));
                 return available.length ? (
@@ -128,7 +135,9 @@ function Workspace({ options }: { options: Options }) {
           </label>
         </div>
       </Card>
-      {option ? (
+      {dayReview && kind === 'close' ? (
+        <TradingDay key={site} site={site} />
+      ) : option ? (
         <Report key={site + kind} option={option} site={site} only={focus} />
       ) : (
         <Card title="Management overview">
@@ -148,6 +157,11 @@ function Workspace({ options }: { options: Options }) {
               ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
+            {dayReview && (
+              <button className={secondary} onClick={() => change('close')}>
+                Review trading day
+              </button>
+            )}
             {allowed.map((o) => (
               <button
                 type="button"
