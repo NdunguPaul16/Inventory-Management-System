@@ -1,4 +1,10 @@
-import { commercialRights, pickingPermissions, type AuthUser } from '@ims/shared';
+import {
+  commercialRights,
+  pickingPermissions,
+  settlementRead,
+  settlementRights,
+  type AuthUser,
+} from '@ims/shared';
 import type { NavSection } from '../../app/navigation';
 
 /** Mirrors the backend's exact and module-wildcard permission matching. */
@@ -12,6 +18,9 @@ export function hasPermission(permissions: readonly string[], permission: string
 }
 
 export function canAccess(user: AuthUser, permission?: string): boolean {
+  if (permission === settlementRights.read)
+    return settlementRead.every((p) => user.permissions.includes(p));
+  if (permission?.startsWith('receipts.')) return user.permissions.includes(permission);
   if (permission === commercialRights.picking)
     return pickingPermissions.every((p) => user.permissions.includes(p));
   if (

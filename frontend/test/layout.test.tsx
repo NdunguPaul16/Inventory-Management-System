@@ -51,6 +51,7 @@ describe('AppLayout', () => {
         item.path !== '/sales/drafts' &&
         item.path !== '/sales/picking' &&
         item.path !== '/reports/trading' &&
+        item.path !== '/finance/receipts' &&
         item.path !== '/sales/price-lists' &&
         item.path !== '/purchasing/orders' &&
         item.path !== '/purchasing/grns' &&
@@ -66,6 +67,7 @@ describe('AppLayout', () => {
     expect(within(nav).queryByRole('link', { name: 'Draft sales' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Sales deliveries' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Trading reports' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Customer receipts' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Price lists' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Purchase orders' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Goods received' })).toBeNull();

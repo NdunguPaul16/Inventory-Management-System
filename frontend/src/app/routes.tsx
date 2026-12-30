@@ -24,6 +24,7 @@ import {
   DraftSalesPage,
   PickingPage,
   ReportsPage,
+  ReceiptsPage,
   PricingPage,
   SuppliersPage,
   OrdersPage,
@@ -73,6 +74,14 @@ export const routes: RouteObject[] = [
             element: (
               <PermissionGate permission="purchasing.orders.read">
                 <OrdersPage />
+              </PermissionGate>
+            ),
+          },
+          {
+            path: '/finance/receipts',
+            element: (
+              <PermissionGate permission="receipts.history">
+                <ReceiptsPage />
               </PermissionGate>
             ),
           },
