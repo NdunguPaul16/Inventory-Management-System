@@ -5,6 +5,14 @@ import { localOutcome, type Lookup } from '../src/modules/sales/invoice-issuance
 import { localCredit } from '../src/modules/sales/credit-evidence.js';
 import { creditRights, type CreditDesk } from '@ims/shared';
 import { closeRead, closeExcel, pricingDay } from '@ims/shared';
+import {
+  settlementExcel,
+  settlementPrint,
+  settlementRights as grants,
+  type CustomerStatement,
+  type ReceiptResult,
+} from '@ims/shared';
+import { downstreamState } from './order-effects.js';
 import { settlementRead } from '@ims/shared';
 import { attestHandover } from './return-handover.js';
 import { restoreSnapshot, position } from './outbound-reconciliation.js';
@@ -261,6 +269,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   const downstream = new Set<string>();
   const histories = new Map<string, unknown>();
   const customerScope = new Map<string, string[]>();
+  const vouchers = new Map<string, unknown>();
   const supplies = new Map<string, unknown>();
   const parties = new Map<string, unknown>();
   const mock: {
@@ -277,6 +286,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
     clearForCorrection: (orderId) => !downstream.has(orderId),
     invoiceHistory: (orderId) => histories.get(orderId),
     invoiceCustomers: (account) => customerScope.get(account) ?? [customerId],
+    paymentEvidence: (id) => vouchers.get(id),
     invoiceSupply: (orderId) => supplies.get(orderId),
     documentParties: (id) => parties.get(id),
     mockResponse: (input) => (mock.respond ? mock.respond(input) : localMatch(input.payload)),
@@ -314,6 +324,7 @@ async function trial(tax?: (draft: SaleSnapshot) => unknown) {
   return {
     server,
     downstream,
+    vouchers,
     histories,
     customerScope,
     supplies,
@@ -3356,6 +3367,288 @@ it('settlement sources reconcile the accepted invoice and credit without changin
   const denied = await read().expect(403);
   expect(JSON.stringify(denied.body)).not.toContain(t.invoice);
   expect(await allRecords()).toEqual(before);
+});
+
+const settlementGrants = [
+  ...new Set([...settlementRead, ...Object.values(grants), ...settlementExcel, ...settlementPrint]),
+];
+async function cashDesk(
+  t: Pick<Awaited<ReturnType<typeof trial>>, 'enroll' | 'post' | 'vouchers'>,
+) {
+  const clerk = await person(settlementGrants),
+    checker = await person(settlementGrants);
+  t.enroll(clerk);
+  t.enroll(checker);
+  const scope = { customerId, site: warehouseId };
+  const call = (u: Actor, cmd: object) => t.post(u, '/settlement', { ...scope, ...cmd });
+  const view = async (u = clerk, asOf?: string): Promise<CustomerStatement> =>
+    (await call(u, { action: 'account', asOf }).expect(200)).body;
+  const cmd = async (u: Actor, action: string, extra: object) => ({
+    action,
+    requestId: randomUUID(),
+    binding: (await view(u)).binding,
+    ...extra,
+  });
+  const step = async (u: Actor, action: string, extra: object): Promise<ReceiptResult> =>
+    (await call(u, await cmd(u, action, extra)).expect(201)).body;
+  const prepare = async (plan: object) => (await step(clerk, 'prepare', { plan })).ref;
+  const ready = async (plan: object) => {
+    const ref = await prepare(plan);
+    await step(checker, 'approve', { ref });
+    return { ...(await cmd(checker, 'post', { ref })), ref };
+  };
+  const post = async (plan: object): Promise<ReceiptResult> =>
+    (await call(checker, await ready(plan)).expect(201)).body;
+  const voucher = (amountCents: number, method = 'Cash', splits: object[] = []) => {
+    const evidence = randomUUID().toUpperCase();
+    const input = {
+      paymentDay: pricingDay(new Date()),
+      amountCents,
+      evidence,
+      reference: 'REF-' + evidence.slice(0, 14),
+      method,
+    };
+    t.vouchers.set(evidence, { ...input, ...scope, currency: 'KES' });
+    return { kind: 'receipt', ...input, splits };
+  };
+  return { checker, clerk, call, view, cmd, step, ready, post, voucher, prepare };
+}
+it('settlement splits one receipt across two accepted invoices, then uses the advance and a second payment', async () => {
+  const t = await invoiceTrial();
+  const next = await t.approve(await t.create(['0.5']));
+  const path = t.inspect(next.current!.reference);
+  const read = async (): Promise<Simulation> =>
+    (await t.read(t.judge.token, path).expect(200)).body.data;
+  const save = async (body: object): Promise<Simulation> =>
+    (await t.post(t.judge, path, body).expect(201)).body.data;
+  const prepared = await save(t.act(await read(), 'prepare'));
+  await save(t.command(await save(t.command(prepared)), 'mock'));
+  const a = invoiceOf(await t.move(t.follow(await t.move(t.start(await t.readFinal()))))).number;
+  const b = invoiceOf(await save(t.follow(await save(t.start(await read()))))).number;
+  const d = await cashDesk(t);
+  const before = await downstreamState();
+  expect(await d.view()).toMatchObject({ due: 116, paid: 0 });
+  const invalid = d.voucher(120, 'Cash', [{ invoice: a, cents: 59 }]);
+  await d.call(d.clerk, await d.cmd(d.clerk, 'prepare', { plan: invalid })).expect(409);
+  const p = await d.post(
+    d.voucher(100, 'M-Pesa', [
+      { invoice: a, cents: 40 },
+      { invoice: b, cents: 50 },
+    ]),
+  );
+  expect(await d.view()).toMatchObject({ due: 26, paid: 90, advances: 10 });
+  await d.post({ kind: 'allocate', source: p.number, splits: [{ invoice: a, cents: 10 }] });
+  await d.post(
+    d.voucher(16, 'Bank', [
+      { invoice: a, cents: 8 },
+      { invoice: b, cents: 8 },
+    ]),
+  );
+  const settled = await d.view();
+  expect(settled).toMatchObject({ due: 0, paid: 116, advances: 0 });
+  expect(settled.links).toHaveLength(5);
+  expect(await downstreamState()).toEqual(before);
+}, 90000);
+it('settlement holds excess credits separately, respects historical dates and compensates each payment link once', async () => {
+  const t = await creditTrial();
+  const j = t.creditJudge;
+  await t.step(await t.approveCredit(), 'issue', j);
+  const note = (await t.step(await t.desk(j), 'lookup', j)).history.at(-1)!;
+  const d = await cashDesk(t),
+    invoice = t.invoice;
+  const date = (await d.view()).day;
+  t.advance(86400000 * 31);
+  expect((await d.view()).ageing).toEqual([0, 58, 0, 0]);
+  const pay = await d.post(d.voucher(70, 'Bank', [{ invoice, cents: 20 }]));
+  await d.post({ kind: 'allocate', source: pay.number, splits: [{ invoice, cents: 20 }] });
+  const over = { kind: 'allocate', source: note.number, splits: [{ invoice, cents: 19 }] };
+  await d.call(d.clerk, await d.cmd(d.clerk, 'prepare', { plan: over })).expect(409);
+  await d.post({ ...over, splits: [{ invoice, cents: 18 }] });
+  const full = await d.view();
+  expect(full).toMatchObject({ due: 0, paid: 40, credited: 18, unusedCredit: 11, advances: 30 });
+  expect(await d.view(d.clerk, date)).toMatchObject({
+    due: 58,
+    advances: 0,
+    unusedCredit: 29,
+    links: [],
+    queue: [],
+  });
+  for (const action of ['excel', 'print']) {
+    expect(
+      (await d.call(d.clerk, { action, binding: full.binding, number: pay.number }).expect(200))
+        .body,
+    ).toEqual(full);
+  }
+  t.advance(86400000);
+  const reversal = { kind: 'reverse', source: pay.number, reason: 'Incorrect voucher' };
+  await d.post(reversal);
+  const reversed = await d.view();
+  expect(reversed).toMatchObject({ due: 40, paid: 0, credited: 18, advances: 0, unusedCredit: 11 });
+  expect(reversed.links.slice(3).map((l) => l.undo)).toEqual(
+    full.links.slice(0, 2).map((l) => l.id),
+  );
+  expect((await d.view(d.clerk, full.day)).links).toEqual(full.links);
+  await d.call(d.clerk, await d.cmd(d.clerk, 'prepare', { plan: reversal })).expect(409);
+  await d.call(d.clerk, { action: 'excel', binding: full.binding }).expect(409);
+  const replacement = await d.post({
+    ...d.voucher(40, 'Cash', [{ invoice, cents: 40 }]),
+    corrects: pay.number,
+  });
+  expect(replacement.number).not.toBe(pay.number);
+  expect((await d.view()).due).toBe(0);
+}, 90000);
+
+it('settlement requires trusted amounts, active assignments, distinct people and a live, unexpired approval', async () => {
+  const t = await trial(() => undefined);
+  const d = await cashDesk(t);
+  const voucher = d.voucher(301);
+  const bad = async (plan: object) =>
+    d.call(d.clerk, await d.cmd(d.clerk, 'prepare', { plan })).expect(409);
+  await bad({ ...voucher, amountCents: 300 });
+  await bad({ ...voucher, paymentDay: '2099-01-01' });
+  const ref = await d.prepare(voucher);
+  const twin = await person(settlementGrants);
+  t.enroll(twin, t.verified.get(d.clerk.id)!.person);
+  for (const u of [twin, d.clerk]) await d.call(u, await d.cmd(u, 'approve', { ref })).expect(403);
+  const plain = await person([...new Set(settlementRead)]);
+  t.enroll(plain);
+  for (const action of ['print', 'excel'])
+    await d.call(plain, { action, binding: (await d.view(plain)).binding }).expect(403);
+  await d.call(plain, await d.cmd(plain, 'prepare', { plan: voucher })).expect(403);
+  await d.step(d.checker, 'approve', { ref });
+  const post = await d.cmd(d.checker, 'post', { ref });
+  t.vouchers.delete(voucher.evidence);
+  await d.call(d.checker, post).expect(403);
+  t.vouchers.set(voucher.evidence, {
+    method: voucher.method,
+    evidence: voucher.evidence,
+    amountCents: 301,
+    paymentDay: voucher.paymentDay,
+    reference: voucher.reference,
+    site: warehouseId,
+    customerId,
+    currency: 'KES',
+  });
+  t.advance(900000);
+  await d.call(d.checker, await d.cmd(d.checker, 'post', { ref })).expect(403);
+  await d.step(d.clerk, 'withdraw', { ref });
+  const again = await d.ready(voucher);
+  await Session.updateMany({ userId: d.clerk.id }, { $set: { revokedAt: new Date() } });
+  await d.call(d.checker, again).expect(403);
+  await d.step(d.checker, 'reject', { ref: again.ref });
+  expect((await d.view(plain)).rows).toEqual([]);
+});
+it('settlement rolls back audit failure and lost authorization, recovers the single number and refuses recycled references', async () => {
+  const t = await trial(() => undefined);
+  const d = await cashDesk(t);
+  const voucher = d.voucher(150);
+  const command = await d.ready(voucher);
+  const before = await allRecords();
+  const fail = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('interrupted'));
+  try {
+    await d.call(d.checker, command).expect(500);
+  } finally {
+    fail.mockRestore();
+  }
+  expect(await allRecords()).toEqual(before);
+  const pair = await Promise.all([d.call(d.checker, command), d.call(d.checker, command)]);
+  expect(pair.map((x) => x.status).sort()).toEqual([200, 201]);
+  const original = pair[0]!.body;
+  expect(original).toMatchObject({
+    number: expect.stringMatching(/^SIM-RC-\d{8}$/),
+    action: 'post',
+  });
+  expect(pair[1]!.body).toEqual(original);
+  const recover = { action: 'recover', requestId: command.requestId };
+  expect((await d.call(d.checker, recover).expect(200)).body).toEqual(original);
+  await d.call(d.clerk, recover).expect(403);
+  await d.call(d.checker, { ...command, binding: '0'.repeat(64) }).expect(409);
+  await d.post({ kind: 'reverse', source: original.number, reason: 'Wrong cash record' });
+  const dupe = { ...voucher, reference: ' ' + voucher.reference.toLowerCase() + ' ' };
+  await d.call(d.clerk, await d.cmd(d.clerk, 'prepare', { plan: dupe })).expect(409);
+  const other = await d.ready(d.voucher(20));
+  const insert = AuditLog.create.bind(AuditLog);
+  const revoke = vi.spyOn(AuditLog, 'create').mockImplementation((async (
+    ...args: Parameters<typeof insert>
+  ) => {
+    const result = await insert(...args);
+    await Role.updateOne({ _id: d.checker.role }, { $pull: { permissions: grants.post } });
+    return result;
+  }) as typeof insert);
+  try {
+    await d.call(d.checker, other).expect(403);
+  } finally {
+    revoke.mockRestore();
+  }
+  expect((await d.view()).rows).toHaveLength(1);
+});
+it('settlement prevents two postings spending the same advance and detects changed allocation history', async () => {
+  const t = await creditTrial();
+  const d = await cashDesk(t);
+  const source = (await d.post(d.voucher(58))).number;
+  const plan = { kind: 'allocate', source, splits: [{ invoice: t.invoice, cents: 58 }] };
+  const limited = await person([...new Set([...settlementRead, grants.prepare])]);
+  t.enroll(limited);
+  await d.call(limited, await d.cmd(limited, 'prepare', { plan })).expect(403);
+  const a = await d.ready(plan),
+    b = await d.ready(plan);
+  const race = await Promise.all([
+    d.call(d.checker, { ...a, binding: b.binding }),
+    d.call(d.checker, b),
+  ]);
+  expect(race.map((x) => x.status).sort()).toEqual([201, 409]);
+  const statement = await d.view();
+  expect(statement).toMatchObject({ paid: 58, due: 0, advances: 0 });
+  expect(statement.links).toHaveLength(1);
+  const stale = statement.queue[0]!;
+  expect(stale.stale).toBe(true);
+  await d.call(d.checker, await d.cmd(d.checker, 'post', { ref: stale.ref })).expect(403);
+  const tamper = await mongoose.connection
+    .db!.collection('sales_review_events')
+    .updateOne({ kind: 'settlement-allocation', invoice: t.invoice }, { $set: { cents: 57 } });
+  expect(tamper.modifiedCount).toBe(1);
+  await d.call(d.clerk, { action: 'account' }).expect(409);
+}, 60000);
+it('settlement protects site boundaries and blocks a recycled method reference across customer and warehouse assignments', async () => {
+  const t = await trial(() => undefined);
+  const d = await cashDesk(t);
+  const paid = d.voucher(45);
+  const original = await d.post(paid);
+  const warehouse = await Location.create({
+    code: 'WH' + randomUUID().slice(0, 6),
+    name: 'Other training site',
+    type: 'WAREHOUSE',
+  });
+  const other = (
+    await createCustomer(
+      { type: 'business', name: 'Second training customer', requestId: randomUUID() },
+      maker.id,
+    )
+  ).data;
+  const target = { site: String(warehouse._id), customerId: other.id };
+  const ask = (input: object) => d.call(d.clerk, { ...target, ...input });
+  await ask({ action: 'account' }).expect(403);
+  t.sites.set(d.clerk.id, [warehouseId, target.site]);
+  await ask({ action: 'account' }).expect(403);
+  t.customerScope.set(d.clerk.id, [customerId, other.id]);
+  const second = (await ask({ action: 'account' }).expect(200)).body;
+  expect(second.rows).toEqual([]);
+  const create = (plan: object) =>
+    ask({ action: 'prepare', requestId: randomUUID(), binding: second.binding, plan });
+  await create({ kind: 'reverse', source: original.number, reason: 'Other warehouse' }).expect(409);
+  const plan = { ...paid, evidence: 'OTHER-CASH', reference: paid.reference.toLowerCase() };
+  t.vouchers.set(plan.evidence, {
+    ...target,
+    currency: 'KES',
+    paymentDay: paid.paymentDay,
+    reference: paid.reference,
+    method: 'Cash',
+    evidence: plan.evidence,
+    amountCents: 45,
+  });
+  const blocked = await create(plan).expect(409);
+  expect(blocked.text).not.toContain(original.number!);
+  expect((await d.view()).advances).toBe(45);
 });
 
 async function dayTrial() {

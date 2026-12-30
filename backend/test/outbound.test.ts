@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   closeRead,
+  settlementRights as receiptGrants,
   closeStock,
   closeExcel,
   closePrint,
@@ -27,6 +28,7 @@ const financial = /cost|profit|cents|price|margin|stamp|person|layer|binding/i;
 const people = new Map<string, { person: string; revision: number }>();
 const sites = new Map<string, string[]>();
 async function tradingDay() {
+  const vouchers = new Map<string, unknown>();
   await provisionSales();
   const db = mongoose.connection.db!;
   const customers = new Map<string, string[]>(),
@@ -39,6 +41,7 @@ async function tradingDay() {
       db,
       identify: (id) => people.get(id),
       invoiceCustomers: (id) => customers.get(id) ?? [],
+      paymentEvidence: (id) => vouchers.get(id),
       invoiceSupply: (id) => supplies.get(id),
       invoiceHistory: (id) => histories.get(id),
       documentParties: (id) => parties.get(id),
@@ -178,6 +181,7 @@ async function tradingDay() {
     outsider,
     finance,
     customers,
+    vouchers,
     supplies,
     histories,
     parties,
@@ -739,6 +743,67 @@ it('connects purchased stock and net delivered goods to billing without another 
   expect(await copies()).toBe(2);
   expect(await events()).toEqual(original);
   expect(await downstreamState()).toEqual(restored);
+  // Independent settlement after the original stock and commercial close assertions.
+  const trialRights = [...closeRead, ...closePrint, ...closeExcel, ...Object.values(receiptGrants)];
+  const payer = await day.staff('Fictional payment recorder', trialRights, [warehouseId]);
+  const authorizer = await day.staff('Fictional payment reviewer', trialRights, [warehouseId]);
+  for (const u of [payer, authorizer]) customers.set(u.id, [customerId]);
+  const scope = { site: warehouseId, customerId };
+  const cash = (u: Actor, cmd: object) => post(u, reviews + '/settlement', { ...scope, ...cmd });
+  const account = async (u: Actor) => (await cash(u, { action: 'account' }).expect(200)).body;
+  const commit = async (u: Actor, action: string, fields: object) =>
+    (
+      await cash(u, {
+        action,
+        binding: (await account(u)).binding,
+        requestId: randomUUID(),
+        ...fields,
+      }).expect(201)
+    ).body;
+  const authorize = async (plan: object) => {
+    const { ref } = await commit(payer, 'prepare', { plan });
+    await commit(authorizer, 'approve', { ref });
+    return commit(authorizer, 'post', { ref });
+  };
+  const payment = {
+    paymentDay: pricingDay(new Date()),
+    method: 'Cash',
+    evidence: 'CASH-TRAINING-123',
+    reference: 'VOUCHER-123',
+    amountCents: 4000,
+  };
+  day.vouchers.set(payment.evidence, { ...scope, ...payment, currency: 'KES' });
+  const settlementReceipt = await authorize({
+    ...payment,
+    kind: 'receipt',
+    splits: [{ invoice: frozen.number, cents: 3248 }],
+  });
+  expect(await account(payer)).toMatchObject({
+    due: 0,
+    paid: 3248,
+    advances: 752,
+    unusedCredit: 3248,
+  });
+  await authorize({
+    kind: 'reverse',
+    source: settlementReceipt.number,
+    reason: 'Correct the fictional tender',
+  });
+  await authorize({
+    kind: 'allocate',
+    source: accepted.history.at(-1)!.number,
+    splits: [{ invoice: frozen.number, cents: 3248 }],
+  });
+  expect(await account(payer)).toMatchObject({
+    paid: 0,
+    due: 0,
+    credited: 3248,
+    unusedCredit: 0,
+    advances: 0,
+  });
+  expect(await downstreamState()).toEqual(restored);
+  await position(db, b.item.id, warehouseId)('2', 1602);
+  expect(await orderTable(db).findOne({ _id: order!._id })).toEqual(order);
   await postAdjustment({
     itemId: b.item.id,
     locationId: warehouseId,

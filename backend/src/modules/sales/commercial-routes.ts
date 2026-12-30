@@ -2,6 +2,7 @@ import { Router, type Response, type ErrorRequestHandler } from 'express';
 import {
   commercialAction,
   settlementScope,
+  settlementCommand,
   pickingQuery,
   orderSelection,
   orderCommand,
@@ -37,6 +38,7 @@ import { invoiceWorkspace } from './invoice-workspace.js';
 import { billingReadiness } from './billing-readiness.js';
 import { choices } from '../finance/access.js';
 import { readCommercial } from '../finance/commercial.js';
+import { settlement } from '../finance/settlement.js';
 import { isolated, type CommercialTrial } from './review-access.js';
 import {
   submit,
@@ -54,6 +56,13 @@ export function commercialRoutes(trial: CommercialTrial, assign: StockAssignment
   const context = (res: Response) => ({ auth: res.locals.auth!, trial, assign });
   router.use(requireAuthenticated);
   if (trial.tax) {
+    if (trial.paymentEvidence)
+      router.post('/settlement', async (req, res) => {
+        res.set('Cache-Control', 'private, no-store');
+        z.strictObject({}).parse(req.query);
+        const response = await settlement(context(res), settlementCommand.parse(req.body));
+        res.status(response.status).json(response.body);
+      });
     router.post('/settlement/documents', async (req, res) => {
       res.set('Cache-Control', 'private, no-store');
       z.strictObject({}).parse(req.query);
