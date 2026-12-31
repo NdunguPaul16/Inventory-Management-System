@@ -1,5 +1,17 @@
 # Development journal
 
+## 31 December 2026 · O01 receiving storage compatibility
+
+**Scope and baseline.** Doctor passed offline in inventory-category-review on work/stage-12-category-review. The clean checkout, fetched release candidate and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed on `96e696f`. Retained all eleven worktrees and the 1,049-test baseline. Refreshed four mismatched local packages from the existing lock without changing manifests or dependency policy.
+
+**O01.1–3.** The earlier test reproduced the launcher rejecting valid receiving definitions. Its catalogue and prior-record rules only recognized the earlier layouts. The configured server could also create model storage or synchronize roles. [88a3019](https://github.com/NdunguPaul16/Inventory-Management-System/commit/88a30197bc5781ae0c1d1b154de189ede2318f9e) shares read-only checks for orders and receipts, checks protected local evidence separately, disables implicit setup for configured targets and verifies fulfillment in a single snapshot. Quantities, cents and the movement links must agree.
+
+**O01.4–5.** The [acceptance matrix](stage-11-operational-acceptance.md#o01-receiving-storage-verification) covers definitions, four interruptions, recovery, record fingerprints, permissions, duplicate delivery and a two-site restore. Fresh disposable copies isolate each validator fault because changing a validator in place also persisted extra MongoDB options. The Windows launcher test resolves its control script from the repository root. Running there corrected an initial working-directory failure. No screen, role, business calculation or posting rule changed. Reused existing presentation and authorization coverage.
+
+**O01.6 verification.** Local results were 165 shared, 601 backend and 285 frontend, all 1,051 passing. The 20 focused tests are included. Another 21 runtime and inspection tests, five isolated stock-index checks and four release-content checks passed. Type checking, lint, format and all builds passed. Both audits returned zero vulnerabilities. An unpublished author address was replaced with the existing no-reply identity before publication. Git confirmed identical source trees. Use the [release-candidate checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) and [commit history](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/commits) for the push and PR results on this documentation commit. Require both to pass before accepting publication.
+
+**Operational boundary.** Existing register authoritative. No persistent database access or commissioning. [Proposed operational O02](phase-2-stock-acceptance.md#receiving-compatibility-decision--31-december-2026) combines fictional site assignment and independent purchasing and receiving authorization. Preserve all recovery, production, staging, regulatory, fiscal and merge gates.
+
 ## 30 December 2026 · TRD-7 publication and acceptance
 
 **Complete within the authenticated fictional scope.** Doctor passed offline in inventory-category-review on work/stage-12-category-review. The clean checkout, fetched candidate and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed on [9cb3326](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9cb3326b62908fcefe1178207700915776e985fb). Published 8e31b5c, 04dfa2b, 4029a8d, b22549b and 9cb3326 in a normal fast-forward from ec5d133. Preserved eleven worktrees and existing history.

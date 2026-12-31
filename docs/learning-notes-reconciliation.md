@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 31 December 2026 · Why two databases with 69 indexes can behave differently
+
+Imagine one supplier submits a delivery reference twice. A unique supplier and reference index prevents a duplicate. A regular index with exactly the same name and fields can still help search, but it allows that duplicate. Both databases report 69 indexes. The [O01 checks](stage-11-operational-acceptance.md#o01-receiving-storage-verification) compare the rules each index enforces.
+
+Checking receipt totals has a similar limit. A movement linked to the wrong line can leave the warehouse total unchanged. Read one consistent view of the order, revisions, receipt, fulfillment and movements. Verify the links as well as base units and cents. Keep the detailed FIFO, audit and daily value checks.
+
+An interrupted installation is safest when all four changes commit together or none do. A partially built layout found later needs investigation. Startup cannot know which work was approved. Keeping the application closed protects the evidence and prevents accidental repairs. A separate enrollment check still decides who can receive stock.
+
 ## 30 December 2026 · Reading TRD-7 verification evidence
 
 A push run tests the submitted branch. A pull request run checks how the proposed change integrates with its base. Both [runs for TRD-7](stage-11-operational-acceptance.md#trd-7-cashier-verification) exercised the same 1,049 workspace cases. Count them once. Track the five separate stock-index checks alongside that total.

@@ -1,5 +1,13 @@
 # Independent local operation
 
+## Receiving startup checks · 31 December 2026
+
+The launcher accepts an initialized catalogue with no orders, purchasing alone or purchasing with all four receipt collections. The earlier pre-category planning path stays separate. Startup never installs receipt storage or grants access. The configured API now also refuses missing model storage or changed system roles without trying to repair them. Only its own temporary development replica can initialize itself.
+
+For a catalogue or receiving schema stop, keep business work paused. Check the approved baseline, order definitions and [exact receiving layout](../backend/src/modules/receiving/storage.ts). For a fulfillment stop, compare approved lines, receipt revisions, movements and the quantity and cent totals in an isolated restore. A missing permission is a separate access decision. Do not run setup, enable test mode, grant a wildcard or remove records to clear an error.
+
+The [O01 proof](stage-11-operational-acceptance.md#o01-receiving-storage-verification) uses fictional accounts. To repeat a changed guard from the repository root with the test binary available, use `node --import tsx --test backend/scripts/receiving-compatibility.test.mjs`. Never point the test runner at an operational database.
+
 ## 21 December 2026 — Local order storage verified
 
 The owner completed the [local checks](stage-11-operational-acceptance.md) at `841a1dd`. Do not repeat the backup, initialization or administrator setup for routine startup. Use `npm.cmd run dev:local` from the same worktree when you need the existing application. The order menu remains hidden until an approved operator is enrolled. Keep the encrypted recovery point private and retain access to its original Windows profile.

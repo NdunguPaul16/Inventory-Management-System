@@ -1,5 +1,50 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## O01 receiving storage verification
+
+31 December 2026 · Authenticated disposable development only. Supersedes earlier statements that the exact receiving extension is rejected. Preserves the last approved operational evidence at 21 collections and 58 indexes without querying that database.
+
+### Compatibility contract
+
+The [local launcher](../backend/scripts/dev-local.mjs) checks the private record, registered model indexes, categories, linked system roles, audit and stock. The [configured API](../backend/src/index.ts) verifies registered storage and system roles and retains its category and audit gates. Neither creates receipt storage or updates configured roles. The configured API permits unrelated archival namespaces. The local launcher still pins the single protected namespace. Both use the same order and receiving definitions and snapshot reconciliation.
+
+| Collection | Required secondary indexes, in addition to the primary key |
+| --- | --- |
+| `goods_received_notes` | Unique `grn_number` on note number. Unique `grn_delivery` on supplier then delivery key. `grn_site` on warehouse then descending ID. `grn_order` on order, status and descending sequence. |
+| `goods_receipt_revisions` | Unique `grn_revision` on note ID and descending version. Unique `grn_retry` on actor and request ID. |
+| `purchase_fulfillment` | None. One primary key per order. |
+| `receiving_authorities` | `grn_person` on person. The permission checks still require a verified person and current site authority. |
+
+The four primary keys and seven secondary indexes bring 21/58 to 25/69. [Canonical definitions](../backend/src/modules/receiving/storage.ts) govern each validator, collection type, options, index name, ordered keys, direction and uniqueness. An existing purchasing layout cannot be treated as unused if receipt evidence survives.
+
+### Rehearsal evidence
+
+| Case | Result |
+| --- | --- |
+| [Compatibility](../backend/scripts/receiving-compatibility.test.mjs) | Accepted catalogue 18/49, purchasing 21/58 and complete receiving 25/69. Command monitoring and before/after fingerprints found no writes during the checks. Preserved original supplier, historical conversion, opening balance, FIFO evidence, roles, audit and protected record. |
+| Negative controls | Refused 22/59, 25/68, 25/70 and seven same-count substitutions on the delivery index. Refused altered validators for each collection, missing orders, an altered order uniqueness rule, an extra protected record and changed Admin permissions. |
+| [Interruption and recovery](../backend/test/receiving-readiness.test.ts) | Forced failure after each of four installation steps. Each transaction rolled back to usable purchasing. A complete fictional installation then passed. Separately built partial layouts remained closed. |
+| Independent receipt | Development API with fictional grants and real login. Duplicate delivery rejected with 409, self-post and revoked grant with 403, anonymous with 401. Independent posting accepted 24 base units worth 10,000 cents. A retry returned the same result with one posting revision. Reversal restored fulfillment to zero. The original order remained unchanged through posting and reversal. |
+| Reconciliation | Refused a one-cent mismatch, changed movement line and altered revision. Verified detailed receipt, stock and audit reconciliation and cancellation after reversal. The [two-site pilot](../backend/test/stock-pilot.test.ts) also verifies fulfillment before and after isolated restoration. |
+| Workflow | Same screens and services in both experiences. No change to Standard or Compact, multi-site restrictions, cost visibility, ledger arithmetic, posting or reversal rights. Frontend regression covers keyboard filtering and stale or unauthorized data. No new visual acceptance claimed. |
+
+### Local checks on 88a3019
+
+| Check | Passed | Scope |
+| --- | ---: | --- |
+| Shared, backend, frontend | 1,051/1,051 | 165 + 601 + 285. Two new backend cases. The focused 20/20 are included. |
+| Inspection and launcher | 21/21 | From the repository root run `node --import tsx --test --test-concurrency=1 backend/scripts/check-local.test.mjs backend/scripts/diagnose-local.test.mjs backend/scripts/receiving-compatibility.test.mjs backend/scripts/dev-local.test.mjs`. Windows launcher, Redis recovery, anonymous 401 and wildcard-only 403 included. |
+| Stock-index checks | 5/5 | Separate authenticated disposable index fixtures. |
+| Release content | 4/4 | Checked the built shared, server and web output for required entries and forbidden fixture markers. |
+
+Doctor, type checks, lint, format and production builds passed. Full and production dependency audits reported zero vulnerabilities. GitHub results are tracked separately on [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2).
+
+### Failure handling and limits
+
+Keep operations closed on an unknown result. Preserve evidence and check the actual committed state privately before any retry. Compare a protected restore against the expected layout and reconcile individual receipts, audit, quantities, cents, balances and layers. A full matching result needs no reinstallation. Partial evidence requires a separately approved recovery. Never drop an extension or repair system roles at startup. A code rollback is suitable only against a compatible baseline. An older launcher cannot serve the full receiving layout.
+
+The snapshot scans settled receipts. Measure startup time at representative volumes before commissioning. This check does not replace full daily FIFO, audit and cost reconciliation. [Site assignments, identity controls, opening safeguards, recovery, monitoring and separate approvals](phase-2-stock-acceptance.md#receiving-compatibility-decision--31-december-2026) remain open. No persistent migration, new real grant, stock transaction, hosting change or release.
+
 ## TRD-7 cashier verification
 
 **Accepted for authenticated disposable trials on 30 December 2026.** The [implementation candidate](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9cb3326b62908fcefe1178207700915776e985fb) passed both independent GitHub jobs in [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). Preserve **1,049 workspace tests**. The increase from the stock pilot was one shared, seven backend and four frontend cases.

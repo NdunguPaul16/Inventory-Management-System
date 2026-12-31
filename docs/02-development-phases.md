@@ -1,5 +1,11 @@
 # Development Phases
 
+## 31 December 2026 · Stock and Purchasing pilot
+
+**O01 passed in authenticated disposable development.** Both the purchasing baseline and complete receiving extension can start under the reviewed guards. [Acceptance and remaining limits](stage-11-operational-acceptance.md#o01-receiving-storage-verification) supersede the launcher finding below. No persistent change or operational go-live.
+
+**Next proposed increment, operational O02.** Prove trusted site assignment and independent order and receipt duties together across two fictional warehouses. Then combine opening and value checks, followed by recovery and [controlled shadow operation](phase-2-stock-acceptance.md#receiving-compatibility-decision--31-december-2026). Keep the priorities below, phases 0–10 and [shared Finance, Accounting and POS direction](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). Standard and Compact retain the same modules. Permissions govern access in both Simple and Advanced.
+
 ## 30 December 2026 · Trading MVP priorities after TRD-7
 
 **Cashier shifts passed fictional acceptance.** [Both CI runs](stage-11-operational-acceptance.md#trd-7-cashier-verification) passed the new 1,049-test baseline and five additional isolated checks at [9cb3326](https://github.com/NdunguPaul16/Inventory-Management-System/commit/9cb3326b62908fcefe1178207700915776e985fb). No live shift, settlement or release is authorized.

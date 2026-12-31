@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 31 December 2026 · O01 receiving compatibility (C)
+
+The owner authorized read-only runtime recognition and authenticated disposable verification. The original guard rejects legitimate validators, counts four receipt stores as unknown and caps the local layout at 21 collections. A configured API could also create model storage and rewrite roles on startup. Accept only the complete, defined receiving extension over verified orders. Keep the protected local record separate. Disable automatic setup for configured targets and refuse drift. Only the self-created temporary runtime can initialize itself. This lets an operator start after a future approved installation without a repair or test flag.
+
+Reuse model, order and receipt definitions, audit checks and ledger services. No changes to documents, routes, grants, UI, financial rules or FIFO. A stricter guard may withhold service on an unprepared target. Prove both layouts, prior records, incorrect definitions, safe interruption and permission denials. On failure keep business routes closed, retain the evidence and inspect privately. Withhold a rollout or revert the code on a reviewed branch against a compatible baseline. Never remove receipt data to downgrade or rerun setup. Persistent commissioning, role maintenance and live permissions remain separate decisions.
+
 ## 30 December 2026 · Stock and Purchasing pilot (B)
 
 Extend verification only. The owner approved the readiness assessment and supervised fictional day. Scope all stock users by explicit site IDs, include zero positions, independently value the shortage, preserve the opening and transfer retry checks and keep acceptance separate from runtime commissioning. [Evidence and decisions](phase-2-stock-acceptance.md#operational-decision--30-december-2026). O01 and live authority remain P0. Do not install the four stores before a compatible launcher is proven. No change to production routes, approved business rules or persistent state.
