@@ -221,6 +221,17 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
     mongoose.connection.getClient().on('commandStarted', (e) => commands.add(e.commandName));
     const webPort = await freePort();
     session = await launch(db, { webPort, apiPort: 0 });
+    const { inspectRuntime, stamp } = await import('./runtime-status.mjs');
+    const build = stamp();
+    assert.ok(build);
+    const mismatch = async (override) =>
+      inspectRuntime(webPort, session.apiPort, { ...build, ...override });
+    assert.equal((await mismatch({ revision: 'wrong' })).proxy, 'different revision');
+    assert.equal((await mismatch({ checkout: 'wrong' })).api, 'other worktree');
+    assert.equal(
+      (await mismatch({})).proxy,
+      build.state === 'clean' ? 'health only' : 'modified checkout',
+    );
     assert.equal(session.preview, true);
     const home = await fetch(session.origin);
     assert.equal(home.status, 200);

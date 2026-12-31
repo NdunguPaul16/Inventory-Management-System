@@ -1,5 +1,9 @@
 # Decisions Log
 
+## 31 December 2026 · O05B.2 impact before implementation
+
+The owner needs a repeatable way to identify the running checkout, walk through duties and prove recovery before commissioning. B for local health diagnostics, C for exercising the guarded launcher, D restricted to signed fictional duties, disposable restoration and storage rehearsal. Keep normal launch protections, separate logins, verified-person separation, approval and valuation rules unchanged. Prove rejection of mismatched targets and loss of authority. No live trust, database writes, opening entries, off-device transmission or cutover. Independent custody, recovery timing, monitoring, verified registers and owner acceptance require separate evidence.
+
 ## 31 December 2026 · O05B.1 decisions
 
 - Keep the authorization policy in its existing audited store. A private, independently signed file pins the target, duty keys, exact charter and optional sheet. Both launchers verify it. The existing isolated writer remains isolated. The new offline path shares its checked transaction. Pre-provisioning, changing people, recovery and installation are separate approvals.

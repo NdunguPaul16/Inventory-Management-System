@@ -10,6 +10,7 @@ import { connectLocal, readPrior, validateTarget, verifyCategoryPlan } from './d
 import { checkedRead, guard, safeReason } from './local-diagnostics.mjs';
 import { startRedis } from './dev-redis.mjs';
 import { registerStop } from './dev-control.mjs';
+import { stamp } from './runtime-status.mjs';
 
 const host = '127.0.0.1';
 const frontend = fileURLToPath(new globalThis.URL('../../frontend/', import.meta.url));
@@ -163,7 +164,7 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
   const logger = pino({ level: 'silent' });
   const redis = await openRedis();
   let store, api, web;
-  // Both commands start health-only. Only dev:local opens business routes.
+  // Start health-only. The local session and isolated rehearsal opt in after checks.
   let serving = false;
   let closing;
   function close() {
@@ -217,6 +218,7 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
         secureCookies: false,
       },
     });
+    const build = stamp();
     api = createServer((req, res) => {
       if (
         req.headers.host !== host + ':' + api.address().port ||
@@ -241,6 +243,12 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
           }),
         );
         return;
+      }
+      if (req.url === healthPath && build) {
+        res.setHeader('X-Inventory-Revision', build.revision);
+        res.setHeader('X-Inventory-Checkout', build.checkout);
+        res.setHeader('X-Inventory-State', build.state);
+        res.setHeader('X-Inventory-Serving', serving ? 'yes' : 'no');
       }
       app(req, res);
     });
@@ -293,6 +301,7 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
     guard(ready(), 'RUNTIME_READY — database or rate limiter lost during startup.');
     return {
       origin,
+      apiPort: api.address().port,
       preview,
       close,
       ended,
