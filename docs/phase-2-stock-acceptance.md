@@ -26,12 +26,27 @@ The first exercise runs unattended and closes. For the owner walkthrough use the
 
 ### Guided owner walkthrough
 
+After training the normal ports were closed and the worktree session marker had no responding pipe. A marker records the launcher that should answer a stop request. It cannot keep the application running. On the next supervised start the launcher checks exclusive ownership and rechecks a disconnected marker before replacing it. Leave live, malformed or ambiguous markers for investigation. A source revision check identifies the launcher, not the operator's authority.
+
 1. Begin with Stock clerk (6). Find the sample latch in stock balances. Match Main 3 PCS at KES 30.00 and Branch 5 PCS at KES 42.20. Switch Simple → Advanced → Simple using the radio controls or arrow keys. Reconcile both locations and look for zero differences. Review opening, transfers, adjustments and counts without saving.
 2. Select Catalogue (3). Locate the sample supplier, products and locations. Check creation controls. Existing item edits and site setup belong to separately authorized administration. Review categories and the audit, user and role directories using the fictional Admin (10). Admin alone cannot run warehouse tasks.
 3. With Buyer (4) find the independently approved order for 1 box of 10 and 6 PCS outstanding. With order reviewer (5) inspect its history and authorized copies. Never total boxes and pieces as separate lines of the same receipt.
 4. With Receiver (8) inspect the partial receipt without cost. With Inspector (9) compare 0.4 box to 4 PCS and KES 40.00 and inspect receipt reconciliation. With Stock reviewer (7) trace movement and layer evidence. A quantity-only result cannot attest financial equality.
 5. Coordinator (1) and Access reviewer (2) are separate security duties. Inspect the prepared responsibilities and enrollments. The exercise signs its scripted approvals with four ephemeral test keys. No live second factor or owner exception. Do not change or suspend assignments during the walkthrough.
 6. Use the [module matrix](#o05b1-visibility-audit) to review the remaining implemented modules. Trading customer, pricing, sales and dispatch, returns, reporting, invoice and credit simulations, day close, receipts and cashier shifts have separate trial evidence. Do not initialize them in the pilot or interpret an advertised link as access. Fiscal submission, funds transfer, accounting, full POS, manufacturing and remaining roadmap work keep their existing gates. Mark each task observed, restricted, failed or skipped. Record owner and employee walkthroughs separately.
+
+### Module checklist for the supervised review
+
+Record the date, duty, mode, outcome and any unexpected access privately. Skip a restricted task rather than changing permissions. Only the training windows have fictional duties.
+
+| Walkthrough group | Where to look and what to verify | Scope |
+| --- | --- | --- |
+| Identity and system | Sign-in, Overview, System status, Users, Roles and Audit history. Check an actor, event and time. Sign out at the end. | Existing guarded functions. The trainer opens authenticated sessions. Manual sign-in and sign-out remain separate owner evidence. |
+| Catalogue and stock | Items, Categories, Locations, Suppliers, Balances → item detail, Opening stock, Transfers, Adjustments, Counts and Reconciliation. Trace both warehouse legs against source and layer value. | Implemented, role and site restricted. No approval to post on the original database. |
+| Purchasing | Purchasing responsibilities, Access, Orders and Goods received. Compare approved, received and outstanding units, print and export only with the appropriate duty. | Implemented. MAIN only for the signed fictional example. Procurement at BRANCH remains blocked. |
+| Sales | Customers, Price lists, Draft sales and Picking. In separate trading evidence trace price review, order confirmation, delivery, correction and return through their parent workflow. | Simulated or restricted. No trading storage or commercial trial providers added to this exercise. |
+| Commercial and reporting | Review invoice readiness, copies, issuance, credits and close through the separate fictional sales evidence. Check Trading reports, Customer receipts and Shifts there. | Trial only. Operational assignments cannot be combined with trial providers. No live fiscal, banking or ledger authority. |
+| Future work | Supplier settlement, advanced POS, manufacturing, workshop, imports, full finance, regulatory integrations, KYC, documents and analytics. | Preserve the roadmap. A planned entry or placeholder does not count as a working task. |
 
 ### Approval sequence and stopping rules
 

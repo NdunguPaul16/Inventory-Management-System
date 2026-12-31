@@ -2,6 +2,8 @@
 
 ## 31 December 2026 · O05B.2 supervised commissioning preparation
 
+**Publication verified.** The clean d633551 rehearsal reported ready on the guarded launcher. Fast-forward from 237cd47 confirmed on the remote and open draft [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). [Push 263](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/53030693716) and [PR 264](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/53030701766) each passed 165 shared, 605 backend, 291 frontend and five migration checks, plus lint, formatting, types and builds. Retain the separate Actions runtime warning. After training, a read-only check found no normal listeners and a disconnected worktree stop marker. No stop command or manual cleanup. Original exit cause unknown. No fresh private PASS, human walkthrough, signed quantities, real alerts or off-device custody inferred from automation.
+
 - **Runtime.** Doctor passed offline. Verified clean 237cd47 matching the release candidate and draft PR #2, CI 261/262. No launcher listened on either expected port. No evidence establishes the cause of the earlier exit. Added checkout and health checks, private status and fictional start/stop guidance.
 - **Access.** 8d46645 passes the signed training directory through the ordinary development launcher. Four fictional people, ten credentials, no live trust. Opening all duty windows exposed a stale scripted reviewer token after normal rotation. Acquire and prove current access before suspension, then reject read and refresh. The backend protections did not change.
 - **Recovery.** 6ac2046 tests lost-key recovery, tamper refusal and two local acknowledgments. No off-device or human acceptance inferred.
