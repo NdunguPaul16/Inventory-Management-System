@@ -1,3 +1,5 @@
+import { DecisionProof } from './DecisionProof';
+import { pendingDecision, type Signed } from './decision';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -173,7 +175,7 @@ export function AccessPage() {
       (await authorizedRequest(endpoint, z.object({ data: accessBoard }), { signal })).data,
   });
   const save = useMutation({
-    mutationFn: async (change: AccessChange) =>
+    mutationFn: async (change: AccessChange | Signed<AccessChange>) =>
       (
         await authorizedRequest(
           endpoint,
@@ -188,7 +190,8 @@ export function AccessPage() {
       await board.refetch();
     },
   });
-  const busy = save.isPending || board.isFetching;
+  const pending = pendingDecision(save.error);
+  const busy = !!pending || save.isPending || board.isFetching;
   return (
     <section aria-label="Purchasing access" className="space-y-4 [overflow-wrap:anywhere]">
       <PageHeader
@@ -225,7 +228,14 @@ export function AccessPage() {
               Refresh
             </button>
           </div>
-          {save.isError ? (
+          {pending && save.variables && !('proof' in save.variables) ? (
+            <DecisionProof<AccessChange>
+              pending={pending}
+              command={save.variables}
+              send={save.mutate}
+              cancel={() => save.reset()}
+            />
+          ) : save.isError ? (
             <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">
               {save.error instanceof ApiRequestError && save.error.status === 409
                 ? 'Access changed. Review the refreshed request.'

@@ -30,6 +30,7 @@ function setup(
   conflict = false,
   eligible = false,
   assigned = false,
+  verify = false,
 ) {
   const user = testUser(permissions);
   if (eligible) user.advancedExperience = true;
@@ -77,6 +78,20 @@ function setup(
     if (url.endsWith('/responsibilities')) {
       if (init?.method === 'POST') {
         posts.push(JSON.parse(String(init.body)));
+        if (verify && posts.length === 1)
+          return jsonResponse(403, {
+            error: {
+              code: 'FORBIDDEN',
+              message: 'Verify',
+              details: {
+                challenge: JSON.stringify({
+                  purpose: 'inventory.decision.v1',
+                  issuedAt: 100,
+                  command: posts[0],
+                }),
+              },
+            },
+          });
         if (conflict) return jsonResponse(409, { error: { code: 'CONFLICT', message: 'Changed' } });
         return jsonResponse(200, { data: { version: 8, state: 'pending' } });
       }
@@ -213,6 +228,28 @@ it('confirms separately, refreshes conflicts and never silently resubmits', asyn
   await user.click(screen.getByRole('button', { name: 'Confirm approval' }));
   await screen.findByText(/Responsibilities changed/);
   expect(posts).toEqual([{ action: 'approve', version: 7 }]);
+});
+it('keeps the exact decision pending until an explicit signature submission', async () => {
+  const { posts } = setup('pending', undefined, false, false, false, true);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Approve responsibilities' }, lazyRouteWait),
+  );
+  await user.click(screen.getByRole('button', { name: 'Confirm approval' }));
+  const signature = await screen.findByLabelText('One-time signature');
+  expect(signature).toHaveAttribute('type', 'password');
+  const send = screen.getByRole('button', { name: 'Verify and submit' });
+  expect(send).toBeDisabled();
+  expect(posts).toHaveLength(1);
+  const evidence = 'A'.repeat(86) + '==';
+  fireEvent.change(signature, { target: { value: evidence } });
+  await user.click(send);
+  await screen.findByText('Responsibilities updated.');
+  expect(posts).toEqual([
+    { action: 'approve', version: 7 },
+    { command: { action: 'approve', version: 7 }, proof: { issuedAt: 100, signature: evidence } },
+  ]);
+  expect(screen.queryByLabelText('One-time signature')).toBeNull();
 });
 it('links pending requests, explains renewal and offers emergency suspension', async () => {
   const { posts } = setup('active');

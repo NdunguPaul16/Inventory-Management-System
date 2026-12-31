@@ -1,3 +1,5 @@
+import { DecisionProof } from './DecisionProof';
+import { pendingDecision, type Signed } from './decision';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -424,7 +426,7 @@ export function ResponsibilitiesPage() {
     ]);
   }
   const save = useMutation({
-    mutationFn: (body: PolicyCommand) =>
+    mutationFn: (body: PolicyCommand | Signed<PolicyCommand>) =>
       authorizedRequest(
         endpoint,
         z.object({ data: z.object({ state: policyState, version: z.number() }) }),
@@ -433,7 +435,8 @@ export function ResponsibilitiesPage() {
     retry: false,
     onSettled: refresh,
   });
-  const busy = board.isFetching || save.isPending;
+  const pending = pendingDecision(save.error);
+  const busy = !!pending || board.isFetching || save.isPending;
   return (
     <section
       className="max-w-4xl space-y-4 [overflow-wrap:anywhere]"
@@ -444,7 +447,14 @@ export function ResponsibilitiesPage() {
         description="Check who can request access, review it and work with purchase orders."
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {save.isError ? (
+        {pending && save.variables && !('proof' in save.variables) ? (
+          <DecisionProof<PolicyCommand>
+            pending={pending}
+            command={save.variables}
+            send={save.mutate}
+            cancel={() => save.reset()}
+          />
+        ) : save.isError ? (
           <p role="alert" className="text-red-800">
             {save.error instanceof ApiRequestError && save.error.status === 409
               ? 'Responsibilities changed. Review the latest version.'

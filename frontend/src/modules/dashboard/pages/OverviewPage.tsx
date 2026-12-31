@@ -5,6 +5,10 @@ import { Card, PageHeader } from '../../../components/Card';
 import { useAuth } from '../../auth/auth-context';
 import { canAccess } from '../../auth/permissions';
 
+import { useOrderAccess } from '../../purchases/access';
+import { useReceiptAccess } from '../../receiving/access';
+import { ExperienceDetails } from '../../../components/Experience';
+
 const shortcuts = [
   [
     'inventory.balances.read',
@@ -35,6 +39,18 @@ const shortcuts = [
     '/inventory/counts',
     'Review stock counts',
     'Follow the progress of physical counts.',
+  ],
+  [
+    'inventory.transfers.post',
+    '/inventory/transfers',
+    'Transfer stock',
+    'Check both warehouses before moving goods.',
+  ],
+  [
+    'inventory.reconciliation.read',
+    '/inventory/reconciliation',
+    'Reconcile stock',
+    'Compare quantities against movements and FIFO layers.',
   ],
   ['audit.read', '/audit', 'Review activity', 'Check sign-ins and changes.'],
 ] as const;
@@ -99,8 +115,56 @@ function SetupCheck() {
 
 export function OverviewPage() {
   const { user } = useAuth();
+  const orders = useOrderAccess();
+  const receipts = useReceiptAccess();
   if (!user) return null;
-  const links = shortcuts.filter(([permission]) => canAccess(user, permission));
+  const links: (readonly [string, string, string, string])[] = shortcuts.filter(([permission]) =>
+    canAccess(user, permission),
+  );
+  const has = (permission: string) => user.permissions.includes(permission);
+  if (orders.isSuccess && orders.data.includes('read'))
+    links.unshift([
+      '',
+      '/purchasing/orders',
+      'Check purchase orders',
+      'Review outstanding deliveries and approved orders.',
+    ]);
+  if (receipts.isSuccess && receipts.data.includes('read'))
+    links.unshift([
+      '',
+      '/purchasing/grns',
+      'Check goods received',
+      'Match supplier deliveries to approved orders.',
+    ]);
+  if (has('purchasing.access.request') || has('purchasing.access.review'))
+    links.push(
+      [
+        '',
+        '/settings/purchasing-responsibilities',
+        'Review responsibilities',
+        'Check assigned duties and the approved warehouse.',
+      ],
+      [
+        '',
+        '/purchasing/access',
+        'Manage purchasing access',
+        'Check individual requests and approvals.',
+      ],
+    );
+  if (has('inventory.opening.request') || has('inventory.requests.read'))
+    links.push([
+      '',
+      '/inventory/opening-stock',
+      'Check opening stock',
+      'Use an independently verified opening register.',
+    ]);
+  if (has('inventory.adjustments.request') || has('inventory.requests.read'))
+    links.push([
+      '',
+      '/inventory/adjustments',
+      'Check adjustments',
+      'Record or review a documented difference.',
+    ]);
   const setup = [
     'inventory.items.create',
     'inventory.locations.create',
@@ -119,6 +183,22 @@ export function OverviewPage() {
           </p>
           <SetupCheck />
         </div>
+      )}
+      {(orders.isError || receipts.isError) && (
+        <p role="alert" className="mb-3">
+          Purchasing access could not be verified. Check your assignment before continuing.
+        </p>
+      )}
+      {(orders.isFetching || receipts.isFetching) && (
+        <p role="status">Checking purchasing access…</p>
+      )}
+      {(orders.data?.includes('read') || receipts.data?.includes('read')) && (
+        <ExperienceDetails title="Delivery checks">
+          <p className="mb-4 text-sm">
+            Match the warehouse, order, delivery reference and units. A draft does not add stock.
+            Only posted receipts change balances.
+          </p>
+        </ExperienceDetails>
       )}
       {links.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
