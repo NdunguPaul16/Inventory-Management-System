@@ -1,4 +1,5 @@
 import { createHash, createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
+import { generateKeyPairSync, publicEncrypt, privateDecrypt } from 'node:crypto';
 import { Decimal } from 'decimal.js';
 import mongoose, { type mongo, Types } from 'mongoose';
 import { expect } from 'vitest';
@@ -169,12 +170,38 @@ async function snapshot(db: mongo.Db) {
 export async function restoreTradingDay(db: mongo.Db, itemId: string, locations: string[]) {
   return restoreSnapshot(db, (target) => verifyClosing(target, itemId, locations));
 }
-export async function restoreSnapshot(db: mongo.Db, verify: (target: mongo.Db) => Promise<void>) {
+// Optional fictional loss-of-device drill. No key, archive or transport is installed.
+function independentRecovery(original: Buffer) {
+  const generate = () => generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const first = generate();
+  const second = generate();
+  const envelope = (key: typeof first.publicKey) =>
+    publicEncrypt({ key, oaepHash: 'sha256' }, original);
+  const unwrap = (key: typeof first.privateKey, ciphertext: Buffer) =>
+    privateDecrypt({ key, oaepHash: 'sha256' }, ciphertext);
+  const primary = envelope(first.publicKey);
+  const alternate = envelope(second.publicKey);
+  const check = hash(original);
+  original.fill(0);
+  const copy = unwrap(first.privateKey, primary);
+  expect(hash(copy)).toBe(check);
+  copy.fill(0);
+  expect(() => unwrap(first.privateKey, alternate)).toThrow();
+  const recovered = unwrap(second.privateKey, alternate);
+  expect(hash(recovered)).toBe(check);
+  return recovered;
+}
+export async function restoreSnapshot(
+  db: mongo.Db,
+  verify: (target: mongo.Db) => Promise<void>,
+  recovery?: 'alternate',
+) {
   const raw = bson.serialize(await snapshot(db));
-  const key = randomBytes(32),
+  const original = randomBytes(32),
     iv = randomBytes(12),
-    cipher = createCipheriv('aes-256-gcm', key, iv);
+    cipher = createCipheriv('aes-256-gcm', original, iv);
   const encrypted = Buffer.concat([cipher.update(raw), cipher.final()]);
+  const key = recovery === 'alternate' ? independentRecovery(original) : original;
   const checksum = hash(encrypted);
   const open = (buffer: Buffer) => {
     const reader = createDecipheriv('aes-256-gcm', key, iv);

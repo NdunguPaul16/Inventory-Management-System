@@ -78,71 +78,87 @@ export async function recoverClose(source: mongo.Db, day: Register) {
   const liveSessions = await source.collection('sessions').countDocuments({ revokedAt: null });
   expect(liveSessions).toBeGreaterThan(0);
   const start = performance.now();
-  await restoreSnapshot(source, async (target) => {
-    const restored = performance.now();
-    await compare(target, day);
-    const sessions = target.collection('sessions');
-    expect(await sessions.countDocuments({ revokedAt: null })).toBe(liveSessions);
-    // Fence every restored login before any re-entry. Test only the disposable copy.
-    expect(
-      (await sessions.updateMany({ revokedAt: null }, { $set: { revokedAt: new Date() } }))
-        .modifiedCount,
-    ).toBe(liveSessions);
-    const limit = { warningMs: 100, criticalMs: 200 };
-    // Exercise delivery and acknowledgement through a local-only channel.
-    // Never send workbook, stock, credential or customer data to an alert transport.
-    const { port1: sender, port2: receiver } = new MessageChannel();
-    const alerts: string[] = [];
-    const scheduledAtMs = 0;
-    const signal = async (now: number, run: Parameters<typeof watchdogOutcome>[1]) => {
-      const alert = watchdogOutcome(now, run, limit);
-      if (alert) {
-        const received = once(receiver, 'message');
-        sender.postMessage(alert);
-        const [delivered] = await received;
-        expect(delivered).toBe(alert);
-        alerts.push(delivered);
+  await restoreSnapshot(
+    source,
+    async (target) => {
+      const restored = performance.now();
+      await compare(target, day);
+      const sessions = target.collection('sessions');
+      expect(await sessions.countDocuments({ revokedAt: null })).toBe(liveSessions);
+      // Fence every restored login before any re-entry. Test only the disposable copy.
+      expect(
+        (await sessions.updateMany({ revokedAt: null }, { $set: { revokedAt: new Date() } }))
+          .modifiedCount,
+      ).toBe(liveSessions);
+      const limit = { warningMs: 100, criticalMs: 200 };
+      // Exercise delivery and acknowledgement through a local-only channel.
+      // Never send workbook, stock, credential or customer data to an alert transport.
+      const channels = [new MessageChannel(), new MessageChannel()];
+      const alerts: string[] = [];
+      const scheduledAtMs = 0;
+      const signal = async (now: number, run: Parameters<typeof watchdogOutcome>[1]) => {
+        const alert = watchdogOutcome(now, run, limit);
+        if (alert) {
+          for (const { port1: sender, port2: receiver } of channels) {
+            const received = once(receiver, 'message');
+            sender.postMessage(alert);
+            const [delivered] = await received;
+            expect(delivered).toBe(alert);
+            const acknowledged = once(sender, 'message');
+            receiver.postMessage({ ack: delivered });
+            expect(await acknowledged).toEqual([{ ack: alert }]);
+          }
+          alerts.push(alert);
+        }
+      };
+      // Force a real client interruption inside an uncommitted transaction.
+      const session = target.client.startSession();
+      try {
+        session.startTransaction();
+        const result = await target
+          .collection('stock_balances')
+          .updateOne(
+            { locationId: new Types.ObjectId(day.main) },
+            { $inc: { value: 1 } },
+            { session },
+          );
+        expect(result.modifiedCount).toBe(1);
+        await target.client.close();
+        await expect(target.command({ ping: 1 })).rejects.toThrow();
+        await signal(100, { scheduledAtMs });
+        await signal(120, { scheduledAtMs, lastAlert: 'warning' });
+        await signal(200, { scheduledAtMs, lastAlert: 'warning' });
+        await signal(210, { scheduledAtMs, lastAlert: 'failure' });
+      } finally {
+        await session.endSession();
+        await target.client.connect();
       }
-    };
-    // Force a real client interruption inside an uncommitted transaction.
-    const session = target.client.startSession();
-    try {
-      session.startTransaction();
-      const result = await target
-        .collection('stock_balances')
-        .updateOne(
-          { locationId: new Types.ObjectId(day.main) },
-          { $inc: { value: 1 } },
-          { session },
-        );
-      expect(result.modifiedCount).toBe(1);
-      await target.client.close();
-      await expect(target.command({ ping: 1 })).rejects.toThrow();
-      await signal(100, { scheduledAtMs });
-      await signal(120, { scheduledAtMs, lastAlert: 'warning' });
-      await signal(200, { scheduledAtMs, lastAlert: 'warning' });
-      await signal(210, { scheduledAtMs, lastAlert: 'failure' });
-    } finally {
-      await session.endSession();
-      await target.client.connect();
-    }
-    expect(
-      (await target.command({ connectionStatus: 1 })).authInfo.authenticatedUsers,
-    ).toHaveLength(1);
-    expect(await sessions.countDocuments({ revokedAt: null })).toBe(0);
-    await compare(target, day);
-    await signal(220, { scheduledAtMs, lastAlert: 'failure', finishedAtMs: 220, outcome: 'clean' });
-    sender.close();
-    receiver.close();
-    expect(alerts).toEqual(['warning', 'failure', 'recovery']);
-    process.stdout.write(
-      'Disposable capture through verified restore ' +
-        Math.round(restored - start) +
-        ' ms, through reconnect and checks ' +
-        Math.round(performance.now() - start) +
-        ' ms.\n',
-    );
-  });
+      expect(
+        (await target.command({ connectionStatus: 1 })).authInfo.authenticatedUsers,
+      ).toHaveLength(1);
+      expect(await sessions.countDocuments({ revokedAt: null })).toBe(0);
+      await compare(target, day);
+      await signal(220, {
+        scheduledAtMs,
+        lastAlert: 'failure',
+        finishedAtMs: 220,
+        outcome: 'clean',
+      });
+      for (const { port1, port2 } of channels) {
+        port1.close();
+        port2.close();
+      }
+      expect(alerts).toEqual(['warning', 'failure', 'recovery']);
+      process.stdout.write(
+        'Disposable capture through verified restore ' +
+          Math.round(restored - start) +
+          ' ms, through reconnect and checks ' +
+          Math.round(performance.now() - start) +
+          ' ms.\n',
+      );
+    },
+    'alternate',
+  );
   expect(await source.collection('sessions').countDocuments({ revokedAt: null })).toBe(
     liveSessions,
   );
