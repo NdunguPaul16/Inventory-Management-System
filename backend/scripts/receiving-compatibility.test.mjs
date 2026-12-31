@@ -153,6 +153,49 @@ test('[C] O01 compare order-only and receiving runtime guards on a private dispo
       assert.equal((await checkRuntimeDatabase(db)).preview, false);
     });
     const original = await readPrior(db, undefined, true);
+    await t.test(
+      'rehearses only the audited label edit and rejects edits after first stock use',
+      async () => {
+        const { updateItem } = await import('../src/modules/inventory/items/service.ts');
+        const candidate = await Item.create({
+          sku: randomUUID(),
+          name: 'Unstocked fixture',
+          type: 'RAW_MATERIAL',
+          baseUnit: 'PCS',
+          unitConversions: [{ unit: '1 BUNDLE', baseQuantity: '10' }],
+        });
+        const before = await snapshot(db, ['items', 'audit_logs']);
+        const input = {
+          version: candidate.__v,
+          unitConversions: [{ unit: 'BUNDLE', baseQuantity: '10' }],
+        };
+        const result = await updateItem(String(candidate._id), input, String(actor._id), true);
+        assert.deepEqual(result.unitConversions, input.unitConversions);
+        await assert.rejects(
+          updateItem(String(candidate._id), input, String(actor._id), true),
+          /changed/,
+        );
+        await assert.rejects(
+          updateItem(
+            String(item._id),
+            { unitConversions: input.unitConversions },
+            String(actor._id),
+            true,
+          ),
+          /Stocked item/,
+        );
+        const events = await db
+          .collection('audit_logs')
+          .find({ action: 'item.update', entityId: String(candidate._id) })
+          .toArray();
+        assert.equal(events.length, 1);
+        assert.deepEqual(events[0].before.unitConversions, [
+          { unit: '1 BUNDLE', baseQuantity: '10' },
+        ]);
+        assert.deepEqual(events[0].after.unitConversions, input.unitConversions);
+        assert.deepEqual(await snapshot(db, ['items', 'audit_logs']), before);
+      },
+    );
     const purchasing = await snapshot(db);
     const collections = stores(db);
     assert.deepEqual(
@@ -163,6 +206,32 @@ test('[C] O01 compare order-only and receiving runtime guards on a private dispo
         'purchase_fulfillment',
         'receiving_authorities',
       ],
+    );
+    await t.test(
+      'aborts the exact four-collection installation before commit and leaves the old snapshot intact',
+      async () => {
+        assert.equal(db.databaseName, 'test_ims_preinit_source');
+        await validateTarget(db);
+        assert.equal((await pilotAssessment(db)).receiving, 'absent');
+        await assert.rejects(
+          mongoose.connection.transaction(
+            async (session) => {
+              for (const k of storeKeys) {
+                const c = await db.createCollection(collections[k].collectionName, {
+                  validator: validator(k),
+                  session,
+                });
+                if (layout[k].indexes.length) await c.createIndexes(layout[k].indexes, { session });
+              }
+              throw new Error('Simulated interruption before commit');
+            },
+            { readConcern: { level: 'local' }, writeConcern: { w: 'majority' } },
+          ),
+          /Simulated interruption before commit/,
+        );
+        assert.deepEqual(await snapshot(db), purchasing);
+        assert.equal((await pilotAssessment(db)).receiving, 'absent');
+      },
     );
     const drift = async (counts) =>
       readOnly(db, counts, async () => {
