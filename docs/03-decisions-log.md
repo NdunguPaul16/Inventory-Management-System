@@ -1,5 +1,11 @@
 # Decisions Log
 
+## 31 December 2026 · O05B.1 impact before implementation
+
+Class D, authorized development and disposable verification only. Let real warehouse duties use reviewed, independently signed operational evidence through the existing services. Default to no operating authority. Keep provisioning offline, challenge access decisions, preserve distinct credentials and person-level separation and retain the isolated writer restrictions. Do not activate any real identity, install storage, change history, weaken the stock controls or commission a pilot. Treat duty switching, new identity rules and changes to grant scope as separate decisions. Test fail-closed startup, expired and altered evidence, revocation and a connected desktop and mobile workflow. Review the supplier and catalogue boundary separately from physical stock.
+
+Class C launcher and usability work. Recover only a valid orphaned marker in this profile and checkout after an exclusive claim and definite absence of the old pipe. Refuse ambiguous states. Reuse the shared experience switch and permission checks for practical navigation, keeping decisions and warnings in both views. Retain the original register, operating gates and every later module.
+
 ## 31 December 2026 · O05 findings
 
 Keep a single site and sheet per opening mandate. Distinct reviewed charters and revocation work with the existing controls. Extending the mandate to accept a second document implicitly would defeat the digest check. Compact combines only compatible duties across separate accounts. It does not combine a preparer and reviewer, or replace the independent external signatory and witness. A stock approver with cost access can still receive quantity-only reconciliation. Test valuation separately and require a second person to reconstruct it from source documents. Independent in-app observation requires its own person.

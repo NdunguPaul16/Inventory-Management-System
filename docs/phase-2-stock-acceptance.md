@@ -1,5 +1,30 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## O05B.1 visibility audit
+
+31 December 2026. Baseline df4b22f. Compared the published navigation, AppLayout,
+Overview, Express mounting, storage checks and owner-supplied read-only preflight.
+Visibility below describes reachable code for the indicated permissions. It is
+not a fresh sign-in to the owner's session. No live operational workflow is cleared.
+
+| Implemented area | Prior test evidence | Baseline interface and actual dependency |
+| --- | --- | --- |
+| Login, sessions, Overview, users, roles, audit | Workspace and local navigation | Available to eligible users. Overview offers selected shortcuts. No duty switch. |
+| Items, categories, locations, suppliers | Workspace and disposable pilot | Directory links use existing grants. An administrator can manage master data. Warehouse creation, supplier entry and historical edits still need operating approval. |
+| Balances, opening, transfers, adjustments, counts, reconciliation | O02–O05 disposable | Stock links may appear from role permissions even with no site grant. The server rejects access. Movements and layers are reached through balance detail. Standalone reporting placeholders are not equivalent. |
+| Purchasing responsibilities, enrollment, orders, print and exports | O02–O05 disposable | Order storage present. Both launchers pass null trust. Exact duties and approved site missing. A wildcard cannot commission purchasing. |
+| Goods receiving, inspection, posting, evidence, correction | O01–O05 disposable | Neither receiving storage nor authority present. Requires the complete four-collection extension, trusted assignments and independent inspection. |
+| Customers, price lists and draft sales | Trading regression suites | A permission can advertise a page before storage is commissioned. No trading storage in the inspected stock baseline. |
+| Sales review, confirmation, picking, delivery, return, invoice, credit and day close | Fictional trading acceptance | Exact grants, connected screens and trial services. Nested actions are not missing top-level links. No live fiscal path. |
+| Trading reports, customer receipts, shifts | TRD-4, 6 and 7 trials | Trial-only access. Stock-specific reconciliation and authorized copies remain separate. |
+| Remaining roadmap | Planned or gated | No additional readiness inferred from placeholders. All phases 0–10 remain in scope. |
+
+The previous session answered a read-only probe. A simulated abrupt exit left a valid
+marker and no listener. Before correction both replacement launchers failed. The
+launcher now serializes ownership within the profile and checkout, requires a
+definite missing endpoint and rechecks the marker. Ambiguous, malformed and
+responding owners stay untouched. Never stop by process ID or remove a live marker.
+
 ## O05 commissioning proposal
 
 31 December 2026. **Hold commissioning.** [O05 evidence](stage-11-operational-acceptance.md#o05-operating-evidence) supports planning only. Use two warehouse aliases, 20–30 active SKUs and 20–50 movements per working day as planning assumptions. Confirm actual sites, people, custody, quantities and dates privately. The original register remains authoritative, including during every shadow day. No installation, enrollment, live opening, shadow operation or cutover is authorized here.
