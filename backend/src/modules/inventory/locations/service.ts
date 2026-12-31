@@ -23,10 +23,11 @@ function safeRegex(value: string) {
   return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 }
 
-export async function listLocations(query: MasterDataQuery) {
+export async function listLocations(query: MasterDataQuery, assigned?: readonly string[]) {
   const search = query.q ? safeRegex(query.q) : undefined;
   const locations = await Location.find({
-    ...(query.before ? { _id: { $lt: new Types.ObjectId(query.before) } } : {}),
+    ...(assigned ? { _id: { $in: assigned } } : {}),
+    ...(query.before ? { $and: [{ _id: { $lt: new Types.ObjectId(query.before) } }] } : {}),
     ...(query.status !== 'all' ? { isActive: query.status === 'active' } : {}),
     ...(search ? { $or: [{ code: search }, { name: search }] } : {}),
   })

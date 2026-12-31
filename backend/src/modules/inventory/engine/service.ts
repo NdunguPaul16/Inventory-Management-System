@@ -819,7 +819,10 @@ export async function postSerialCountVariance(
   );
 }
 
-export async function transfer(input: TransferInput): Promise<MovementResult> {
+export async function transfer(
+  input: TransferInput,
+  onPosted?: PostingHook,
+): Promise<MovementResult> {
   if (String(input.fromLocationId) === String(input.toLocationId)) {
     throw AppError.badRequest('Source and destination locations must be different');
   }
@@ -882,6 +885,7 @@ export async function transfer(input: TransferInput): Promise<MovementResult> {
       }
       return [outbound, ...inbound];
     },
+    onPosted,
   );
 }
 

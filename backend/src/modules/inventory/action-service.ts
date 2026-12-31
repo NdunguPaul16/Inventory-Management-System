@@ -1,4 +1,4 @@
-import { visibleAction, type StockSites } from './visibility.js';
+import { visibleAction, type StockSites, type StockGuard } from './visibility.js';
 import mongoose, { Types } from 'mongoose';
 import { Decimal } from 'decimal.js';
 import type {
@@ -90,6 +90,7 @@ export async function createStockAction(
   payload: ActionPayload,
   actorId: string,
   permissions: readonly string[],
+  guard?: StockGuard,
 ) {
   requireActionPermission(permissions, actionType, 'request');
   const requester = id(actorId, 'actorId');
@@ -112,6 +113,7 @@ export async function createStockAction(
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      await guard?.(session);
       const actionNo = await nextDocumentNumber('STKACT', { session });
       const [action] = await StockAction.create(
         [
@@ -148,6 +150,7 @@ export async function createOpeningImport(
   actorId: string,
   permissions: readonly string[],
   sites: StockSites = 'all',
+  guard?: StockGuard,
 ) {
   requireActionPermission(permissions, 'OPENING_BATCH', 'request');
   const skus = [...new Set(input.lines.map((line) => line.sku.toUpperCase()))];
@@ -203,6 +206,7 @@ export async function createOpeningImport(
     { sourceDoc: input.sourceDoc, lines },
     actorId,
     permissions,
+    guard,
   );
 }
 
@@ -239,6 +243,7 @@ export async function approveStockAction(
   actionId: string,
   actorId: string,
   permissions: readonly string[],
+  guard?: StockGuard,
 ) {
   const permittedTypes = permittedStockActionTypes(permissions, 'approve');
   if (permittedTypes.length === 0) throw AppError.forbidden();
@@ -254,6 +259,7 @@ export async function approveStockAction(
       requireActionPermission(permissions, action.actionType, 'approve');
       if (action.status !== 'PENDING_APPROVAL')
         throw AppError.conflict('Request is not pending approval');
+      await guard?.(session, [String(action.requestedBy)]);
       let bootstrapOverride = false;
       if (action.requestedBy.equals(approver)) {
         const operationalStockExists = await StockMovement.exists({
@@ -296,6 +302,7 @@ export async function rejectStockAction(
   actorId: string,
   permissions: readonly string[],
   reason: string,
+  guard?: StockGuard,
 ) {
   const permittedTypes = permittedStockActionTypes(permissions, 'approve');
   if (permittedTypes.length === 0) throw AppError.forbidden();
@@ -311,6 +318,7 @@ export async function rejectStockAction(
       requireActionPermission(permissions, action.actionType, 'approve');
       if (action.status !== 'PENDING_APPROVAL')
         throw AppError.conflict('Request is not pending approval');
+      await guard?.(session, [String(action.requestedBy)]);
       const before = publicAction(action);
       action.status = 'REJECTED';
       action.rejectedBy = approver;
@@ -418,6 +426,7 @@ export async function postStockAction(
   actionId: string,
   actorId: string,
   permissions: readonly string[],
+  guard?: StockGuard,
 ) {
   const permittedTypes = permittedStockActionTypes(permissions, 'post');
   if (permittedTypes.length === 0) throw AppError.forbidden();
@@ -462,6 +471,7 @@ export async function postStockAction(
     if (!current.approvedBy?.equals(id(actorId, 'actorId'))) {
       throw AppError.forbidden('The approver must post this request');
     }
+    await guard?.(session, [String(current.requestedBy)]);
     const before = publicAction(current);
     current.status = 'POSTED';
     current.postedBy = id(actorId, 'actorId');

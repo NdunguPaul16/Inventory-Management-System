@@ -2,7 +2,6 @@ import mongoose, { type ClientSession } from 'mongoose';
 import {
   accessBoard,
   accessControls,
-  purchasingDuties,
   purchasingDuty,
   poPermissions,
   type AccessChange,
@@ -60,7 +59,9 @@ export async function listAccess(auth: AuthContext): Promise<AccessBoard> {
   if (policy && !paused) await requireActive(policy);
   const selected = policy?.selection;
   const roles = await Role.find({ isSystem: false, permissions: poPermissions.read }).lean();
-  const eligible = new Map(roles.map((r) => [String(r._id), purchasingDuty(r.permissions)]));
+  const eligible = new Map(
+    roles.map((r) => [String(r._id), reviewedDuty(r.permissions, policy?.charter.reviewerCopies)]),
+  );
   const users = await User.find({
     ...(policy ? { _id: { $in: selected ? [selected.buyer, selected.orderReviewer] : [] } } : {}),
     isActive: true,
@@ -107,13 +108,28 @@ export async function listAccess(auth: AuthContext): Promise<AccessBoard> {
     }),
   });
 }
-async function candidate(userId: string, warehouseId: string, session: ClientSession) {
+function reviewedDuty(keys: readonly string[], copies: readonly string[] = []) {
+  const plain = purchasingDuty(keys);
+  if (plain) return plain;
+  if (
+    copies.length &&
+    copies.every((k) => keys.includes(k)) &&
+    purchasingDuty(keys.filter((k) => !copies.includes(k))) === 'Independent Reviewer'
+  )
+    return 'Independent Reviewer' as const;
+}
+async function candidate(
+  userId: string,
+  warehouseId: string,
+  session: ClientSession,
+  copies?: readonly string[],
+) {
   const role = await dedicatedRole(userId, session);
-  const duty = purchasingDuty(role.permissions);
+  const duty = reviewedDuty(role.permissions, copies);
   if (!duty) throw AppError.forbidden();
   if (!(await Location.exists({ ...warehouse, _id: warehouseId }).session(session)))
     throw AppError.badRequest('Choose an active warehouse.');
-  return { duty, roleId: String(role._id) };
+  return { duty, roleId: String(role._id), permissions: [...role.permissions] };
 }
 
 export async function changeAccess(auth: AuthContext, cmd: AccessChange) {
@@ -152,13 +168,13 @@ export async function changeAccess(auth: AuthContext, cmd: AccessChange) {
       let event: 'requested' | 'enrolled' | 'renewed' | 'declined' | 'withdrawn';
       if (cmd.action === 'request') {
         if (old && !['withdrawn', 'declined'].includes(old.state)) throw changed();
-        const target = await candidate(userId, cmd.warehouseId, session);
+        const target = await candidate(userId, cmd.warehouseId, session, p?.charter.reviewerCopies);
         if (target.duty !== cmd.duty) throw changed();
         next = {
           _id: userId,
           ...(p ? { policyVersion: p.version } : {}),
           roleId: target.roleId,
-          permissions: [...purchasingDuties[target.duty]],
+          permissions: target.permissions,
           warehouseIds: [cmd.warehouseId],
           requestedBy: actor.id,
           requesterRoleId: actor.roleId,
@@ -197,8 +213,18 @@ export async function changeAccess(auth: AuthContext, cmd: AccessChange) {
             requester.permissions[0] !== accessControls.request
           )
             throw AppError.forbidden();
-          const target = await candidate(userId, old.warehouseIds[0]!, session);
-          if (target.roleId !== old.roleId || target.duty !== purchasingDuty(old.permissions))
+          const target = await candidate(
+            userId,
+            old.warehouseIds[0]!,
+            session,
+            p?.charter.reviewerCopies,
+          );
+          if (
+            target.roleId !== old.roleId ||
+            target.duty !== reviewedDuty(old.permissions, p?.charter.reviewerCopies) ||
+            target.permissions.length !== old.permissions.length ||
+            target.permissions.some((k) => !old.permissions.includes(k))
+          )
             throw changed();
           next = {
             ...next,

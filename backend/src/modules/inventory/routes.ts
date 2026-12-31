@@ -100,6 +100,7 @@ inventoryRoutes.use('/categories', categoryRoutes);
 inventoryRoutes.use('/items', itemRoutes);
 inventoryRoutes.use('/locations', locationRoutes);
 // Resolve only after authentication. Master-data access stays under its own routes.
+const guard = (res: Response) => res.locals.auth?.stockGuard;
 const sites = (res: Response) => stockSites(res.locals.auth?.stockSites);
 inventoryRoutes.use((_req, res, next) => {
   if (res.locals.auth) sites(res);
@@ -236,7 +237,13 @@ inventoryRoutes.post(
   async (_req, res) => {
     const body = res.locals.validated?.body as OpeningStockInput;
     checkSite(sites(res), body.locationId);
-    const result = await createStockAction('OPENING', body, actorId(res), permissions(res));
+    const result = await createStockAction(
+      'OPENING',
+      body,
+      actorId(res),
+      permissions(res),
+      guard(res),
+    );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -248,7 +255,13 @@ inventoryRoutes.post(
   async (_req, res) => {
     const body = res.locals.validated?.body as OpeningStockBatchInput;
     for (const line of body.lines) checkSite(sites(res), line.locationId);
-    const result = await createStockAction('OPENING_BATCH', body, actorId(res), permissions(res));
+    const result = await createStockAction(
+      'OPENING_BATCH',
+      body,
+      actorId(res),
+      permissions(res),
+      guard(res),
+    );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -259,7 +272,13 @@ inventoryRoutes.post(
   validate({ body: openingStockImportSchema }),
   async (_req, res) => {
     const body = res.locals.validated?.body as OpeningStockImportInput;
-    const result = await createOpeningImport(body, actorId(res), permissions(res), sites(res));
+    const result = await createOpeningImport(
+      body,
+      actorId(res),
+      permissions(res),
+      sites(res),
+      guard(res),
+    );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -271,7 +290,13 @@ inventoryRoutes.post(
   async (_req, res) => {
     const body = res.locals.validated?.body as AdjustmentInput;
     checkSite(sites(res), body.locationId);
-    const result = await createStockAction('ADJUSTMENT', body, actorId(res), permissions(res));
+    const result = await createStockAction(
+      'ADJUSTMENT',
+      body,
+      actorId(res),
+      permissions(res),
+      guard(res),
+    );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -284,11 +309,15 @@ inventoryRoutes.post(
     const body = res.locals.validated?.body as TransferStockInput;
     checkSite(sites(res), body.fromLocationId);
     checkSite(sites(res), body.toLocationId);
-    const result = await transfer({
-      ...body,
-      postedBy: actorId(res),
-      idempotencyKey: idempotencyKey(req),
-    });
+    const recheck = guard(res);
+    const result = await transfer(
+      {
+        ...body,
+        postedBy: actorId(res),
+        idempotencyKey: idempotencyKey(req),
+      },
+      recheck && (async (_movements, session) => recheck(session)),
+    );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -306,6 +335,7 @@ inventoryRoutes.post(
       { movementId: params.movementId, reason: body.reason },
       actorId(res),
       permissions(res),
+      guard(res),
     );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
@@ -350,7 +380,12 @@ inventoryRoutes.post(
   async (_req, res) => {
     const params = res.locals.validated?.params as z.infer<typeof requestParams>;
     await assertActionSite(res, params.requestId);
-    const result = await approveStockAction(params.requestId, actorId(res), permissions(res));
+    const result = await approveStockAction(
+      params.requestId,
+      actorId(res),
+      permissions(res),
+      guard(res),
+    );
     res.json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -373,6 +408,7 @@ inventoryRoutes.post(
       actorId(res),
       permissions(res),
       body.reason,
+      guard(res),
     );
     res.json({ data: stockResponse(permissions(res), result), meta: {} });
   },
@@ -390,7 +426,12 @@ inventoryRoutes.post(
   async (_req, res) => {
     const params = res.locals.validated?.params as z.infer<typeof requestParams>;
     await assertActionSite(res, params.requestId);
-    const result = await postStockAction(params.requestId, actorId(res), permissions(res));
+    const result = await postStockAction(
+      params.requestId,
+      actorId(res),
+      permissions(res),
+      guard(res),
+    );
     res.status(201).json({ data: stockResponse(permissions(res), result), meta: {} });
   },
 );
@@ -470,7 +511,7 @@ inventoryRoutes.post(
     const body = res.locals.validated?.body as z.infer<typeof freezeStockCountSchema>;
     checkSite(sites(res), body.locationId);
     res.status(201).json({
-      data: stockResponse(permissions(res), await freezeStockCount(body, actorId(res))),
+      data: stockResponse(permissions(res), await freezeStockCount(body, actorId(res), guard(res))),
       meta: {},
     });
   },
@@ -485,7 +526,10 @@ inventoryRoutes.patch(
     await assertCountSite(res, countId);
     const body = res.locals.validated?.body as z.infer<typeof enterStockCountSchema>;
     res.json({
-      data: stockResponse(permissions(res), await enterStockCount(countId, body, actorId(res))),
+      data: stockResponse(
+        permissions(res),
+        await enterStockCount(countId, body, actorId(res), guard(res)),
+      ),
       meta: {},
     });
   },
@@ -502,7 +546,7 @@ inventoryRoutes.patch(
     res.json({
       data: stockResponse(
         permissions(res),
-        await enterSerialStockCount(countId, body, actorId(res)),
+        await enterSerialStockCount(countId, body, actorId(res), guard(res)),
       ),
       meta: {},
     });
@@ -518,7 +562,10 @@ inventoryRoutes.post(
     const { countId } = res.locals.validated?.params as z.infer<typeof countParams>;
     await assertCountSite(res, countId);
     res.json({
-      data: stockResponse(permissions(res), await approveStockCount(countId, actorId(res))),
+      data: stockResponse(
+        permissions(res),
+        await approveStockCount(countId, actorId(res), guard(res)),
+      ),
       meta: {},
     });
   },
@@ -534,7 +581,10 @@ inventoryRoutes.post(
     await assertCountSite(res, countId);
     const { reason } = res.locals.validated?.body as z.infer<typeof rejectStockCountSchema>;
     res.json({
-      data: stockResponse(permissions(res), await rejectStockCount(countId, actorId(res), reason)),
+      data: stockResponse(
+        permissions(res),
+        await rejectStockCount(countId, actorId(res), reason, guard(res)),
+      ),
       meta: {},
     });
   },
@@ -549,7 +599,10 @@ inventoryRoutes.post(
     const { countId } = res.locals.validated?.params as z.infer<typeof countParams>;
     await assertCountSite(res, countId);
     res.status(201).json({
-      data: stockResponse(permissions(res), await postStockCount(countId, actorId(res))),
+      data: stockResponse(
+        permissions(res),
+        await postStockCount(countId, actorId(res), guard(res)),
+      ),
       meta: {},
     });
   },

@@ -51,6 +51,7 @@ async function main(): Promise<void> {
 
   let prepared = false;
   const app = createApp({
+    operations: null,
     databaseReady: () => prepared && mongoose.connection.readyState === 1,
     logger,
     environment: env.NODE_ENV,

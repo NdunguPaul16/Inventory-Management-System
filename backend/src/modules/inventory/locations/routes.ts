@@ -10,6 +10,7 @@ import {
   type UpdateLocationInput,
 } from '@ims/shared';
 import { AppError } from '../../../lib/errors.js';
+import { permits } from '../visibility.js';
 import { requirePermission } from '../../../middleware/require-permission.js';
 import { validate } from '../../../middleware/validate.js';
 import { createLocation, getLocation, listLocations, updateLocation } from './service.js';
@@ -23,8 +24,12 @@ locationRoutes.get(
   requirePermission('inventory.locations.read'),
   validate({ query: masterDataQuerySchema }),
   async (_req, res) => {
+    const sites = res.locals.auth?.stockSites;
     res.json({
-      data: await listLocations(res.locals.validated?.query as MasterDataQuery),
+      data: await listLocations(
+        res.locals.validated?.query as MasterDataQuery,
+        sites === 'all' ? undefined : sites,
+      ),
       meta: {},
     });
   },
@@ -36,6 +41,8 @@ locationRoutes.get(
   validate({ params: paramsSchema }),
   async (_req, res) => {
     const { locationId } = res.locals.validated?.params as z.infer<typeof paramsSchema>;
+    const sites = res.locals.auth?.stockSites;
+    if (sites && !permits(sites, locationId)) throw AppError.notFound('Location not found');
     res.json({ data: await getLocation(locationId), meta: {} });
   },
 );

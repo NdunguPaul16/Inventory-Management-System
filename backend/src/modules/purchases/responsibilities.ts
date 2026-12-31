@@ -3,6 +3,7 @@ import { policyBoard, type PolicyCommand } from '@ims/shared';
 import type { AuthContext } from '../../middleware/require-permission.js';
 import { AuditLog } from '../audit/model.js';
 import { controller } from './enrollment.js';
+import { syncAssignments } from './operational-access.js';
 import { currentVersion, endGrants, savePolicy } from './commissioning.js';
 import {
   ensure,
@@ -48,6 +49,13 @@ export async function responsibilities(auth: AuthContext) {
       name: users.find((u) => String(u._id) === m.account)!.name,
     })),
     warehouses: sites.map((s) => ({ id: String(s._id), code: s.code, name: s.name })),
+    operations: p.charter.operations?.map((m) => ({
+      name: users.find((u) => String(u._id) === m.account)!.name,
+      duty: m.duty,
+      warehouses: m.sites.map((id) => sites.find((s) => String(s._id) === id)!.code),
+      permissions: m.permissions,
+    })),
+    reviewerCopies: p.charter.reviewerCopies,
     history: events
       .filter(
         (e) =>
@@ -108,6 +116,7 @@ export async function decidePolicy(auth: AuthContext, cmd: PolicyCommand) {
           next.state = 'active';
           next.decider = actor.id;
           next.startsAt = new Date().toISOString();
+          await syncAssignments(next, session, true);
         } else next.state = 'suspended';
       }
     }

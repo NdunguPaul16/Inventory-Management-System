@@ -97,6 +97,7 @@ it('keeps purchasing usable on interruption and enforces real sessions in develo
   expect(await configuredStorageReady(db)).toBe(true);
   const api = createApp({
     environment: 'development',
+    receiptStorageRehearsal: { db },
     logger: silentLogger,
     corsOrigins: [],
     trustedProxyCidrs: [],

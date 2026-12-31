@@ -27,6 +27,20 @@ export const policyCommand = z.discriminatedUnion('action', [
   }),
 ]);
 export type PolicyCommand = z.infer<typeof policyCommand>;
+export const operationalDuty = z.enum([
+  'clerk',
+  'stockReviewer',
+  'observer',
+  'receiver',
+  'inspector',
+]);
+export const operationalLabels = {
+  clerk: 'Stock clerk',
+  stockReviewer: 'Stock approver',
+  observer: 'Stock verifier',
+  receiver: 'Receiving clerk',
+  inspector: 'Receiving approver',
+} as const;
 export const policyBoard = z.discriminatedUnion('available', [
   z.strictObject({ available: z.literal(false) }),
   z.strictObject({
@@ -39,6 +53,17 @@ export const policyBoard = z.discriminatedUnion('available', [
     selection: policySelection.nullable(),
     startsAt: z.iso.datetime().nullable(),
     people: z.array(z.strictObject({ id, name: z.string(), duty: responsibility })),
+    operations: z
+      .array(
+        z.strictObject({
+          name: z.string(),
+          duty: operationalDuty,
+          warehouses: z.array(z.string()),
+          permissions: z.array(z.string()),
+        }),
+      )
+      .optional(),
+    reviewerCopies: z.array(z.string()).optional(),
     warehouses: z.array(z.strictObject({ id, code: z.string(), name: z.string() })),
     history: z.array(
       z.strictObject({ event: z.string(), at: z.iso.datetime(), version: revision }),

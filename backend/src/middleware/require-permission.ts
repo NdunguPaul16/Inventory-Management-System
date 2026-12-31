@@ -1,13 +1,15 @@
-import type { StockSites } from '../modules/inventory/visibility.js';
+import type { StockGuard, StockSites } from '../modules/inventory/visibility.js';
 import type { RequestHandler } from 'express';
 import type { AuthUser } from '@ims/shared';
 import type { Types } from 'mongoose';
-import type { Verification } from '../modules/purchases/policy.js';
+import type { Verification, OperationalTrust } from '../modules/purchases/policy.js';
 import { AppError } from '../lib/errors.js';
 
 export interface AuthContext {
   stockSites?: StockSites;
+  stockGuard?: StockGuard;
   review?: Verification;
+  operations?: OperationalTrust;
   sessionId?: string | undefined;
   userId: string | Types.ObjectId;
   permissions: readonly string[];

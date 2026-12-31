@@ -22,12 +22,24 @@ import { salesRoutes } from './modules/sales/routes.js';
 import { supplierRoutes } from './modules/suppliers/routes.js';
 import { orderRoutes } from './modules/purchases/routes.js';
 import { receivingRoutes } from './modules/receiving/routes.js';
-import { isolatedReview, type Verification } from './modules/purchases/policy.js';
+import {
+  isolatedReview,
+  denied,
+  type OperationalTrust,
+  type Verification,
+} from './modules/purchases/policy.js';
+import {
+  assignStock,
+  eligibleOperator,
+  restrictUser,
+} from './modules/purchases/operational-access.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { authenticate } from './middleware/authenticate.js';
 import type { AuthConfig } from './modules/auth/service.js';
 
 export interface AppOptions {
+  operations?: OperationalTrust | null;
+  receiptStorageRehearsal?: Pick<CommercialTrial, 'db'>;
   experienceTrial?: Pick<CommercialTrial, 'db'> & { accounts: ReadonlySet<string> };
   reportTrialAccount?: string;
   stockAssignment?: StockAssignment;
@@ -46,6 +58,19 @@ export interface AppOptions {
 const REQUEST_ID_HEADER = 'x-request-id';
 
 export function createApp(options: AppOptions): Express {
+  if (
+    (options.environment !== 'test' && options.stockAssignment) ||
+    (options.operations &&
+      (options.stockAssignment ||
+        options.purchasingReview ||
+        options.commercialReview ||
+        options.experienceTrial))
+  )
+    throw new Error('Operational assignments cannot use trial providers.');
+  if (options.receiptStorageRehearsal) {
+    if (options.environment !== 'development' || options.operations !== undefined) throw denied();
+    isolated(options.receiptStorageRehearsal);
+  }
   const app = express();
   app.set('trust proxy', options.trustedProxyCidrs.length ? options.trustedProxyCidrs : false);
 
@@ -103,18 +128,43 @@ export function createApp(options: AppOptions): Express {
   app.use(authenticate(options.auth));
 
   const api = Router();
+  if (options.operations) {
+    const trust = options.operations;
+    api.use(async (_req, res, next) => {
+      const auth = res.locals.auth;
+      if (auth) {
+        auth.operations = trust;
+        await assignStock(auth);
+        if (res.locals.authUser)
+          res.locals.authUser = restrictUser(res.locals.authUser, auth.permissions);
+      }
+      next();
+    });
+  } else if (options.environment !== 'test') {
+    api.use('/purchase-orders', (_req, res, next) => (res.locals.auth ? next(denied()) : next()));
+    api.use('/goods-received-notes', (_req, res, next) => {
+      if (!res.locals.auth) return next();
+      // Only the isolated O01 compatibility test supplies legacy grants.
+      if (!options.receiptStorageRehearsal) return next(denied());
+      isolated(options.receiptStorageRehearsal);
+      next();
+    });
+  }
   const trial = options.experienceTrial;
   api.use(
     '/auth',
     authRoutes(
       options.auth,
       options.loginLimiter,
-      options.environment === 'test' && trial
-        ? (id) => {
-            isolated(trial);
-            return trial.accounts.has(id);
-          }
-        : undefined,
+      options.operations
+        ? eligibleOperator(options.operations)
+        : options.environment === 'test' && trial
+          ? (id) => {
+              isolated(trial);
+              return trial.accounts.has(id);
+            }
+          : undefined,
+      options.operations,
     ),
   );
   api.use('/users', userRoutes);

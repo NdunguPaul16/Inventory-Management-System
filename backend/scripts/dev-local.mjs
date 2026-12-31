@@ -185,6 +185,7 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
       store.connect(),
     );
     const app = createApp({
+      operations: null,
       logger,
       environment: 'development',
       corsOrigins: [origin],

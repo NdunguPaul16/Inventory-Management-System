@@ -1,9 +1,12 @@
-import { Types } from 'mongoose';
+import { Types, type ClientSession } from 'mongoose';
 import { AppError } from '../../lib/errors.js';
 import { PostingRequest, StockMovement } from './engine/models.js';
 
 export type StockSites = 'all' | readonly string[];
 export type StockAssignment = (userId: string) => StockSites | undefined;
+// The route has checked the requested sites. Recheck that exact authority in
+// the transaction that changes stock, including retries and original makers.
+export type StockGuard = (session: ClientSession, makers?: readonly string[]) => Promise<void>;
 
 // Only the trusted application composition can provide scope. Never derive it from a role,
 // a client-selected site, purchasing enrollment or a wildcard.

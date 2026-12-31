@@ -9,6 +9,8 @@ import { Location } from '../inventory/locations/model.js';
 import { endPurchasingSessions, inspectOrders, orderStorage, revokeEnrollment } from './storage.js';
 import {
   charter,
+  directory,
+  roleKeys,
   checkStructure,
   ensure,
   installed,
@@ -21,6 +23,7 @@ import {
   type Policy,
   type Verification,
 } from './policy.js';
+import { syncAssignments } from './operational-access.js';
 
 export function currentVersion(observed: number, expected: number) {
   if (observed !== expected)
@@ -60,6 +63,7 @@ export async function savePolicy(
   return { state: p.state, version: p.version };
 }
 export async function endGrants(p: Policy, session: ClientSession, actorId: string) {
+  await syncAssignments(p, session, false);
   for (const m of p.charter.members) {
     if (m.duty === 'buyer' || m.duty === 'orderReviewer') {
       await revokeEnrollment({ _id: m.account }, actorId, session);
@@ -103,8 +107,8 @@ export async function commission(
         entityId: policyKey,
         $or: [
           { 'metadata.snapshot.charter.reference': input.reference },
-          { 'metadata.snapshot.charter.signatory': { $in: input.members.map((m) => m.person) } },
-          { 'metadata.snapshot.charter.witness': { $in: input.members.map((m) => m.person) } },
+          { 'metadata.snapshot.charter.signatory': { $in: directory(input).map((m) => m.person) } },
+          { 'metadata.snapshot.charter.witness': { $in: directory(input).map((m) => m.person) } },
         ],
       }).session(session)),
     );
@@ -127,12 +131,13 @@ export async function commission(
       ),
     );
     const bindings = [...(old?.bindings ?? [])];
-    for (const entry of input.members) {
+    for (const entry of directory(input)) {
       const known = bindings.find((m) => m.account === entry.account);
       if (known) {
         ensure(
           isDeepStrictEqual(entry, known) &&
-            old?.charter.members.some((m) => m.account === entry.account),
+            old &&
+            directory(old.charter).some((m) => m.account === entry.account),
         );
       } else bindings.push(entry);
     }
@@ -159,7 +164,7 @@ export async function commission(
     ensure(makers.every((id) => bindings.some((m) => m.account === id)));
     await validateDirectory(next, session);
     await sitesFor(next, session);
-    const members = input.members;
+    const members = directory(input);
     const accounts = members.map((m) => m.account);
     // Serialize initial verification with other edits to the pre-provisioned identities.
     const locked = await User.updateMany(
@@ -168,7 +173,7 @@ export async function commission(
       { session, timestamps: false },
     );
     ensure(locked.modifiedCount === accounts.length);
-    const roles = [...new Set(members.map((m) => m.role))];
+    const roles = [...new Set(members.flatMap(roleKeys))];
     const lockedRoles = await Role.updateMany(
       { _id: { $in: roles } },
       { $inc: { __v: 1 } },
@@ -181,7 +186,7 @@ export async function commission(
       { session, timestamps: false },
     );
     ensure(locations.modifiedCount === input.sites.length);
-    for (const prior of old?.charter.members ?? []) {
+    for (const prior of old ? directory(old.charter) : []) {
       if (!accounts.includes(prior.account)) {
         await endPurchasingSessions(prior.account, session);
         await User.updateOne({ _id: prior.account }, { $set: { isActive: false } }, { session });
@@ -201,13 +206,13 @@ export async function protectDirectory(
   const p = await installed(session);
   if (!p) return;
   if ('role' in change) {
-    ensure(!p.bindings.some((m) => m.role === change.role));
+    ensure(!p.bindings.some((m) => roleKeys(m).includes(change.role)));
     return;
   }
   if ('account' in change) {
     if (!p.bindings.some((m) => m.account === change.account)) return;
     ensure(change.deactivate);
-    if (!p.charter.members.some((m) => m.account === change.account)) return;
+    if (!directory(p.charter).some((m) => m.account === change.account)) return;
   } else if (!p.charter.sites.includes(change.site)) return;
   if (p.state === 'revoked' || p.state === 'suspended') return;
   await endGrants(p, session, actorId);

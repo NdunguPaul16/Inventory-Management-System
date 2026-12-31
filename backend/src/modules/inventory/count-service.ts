@@ -1,4 +1,4 @@
-import { siteFilter, type StockSites } from './visibility.js';
+import { siteFilter, type StockGuard, type StockSites } from './visibility.js';
 import { Decimal } from 'decimal.js';
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import type {
@@ -112,12 +112,13 @@ async function assertBookUnchanged(count: StockCountDoc, session?: ClientSession
   }
 }
 
-export async function freezeStockCount(input: FreezeInput, actorId: string) {
+export async function freezeStockCount(input: FreezeInput, actorId: string, guard?: StockGuard) {
   const itemId = id(input.itemId, 'itemId');
   const locationId = id(input.locationId, 'locationId');
   const actor = id(actorId, 'actorId');
   try {
     return await inTransaction(async (session) => {
+      await guard?.(session);
       const item = await Item.findById(itemId).session(session);
       if (!item || !item.isActive || item.type === 'SERVICE')
         throw AppError.notFound('Active stocked item not found');
@@ -178,9 +179,15 @@ export async function freezeStockCount(input: FreezeInput, actorId: string) {
   }
 }
 
-export async function enterStockCount(countId: string, input: EntryInput, actorId: string) {
+export async function enterStockCount(
+  countId: string,
+  input: EntryInput,
+  actorId: string,
+  guard?: StockGuard,
+) {
   const actor = id(actorId, 'actorId');
   return inTransaction(async (session) => {
+    await guard?.(session);
     const count = await findCount(countId, session);
     if (count.mode === 'SERIAL') throw AppError.badRequest('Use serial entry for this count');
     if (count.status !== 'FROZEN') throw AppError.conflict('Count entry is already submitted');
@@ -220,6 +227,7 @@ export async function enterSerialStockCount(
   countId: string,
   input: SerialEntryInput,
   actorId: string,
+  guard?: StockGuard,
 ) {
   const actor = id(actorId, 'actorId');
   const serialNumbers = input.serialNumbers.map((serial) => serial.trim().toUpperCase()).sort();
@@ -230,6 +238,7 @@ export async function enterSerialStockCount(
     throw AppError.badRequest('Serial numbers must be non-empty and unique');
   }
   return inTransaction(async (session) => {
+    await guard?.(session);
     const count = await findCount(countId, session);
     if (count.mode !== 'SERIAL')
       throw AppError.badRequest('Count is not for a serial-tracked item');
@@ -267,10 +276,15 @@ export async function enterSerialStockCount(
   });
 }
 
-export async function approveStockCount(countId: string, actorId: string) {
+function countMakers(count: StockCountDoc) {
+  return [String(count.frozenBy), ...(count.countedBy ? [String(count.countedBy)] : [])];
+}
+
+export async function approveStockCount(countId: string, actorId: string, guard?: StockGuard) {
   const actor = id(actorId, 'actorId');
   return inTransaction(async (session) => {
     const count = await findCount(countId, session);
+    await guard?.(session, countMakers(count));
     if (count.status !== 'PENDING_APPROVAL')
       throw AppError.conflict('Count is not pending approval');
     if (count.countedBy?.equals(actor) || count.frozenBy.equals(actor))
@@ -295,10 +309,16 @@ export async function approveStockCount(countId: string, actorId: string) {
   });
 }
 
-export async function rejectStockCount(countId: string, actorId: string, reason: string) {
+export async function rejectStockCount(
+  countId: string,
+  actorId: string,
+  reason: string,
+  guard?: StockGuard,
+) {
   const actor = id(actorId, 'actorId');
   return inTransaction(async (session) => {
     const count = await findCount(countId, session);
+    await guard?.(session, countMakers(count));
     if (!['FROZEN', 'PENDING_APPROVAL', 'APPROVED'].includes(count.status))
       throw AppError.conflict('Count cannot be rejected in its current state');
     const before = publicCount(count);
@@ -322,7 +342,7 @@ export async function rejectStockCount(countId: string, actorId: string, reason:
   });
 }
 
-export async function postStockCount(countId: string, actorId: string) {
+export async function postStockCount(countId: string, actorId: string, guard?: StockGuard) {
   const actor = id(actorId, 'actorId');
   const count = await StockCount.findById(id(countId, 'countId'));
   if (!count) throw AppError.notFound('Stock count not found');
@@ -336,6 +356,7 @@ export async function postStockCount(countId: string, actorId: string) {
 
   const finish = async (movementIds: Types.ObjectId[], session: ClientSession) => {
     const current = await findCount(countId, session);
+    await guard?.(session, countMakers(current));
     if (current.status !== 'APPROVED' || !current.approvedBy?.equals(actor))
       throw AppError.conflict('Count changed while posting');
     const before = publicCount(current);

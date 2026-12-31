@@ -11,6 +11,7 @@ import {
 import { AppError } from '../../lib/errors.js';
 import type { AuthContext } from '../../middleware/require-permission.js';
 import { purchasingActor } from '../purchases/authority.js';
+import { governed, receivingDuty, requireActive } from '../purchases/policy.js';
 import { inspectOrders } from '../purchases/storage.js';
 import { User } from '../users/model.js';
 import { Session } from '../auth/model.js';
@@ -184,6 +185,21 @@ export async function scope(auth: AuthContext, session?: ClientSession) {
   requireReceipt(parsed.success);
   const grant = parsed.data;
   const { warehouseId, permissions, roleId } = grant;
+  const policy = await governed(auth, session);
+  if (policy) {
+    const selection = await requireActive(policy, session);
+    const entry = policy.charter.operations?.find((m) => m.account === actor);
+    requireReceipt(
+      entry &&
+        receivingDuty(entry) &&
+        entry.role === roleId &&
+        entry.person === grant.person &&
+        entry.sites[0] === warehouseId &&
+        policy.startsAt === grant.validFrom.toISOString() &&
+        selection.expiresAt === grant.until.toISOString() &&
+        isDeepStrictEqual(entry.permissions, permissions),
+    );
+  }
   requireReceipt(
     grant.active && grant.validFrom.getTime() <= Date.now() && grant.until.getTime() > Date.now(),
   );
