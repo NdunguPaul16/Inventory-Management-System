@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 31 December 2026 · One opening and one recovery point
+
+A clerk may click twice after losing a connection. Returning the original movement for the same request solves one problem. Uploading the same sheet with a new request number solves nothing. The reviewed sheet and warehouse identify the business operation. Manual, batch and import routes must check the same evidence inside the same transaction. The first submission wins. Recover the original request before doing anything else.
+
+Four pieces at KES 8.05 should enter the ledger as 4 × 805 = 3,220 cents. Entering 805 as shillings would inflate the opening by a factor of 100. Changing the input currency unit clears the field and the preview shows the exact value the reviewer should compare. A warning about a fractional cent requires a check against the original sheet.
+
+A readable backup can still contain incorrect balances or active login sessions. First compare the restored copy with the source. Then independently total the movements and remaining FIFO layers against the signed register. Revoke copied sessions before reconnecting. A restore time measures how long the exercise took. A recovery point indicates how much committed history survived. Neither number tells us whether someone actually received a real incident alert.
+
 ## 31 December 2026 · Why a role is only part of warehouse access
 
 An employee can have permission to transfer stock and still lack permission for the destination. Check both stores before moving anything. To approve an opening, compare the verified people behind the two accounts. A second login can belong to the same person.

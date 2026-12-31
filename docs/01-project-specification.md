@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## O03 and O04 · one disposable stock day
+
+The independently verified operational mandate can pin one private opening sheet by digest. The trusted server supplies the sheet. Neither the digest nor the sheet comes from the operator. Match its dated Nairobi window, unique reference, warehouse, complete set of stock items, SKUs, base units, conversions, quantities, KES prices and independently extended integer cents. For this pilot accept only verified untracked goods with a positive valuation and exact whole-cent extensions. Exclude historical unit warnings, serials, batches and previous movement at the site. Recheck inside each request, approval and posting transaction. Keep rejected requests and permit rejection after cutoff. Recover a committed post by the same request. A second load requires a new independently reviewed scope.
+
+Keep existing cents entry and spreadsheet columns. The operator may instead enter KES with up to two decimals. Show both measures and the line value before submission. Use the existing cost grant for saved figures. Simple and Advanced retain the same warnings, actions and calculations. Keep the established non-pilot FIFO rules.
+
+The recovery exercise must use that day's actual disposable closing state. Compare records and storage definitions, access withdrawal, every export page, order fulfillment, audit links, movements, balances, reservations and FIFO. Invalidate sessions on the isolated restore before any reopening. Keep all operational activation and custody decisions separate. See the [rehearsal record](stage-11-operational-acceptance.md#coordinated-o03-and-o04).
+
 ## Operational O02 · access contract for the fictional pilot
 
 Stock and Purchasing can use a single independently verified roster. The server supplies the expected reference and a verifier for recent, action-specific authentication. A coordinator proposes named buyers, order reviewers, site and expiry. A different access reviewer sees the complete preverified operational assignment, including all sites and copy rights, before deciding. No client supplies verified-person evidence or edits the roster. The policy snapshot, approval, session revocation and receipt authorities share a transaction. Individual purchase grants still require separate request and approval.

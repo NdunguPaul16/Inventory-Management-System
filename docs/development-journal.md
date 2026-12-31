@@ -1,5 +1,15 @@
 # Development journal
 
+## 31 December 2026 · Coordinated O03 and O04
+
+Started at `00d5177` in `inventory-category-review` on `work/stage-12-category-review`. Offline doctor passed. The candidate and open draft PR matched. The scope was one supervised fictional exercise. The real register stays authoritative.
+
+**O03.** Reusing a posting key protects a retry but leaves a second request possible. Added a trusted opening sheet digest to the optional operational policy. Manual, batch and import checks share the existing transaction guard and separation of duties. Preserve exact cents, show KES and line values and stop a denomination change from reinterpreting typed digits. The first-use lock can update item timestamps, so compare the actual identity, conversion and tracking evidence. The signed fixture rejected altered evidence and simultaneous duplicate requests.
+
+**O04.** Reused the same closing ledger and export pages. Verified an encrypted copy and isolated restore, compared raw stock and purchase records, invalidated copied sessions and interrupted an uncommitted write. Authentication and all independent comparisons passed on reconnect. Only the isolated copy was changed. [Recorded evidence and limits](stage-11-operational-acceptance.md#coordinated-o03-and-o04) distinguish the local alert receiver from a monitored service. Independent operator sign-off and separate commissioning decisions come next.
+
+**Local verification.** Backend and recovery `b1569ac`, operator interface `7a457ab`. All 1,055 previous tests and two new interface cases passed. The separate MongoDB Tools round trip, stock index checks and release-content scan passed. The rehearsal used private fictional evidence only. The stock register remains authoritative.
+
 ## 31 December 2026 · Operational O02
 
 **Published and verified.** The normal fast-forward from `d4a807b` delivered `78e277b`, `386bf48` and [a968b20](https://github.com/NdunguPaul16/Inventory-Management-System/commit/a968b2075db8a90f540e80bdcada3c171cea7351) to `integration/phase-3.1-release-candidate`. GitHub and the open draft PR matched. [Push #247](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52920762896) and [PR #248](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52920766698) each passed 165 shared, 602 backend and 288 frontend tests plus five stock-index checks, lint, formatting, type checks and production build. The [draft's checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) track the subsequent evidence-only commit. The working register remains authoritative. No release or commissioning.

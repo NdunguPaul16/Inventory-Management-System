@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 31 December 2026 · O03 and O04 coordinated rehearsal boundary
+
+Class D, limited to the approved authenticated disposable exercise. A stock clerk and a different reviewer need one independently checked opening and a recoverable two-site close. A request retry key alone cannot distinguish a second submission of the same paper sheet. Test a frozen, signed fictional sheet at request, approval and posting under the O02 transaction fence. Compare the same closing register after isolated recovery. Keep the integer-cent contract and legacy entry path, offer an explicit KES conversion preview and retain all existing permissions. No persistent charter, schema, launcher, FIFO rule, security provider or live grant changes. Keep the operational register authoritative. A real signing process, recovery targets and commissioning remain owner decisions.
+
+The clerk enters a business reference. A trusted test verifier signs the evidence using an ephemeral key, verifies it and supplies a digest through the existing offline policy. A digest identifies the document. It cannot establish the signer's identity. Real key custody, proofing and sign-off need separate authorization. The transaction fence serializes requests from every opening route. Duplicates that race must see the winning request on retry. Ledger checks ignore only the current transaction's newly created movements. Check the actual SKU and conversion snapshot because the engine's first-use lock itself updates the item timestamp.
+
+One isolated snapshot and one independent register reduce comparison errors. Stop on differences. Never enable a restored login automatically. Keep the original database unchanged. Payment, accounting, specialized tracking, provider and hosted monitoring work remain separate.
+
 ## 31 December 2026 · O02 implementation decision
 
 Extend the existing audited purchasing policy with optional reviewed assignments. Use the policy version and transaction fence to serialize business changes with access changes. Store receiving grants in the existing authority collection. Compare person, role, site, exact permissions, start and expiry at use. Missing scope denies stock. Site-bound access never derives from Admin. The original O01 receipt fixture must explicitly identify its authenticated temporary database in development. Neither shipped entry point provides it. The commissioning writer still requires isolation.
