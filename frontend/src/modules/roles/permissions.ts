@@ -156,6 +156,8 @@ const descriptions = new Map([
   ['purchasing.orders.submit', 'Submit purchase orders'],
   ['purchasing.orders.approve', 'Approve independent purchase orders'],
   ['purchasing.orders.reject', 'Reject independent purchase orders'],
+  ['purchasing.audit.read', 'Review purchase order history'],
+  ['purchasing.orders.export', 'Print and export purchase orders'],
 ]);
 export function permissionLabel(code: string) {
   if (descriptions.has(code)) return descriptions.get(code)!;

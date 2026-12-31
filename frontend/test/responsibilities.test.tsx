@@ -29,6 +29,7 @@ function setup(
   permissions: string[] = [state === 'pending' ? accessControls.review : accessControls.request],
   conflict = false,
   eligible = false,
+  assigned = false,
 ) {
   const user = testUser(permissions);
   if (eligible) user.advancedExperience = true;
@@ -53,6 +54,17 @@ function setup(
             { id: orderReviewer, name: 'Sample reviewer', duty: 'orderReviewer' },
           ],
           warehouses: [{ id: site, name: 'Central store', code: 'WH' }],
+          ...(assigned && {
+            operations: [
+              {
+                name: 'Sample clerk',
+                duty: 'clerk',
+                warehouses: ['WH', 'RIVER'],
+                permissions: ['inventory.balances.read', 'inventory.transfers.post'],
+              },
+            ],
+            reviewerCopies: [poPermissions.export],
+          }),
           history: [
             { at: '2025-05-19T09:00:00.000Z', version: 7, event: 'purchase.policy.commission' },
           ],
@@ -104,6 +116,24 @@ function setup(
     },
   };
 }
+it('keeps warehouse scope and exact responsibilities visible before independent approval', async () => {
+  const { posts } = setup('pending', undefined, false, true, true);
+  const region = await screen.findByRole(
+    'region',
+    { name: 'Warehouse assignments' },
+    lazyRouteWait,
+  );
+  for (const mode of ['Simple', 'Advanced']) {
+    await userEvent.click(screen.getByRole('radio', { name: mode }));
+    expect(region).toHaveTextContent('Sample clerk · Stock clerk');
+    expect(region).toHaveTextContent('WH, RIVER');
+    expect(region).toHaveTextContent('View stock balances · Post stock transfers');
+    expect(region).toHaveTextContent(
+      'Additional order reviewer rights · Print and export purchase orders',
+    );
+  }
+  expect(posts).toEqual([]);
+});
 it.each(['standard', 'active'] as const)(
   'keeps the %s purchasing configuration independent of the experience',
   async (state) => {

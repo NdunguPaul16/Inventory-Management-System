@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Card, PageHeader } from '../../../components/Card';
+import { ExperienceDetails } from '../../../components/Experience';
 import { useAuth } from '../../auth/auth-context';
 import { runReconciliation, type ReconciliationResult } from '../api/reconciliation';
 
@@ -45,8 +46,8 @@ export function StockReconciliationPage() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-600">
-            Run this check after stock posting has settled. Review any difference before taking a
-            corrective action.
+            Finish posting, then check your assigned warehouses. Compare each item with the signed
+            stock register before closing the day.
           </p>
           <button
             type="button"
@@ -57,6 +58,25 @@ export function StockReconciliationPage() {
             {busy ? 'Checking stock…' : 'Run reconciliation'}
           </button>
         </div>
+        <ExperienceDetails title="How to verify the daily close">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
+            <li>
+              Match opening quantities, receipts, both transfer legs and signed adjustments by
+              warehouse.
+            </li>
+            <li>
+              Compare the balance with posted movements and the units remaining in FIFO layers.
+            </li>
+            <li>
+              {showValues
+                ? 'Compare all three KES values, even when quantities match.'
+                : 'Ask an authorized valuation reviewer to check costs separately.'}
+            </li>
+            <li>
+              Trace differences to the original document and recount before requesting a correction.
+            </li>
+          </ol>
+        </ExperienceDetails>
         {error && (
           <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
             {error}
@@ -76,7 +96,12 @@ export function StockReconciliationPage() {
             {!showValues && (
               <p>Quantity comparison only. Financial reconciliation requires valuation access.</p>
             )}
-            {result.differences.length === 0 ? (
+            {result.checked === 0 && !result.differences.length ? (
+              <p role="status">
+                No stock records were checked. Confirm the assigned warehouses and opening records
+                before closing.
+              </p>
+            ) : result.differences.length === 0 ? (
               <p className="mt-2 rounded-lg bg-green-50 p-3 text-sm text-green-800">
                 {showValues ? 'No differences found.' : 'No quantity differences found.'}
               </p>
@@ -87,7 +112,12 @@ export function StockReconciliationPage() {
                   {result.differences.length === 1 ? '' : 's'} found. Investigate before posting
                   more corrections.
                 </p>
-                <div className="mt-4 overflow-x-auto">
+                <div
+                  role="region"
+                  aria-label="Stock differences"
+                  tabIndex={0}
+                  className="mt-4 max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-blue-700"
+                >
                   <table className="min-w-[920px] w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">

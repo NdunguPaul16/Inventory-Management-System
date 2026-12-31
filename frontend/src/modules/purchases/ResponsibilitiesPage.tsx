@@ -6,6 +6,7 @@ import {
   accessBoard,
   policyBoard,
   policyState,
+  operationalLabels,
   type PolicyBoard,
   type PolicyCommand,
 } from '@ims/shared';
@@ -14,6 +15,7 @@ import { Card, PageHeader } from '../../components/Card';
 import { ApiRequestError } from '../../lib/api';
 import { localTime, ordersPath } from './access';
 import { responsibilityLabels } from './responsibility-labels';
+import { permissionLabel } from '../roles/permissions';
 import { button, field, primary } from './OrderEditor';
 
 const endpoint = ordersPath + '/responsibilities';
@@ -124,6 +126,30 @@ function Responsibilities({
         }
       >
         <div className="space-y-4 text-sm text-slate-700">
+          {board.operations && (
+            <section aria-label="Warehouse assignments" className="space-y-2">
+              <h2 className="font-semibold">Warehouse assignments included in this decision</h2>
+              <p>
+                Check each person, site and permission before approval. Withdrawal also ends these
+                assignments. Sign in again after approval.
+              </p>
+              {board.operations.map((entry, i) => (
+                <div key={i} className="rounded border p-2 break-words">
+                  <strong>
+                    {entry.name} · {operationalLabels[entry.duty]}
+                  </strong>
+                  <p>{entry.warehouses.join(', ')}</p>
+                  <p>{entry.permissions.map(permissionLabel).join(' · ')}</p>
+                </div>
+              ))}
+              {board.reviewerCopies && (
+                <p>
+                  Additional order reviewer rights ·{' '}
+                  {board.reviewerCopies.map(permissionLabel).join(' · ')}
+                </p>
+              )}
+            </section>
+          )}
           <dl className="grid gap-3 sm:grid-cols-2">
             {(
               [

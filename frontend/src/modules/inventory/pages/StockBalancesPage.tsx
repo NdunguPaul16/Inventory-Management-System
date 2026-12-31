@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Card, PageHeader } from '../../../components/Card';
+import { ExperienceDetails } from '../../../components/Experience';
 import { formatDateTime } from '../../../lib/format';
 import { useAuth } from '../../auth/auth-context';
 import { canAccess } from '../../auth/permissions';
@@ -93,6 +94,15 @@ export function StockBalancesPage() {
         }
       />
       <Card>
+        <ExperienceDetails title="Check stock by warehouse">
+          <p className="mb-3 text-sm text-slate-700">
+            Search for an item or enter a warehouse code. Compare each location in its own base
+            unit.
+            {canValue && ' FIFO value reflects the remaining stock layers in KES.'}
+            {canExport &&
+              ' Each Excel copy covers the current page. Include every page in your daily review.'}
+          </p>
+        </ExperienceDetails>
         <form onSubmit={submitSearch} className="mb-4 grid gap-3 sm:grid-cols-2">
           <div>
             <label
