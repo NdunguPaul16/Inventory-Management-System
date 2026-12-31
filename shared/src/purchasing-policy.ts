@@ -28,6 +28,7 @@ export const policyCommand = z.discriminatedUnion('action', [
 ]);
 export type PolicyCommand = z.infer<typeof policyCommand>;
 export const operationalDuty = z.enum([
+  'catalogue',
   'clerk',
   'stockReviewer',
   'observer',
@@ -35,6 +36,7 @@ export const operationalDuty = z.enum([
   'inspector',
 ]);
 export const operationalLabels = {
+  catalogue: 'Product and supplier registration',
   clerk: 'Stock clerk',
   stockReviewer: 'Stock approver',
   observer: 'Stock verifier',

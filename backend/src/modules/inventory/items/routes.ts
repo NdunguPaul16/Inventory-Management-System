@@ -68,6 +68,7 @@ itemRoutes.post(
       res.locals.validated?.body as CreateItemInput,
       String(actorId),
       canReadCategories(res),
+      res.locals.auth?.stockGuard,
     );
     res.status(201).json({ data: item, meta: {} });
   },

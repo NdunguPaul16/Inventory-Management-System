@@ -1,5 +1,6 @@
 import mongoose, { type ClientSession, type mongo } from 'mongoose';
 import { isDeepStrictEqual } from 'node:util';
+import type { Proof } from './operating-proof.js';
 import {
   z,
   accessControls,
@@ -89,6 +90,7 @@ export function ensure(value: unknown): asserts value {
 export interface OperationalTrust {
   reference: string;
   openingSheet?: unknown;
+  forDecision?: (proof?: Proof) => Verification['secondFactor'];
   secondFactor: Verification['secondFactor'];
 }
 // The server must supply both independent evidence and a fresh action-bound factor.
@@ -149,6 +151,13 @@ const stockRead = [
 ];
 const stock = (...keys: string[]) => [...stockRead, ...keys].map((k) => 'inventory.' + k);
 const allowed = {
+  catalogue: [
+    'inventory.items.read',
+    'inventory.items.create',
+    'inventory.locations.read',
+    'suppliers.read',
+    'suppliers.create',
+  ],
   clerk: stock(
     'opening.request',
     'adjustments.request',
@@ -193,7 +202,7 @@ function validateOperations(p: Policy) {
           ? 'control'
           : m.duty === 'observer'
             ? 'observer'
-            : ['buyer', 'clerk', 'receiver'].includes(m.duty)
+            : ['buyer', 'clerk', 'receiver', 'catalogue'].includes(m.duty)
               ? 'prepare'
               : 'approve';
     if (operating) ensure(!duties.has(m.person) || duties.get(m.person) === side);

@@ -176,10 +176,16 @@ export async function findPotentialDuplicates(query: SupplierDuplicateQuery) {
   }));
 }
 
-export async function createSupplier(input: SupplierCreateInput, actorId: string) {
+import type { StockGuard } from '../inventory/visibility.js';
+export async function createSupplier(
+  input: SupplierCreateInput,
+  actorId: string,
+  recheck?: StockGuard,
+) {
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      await recheck?.(session);
       const [supplier] = await Supplier.create([assignNormalized(input)], { session });
       if (!supplier) throw new Error('Supplier was not created');
       const created = publicSupplier(supplier);

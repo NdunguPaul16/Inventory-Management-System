@@ -52,6 +52,7 @@ supplierRoutes.post(
     const supplier = await createSupplier(
       res.locals.validated!.body as z.infer<typeof supplierCreateSchema>,
       actorId(res.locals.auth?.userId),
+      res.locals.auth?.stockGuard,
     );
     res.status(201).json({ data: supplier, meta: {} });
   },

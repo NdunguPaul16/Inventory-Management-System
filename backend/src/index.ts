@@ -1,3 +1,4 @@
+import { readMandate, verifyRuntime } from './modules/purchases/operating-proof.js';
 import { createApp } from './app.js';
 import mongoose from 'mongoose';
 import { appInfo } from './config/app-info.js';
@@ -16,6 +17,9 @@ async function main(): Promise<void> {
   loadEnvFile();
   const env = parseEnv(process.env);
   const logger = createLogger(env);
+  const handoff = await readMandate();
+  if (handoff && (env.NODE_ENV !== 'development' || !env.MONGODB_URI))
+    throw new Error('Local operating target required');
   let redisStore: ReturnType<typeof createRedisRateLimitStore> | undefined;
   if (env.AUTH_RATE_LIMIT_REDIS_URL) {
     try {
@@ -51,7 +55,7 @@ async function main(): Promise<void> {
 
   let prepared = false;
   const app = createApp({
-    operations: null,
+    operations: handoff?.operations ?? null,
     databaseReady: () => prepared && mongoose.connection.readyState === 1,
     logger,
     environment: env.NODE_ENV,
@@ -99,6 +103,7 @@ async function main(): Promise<void> {
       }
       if (!(await auditReady(db, logger))) return;
       if (stopInMemoryDb) await seedDefaultRoles({ initialOnly: true });
+      await verifyRuntime(db, handoff);
       prepared = true;
     })
     .catch(() =>

@@ -5,6 +5,7 @@ import type { TestProject } from 'vitest/node';
 declare module 'vitest' {
   export interface ProvidedContext {
     mongoUri: string;
+    operatingUsers: Record<'standard' | 'compact', { database: string; pwd: string }>;
   }
 }
 
@@ -13,12 +14,18 @@ declare module 'vitest' {
  * not a standalone mongod: multi-document transactions require one.
  */
 export default async function setup(project: TestProject) {
-  const { endpoint, stop } = await isolatedReplica();
+  const profile = () => ({
+    database: 'test_' + randomBytes(4).toString('hex'),
+    pwd: randomBytes(32).toString('hex'),
+  });
+  const operatingUsers = { standard: profile(), compact: profile() };
+  const { endpoint, stop } = await isolatedReplica(Object.values(operatingUsers));
+  project.provide('operatingUsers', operatingUsers);
   project.provide('mongoUri', endpoint.href);
   return stop;
 }
 
-export async function isolatedReplica() {
+export async function isolatedReplica(profiles: { database: string; pwd: string }[] = []) {
   const secret = () => randomBytes(32).toString('hex');
   const password = secret();
   const replSet = await MongoMemoryReplSet.create({
@@ -31,6 +38,12 @@ export async function isolatedReplica() {
         customRootPwd: secret(),
         keyfileContent: secret(),
         extraUsers: [
+          ...profiles.map(({ database, pwd }) => ({
+            database,
+            pwd,
+            createUser: 'trial_operator',
+            roles: [{ role: 'readWrite', db: database }],
+          })),
           {
             database: 'admin',
             createUser: 'fixture_runner',

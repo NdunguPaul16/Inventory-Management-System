@@ -80,11 +80,18 @@ export async function getItem(itemId: string, readCategories: boolean) {
   return (await withCategories([item], readCategories))[0];
 }
 
-export async function createItem(input: CreateItemInput, actorId: string, readCategories: boolean) {
+import type { StockGuard } from '../visibility.js';
+export async function createItem(
+  input: CreateItemInput,
+  actorId: string,
+  readCategories: boolean,
+  recheck?: StockGuard,
+) {
   if (input.categoryId !== undefined && !readCategories) throw AppError.forbidden();
   const session = await mongoose.startSession();
   try {
     const created = await session.withTransaction(async () => {
+      await recheck?.(session);
       if (input.categoryId) await reserveActiveCategory(input.categoryId, session);
       const [item] = await Item.create([input], { session });
       if (!item) throw new Error('Item was not created');

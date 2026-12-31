@@ -51,7 +51,10 @@ const clerkRights = stock(
   'costs.read',
 );
 
-export async function fixture(mode: Charter['mode'] = 'standard') {
+export async function fixture(
+  mode: Charter['mode'] = 'standard',
+  prepare?: (input: Charter, sheet: unknown) => Promise<NonNullable<AppOptions['operations']>>,
+) {
   const db = mongoose.connection.db!;
   disposable(db);
   expect((await db.command({ connectionStatus: 1 })).authInfo.authenticatedUsers).toHaveLength(1);
@@ -122,6 +125,7 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
       ...(extra ? { costRole: String(extra._id) } : {}),
       person: randomUUID(),
       login,
+      credentials,
       permissions,
     };
   }
@@ -134,13 +138,19 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
       .post('/api/v1' + path)
       .set('Authorization', token)
       .send(body);
-  const catalogue = await (
-    await identity('Catalogue', [
-      ...stock('items.create', 'items.read', 'locations.create', 'locations.read'),
-      'suppliers.create',
-      'suppliers.read',
-    ])
-  ).login();
+  const setup = await identity('Catalogue setup', [
+    ...stock('items.create', 'items.read', 'locations.create', 'locations.read'),
+    'suppliers.create',
+    'suppliers.read',
+  ]);
+  const catalogue = await setup.login();
+  const registrar = prepare
+    ? await identity('Catalogue', [
+        ...stock('items.create', 'items.read', 'locations.read'),
+        'suppliers.create',
+        'suppliers.read',
+      ])
+    : setup;
   const warehouse = async (code: string) =>
     (
       await post(catalogue, inv + '/locations', {
@@ -185,6 +195,12 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
   };
   options.operations!.openingSheet = sheet;
   const admin = await identity('System', ['*'], 'Admin');
+  if (prepare) {
+    const { Session } = await import('../src/modules/auth/model.js');
+    await User.updateOne({ _id: setup.account }, { $set: { isActive: false } });
+    await Session.updateMany({ userId: setup.account }, { $set: { revokedAt: new Date() } });
+    await get(catalogue, inv + '/items').expect(401);
+  }
   const author = await identity('Coordinator', [accessControls.request]);
   const control = await identity('Security', [accessControls.review]);
   const buyer = await identity('Buyer', [...purchasingDuties.Buyer]);
@@ -302,6 +318,7 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
     reviewerCopies: [...copies],
     operations: [
       op(clerk, 'clerk'),
+      ...(prepare ? [op(registrar, 'catalogue')] : []),
       ...(!compact ? [op(single, 'clerk', [a]), op(observer, 'observer')] : []),
       op(manager, 'stockReviewer'),
       op(receiver, 'receiver', [a]),
@@ -325,7 +342,8 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
   };
   const pre = await clerk.login();
   await get(pre, inv + '/balances').expect(403);
-  await commission(verifier, 'commission', 0);
+  if (prepare) options.operations = await prepare(data, sheet);
+  else await commission(verifier, 'commission', 0);
   await get(pre, inv + '/balances').expect(401);
   const coordinator = await author.login(),
     independent = await control.login();
@@ -350,6 +368,7 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
     get,
     post,
     catalogue,
+    registrar,
     a,
     b,
     admin,

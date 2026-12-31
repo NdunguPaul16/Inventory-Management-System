@@ -23,6 +23,7 @@ import {
   type Policy,
   type Verification,
 } from './policy.js';
+import { readMandate } from './operating-proof.js';
 import { syncAssignments } from './operational-access.js';
 
 export function currentVersion(observed: number, expected: number) {
@@ -80,6 +81,22 @@ export async function commission(
 ) {
   isolatedReview(review);
   const input = charter.parse(await review.attest(kind, version));
+  return prepare(input, kind, version);
+}
+
+// Offline only. Pin the exact privately confirmed package again immediately before use.
+export async function prepareSigned(reference: string) {
+  const db = mongoose.connection.db;
+  const handoff = await readMandate();
+  ensure(db && handoff && handoff.input.reference === reference);
+  await handoff.target(db);
+  return prepare(handoff.input, handoff.kind, handoff.input.version);
+}
+async function prepare(
+  input: Policy['charter'],
+  kind: 'commission' | 'recover' | 'transition',
+  version: number,
+) {
   currentVersion(input.version, version);
   const now = Date.now();
   ensure(
@@ -87,7 +104,7 @@ export async function commission(
       now - Date.parse(input.verifiedAt) <= 300000 &&
       Date.parse(input.until) > now,
   );
-  ensure((await inspectOrders(review.db)) === 'ready');
+  ensure((await inspectOrders(mongoose.connection.db!)) === 'ready');
   return mongoose.connection.transaction(async (session) => {
     ensure(
       Date.now() - Date.parse(input.verifiedAt) <= 300000 && Date.parse(input.until) > Date.now(),

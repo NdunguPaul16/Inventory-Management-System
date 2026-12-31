@@ -21,6 +21,8 @@
     "categories:apply": "node --import tsx backend/scripts/category-upgrade.mjs",
     "orders:check": "node --import tsx backend/scripts/order-local.mjs",
     "pilot:check": "node --import tsx backend/scripts/pilot-local.mjs",
+    "operations:plan": "node --import tsx backend/scripts/operations-local.mjs",
+    "operations:prepare": "node --import tsx backend/scripts/operations-local.mjs",
     "orders:initialize": "node --import tsx backend/scripts/order-upgrade.mjs",
     "dev:check": "node --import tsx backend/scripts/dev-local.mjs",
     "admin:local": "node --import tsx backend/scripts/admin-local.mjs",

@@ -139,6 +139,16 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
     checkRuntimeDatabase(db),
   );
   const { createApp } = await import('../src/app.ts');
+  const { readMandate, verifyRuntime } =
+    await import('../src/modules/purchases/operating-proof.ts');
+  const handoff = await checkedRead(
+    'RUNTIME_TRUST - verify independent signatures, active directory and local target.',
+    async () => {
+      const signed = await readMandate();
+      await verifyRuntime(db, signed);
+      return signed;
+    },
+  );
   const { parseEnv } = await import('../src/config/env.ts');
   const { loginRateLimiter } = await import('../src/modules/auth/rate-limit.ts');
   const { createRedisRateLimitStore } =
@@ -185,7 +195,7 @@ export async function launch(db, { webPort = 5173, apiPort = 4000 } = {}, openRe
       store.connect(),
     );
     const app = createApp({
-      operations: null,
+      operations: handoff?.operations ?? null,
       logger,
       environment: 'development',
       corsOrigins: [origin],
