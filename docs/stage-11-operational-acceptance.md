@@ -37,7 +37,9 @@ The four primary keys and seven secondary indexes bring 21/58 to 25/69. [Canonic
 | Stock-index checks | 5/5 | Separate authenticated disposable index fixtures. |
 | Release content | 4/4 | Checked the built shared, server and web output for required entries and forbidden fixture markers. |
 
-Doctor, type checks, lint, format and production builds passed. Full and production dependency audits reported zero vulnerabilities. GitHub results are tracked separately on [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2).
+Doctor, type checks, lint, format and production builds passed. Full and production dependency audits reported zero vulnerabilities.
+
+**Independent GitHub evidence at `06dfb01`.** [Push #243](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52905045622) and [PR #244](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52905051196) each passed 1,051 workspace and five stock-index tests. Local launcher and release-content checks are separate. Both jobs warned that cache, checkout and setup-node v4 target Node 20 and ran under Node 24. Keep the existing workflow maintenance task separate. [PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) remains a draft.
 
 ### Failure handling and limits
 
