@@ -1,5 +1,13 @@
 # Decisions Log
 
+## 31 December 2026 · O05B.1 decisions
+
+- Keep the authorization policy in its existing audited store. A private, independently signed file pins the target, duty keys, exact charter and optional sheet. Both launchers verify it. The existing isolated writer remains isolated. The new offline path shares its checked transaction. Pre-provisioning, changing people, recovery and installation are separate approvals.
+- Keep one login per duty. Treat catalogue registration as a preparation duty, disjoint from independent approval. Reuse the transaction fence on bound item and supplier creation. Deactivate the separate setup identity after site setup. No permission union, role switching or production trust anchor.
+- Use the existing login audit and a fresh action-specific controller signature. Bind each decision to the session digest, charter reference, person, account, policy version and validated command. Submission is explicit. A stale or changed decision must start over. Keep emergency withdrawal available.
+- Keep shared experience controls. Direct task links reduce menu navigation. Both presentations retain warnings and calculations. A selector never adds access.
+- Separate a disposable recovery benchmark from off-device loss evidence. The commissioning contract and approval order are recorded in [stock acceptance](phase-2-stock-acceptance.md#o05b1-commissioning-decision).
+
 ## 31 December 2026 · O05B.1 impact before implementation
 
 Class D, authorized development and disposable verification only. Let real warehouse duties use reviewed, independently signed operational evidence through the existing services. Default to no operating authority. Keep provisioning offline, challenge access decisions, preserve distinct credentials and person-level separation and retain the isolated writer restrictions. Do not activate any real identity, install storage, change history, weaken the stock controls or commission a pilot. Treat duty switching, new identity rules and changes to grant scope as separate decisions. Test fail-closed startup, expired and altered evidence, revocation and a connected desktop and mobile workflow. Review the supplier and catalogue boundary separately from physical stock.

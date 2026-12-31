@@ -1,5 +1,104 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## O05B.1 commissioning decision
+
+31 December 2026. **Hold live activation, opening stock and Day 1.** This decision
+supersedes the implementation gaps in the original O05 proposal below. Keep the
+stock register authoritative. Continue using the existing review worktree. A
+checkout or a passing test does not change the already-running launcher.
+
+### Decision sequence
+
+| Gate and approval | Permitted action only after that approval | Evidence required to progress |
+| --- | --- | --- |
+| Recovery rehearsal and custody | Confirm a primary and second authorized custodian, independent key recovery, private off-device destination, retention and alert recipients. Approve any costs separately. | Simulate loss of the original device. Restore a tagged, encrypted Inventory-only copy elsewhere, compare original checksums and ledger evidence, invalidate restored sessions, prove the two-hour and 15-minute limits and both recipients' acknowledgments. |
+| Storage only | Freeze clients, obtain a fresh unchanged private preflight and restore, rehearse the exact write on that isolated copy, separately approve the storage transaction in the table below. | Start at 21/58. Add only four empty collections and eleven indexes including four native indexes. End at 25/69 with exact validators, named indexes and no changed historical data. No accounts, permissions, policy or opening. |
+| Catalogue correction | Verify the single private item, its version, no movements or related pending business decisions, and the original conversion before granting an authorized editor a separate change window. | Use the existing versioned item edit to change only the quantity-prefixed label to BUNDLE. Preserve factor 10, PCS, SKU, tracking, preferences and all other fields. Compare one new item.update audit before/after and unchanged balances, layers and prior audits. On mismatch, conflict or stock history, stop. Never rewrite history. |
+| Warehouses and identities | Approve exact warehouse IDs, roster, credentials, role contents, financial visibility and withdrawal procedure privately. No initial grant through an Admin wildcard. | Review MAIN and BRANCH as active warehouses. Verify setup-only access removed and its sessions revoked. Recheck every role and both independent people outside the operating directory. |
+| Private authorization | Independently witness the exact time-limited package. Approve preparing the policy as a separate operation. Confirm no live clients. | Check the prepared version and audit. Sign in fresh. A proposes, B independently approves. Repeat separately for each purchase enrollment. Verify old-session denial, issuer and witness custody, warehouse restrictions, live verifier, suspension and recovery drill. |
+| Opening batches | Approve the signed Main and Branch registers separately with exact quantities, KES source costs, item IDs and cutoffs. No amounts have been accepted. | Match each complete site register to a separate mandate. Verify the first site after switching. Keep expired, duplicated, disputed, serialized, batch or fractional-cent exceptions on hold. Never infer an opening from a missing balance. |
+| Shadow start, then cutover | Approve the dated five-day window separately. Preserve the existing daily exercise schedule and stopping rules below. | Both sides sign every daily quantity, value and audit comparison. Owner and employees complete the walkthroughs. Require a separate explicit decision after five accepted days before the application can become authoritative. |
+
+**Storage failure drill.** The fixture-only transaction uses local read concern,
+majority commit durability and the shared validator and index definitions. Interrupt
+after all four DDL steps and compare the original snapshot. In a future guarded live
+runner, bind approval to the precise revision, backup fingerprint, target and exclusive
+window. Inspect an uncertain outcome before any retry. Leave a committed extension
+disabled on failure, retain the original and use a separate restore for analysis.
+There is no live receiving migration command in this increment.
+
+**Recovery evidence card.** Retain the latest committed reference before loss,
+last proven recoverable reference and its timestamp, detection and isolation time,
+restore completion, session revocation, reconciliation completion, both acknowledgments
+and owner release time. Measure elapsed time from loss through independent sign-off.
+RPO is the gap from loss back to the latest proven recoverable point. A completed
+copy alone proves neither. Use the retention and five-minute monitoring schedule
+below. At ten minutes of lag alert both custodians. Stop if the next check could
+breach 15 minutes or if evidence, decryption or the second copy is unavailable.
+Reconcile all entries since the recovered point to the existing register. A restored
+collection can have a new UUID. Do not reuse the original authorization package
+on a replacement database. Require independent recovery and renewed binding first.
+
+### Operational authorization contract
+
+The existing ten sign-ins remain the Compact proposal. Use A's two credentials, B's
+one, C's **four** including dedicated catalogue, and D's three as listed below.
+The setup-only identity is outside this roster and must be deactivated before use.
+C's catalogue assignment permits only inventory.items.read, inventory.items.create,
+inventory.locations.read, suppliers.read and suppliers.create. It cannot edit prior
+master data, set up warehouses or post stock. Items and suppliers are shared master
+data. Site-specific stock still requires its own authorization. The proposal
+assumes no unreviewed, overlapping legacy roles. Inspect those separately. Ordinary
+administrator catalogue maintenance remains a separate existing capability.
+
+To reduce sign-in effort now, use the new Overview tasks and distinct duty labels.
+A later **one identity with one active duty** proposal would require fresh verification
+on switch, revoking the previous session, clearing cached screens, an audited
+active-duty grant and person-level conflict checks across accounts and history.
+Do not pool permissions. Four people still need independent approval and external
+witnessing. No role switch, shared credential or one-person exception is approved.
+Simple and Advanced are presentation choices only.
+
+**Private handoff for a future approved operator.** Keep the file and keys out of
+source control, browser storage and logs. Use an access-controlled encrypted
+location outside all checkouts. Restrict environment management to the deployment
+custodian. Keep independent public pins in INVENTORY_SIGNER_KEY and
+INVENTORY_WITNESS_KEY, separate from INVENTORY_OPERATIONS_FILE. The file has claim,
+signature, countersignature and an optional private sheet matching the signed digest.
+Use the exact UTF-8 serialization returned by signingText in operating-proof.ts.
+Both external signers must independently inspect the parsed content. Use canonical
+base64 Ed25519 SPKI public keys and detached signatures. Four distinct keys are
+required including the two controller devices. The application holds no private keys.
+
+Bind purpose inventory.operations.v1, local database, sole application account,
+replica, purchase authority collection UUID, kind and charter version, separate
+coordinator and reviewer keys and the mandate without its derived reference.
+The private mandate lists verified people, current account and role IDs,
+permissions, sites, prior ownership checks and expiry. Preparation requires proof
+at most five minutes old. The signed installer reuses the commissioning transaction
+and a reference derived from the signed bytes. This writes a prepared policy,
+history and session invalidation, increments the existing concurrency versions
+and can retire superseded identities during approved recovery. Review affected
+accounts before recovery or transition. It never creates roles or employees.
+
+The local operations:plan command is a private non-writing signature, storage,
+target and version check. A plan is not a grant. The separate operations:prepare
+entry point requires the exact reference at an interactive terminal. **Do not
+execute it during development.** It cannot activate the prepared policy.
+The signed launch requires matching installed policy, audit, directory and sites.
+With no configured trust an uncommissioned installation retains the guarded
+catalogue experience. Missing trust on a commissioned directory stops readiness.
+Restart under supervision for package changes. Suspend access immediately on
+device loss or suspected compromise. Removing a file is not immediate revocation.
+
+For non-emergency decisions, sign in within five minutes. Check the exact action
+on the independent device against the authorized site, account and policy version.
+Return only the one-time detached signature within 60 seconds. A changed action,
+session, account or version needs fresh evidence. Use the existing emergency
+suspension and withdrawal paths if a device is lost. Obtain a new witnessed
+package and re-enroll after containment. No production provider or live keys are
+configured. Production activation remains excluded.
+
 ## O05B.1 visibility audit
 
 31 December 2026. Baseline df4b22f. Compared the published navigation, AppLayout,

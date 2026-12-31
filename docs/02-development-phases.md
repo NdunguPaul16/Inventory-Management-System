@@ -1,5 +1,11 @@
 # Development Phases
 
+## 31 December 2026 · O05B.1
+
+Stock and Purchasing remains an internal milestone within the Trading MVP. Implemented signed, non-activating local preparation, guarded runtime verification, dedicated catalogue registration, approval challenges and duty-aware shortcuts. [Commissioning](phase-2-stock-acceptance.md#o05b1-commissioning-decision) remains blocked. Next prove independent credentials, recovery on a different device, two-custodian alerts and the reviewed target in an isolated rehearsal. Require separate approvals for storage, catalogue correction, warehouse and employee provisioning, operating authority, opening registers, supervised O05C and eventual O05D cutover.
+
+Keep all phases 0–10, customer trading, reporting, supplier settlement, returns, fiscal integration, imports, documents, workshop, manufacturing, KYC, Finance, Accounting and POS. Preserve the shared architecture in [Issue 3](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). No new price, tax, posting, settlement or accounting policy.
+
 ## 31 December 2026 · O05A and O05B
 
 **Assessment and [proposal](phase-2-stock-acceptance.md#o05-commissioning-proposal) only.** Two independently reviewed fictional site openings reconciled. Prioritize a separately approved isolated rehearsal of a real trust handoff and off-device recovery within agreed limits. In parallel obtain private verified registers, roster and site scope. O05C awaits separate commissioning and pilot approval. O05D requires five reconciled days and separate owner acceptance. Retain the sequence, modules and shared architecture below.

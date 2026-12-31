@@ -1,5 +1,17 @@
 # Learning notes — repository and scope reconciliation
 
+## O05B.1 · 31 December 2026
+
+**Why menus can mislead.** A role explains what someone may do. A warehouse assignment limits where. A currently approved policy proves the assignment can still be used. A shortcut checks availability, then the server checks the operation again. A buyer cannot approve an order by selecting Advanced.
+
+**Why two verification steps.** A signed package binds who is eligible to which installation. A short-lived signature binds the specific decision now being made to the current login. Changing the warehouse or reusing yesterday's session invalidates that decision. Independent personal custody of the signing devices still needs human verification.
+
+**Why a lock and a marker.** The marker identifies one session. A separate operating-system lock gives only one replacement the right to inspect it. A live response or an uncertain error requires stopping. A missing endpoint and unchanged valid marker let one launcher recover after an abrupt exit.
+
+**Why use a restricted database account in tests.** A replica administrator can set up storage, which can mask missing privileges. The rehearsal now reconnects as a database-specific application account before verifying, preparing and using authority. It also checks rejection of the broader setup account.
+
+**Why count recovery from the last proven record.** A successful copy can omit recent transactions. Compare the recovered references, quantities and FIFO values to independently signed sources. Record both the actual time to verify and the measured gap in recovered transactions.
+
 ## 31 December 2026 · Two independent opening sheets
 
 A signature proves which quantities someone reviewed. A different warehouse or unit conversion changes that evidence. Keep one complete sheet per site. Finish and check the first, withdraw its mandate and review the next separately. Look up an uncertain posting by its original reference before doing anything else.

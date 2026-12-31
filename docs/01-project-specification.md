@@ -1,5 +1,11 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## O05B.1 · Operational boundary
+
+A signed local operating policy can be prepared offline after approval. Startup verifies the independently signed external package, the exact database identity and the current audited policy. Neither launcher prepares or activates authority. The ordinary configured server retains its local-target refusal. The guarded local launcher is the intended local entry point. Production cannot opt in through the development package.
+
+Assignment, approval and warehouse boundaries apply equally to Standard and Compact. Inventory access is checked on the server. Catalogue registration uses a dedicated profile with five exact rights. Supplier and item registration share the existing transaction services and recheck a bound operator before committing. The user interface retains all existing tasks and presents authorized shortcuts and an explicit challenge for decisions that require a fresh second factor. See the [operating contract](phase-2-stock-acceptance.md#operational-authorization-contract) for required evidence and [decision sequence](phase-2-stock-acceptance.md#decision-sequence) before use.
+
 ## O05 operating boundary
 
 Use the [commissioning proposal](phase-2-stock-acceptance.md#o05-commissioning-proposal) for the two-site pilot. A stable private comparison permits assessment only. Each location needs independently attested evidence with a unique reference, exact original unit definitions, positive quantities and exact integer-cent extensions. A single verified charter pins a single complete sheet. Withdraw before switching sheets and verify renewed access before posting. Preserve the prior ledger and all approval evidence. Neither mode selection nor system administration confers a site or a financial right. The existing register remains authoritative through separate cutover approval.

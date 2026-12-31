@@ -1,5 +1,22 @@
 # Development journal
 
+## 31 December 2026 · O05B.1 readiness and authorization
+
+Doctor passed before development in the existing review checkout. Started clean on df4b22f, matching draft PR 2 and CI 257/258. Reused the owner's existing read-only storage evidence and the private Main and Branch Excel templates. No repeat migration, password entry, live user change or stock posting.
+
+| Increment | Evidence and boundary |
+| --- | --- |
+| 9d2af42 · session recovery | Simulated abrupt exit initially left no successful replacement. One owner now wins. Only a non-writing probe of the prior running session. Six Windows launcher and recovery checks passed. |
+| 538ebc9 · signed access | Both development launchers verify the same signed package. Only an explicit offline action can prepare authority. Both configurations passed the same decision tests with separate fictional accounts and a database-specific application login. Pre-provisioning, real key custody and proofing remain gates. |
+| 7166ece · daily tasks | Overview adds authorized actions. Access decisions use a private one-minute verification prompt. Responsibilities 14/14. Connected Edge walkthrough passed at both widths with the final scoped account. No new browser switch or pooled privileges. |
+| 37d4bce · data protection | Compatibility 5/5 includes pre-commit abort and audited label-only edit on fictional data. Real records unchanged. Recovery card, approvals and sign-off in [commissioning decision](phase-2-stock-acceptance.md#o05b1-commissioning-decision). |
+
+Local final evidence totals 165 shared, 605 backend and 291 frontend, 1,061 with the prior 1,058 retained. Five stock-index cases passed separately. Type checks, zero-warning lint, formatting, production builds and four release-content checks passed. Both npm audits returned zero vulnerabilities. No security test removed or timeout changed.
+
+During development a shared database fixture seeded twice. Separate databases fixed that setup. A process clock change disturbed a database request, so the expiry test signs actually expired evidence instead. A first workspace run recorded 601/605 backend. Two new cases used a stale built duty enum during an edit and two existing commercial recovery cases reached the 30-second limit under concurrent work. Rebuilt shared, verified both scoped cases, then all 605 passed in one worker with original assertions. The commercial timeout cause is unproven. Latest isolated capture through restore took 4,290 ms and through reconnect and checks 4,572 ms. This is not a timed off-device drill.
+
+Review S04, O01 and O03 before operating. A principal can have several accounts but never approve their own business decision. Keep the signed registers, verifier device acceptance, custody, recovery, receiving extension, historical correction, independent commissioning and shadow pilot blocked pending their specific approvals. The existing register remains authoritative.
+
 ## 31 December 2026 · O05A and O05B
 
 **Publication and independent checks.** The release candidate and draft PR #2 matched [92f5f42](https://github.com/NdunguPaul16/Inventory-Management-System/commit/92f5f4284a1117a8dd2956e2f82f04eaffd39f73). [Push #255](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52968442465) and [PR #256](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52968444471) passed 165 shared, 603 backend, 290 frontend and five stock index checks each. The original 1,057 cases remain with one added case.
