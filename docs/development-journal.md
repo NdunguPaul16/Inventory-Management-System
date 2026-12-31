@@ -1,5 +1,11 @@
 # Development journal
 
+## 31 December 2026 · O05B.1 publication
+
+Published the five reviewed commits from df4b22f through [12c4a63](https://github.com/NdunguPaul16/Inventory-Management-System/commit/12c4a6304c12916be60206e652c470d6e6d65a6b) by normal fast-forward on integration/phase-3.1-release-candidate. Verified the remote SHA and [open draft PR 2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). [Push 259](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52989761676) and [PR 260](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52989767967) both passed. Each log confirms 165 shared, 605 backend, 291 frontend and five separate index checks. Both builds passed. The Node 20 action runtime warning remains for a separate workflow review. The workflow and provider configuration did not change.
+
+Publication makes the implementation available for review. No private package, credential, workbook, operational target, backup or signing key is included. Keep the operational register authoritative. Follow the [commissioning sequence](phase-2-stock-acceptance.md#decision-sequence) before any persistent work. See PR 2 for CI on this evidence-only follow-up.
+
 ## 31 December 2026 · O05B.1 readiness and authorization
 
 Doctor passed before development in the existing review checkout. Started clean on df4b22f, matching draft PR 2 and CI 257/258. Reused the owner's existing read-only storage evidence and the private Main and Branch Excel templates. No repeat migration, password entry, live user change or stock posting.
