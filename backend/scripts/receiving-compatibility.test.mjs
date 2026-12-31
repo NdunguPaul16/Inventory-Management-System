@@ -1,26 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { inspectCatalog } from './check-local.mjs';
 import { validateTarget, readPrior } from './diagnose-local.mjs';
 import { checkRuntimeDatabase } from './dev-local.mjs';
 
-// Only the digest is compared. Never report raw records, credentials or URIs.
-async function snapshot(db, exclude = []) {
-  const hash = createHash('sha256');
-  const entries = (await db.listCollections().toArray()).filter((e) => !exclude.includes(e.name));
-  let indexes = 0;
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    const c = db.collection(entry.name);
-    const keys = await c.listIndexes().toArray();
-    indexes += keys.length;
-    hash.update(JSON.stringify([entry.name, entry.info.uuid, entry.options, keys]));
-    for await (const row of c.find({}, { raw: true }).sort({ _id: 1 })) hash.update(row);
-  }
-  return { collections: entries.length, indexes, digest: hash.digest('hex') };
-}
+import { pilotAssessment, snapshot } from './pilot-local.mjs';
 async function readOnly(db, counts, exercise) {
   const before = await snapshot(db);
   assert.deepEqual([before.collections, before.indexes], counts);
@@ -144,6 +131,22 @@ test('[C] O01 compare order-only and receiving runtime guards on a private dispo
       idempotencyKey: randomUUID(),
     });
     await readOnly(db, [21, 58], async () => {
+      const report = await pilotAssessment(db);
+      assert.equal(report.receiving, 'absent');
+      assert.deepEqual(
+        [
+          report.users,
+          report.warehouses,
+          report.items,
+          report.unitWarnings,
+          report.balances,
+          report.layers,
+          report.movements,
+        ],
+        [1, 1, 1, 1, 1, 1, 1],
+      );
+      for (const privateField of [owner.email, owner.name, item.sku, site.code, String(actor._id)])
+        assert.equal(JSON.stringify(report).includes(privateField), false);
       assert.equal(await inspectOrders(db), 'ready');
       assert.equal(await inspectReceiving(db), 'absent');
       assert.equal(await configuredStorageReady(db), true);
@@ -164,6 +167,7 @@ test('[C] O01 compare order-only and receiving runtime guards on a private dispo
     const drift = async (counts) =>
       readOnly(db, counts, async () => {
         assert.equal(await inspectReceiving(db), 'drift');
+        await assert.rejects(pilotAssessment(db), /RUNTIME_CATALOG/);
         await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_CATALOG/);
         await assert.rejects(readPrior(db, undefined, true), /RECEIVING_SCHEMA/);
         assert.equal(await configuredStorageReady(db), false);
@@ -185,6 +189,11 @@ test('[C] O01 compare order-only and receiving runtime guards on a private dispo
     await readOnly(db, [25, 69], async () => {
       assert.equal(await inspectOrders(db), 'ready');
       assert.equal(await inspectReceiving(db), 'ready');
+      const report = await pilotAssessment(db);
+      assert.deepEqual(
+        [report.receiving, report.collections, report.indexes, report.receipts],
+        ['ready', 25, 69, 0],
+      );
       const catalog = await inspectCatalog(db);
       assert.equal(catalog.namespaceCount, 25);
       assert.equal(catalog.nonstandard.length, 0);

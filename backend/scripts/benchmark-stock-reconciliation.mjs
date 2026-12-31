@@ -6,9 +6,18 @@ import { URL } from 'node:url';
 import { clearInterval, setInterval } from 'node:timers';
 import mongoose, { Types } from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
-import { Item } from '../dist/modules/inventory/items/model.js';
-import { Location } from '../dist/modules/inventory/locations/model.js';
-import { CostLayer, StockBalance, StockMovement } from '../dist/modules/inventory/engine/models.js';
+import '../dist/app.js';
+import { configuredStorageReady } from '../dist/config/runtime-storage.js';
+import { auditReady } from '../dist/modules/audit/readiness.js';
+import { inspectCategories } from '../dist/modules/inventory/categories/readiness.js';
+import { seedDefaultRoles } from '../dist/modules/roles/service.js';
+import { orderStorage, layout as orders } from '../dist/modules/purchases/storage.js';
+import {
+  stores,
+  layout as receipts,
+  storeKeys,
+  validator,
+} from '../dist/modules/receiving/storage.js';
 import {
   getFifoLayers,
   listStockBalances,
@@ -17,11 +26,12 @@ import {
 
 // This is a local algorithm benchmark, not a staging acceptance run. The URI is
 // created here and cannot be supplied by an environment variable or argument.
-const SKU_COUNT = 1_000;
-const LOCATION_COUNT = 5;
-const LAYERS_PER_PAIR = 4;
-const MOVEMENTS_PER_PAIR = 20;
-const PAGED_PAIR_LAYERS = 75;
+const pilot = process.argv.includes('--pilot');
+const SKU_COUNT = pilot ? 25 : 1_000;
+const LOCATION_COUNT = pilot ? 2 : 5;
+const LAYERS_PER_PAIR = pilot ? 1 : 4;
+const MOVEMENTS_PER_PAIR = LAYERS_PER_PAIR * 5;
+const PAGED_PAIR_LAYERS = pilot ? 1 : 75;
 const REDUCED_PAIR_COUNT = PAGED_PAIR_LAYERS - LAYERS_PER_PAIR;
 const BATCH_SIZE = 1_000;
 const quantityOne = Types.Decimal128.fromString('1');
@@ -92,23 +102,44 @@ async function main() {
       ['27017', '27018'].includes(endpoint.port)
     )
       throw new Error('Expected a disposable local replica');
-    await mongoose.connect(uri, {
+    const login = {
       dbName,
       user: 'benchmark',
       pass,
       authSource: 'admin',
+      autoCreate: false,
       autoIndex: false,
-    });
-    const db = mongoose.connection.db;
-    if (!db) throw new Error('Local database unavailable');
-
-    await Promise.all([
-      Item.createIndexes(),
-      Location.createIndexes(),
-      StockBalance.createIndexes(),
-      CostLayer.createIndexes(),
-      StockMovement.createIndexes(),
-    ]);
+    };
+    const connect = async () => {
+      await mongoose.connect(uri, login);
+      const target = mongoose.connection.db;
+      if (
+        !target ||
+        target.databaseName !== dbName ||
+        Number(mongoose.connection.port) !== Number(endpoint.port) ||
+        (await target.command({ connectionStatus: 1 })).authInfo.authenticatedUsers.length !== 1
+      )
+        throw new Error('Expected an isolated benchmark login');
+      return target;
+    };
+    let db = await connect();
+    if (await db.listCollections().hasNext()) throw new Error('Expected empty benchmark storage');
+    // Prepare only the generated replica before timing a fresh connection. No runtime setup.
+    for (const model of Object.values(mongoose.models)) {
+      await model.createCollection();
+      await model.createIndexes();
+    }
+    for (const [key, indexes] of Object.entries(orders)) {
+      const collection = await db.createCollection(orderStorage(db)[key].collectionName);
+      await collection.createIndexes(indexes);
+    }
+    for (const key of storeKeys) {
+      const collection = await db.createCollection(stores(db)[key].collectionName, {
+        validator: validator(key),
+      });
+      if (receipts[key].indexes.length) await collection.createIndexes(receipts[key].indexes);
+    }
+    await seedDefaultRoles({ initialOnly: true });
     const itemIds = Array.from({ length: SKU_COUNT }, () => new Types.ObjectId());
     const locationIds = Array.from({ length: LOCATION_COUNT }, () => new Types.ObjectId());
     await db.collection('items').insertMany(
@@ -241,6 +272,22 @@ async function main() {
       throw new Error('Local benchmark fixture has an unexpected record count');
     }
 
+    await mongoose.disconnect();
+    const start = performance.now();
+    db = await connect();
+    const connected = performance.now();
+    await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+    if (
+      !(await configuredStorageReady(db)) ||
+      (await inspectCategories(db)) !== 'ready' ||
+      !(await auditReady(db, {
+        error: () => {
+          throw new Error('Audit storage requires review');
+        },
+      }))
+    )
+      throw new Error('Startup storage checks failed');
+    const ready = performance.now();
     let peakRss = process.memoryUsage().rss;
     const sampler = setInterval(() => {
       peakRss = Math.max(peakRss, process.memoryUsage().rss);
@@ -264,6 +311,25 @@ async function main() {
       throw new Error('Local benchmark ledger did not reconcile');
     }
 
+    const metrics = {
+      counts,
+      startup: {
+        connectionMs: Math.round(connected - start),
+        storageChecksMs: Math.round(ready - connected),
+        totalMs: Math.round(ready - start),
+      },
+      reconciliation: {
+        scanned,
+        checked: result.checked,
+        differences: result.differences.length,
+        elapsedMs,
+        peakProcessRssMiB: Math.round(peakRss / 1024 / 1024),
+      },
+    };
+    if (pilot) {
+      process.stdout.write(JSON.stringify(metrics) + '\n');
+      return;
+    }
     const itemId = itemIds[0];
     const locationId = locationIds[0];
     const skuSearch = 'LOCAL-VOLUME-0999';
@@ -417,14 +483,7 @@ async function main() {
       `${JSON.stringify({
         environment: 'local in-memory replica set',
         fixture: 'synthetic direct inserts; posting throughput not measured',
-        counts,
-        reconciliation: {
-          scanned,
-          checked: result.checked,
-          differences: result.differences.length,
-          elapsedMs,
-          peakProcessRssMiB: Math.round(peakRss / 1024 / 1024),
-        },
+        ...metrics,
         pages: {
           skuSearch: { returned: skuBalances.length, elapsedMs: skuSearchMs },
           locationSearch: {
