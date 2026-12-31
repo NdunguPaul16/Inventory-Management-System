@@ -2,6 +2,10 @@
 
 ## 31 December 2026 · O05A and O05B
 
+**Publication and independent checks.** The release candidate and draft PR #2 matched [92f5f42](https://github.com/NdunguPaul16/Inventory-Management-System/commit/92f5f4284a1117a8dd2956e2f82f04eaffd39f73). [Push #255](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52968442465) and [PR #256](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52968444471) passed 165 shared, 603 backend, 290 frontend and five stock index checks each. The original 1,057 cases remain with one added case.
+
+Follow-up `01c7396` strengthens that case. A quantity-only result cannot detect a value-only difference. D independently matched FIFO and movement costs with no valuation export right. Verified Main-only PO enrollment and exact GRN rights. Both focused exercises, types, lint, format, build and four release tests passed again. No dependency edits. Both private templates passed native Excel and PDF checks with fictional values. See [O05 evidence](stage-11-operational-acceptance.md#o05-operating-evidence) and [draft checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) for the follow-up. Keep operational trust, recovery, custody, site approval and all five days pending.
+
 Started with offline doctor in the authoritative review worktree at `a1f287b`. The candidate and draft PR #2 matched. Retained the prior 1,057 checks and evidence from CI 251–254. No application code, hosting, rights or persistent records changed.
 
 - `ced81f0` adds a private read-only pilot assessment and times disposable database readiness. Owner confirmed PASS/0. The two-site rehearsal and larger stress scan had zero differences. Local compatibility passed 3/3.

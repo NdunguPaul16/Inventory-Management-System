@@ -2,6 +2,12 @@
 
 ## O05 operating evidence
 
+**Focused follow-up.** The initial reviewer could inspect a request cost but lacked the underlying ledger evidence for an independent value check. In a refined four-person disposable binding give only the reviewer additional item, movement and FIFO read access. The reviewer checked both remaining layer values and movement costs independently. The clerk could not open layers. The reviewer could not export balances. Branch procurement enrollment failed, Main enrollment passed with independently approved, exact buyer and reviewer actions. Both Main GRN profiles matched their permitted actions. Omit the extra Branch visibility account from this roster. This rehearsal covered access, not a full second purchase cycle. The earlier Standard day's transaction evidence stands.
+
+**Private register templates.** One blank workbook per site, 30 lines each. Excel 16 recalculated fictional first and last lines. Two packs of ten plus one at KES 80.50 per pack gave 21 units at KES 8.05 and KES 169.05 extended. A separate 0.125 at KES 8.00 added KES 1.00. Changing pack cost then count gave totals of KES 190.00 and KES 199.00 after recount. Verified duplicate and differing count warnings, missing and zero costs, fractional cents and recovery. Blank and populated copies each fit a single landscape PDF page. Saved style, formula, print layout, structure and blank input checks passed. No physical print or actual balances. Keep registers private.
+
+Hold values beyond the template's precision and size limits for separate verification. A matched line and an arithmetic total do not validate master data, dates, proof of identity or signatures. Use a separate signed original. Verify formula integrity against the blank template before relying on a completed workbook.
+
 31 December 2026. [Commissioning decision](phase-2-stock-acceptance.md#o05-commissioning-proposal) remains on hold.
 
 - Owner ran the private `npm run pilot:check` and confirmed PASS, exit 0. Purchasing-only layout, receiving absent, unchanged records, an unresolved unit warning and no operating clearance. Keep the detailed private counts off GitHub. The [check](../backend/scripts/pilot-local.mjs) validates the local target, existing runtime checks, roles and unit warnings and compares raw records and definitions before and after. No write mode. Run under quiescence. Do not use it as a continuous monitor.
