@@ -3,6 +3,12 @@ import mongoose, { Types } from 'mongoose';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from './model.js';
+import { refuseNewOrderGrants } from '../purchases/authority.js';
+import { protectDirectory } from '../purchases/commissioning.js';
+import { revokeEnrollment, endPurchasingSessions } from '../purchases/storage.js';
+import { isPurchasingGrant } from '@ims/shared';
+import { User } from '../users/model.js';
+import { checkRoleCreation, checkRoleEdit, directoryActor } from '../users/delegation.js';
 
 export const DEFAULT_ROLES: Array<
   Pick<RoleDoc, 'name' | 'description' | 'permissions' | 'isSystem'>
@@ -14,6 +20,8 @@ export const DEFAULT_ROLES: Array<
     permissions: [
       'dashboard.read',
       'reports.read',
+      'inventory.items.read',
+      'inventory.locations.read',
       'inventory.balances.read',
       'inventory.layers.read',
       'inventory.movements.read',
@@ -28,6 +36,11 @@ export const DEFAULT_ROLES: Array<
       'inventory.movements.reverse.approve',
       'inventory.movements.reverse.post',
       'inventory.transfers.post',
+      'inventory.counts.read',
+      'inventory.counts.freeze',
+      'inventory.counts.enter',
+      'inventory.counts.approve',
+      'inventory.counts.post',
       'purchasing.approve',
       'sales.approve',
       'settings.read',
@@ -38,19 +51,31 @@ export const DEFAULT_ROLES: Array<
   {
     name: 'Purchasing Officer',
     description: 'Purchasing and import workflows',
-    permissions: ['suppliers.*', 'purchasing.*', 'inventory.balances.read'],
+    permissions: [
+      'suppliers.read',
+      'suppliers.create',
+      'suppliers.update',
+      'suppliers.activity.read',
+      'purchasing.*',
+      'inventory.balances.read',
+    ],
     isSystem: true,
   },
   {
     name: 'Storekeeper',
     description: 'Stock receiving, transfers and counts',
     permissions: [
+      'inventory.items.read',
+      'inventory.locations.read',
       'inventory.balances.read',
       'inventory.layers.read',
       'inventory.movements.read',
       'inventory.requests.read',
       'inventory.adjustments.request',
       'inventory.transfers.post',
+      'inventory.counts.read',
+      'inventory.counts.freeze',
+      'inventory.counts.enter',
       'deliveries.create',
       'deliveries.read',
     ],
@@ -101,10 +126,13 @@ function publicRole(role: RoleDoc) {
   };
 }
 
-export async function seedDefaultRoles(): Promise<void> {
+export async function seedDefaultRoles(options: { initialOnly?: boolean } = {}): Promise<void> {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      if (options.initialOnly && (await Role.exists({}).session(session))) {
+        throw new Error('Initial role setup requires an empty role collection');
+      }
       for (const definition of DEFAULT_ROLES) {
         const role = await Role.findOne({ name: definition.name }).session(session);
         if (!role) {
@@ -151,13 +179,17 @@ export async function listRoles() {
 }
 
 export async function createRole(input: CreateRoleInput, actorId: string) {
+  refuseNewOrderGrants(input.permissions);
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      const actor = await directoryActor(actorId, 'roles.create', session);
+      checkRoleCreation(actor, input.permissions);
       const [role] = await Role.create(
         [
           {
-            ...input,
+            name: input.name,
+            description: input.description,
             permissions: [...new Set(input.permissions)].sort(),
           },
         ],
@@ -187,6 +219,7 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      const actor = await directoryActor(actorId, 'roles.update', session);
       const role = await Role.findById(id).session(session);
       if (!role) throw AppError.notFound('Role not found');
       if (
@@ -195,9 +228,19 @@ export async function updateRole(id: string, input: UpdateRoleInput, actorId: st
       ) {
         throw AppError.badRequest('System role names and permissions cannot be changed');
       }
+      await checkRoleEdit(actor, role, input.permissions, session);
       const before = publicRole(role);
+      await protectDirectory({ role: String(role._id) }, actorId, session);
       if (input.name !== undefined) role.name = input.name;
       if (input.description !== undefined) role.description = input.description ?? undefined;
+      if (input.permissions !== undefined) {
+        refuseNewOrderGrants(input.permissions, role.permissions);
+        await revokeEnrollment({ roleId: id.toLowerCase() }, actorId, session);
+        if (role.permissions.some(isPurchasingGrant)) {
+          const members = await User.find({ roleIds: role._id }).select('_id').session(session);
+          for (const member of members) await endPurchasingSessions(String(member._id), session);
+        }
+      }
       if (input.permissions !== undefined)
         role.permissions = [...new Set(input.permissions)].sort();
       await role.save({ session });

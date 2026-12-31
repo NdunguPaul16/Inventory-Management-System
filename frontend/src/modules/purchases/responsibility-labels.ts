@@ -1,0 +1,16 @@
+export const responsibilityLabels = new Map<string, string>([
+  ['purchase.policy.commission', 'Purchasing identities verified'],
+  ['purchase.policy.recover', 'Purchasing identities recovered'],
+  ['purchase.policy.transition', 'Purchasing model verified'],
+  ['purchase.policy.propose', 'Responsibilities proposed'],
+  ['purchase.policy.approve', 'Responsibilities approved'],
+  ['purchase.policy.decline', 'Responsibilities declined'],
+  ['purchase.policy.suspend', 'Purchasing authority suspended'],
+  ['purchase.policy.withdraw', 'Purchasing authority withdrawn'],
+  ['purchase.access.requested', 'Purchasing access requested'],
+  ['purchase.access.reviewed', 'Purchasing access reviewed'],
+  ['purchase.access.enrolled', 'Purchasing access granted'],
+  ['purchase.access.withdrawn', 'Purchasing access withdrawn'],
+  ['purchase.access.declined', 'Purchasing access declined'],
+  ['purchase.access.renewed', 'Purchasing access renewed'],
+]);

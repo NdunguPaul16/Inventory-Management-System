@@ -18,7 +18,12 @@ function anonymousFetch(loginStatus = 200, loginMessage = '') {
     if (url === '/api/v1/auth/login') {
       return loginStatus === 200
         ? jsonResponse(200, sessionBody())
-        : jsonResponse(loginStatus, { error: { code: 'UNAUTHENTICATED', message: loginMessage } });
+        : jsonResponse(loginStatus, {
+            error: {
+              code: loginStatus === 429 ? 'RATE_LIMITED' : 'UNAUTHENTICATED',
+              message: loginMessage,
+            },
+          });
     }
     if (url === '/api/v1/auth/me') return jsonResponse(200, { data: testUser(), meta: {} });
     return jsonResponse(200, healthBody());
@@ -101,12 +106,24 @@ describe('frontend authentication', () => {
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
   });
 
-  it('shows the backend lockout message', async () => {
-    anonymousFetch(401, 'Too many failed login attempts; try again later');
+  it('shows the generic login error without revealing account lockout status', async () => {
+    anonymousFetch(401, 'Invalid email or password');
     renderRoute('/login');
     await screen.findByRole('heading', { name: 'Sign in to your account' });
     await fillLogin();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too many failed login attempts');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Invalid email or password');
+    expect(alert).not.toHaveTextContent(/locked|failed attempts/i);
+  });
+
+  it('shows a safe wait message when login is rate limited', async () => {
+    anonymousFetch(429, 'Too many sign-in attempts; try again later');
+    renderRoute('/login');
+    await screen.findByRole('heading', { name: 'Sign in to your account' });
+    await fillLogin();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Too many sign-in attempts. Please wait and try again.');
+    expect(alert).not.toHaveTextContent(/account|locked/i);
   });
 
   it('restores a refresh-cookie session and logs out through the backend', async () => {
@@ -262,4 +279,67 @@ describe('frontend authentication', () => {
     expect(await screen.findByText('Session: anonymous')).toBeInTheDocument();
     expect(refreshCount).toBe(2);
   });
+});
+
+it('discards cached and open financial evidence on grant withdrawal, including an in-flight result', async () => {
+  const client = new QueryClient();
+  const rights = ['inventory.balances.read', 'inventory.valuation.read'];
+  let current = testUser(rights);
+  let finish!: () => void;
+  const late = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const delivered = vi.fn();
+  const withheld = vi.fn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url === '/api/v1/auth/refresh') return jsonResponse(200, sessionBody(current));
+      if (url === '/api/v1/auth/me') return jsonResponse(200, { data: current, meta: {} });
+      await late;
+      return jsonResponse(200, { data: 10420 });
+    }),
+  );
+  function Probe() {
+    const { user, authorizedRequest, reloadUser } = useAuth();
+    const [value, setValue] = useState('');
+    if (!user) return null;
+    return (
+      <>
+        <button
+          onClick={() => {
+            client.setQueryData(['inventory', 'balances'], 10420);
+            setValue('KES 104.20');
+            void authorizedRequest('/inventory/balances', z.object({ data: z.number() })).then(
+              delivered,
+              withheld,
+            );
+          }}
+        >
+          Read
+        </button>
+        <button onClick={() => void reloadUser()}>Refresh rights</button>
+        <span>{value}</span>
+        {!user.permissions.includes('inventory.valuation.read') && <span>Quantity only</span>}
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+  await userEvent.click(await screen.findByText('Read'));
+  expect(screen.getByText('KES 104.20')).toBeVisible();
+  expect(client.getQueryData(['inventory', 'balances'])).toBe(10420);
+  current = testUser(['inventory.balances.read']);
+  await userEvent.click(screen.getByText('Refresh rights'));
+  expect(await screen.findByText('Quantity only')).toBeVisible();
+  expect(screen.queryByText('KES 104.20')).toBeNull();
+  expect(client.getQueryData(['inventory', 'balances'])).toBeUndefined();
+  finish();
+  await vi.waitFor(() => expect(withheld).toHaveBeenCalledOnce());
+  expect(delivered).not.toHaveBeenCalled();
 });

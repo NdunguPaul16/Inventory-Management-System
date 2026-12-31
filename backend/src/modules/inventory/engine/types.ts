@@ -6,6 +6,7 @@ export const STOCK_MOVEMENT_TYPES = [
   'PRODUCTION_ISSUE',
   'PRODUCTION_RECEIPT',
   'SALE',
+  'SALE_REVERSAL',
   'SALE_RETURN',
   'PURCHASE_RETURN',
   'ADJUSTMENT_IN',
@@ -48,6 +49,19 @@ export interface TransferInput {
   postedBy: Types.ObjectId | string;
   idempotencyKey: string;
   serialNumbers?: string[];
+}
+
+export interface SerialCountVarianceInput {
+  itemId: Types.ObjectId | string;
+  locationId: Types.ObjectId | string;
+  missingSerials: string[];
+  addedSerials: string[];
+  /** Approved cost per found or returned unit, in KES cents. */
+  inboundUnitCost?: number;
+  sourceDoc: SourceDocument;
+  postedBy: Types.ObjectId | string;
+  idempotencyKey: string;
+  reason: string;
 }
 
 export interface MovementResult {

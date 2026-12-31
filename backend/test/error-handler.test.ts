@@ -28,11 +28,23 @@ function buildApp(exposeInternalErrors = false) {
     throw AppError.conflict('Already posted', { docNumber: 'GRN-2026-00001' });
   });
   app.get('/duplicate', () => {
-    throw Object.assign(new Error('E11000 duplicate key'), { code: 11000, keyValue: { sku: 'A' } });
+    throw Object.assign(new Error('E11000 duplicate key'), {
+      code: 11000,
+      keyValue: { email: 'private@example.com' },
+    });
   });
   app.get('/boom', async () => {
     await Promise.resolve();
     throw new Error('secret internals');
+  });
+  app.get('/api/v1/inventory/boom', () => {
+    throw new Error('totalCost 65531');
+  });
+  app.get('/api/v1/purchase-orders/duplicate', () => {
+    throw Object.assign(new Error('duplicate'), { code: 11000, keyValue: { unitCost: 65531 } });
+  });
+  app.get('/api/v1/goods-received-notes/conflict', () => {
+    throw AppError.conflict('Reconcile first', { differences: [{ balanceValue: 65531 }] });
   });
   app.use(notFoundHandler);
   app.use(createErrorHandler({ exposeInternalErrors }));
@@ -76,9 +88,12 @@ describe('validate middleware + error handler', () => {
     });
   });
 
-  it('maps Mongo duplicate keys to CONFLICT', async () => {
+  it('maps Mongo duplicate keys to CONFLICT without exposing the duplicate value', async () => {
     const res = await request(app).get('/duplicate').expect(409);
-    expect(res.body.error).toMatchObject({ code: 'CONFLICT', details: { sku: 'A' } });
+    expect(res.body).toEqual({ error: { code: 'CONFLICT', message: 'Duplicate value' } });
+
+    const shown = await request(buildApp(true)).get('/duplicate').expect(409);
+    expect(shown.body.error.details).toEqual({ email: 'private@example.com' });
   });
 
   it('hides internal error messages unless exposure is enabled', async () => {
@@ -89,6 +104,18 @@ describe('validate middleware + error handler', () => {
 
     const shown = await request(buildApp(true)).get('/boom').expect(500);
     expect(shown.body.error.message).toBe('secret internals');
+  });
+
+  it('keeps protected diagnostic data private even during local development', async () => {
+    const client = request(buildApp(true));
+    for (const [path, status] of [
+      ['inventory/boom', 500],
+      ['purchase-orders/duplicate', 409],
+      ['goods-received-notes/conflict', 409],
+    ] as const) {
+      const response = await client.get('/api/v1/' + path).expect(status);
+      expect(response.text).not.toMatch(/65531|Cost|balanceValue|details/);
+    }
   });
 
   it('renders unknown routes as NOT_FOUND', async () => {

@@ -1,5 +1,6 @@
 import {
   createUserSchema,
+  isPurchasingGrant,
   updateUserSchema,
   type CreateUserInput,
   type UpdateUserInput,
@@ -38,6 +39,8 @@ function validationErrors(
 
 export function UserForm(props: UserFormProps) {
   const record = props.mode === 'edit' ? props.record : null;
+  const protectedAccount = !!record?.permissions.some(isPurchasingGrant);
+  const assignable = props.roles.filter((role) => !role.permissions.some(isPurchasingGrant));
   const [name, setName] = useState(record?.name ?? '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -129,6 +132,12 @@ export function UserForm(props: UserFormProps) {
             {formError}
           </p>
         )}
+        {protectedAccount && (
+          <p className="text-sm text-slate-700">
+            This purchasing account can only be deactivated here. Use Purchasing access to withdraw
+            authority. Account changes require independent review.
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="user-name" className="mb-1 block text-sm font-medium text-slate-700">
@@ -138,7 +147,7 @@ export function UserForm(props: UserFormProps) {
               id="user-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              disabled={busy}
+              disabled={busy || protectedAccount}
               className={inputClass}
               aria-invalid={Boolean(errors.name)}
             />
@@ -165,31 +174,33 @@ export function UserForm(props: UserFormProps) {
               </p>
             )}
           </div>
-          <div>
-            <label
-              htmlFor="user-password"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              {record ? 'New password (optional)' : 'Temporary password'}
-            </label>
-            <input
-              id="user-password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              disabled={busy}
-              className={inputClass}
-              aria-invalid={Boolean(errors.password)}
-            />
-            {errors.password ? (
-              <p className="mt-1 text-xs text-red-700">{errors.password}</p>
-            ) : (
-              <p className="mt-1 text-xs text-slate-500">
-                At least 12 characters. Share it through a secure channel.
-              </p>
-            )}
-          </div>
+          {!protectedAccount && (
+            <div>
+              <label
+                htmlFor="user-password"
+                className="mb-1 block text-sm font-medium text-slate-700"
+              >
+                {record ? 'New password (optional)' : 'Temporary password'}
+              </label>
+              <input
+                id="user-password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={busy || protectedAccount}
+                className={inputClass}
+                aria-invalid={Boolean(errors.password)}
+              />
+              {errors.password ? (
+                <p className="mt-1 text-xs text-red-700">{errors.password}</p>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">
+                  At least 12 characters. Share it through a secure channel.
+                </p>
+              )}
+            </div>
+          )}
           {record && (
             <div>
               <label
@@ -202,7 +213,7 @@ export function UserForm(props: UserFormProps) {
                 id="user-status"
                 value={isActive ? 'active' : 'inactive'}
                 onChange={(event) => setIsActive(event.target.value === 'active')}
-                disabled={busy}
+                disabled={busy || (protectedAccount && !record.isActive)}
                 className={inputClass}
               >
                 <option value="active">Active</option>
@@ -217,14 +228,14 @@ export function UserForm(props: UserFormProps) {
           )}
         </div>
 
-        {props.canAssignRoles && (
+        {props.canAssignRoles && !protectedAccount && (
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-slate-700">Roles</legend>
-            {props.roles.length === 0 ? (
+            {assignable.length === 0 ? (
               <p className="text-sm text-slate-500">No roles are available.</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {props.roles.map((role) => (
+                {assignable.map((role) => (
                   <label
                     key={role.id}
                     className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm hover:border-blue-300"
@@ -260,7 +271,11 @@ export function UserForm(props: UserFormProps) {
           </button>
           <button
             type="submit"
-            disabled={busy || (props.mode === 'create' && props.roles.length === 0)}
+            disabled={
+              busy ||
+              (protectedAccount && !record?.isActive) ||
+              (props.mode === 'create' && assignable.length === 0)
+            }
             className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
           >
             {busy ? 'Saving…' : record ? 'Save changes' : 'Create user'}

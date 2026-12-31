@@ -1,5 +1,6 @@
 import {
   createRoleSchema,
+  isPurchasingGrant,
   permissionSchema,
   updateRoleSchema,
   type CreateRoleInput,
@@ -9,7 +10,7 @@ import { useState, type FormEvent } from 'react';
 import { Card } from '../../../components/Card';
 import { ApiRequestError } from '../../../lib/api';
 import type { RoleRecord } from '../api/roles';
-import { groupPermissions, permissionChoices } from '../permissions';
+import { permissionLabel, groupPermissions, permissionChoices } from '../permissions';
 
 type RoleFormProps = {
   roles: RoleRecord[];
@@ -46,6 +47,13 @@ export function RoleForm(props: RoleFormProps) {
 
   function addCustom() {
     const permission = custom.trim();
+    if (isPurchasingGrant(permission)) {
+      setFieldErrors((current) => ({
+        ...current,
+        permissions: 'Purchasing duties require separate enrollment and independent review.',
+      }));
+      return;
+    }
     if (!permissionSchema.safeParse(permission).success) {
       setFieldErrors((current) => ({
         ...current,
@@ -206,7 +214,8 @@ export function RoleForm(props: RoleFormProps) {
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-slate-700">Permissions</legend>
             <p className="mb-3 text-xs text-slate-500">
-              Select the exact actions this role can perform. The * permission grants full access.
+              Select only the actions needed. Wildcards do not grant purchase orders or purchasing
+              access management.
             </p>
             <div className="max-h-80 space-y-3 overflow-y-auto rounded-lg border border-slate-200 p-3">
               {choices.map((group) => (
@@ -227,7 +236,10 @@ export function RoleForm(props: RoleFormProps) {
                           disabled={busy}
                           className="accent-blue-700"
                         />
-                        <span>{permission}</span>
+                        <span className="break-words font-sans">
+                          {permissionLabel(permission)}{' '}
+                          <code className="block break-all text-xs">{permission}</code>
+                        </span>
                       </label>
                     ))}
                   </div>

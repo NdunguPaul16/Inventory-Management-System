@@ -37,11 +37,7 @@ export function LoginPage() {
           <span className="grid size-10 place-items-center rounded-xl bg-blue-600 text-sm font-bold shadow-lg shadow-blue-950/30">
             IM
           </span>
-          <span className="text-sm font-semibold leading-tight tracking-wide">
-            Inventory &amp;
-            <br />
-            Manufacturing
-          </span>
+          <span className="text-sm font-semibold leading-tight tracking-wide">Inventory inc</span>
         </div>
         <div className="relative hidden max-w-lg lg:block">
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.22em] text-blue-300">
@@ -54,9 +50,7 @@ export function LoginPage() {
             A clear view of stock, operations and the people behind them.
           </p>
         </div>
-        <p className="relative hidden text-xs text-navy-300 lg:block">
-          Inventory Management System
-        </p>
+        <p className="relative hidden text-xs text-navy-300 lg:block">Inventory inc</p>
       </div>
 
       <main className="flex items-center justify-center px-6 py-12 sm:px-10 lg:px-16">

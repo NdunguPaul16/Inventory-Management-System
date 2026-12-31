@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Purchasing responsibilities · Inventory inc design preview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #112340;
+        background: #f5f7fb;
+        font:
+          1rem/1.55 system-ui,
+          sans-serif;
+      }
+      header {
+        background: #10213f;
+        color: white;
+      }
+      .bar,
+      main {
+        max-width: 64rem;
+        margin: auto;
+        padding: 1rem clamp(1rem, 4vw, 2.5rem);
+      }
+      .bar,
+      .row,
+      .split {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font-weight: 700;
+      }
+      .mark {
+        padding: 0.38rem 0.62rem;
+        border-radius: 0.6rem;
+        background: #185ed9;
+      }
+      .note {
+        font-size: 0.875rem;
+        color: #d5e6ff;
+      }
+      main {
+        padding-block: 2rem 4rem;
+      }
+      h1,
+      h2,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.55rem, 4vw, 2rem);
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+        margin: 0.3rem 0 0.7rem;
+      }
+      h2,
+      legend {
+        font-size: 1.06rem;
+        font-weight: 700;
+      }
+      p,
+      small,
+      dd {
+        color: #465871;
+      }
+      small {
+        display: block;
+        font-size: 0.9rem;
+      }
+      .eyebrow {
+        font-size: 0.77rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #2452a7;
+      }
+      fieldset {
+        margin: 1.8rem 0 1rem;
+        padding: 0;
+        border: none;
+        min-width: 0;
+      }
+      .choices {
+        display: grid;
+        gap: 0.7rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 0.7rem;
+      }
+      section,
+      label {
+        background: white;
+        border: 1px solid #ced9e9;
+        border-radius: 0.8rem;
+      }
+      label {
+        padding: 1rem;
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.55rem;
+        align-items: start;
+      }
+      input {
+        width: 1.1rem;
+        height: 1.1rem;
+        accent-color: #1754cc;
+        margin: 0.22rem 0 0;
+      }
+      label:has(:checked) {
+        background: #edf4ff;
+        box-shadow: inset 0 0 0 1px #1754cc;
+        border-color: #1754cc;
+      }
+      label:has(:disabled) {
+        background: #edf0f5;
+        color: #53627a;
+        cursor: default;
+      }
+      label:focus-within,
+      summary:focus-visible {
+        outline: 3px solid #0b4595;
+        outline-offset: 3px;
+      }
+      .compact {
+        display: none;
+      }
+      main:has(#compact:checked) .compact {
+        display: block;
+      }
+      main:has(#compact:checked) .standard {
+        display: none;
+      }
+      section {
+        padding: 1.25rem;
+        margin-top: 1rem;
+      }
+      .status {
+        font-size: 0.85rem;
+        font-weight: 650;
+        background: #fff1ce;
+        color: #804805;
+        border-radius: 2rem;
+        padding: 0.24rem 0.75rem;
+      }
+      .row,
+      details {
+        border-top: 1px solid #e0e6f0;
+        margin-top: 0.95rem;
+        padding-top: 0.95rem;
+      }
+      dt {
+        font-weight: 650;
+      }
+      dd {
+        max-width: 33rem;
+      }
+      summary {
+        cursor: pointer;
+        color: #1448a2;
+        font-weight: 600;
+        padding: 0.6rem 0;
+      }
+      .tip {
+        margin-top: 1rem;
+        padding: 0.8rem 1rem;
+        border-left: 0.25rem solid #2558c0;
+        background: #eef4ff;
+      }
+      li + li {
+        margin-top: 0.45rem;
+      }
+      @media (max-width: 48rem) {
+        .choices {
+          grid-template-columns: 1fr;
+        }
+        .row {
+          align-items: start;
+          flex-direction: column;
+          gap: 0.2rem;
+        }
+        .bar,
+        .split {
+          gap: 0.5rem;
+        }
+        section {
+          padding: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand"><span class="mark" aria-hidden="true">IM</span>Inventory inc</div>
+        <span class="note">Design preview · Fictional example · Nothing is saved</span>
+      </div>
+    </header>
+    <main>
+      <p class="eyebrow">Business settings</p>
+      <h1>Purchasing responsibilities</h1>
+      <p>
+        Choose a structure to compare who can request access, check it and decide orders. This
+        example has no connection to your business.
+      </p>
+      <fieldset>
+        <legend>Compare staffing options</legend>
+        <div class="choices">
+          <label
+            ><input type="radio" id="standard" name="model" checked /><span
+              ><strong>Standard Business</strong><small>5 people · 5 sign-ins</small
+              ><small>Separate administrator and coordinator</small></span
+            ></label
+          >
+          <label
+            ><input type="radio" id="compact" name="model" /><span
+              ><strong>Compact Business</strong><small>4 people · 5 sign-ins</small
+              ><small>One person has two separate sign-ins</small></span
+            ></label
+          >
+          <label
+            ><input type="radio" id="single" name="model" disabled /><span
+              ><strong>Single-owner Business</strong><small>Unavailable</small
+              ><small>Independent approval required</small></span
+            ></label
+          >
+        </div>
+      </fieldset>
+      <section aria-labelledby="people">
+        <div class="split">
+          <h2 id="people">Who does what</h2>
+          <span class="status">Example · Awaiting review</span>
+        </div>
+        <dl>
+          <div class="row">
+            <dt>Administrator</dt>
+            <dd>Alex manages general settings. This sign-in cannot authorize purchasing.</dd>
+          </div>
+          <div class="row">
+            <dt>Access coordinator</dt>
+            <dd>
+              <span class="standard">Taylor requests access for others and can withdraw it.</span
+              ><span class="compact"
+                >Alex uses a second sign-in to request or withdraw access. Morgan must authorize
+                this duty separately.</span
+              >
+            </dd>
+          </div>
+          <div class="row">
+            <dt>Access reviewer</dt>
+            <dd>
+              Morgan checks the person and warehouse before deciding access. An independent external
+              reviewer could do this work.
+            </dd>
+          </div>
+          <div class="row">
+            <dt>Buyer</dt>
+            <dd>Sam prepares, edits and submits orders.</dd>
+          </div>
+          <div class="row">
+            <dt>Order reviewer</dt>
+            <dd>Jordan approves or rejects orders prepared by others.</dd>
+          </div>
+        </dl>
+        <p class="tip compact">
+          Allow for an independent setup witness, even with four ongoing participants. If Morgan is
+          unavailable, new access decisions must wait.
+        </p>
+      </section>
+      <section aria-labelledby="queue">
+        <h2 id="queue">Pending access request</h2>
+        <p><strong>Sam · Buyer</strong> at Sample depot only</p>
+        <p>
+          Waiting for Morgan to check the approved warehouse and confirm who controls the account.
+        </p>
+        <details>
+          <summary>Check for conflicting duties</summary>
+          <p>
+            Sam cannot review an order Sam prepared, even under a replacement login. A controller
+            cannot appoint a reviewer or enroll themselves. Stop if two people share a sign-in.
+          </p>
+        </details>
+        <details>
+          <summary>See example enrollment history</summary>
+          <ol>
+            <li>Sample depot selected as the only approved warehouse.</li>
+            <li>Buyer access requested for Sam.</li>
+            <li>Independent review pending. Sam has no order access yet.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>How to withdraw or renew access</summary>
+          <p>
+            Either authorized controller can stop access immediately. Check the withdrawal in audit
+            history. Renewal requires a fresh request, independent approval and a new sign-in.
+          </p>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>

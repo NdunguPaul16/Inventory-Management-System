@@ -23,12 +23,21 @@ export function createErrorHandler(options: {
   exposeInternalErrors: boolean;
 }): ErrorRequestHandler {
   return (err: unknown, req, res, _next) => {
+    const protectedPath =
+      /^\/api\/v1\/(inventory|purchase-orders|goods-received-notes|sales|audit-logs)(\/|$)/i.test(
+        req.path,
+      );
+    const expose = options.exposeInternalErrors && !protectedPath;
     let status = 500;
     let body: ApiError['error'] = { code: 'INTERNAL_ERROR', message: 'Internal server error' };
 
     if (err instanceof AppError) {
       status = err.status;
-      body = { code: err.code, message: err.message, details: err.details };
+      body = {
+        code: err.code,
+        message: err.message,
+        details: protectedPath ? undefined : err.details,
+      };
     } else if (err instanceof z.ZodError) {
       status = 400;
       body = {
@@ -42,15 +51,20 @@ export function createErrorHandler(options: {
       };
     } else if (isMongoDuplicateKey(err)) {
       status = 409;
-      body = { code: 'CONFLICT', message: 'Duplicate value', details: err.keyValue };
+      body = {
+        code: 'CONFLICT',
+        message: 'Duplicate value',
+        ...(expose ? { details: err.keyValue } : {}),
+      };
     } else if (isJsonParseError(err)) {
       status = 400;
       body = { code: 'BAD_REQUEST', message: 'Malformed JSON body' };
-    } else if (options.exposeInternalErrors && err instanceof Error) {
+    } else if (expose && err instanceof Error) {
       body.message = err.message;
     }
 
-    if (status >= 500) req.log.error({ err }, 'Unhandled error');
+    if (status >= 500)
+      req.log.error(protectedPath ? { code: body.code, status } : { err }, 'Unhandled error');
     else req.log.warn({ code: body.code, status }, body.message);
 
     if (body.details === undefined) delete body.details;

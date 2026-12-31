@@ -34,14 +34,14 @@ export function SystemStatusPage() {
         </button>
         {dataUpdatedAt > 0 && (
           <span className="text-xs text-slate-500">
-            Last checked {formatDateTime(new Date(dataUpdatedAt))}
+            {error ? 'Last response' : 'Last checked'} {formatDateTime(new Date(dataUpdatedAt))}
           </span>
         )}
       </div>
 
       {isPending && <p className="text-sm text-slate-600">Checking the API…</p>}
 
-      {error && !data && (
+      {error && (
         <Card title="API">
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge tone="danger">Unreachable</StatusBadge>
@@ -50,7 +50,7 @@ export function SystemStatusPage() {
         </Card>
       )}
 
-      {data && (
+      {data && !error && (
         <div className="grid gap-4 md:grid-cols-2">
           <Card
             title="API"

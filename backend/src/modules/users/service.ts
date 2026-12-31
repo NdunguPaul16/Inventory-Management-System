@@ -6,11 +6,16 @@ import {
   type UpdateUserInput,
 } from '@ims/shared';
 import mongoose, { Types, type ClientSession } from 'mongoose';
+import { isPurchasingGrant } from '@ims/shared';
+import { revokeEnrollment } from '../purchases/storage.js';
+import { revokeUserSessions } from '../auth/model.js';
+import { protectDirectory } from '../purchases/commissioning.js';
 import { AppError } from '../../lib/errors.js';
 import { writeAuditLog } from '../audit/service.js';
 import { Role, type RoleDoc } from '../roles/model.js';
 import { BootstrapLock } from './bootstrap-lock-model.js';
 import { User, type UserDoc } from './model.js';
+import { checkAssignment, checkUserEdit, directoryActor, fenceRoles } from './delegation.js';
 
 export const PASSWORD_HASH_OPTIONS = {
   type: argon2.argon2id,
@@ -95,7 +100,15 @@ export async function createUser(input: CreateUserInput, actorId: string) {
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      const actor = await directoryActor(actorId, 'users.create', session);
       const roles = await requireRoles(input.roleIds, session);
+      await fenceRoles(
+        roles.map((r) => r._id),
+        session,
+      );
+      checkAssignment(actor, roles);
+      if (roles.some((r) => r.permissions.some(isPurchasingGrant)))
+        throw AppError.forbidden('Purchasing assignments require independent review.');
       const [user] = await User.create(
         [
           {
@@ -132,10 +145,65 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
+      const actor = await directoryActor(actorId, 'users.update', session);
       const current = await getUserWithRoles(id, session);
       if (!current) throw AppError.notFound('User not found');
       const before = publicUser(current.user, current.roles);
+      await protectDirectory(
+        {
+          account: String(current.user._id),
+          deactivate: input.isActive === false && Object.keys(input).length === 1,
+        },
+        actorId,
+        session,
+      );
       const roles = input.roleIds ? await requireRoles(input.roleIds, session) : current.roles;
+      checkUserEdit(actor, current.user, current.roles, roles, input);
+      const actorRoles = new Set(actor.roles.map((r) => String(r._id)));
+      await fenceRoles(
+        [...current.user.roleIds, ...roles.map((r) => r._id)].filter(
+          (key) => !actorRoles.has(String(key)),
+        ),
+        session,
+      );
+      const protectedAccount = current.roles.some((r) => r.permissions.some(isPurchasingGrant));
+      if (
+        (input.roleIds && roles.some((r) => r.permissions.some(isPurchasingGrant))) ||
+        (protectedAccount &&
+          (input.password !== undefined || input.name !== undefined || input.isActive === true))
+      )
+        throw AppError.forbidden('Purchasing assignments require independent review.');
+      if (
+        input.roleIds !== undefined ||
+        input.isActive !== undefined ||
+        input.password !== undefined
+      ) {
+        await revokeEnrollment({ _id: String(current.user._id) }, actorId, session);
+        const administrativeReset =
+          passwordHash !== undefined && actorId !== String(current.user._id);
+        const activationChanged =
+          input.isActive !== undefined && input.isActive !== current.user.isActive;
+        if (protectedAccount || administrativeReset || activationChanged)
+          await revokeUserSessions(String(current.user._id), session);
+      }
+      const admin = current.roles.find((role) => role.isSystem && role.name === 'Admin');
+      if (
+        current.user.isActive &&
+        admin &&
+        (input.isActive === false || !roles.some((role) => role._id.equals(admin._id)))
+      ) {
+        // The common Admin role version was already fenced in this transaction.
+        // Concurrent removals must recheck the replacement against the winning write.
+        const replacement = await User.exists({
+          _id: { $ne: current.user._id },
+          isActive: true,
+          roleIds: admin._id,
+        }).session(session);
+        if (!replacement)
+          throw AppError.conflict(
+            'Keep at least one active administrator. Assign another Admin first.',
+          );
+      }
       if (input.name !== undefined) current.user.name = input.name;
       if (input.isActive !== undefined) current.user.isActive = input.isActive;
       if (input.roleIds !== undefined) current.user.roleIds = roles.map((role) => role._id);
@@ -162,13 +230,18 @@ export async function updateUser(id: string, input: UpdateUserInput, actorId: st
 }
 
 /** Creates the initial administrator only when the users collection is empty. */
-export async function bootstrapAdministrator(input: BootstrapAdminInput): Promise<boolean> {
+export async function bootstrapAdministrator(
+  input: BootstrapAdminInput,
+  { preparedSchema = false } = {},
+): Promise<boolean> {
   const credentials = bootstrapAdminSchema.parse(input);
   const passwordHash = await hashPassword(credentials.password);
-  try {
-    await BootstrapLock.createCollection();
-  } catch (error) {
-    if (!isMongoErrorCode(error, 48)) throw error;
+  if (!preparedSchema) {
+    try {
+      await BootstrapLock.createCollection();
+    } catch (error) {
+      if (!isMongoErrorCode(error, 48)) throw error;
+    }
   }
 
   const session = await mongoose.startSession();
@@ -182,6 +255,12 @@ export async function bootstrapAdministrator(input: BootstrapAdminInput): Promis
           if (existing) return false;
           const administrator = await Role.findOne({ name: 'Admin' }).session(session);
           if (!administrator) throw new Error('Default Admin role has not been seeded');
+          if (
+            !administrator.isSystem ||
+            administrator.permissions.length !== 1 ||
+            administrator.permissions[0] !== '*'
+          )
+            throw new Error('Unexpected system Admin permissions');
           await BootstrapLock.create([{ _id: lockId, createdAt: new Date() }], { session });
           const [user] = await User.create(
             [

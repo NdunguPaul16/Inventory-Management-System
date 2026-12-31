@@ -31,6 +31,7 @@ function sanitize(value: Record<string, unknown> | undefined): Record<string, un
 }
 
 export async function writeAuditLog(input: {
+  auditId?: Types.ObjectId;
   actorId?: string | Types.ObjectId;
   action: string;
   entityType: string;
@@ -46,6 +47,7 @@ export async function writeAuditLog(input: {
   await AuditLog.create(
     [
       {
+        ...(input.auditId ? { _id: input.auditId } : {}),
         ...(input.actorId ? { actorId: input.actorId } : {}),
         action: input.action,
         entityType: input.entityType,

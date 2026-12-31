@@ -20,6 +20,8 @@ React + TypeScript · Node.js + Express + TypeScript · MongoDB (Atlas M0 in dev
 
 ## Running locally
 
+**Existing Windows Inventory database:** start with the [read-only preflight and Stage 12 handover](docs/local-development.md). The generic startup commands below can create indexes, migrate legacy audit records and synchronize system roles. Do not run them on existing data before target review and approval.
+
 **Prerequisites:** Node.js 22.12+ (see `.nvmrc`) and npm 10+. A MongoDB is optional
 in development: see step 2.
 
@@ -91,4 +93,7 @@ Authorised users review it through `GET /api/v1/inventory/requests`, then use
 `POST /api/v1/inventory/requests/:requestId/approve` or `/reject`. The approver
 posts an approved request with `POST /api/v1/inventory/requests/:requestId/post`.
 The request status, ledger movements and audit records commit in one MongoDB
-transaction. Existing `audit_log` records are moved to `audit_logs` at startup.
+transaction. Startup checks for legacy `audit_log` work and unresolved conflicts.
+If either requires review, health reports degraded and business routes return 503.
+See [historical audit preservation](docs/audit-history-design.md) before considering
+any separately approved transfer. Restarting the API never transfers history.
