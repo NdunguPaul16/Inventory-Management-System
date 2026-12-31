@@ -2,6 +2,8 @@
 
 ## 31 December 2026 · Operational O02
 
+**Published and verified.** The normal fast-forward from `d4a807b` delivered `78e277b`, `386bf48` and [a968b20](https://github.com/NdunguPaul16/Inventory-Management-System/commit/a968b2075db8a90f540e80bdcada3c171cea7351) to `integration/phase-3.1-release-candidate`. GitHub and the open draft PR matched. [Push #247](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52920762896) and [PR #248](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52920766698) each passed 165 shared, 602 backend and 288 frontend tests plus five stock-index checks, lint, formatting, type checks and production build. The [draft's checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) track the subsequent evidence-only commit. The working register remains authoritative. No release or commissioning.
+
 **O02.1** — Doctor passed offline. The clean inventory-category-review worktree, fetched release candidate and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed on `d4a807b`. Retained all eleven worktrees, the O01 evidence, 1,051 prior tests and all release gates.
 
 **O02.2–4** — Stock previously depended on a test callback and receiving grants were fixture-provisioned. Reused the audited purchasing charter, dedicated order enrollment, protected directory and receiving authority. Added reviewed stock sites, exact permissions, scoped copy access, GRN projection and in-transaction stock authorization. A verifier reference must match. Only the protected fictional rehearsal supplies commissioning and factor evidence. No live provider, environment change or schema installation.
