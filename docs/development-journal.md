@@ -2,6 +2,8 @@
 
 ## 31 December 2026 · Coordinated O03 and O04
 
+**Published and verified.** A normal fast-forward from `00d5177` published `b1569ac`, `7a457ab` and [7adea33](https://github.com/NdunguPaul16/Inventory-Management-System/commit/7adea334e36c975c4a77ac7c834cfcf700ea9ddb) to `integration/phase-3.1-release-candidate`. GitHub and draft PR #2 matched. [Push #251](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52930350339) and [PR #252](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52930356444) each passed 165 shared, 602 backend, 290 frontend and five index checks, lint, formatting, types and build. The [draft checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) track this evidence-only follow-up. No activation, merge or deployment.
+
 Started at `00d5177` in `inventory-category-review` on `work/stage-12-category-review`. Offline doctor passed. The candidate and open draft PR matched. The scope was one supervised fictional exercise. The real register stays authoritative.
 
 **O03.** Reusing a posting key protects a retry but leaves a second request possible. Added a trusted opening sheet digest to the optional operational policy. Manual, batch and import checks share the existing transaction guard and separation of duties. Preserve exact cents, show KES and line values and stop a denomination change from reinterpreting typed digits. The first-use lock can update item timestamps, so compare the actual identity, conversion and tracking evidence. The signed fixture rejected altered evidence and simultaneous duplicate requests.
