@@ -1,5 +1,12 @@
 # Learning notes — repository and scope reconciliation
 
+## 31 December 2026 · O05B.2
+
+- A Git checkout is the code on disk. A running process can still be serving an older revision. Check the entry page, the forwarded API and the direct API separately. A one-shot check closes on purpose.
+- Four people may have ten logins while still representing four decision makers. Switching presentation cannot combine duties. Use a separate cookie jar for each login. Opening the web app rotates its session. Prove current access immediately before withdrawing it and deny both refresh and the protected request afterward.
+- Count checks miss a wrong unique key. Rehearse an interruption before commit, compare original records and definitions, then verify an empty, exact extension. A historical unit correction needs a separate audit trail.
+- One encrypted copy can be unreadable after device loss. An alternate recovery key, another authorized human, an off-device copy and measured recovery are separate proofs. Local alert acknowledgments cannot demonstrate staff response.
+
 ## O05B.1 · 31 December 2026
 
 **Why menus can mislead.** A role explains what someone may do. A warehouse assignment limits where. A currently approved policy proves the assignment can still be used. A shortcut checks availability, then the server checks the operation again. A buyer cannot approve an order by selecting Advanced.

@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## O05B.2 · supervised operation before commissioning
+
+The [walkthrough and approval sequence](phase-2-stock-acceptance.md#o05b2-supervised-commissioning-decision) adds development-only launcher diagnostics and an authenticated, temporary Stock and Purchasing exercise. Use a separate browser context per duty. A visible module or health response alone cannot demonstrate authorization. No change to posted calculations, permanent roles, session rules, production entry points or deployment. Preserve Finance, Accounting, POS and all later modules.
+
 ## O05B.1 · Operational boundary
 
 A signed local operating policy can be prepared offline after approval. Startup verifies the independently signed external package, the exact database identity and the current audited policy. Neither launcher prepares or activates authority. The ordinary configured server retains its local-target refusal. The guarded local launcher is the intended local entry point. Production cannot opt in through the development package.

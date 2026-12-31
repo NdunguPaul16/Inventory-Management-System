@@ -1,5 +1,20 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## O05B.2 verification
+
+31 December 2026. Retain 1,061 workspace regressions and five stock migration checks at 237cd47. Recheck the full candidate via push and pull-request CI. Local evidence for the changed paths follows.
+
+| Exercise | Result | Boundary |
+| --- | --- | --- |
+| Windows launcher and session controls | 6 passed. Includes concurrent replacement, malformed and live marker protections, wrong revision and checkout, guarded restart and rate limiting. With no listener dev:status reported all three closed. | No persistent restart or historical outage attribution. |
+| Guarded training through development Vite and API | Signed mandate, storage snapshot, authenticated Redis, two duties signing separate decisions, explicit Main approval, denied Branch purchase, denied wildcard access and denied self-approval. All ten duty overviews opened. Edge 1280 and 360, keyboard navigation to suppliers, purchase orders, goods received and stock balances. Simple/Advanced/Simple on the three eligible routes. | Fixture devices in one process. Separate human and employee walkthroughs still required. |
+| Independent expected figures | Four opening pieces × 805 cents plus four received × 1,000 = 7,220. Transfer five at 4,220 once including a replay. Main 3 at 3,000, Branch 5 at 4,220. Six outstanding. No reconciliation differences. Receiver lacks commercial total and export. | Fictional evidence only. No costs or quantities inferred for real registers. |
+| Standard, Compact, operational close | 3 passed. Alternate envelope restored after clearing original key. Wrong envelope and corrupt ciphertext denied. Authenticated isolated restore 4,656 ms through comparison, 5,167 ms through reconnect and checks. Restored sessions revoked, source preserved. Warning, failure and recovery each acknowledged by two local channels. | This is a same-device drill. No proven operational RPO, RTO, retention, alternate human custody, real alert delivery or device-loss recovery. |
+| Receiving and catalogue | 5 compatibility checks passed including malformed same-count substitutes, missing uniqueness, role drift, interruption, stale and stocked edits. Training exercised label preflight before and after extension, compared both audit snapshots and refused reapplication. | Fresh private evidence, actual figures and separate authorizations required. |
+| Quality | Type checks, lint, formatting, production builds, four release-content tests and both dependency audits passed with zero reported vulnerabilities. First run refused debug logging as intended. Added the explicit Buffer import flagged by lint. Expanded session rehearsal initially returned 401 on a rotated login, corrected the client and reverified. | Trial tools stay out of release bundles. |
+
+See the [commissioning gates and walkthrough](phase-2-stock-acceptance.md#o05b2-supervised-commissioning-decision).
+
 ## O05B.1 · Disposable verification
 
 31 December 2026. The [visibility matrix](phase-2-stock-acceptance.md#o05b1-visibility-audit) is a code and owner-evidence comparison. No new owner session or persistent database inspection was necessary.

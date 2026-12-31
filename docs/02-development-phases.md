@@ -1,5 +1,9 @@
 # Development Phases
 
+## O05B.2 · supervised preparation, 31 December 2026
+
+[Walkthrough, decision sequence and hold points](phase-2-stock-acceptance.md#o05b2-supervised-commissioning-decision). Guarded local training and independent-key restore rehearsal advance Stock and Purchasing. Next prove independent off-device recovery, real alerts, private compatibility, approved openings and owner walkthroughs. Keep supervised commissioning, five shadow days and cutover as separate approvals. Single-identity duty switching stays a future design with reauthentication, session revocation and history-level person checks. Retain Standard and Compact, Simple and Advanced, the Trading MVP boundary and all phases 0–10 including [Finance, Accounting and POS](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3).
+
 ## 31 December 2026 · O05B.1
 
 Stock and Purchasing remains an internal milestone within the Trading MVP. Implemented signed, non-activating local preparation, guarded runtime verification, dedicated catalogue registration, approval challenges and duty-aware shortcuts. [Commissioning](phase-2-stock-acceptance.md#o05b1-commissioning-decision) remains blocked. Next prove independent credentials, recovery on a different device, two-custodian alerts and the reviewed target in an isolated rehearsal. Require separate approvals for storage, catalogue correction, warehouse and employee provisioning, operating authority, opening registers, supervised O05C and eventual O05D cutover.

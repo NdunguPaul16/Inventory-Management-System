@@ -1,5 +1,48 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## O05B.2 supervised commissioning decision
+
+31 December 2026. **Hold persistent changes and Day 1.** The earlier 21/58 inspection and Excel templates are historical evidence. A fresh private check, a signed register per site and independently demonstrated recovery are separate requirements. Use this section ahead of older launcher descriptions. No deployment or merge is included.
+
+### Start, check and stop
+
+Work in the clean inventory-category-review checkout. Use a fresh PowerShell, run `npm.cmd run doctor` and verify its revision against the authorized release candidate. Build shared contracts if absent. Close old training windows first.
+
+| Task | Operator action | Interpretation |
+| --- | --- | --- |
+| Identify the local application | Run `npm.cmd run dev:status` in another terminal. | Read-only check of the frontend on 5173, its forwarded health route and the direct API on 4000. Exit 2 needs investigation. A closed listener and a mismatched checkout have different remedies. |
+| Check the private launcher only | Run `npm.cmd run dev:check` when stopped. Use the hidden prompt. | Health checks finish and the process exits. A browser tab left behind can subsequently show offline. |
+| Keep normal local access open | Only in an approved private window, run `npm.cmd run dev:local` and leave the terminal open. Use the printed loopback address, normally http://127.0.0.1:5173. | Check status again. Inspect the owning terminal on a mismatch. If source changed restart under supervision. Never enter demo data here. Access still depends on storage, roles and signed authority. |
+| Finish normal access | Sign out, then Ctrl+C in that launcher or `npm.cmd run dev:stop` from the same worktree. | Wait for the shutdown message. Leave the shared database running. Never delete a marker or kill an unknown process. |
+| Isolated exercise | On the prepared Windows profile use the already verified Edge, Playwright Core, MongoDB test binary and pinned Redis runtime. Run the commands below. | No private password prompt. Random loopback ports, temporary authenticated replica, ten separate sign-ins. No operational configuration. Refuse debug logging and external database or signing inputs. |
+
+```powershell
+$env:NODE_PATH = Join-Path $env:TEMP 'ims-stage11-browser-tools/node_modules'
+npm.cmd run demo:check
+npm.cmd run demo:local
+```
+
+The first exercise runs unattended and closes. For the owner walkthrough use the second command. Only use the Edge windows marked **FICTIONAL**. Select one duty in the terminal at a time. The trainer controls every window in this artificial exercise. Never reproduce that arrangement for employees. Use invented information only, keep windows open, then enter **q** and wait for closure. The training session ends automatically after 40 minutes. Start afresh after an interruption. Do not run a second exercise against the same session.
+
+### Guided owner walkthrough
+
+1. Begin with Stock clerk (6). Find the sample latch in stock balances. Match Main 3 PCS at KES 30.00 and Branch 5 PCS at KES 42.20. Switch Simple → Advanced → Simple using the radio controls or arrow keys. Reconcile both locations and look for zero differences. Review opening, transfers, adjustments and counts without saving.
+2. Select Catalogue (3). Locate the sample supplier, products and locations. Check creation controls. Existing item edits and site setup belong to separately authorized administration. Review categories and the audit, user and role directories using the fictional Admin (10). Admin alone cannot run warehouse tasks.
+3. With Buyer (4) find the independently approved order for 1 box of 10 and 6 PCS outstanding. With order reviewer (5) inspect its history and authorized copies. Never total boxes and pieces as separate lines of the same receipt.
+4. With Receiver (8) inspect the partial receipt without cost. With Inspector (9) compare 0.4 box to 4 PCS and KES 40.00 and inspect receipt reconciliation. With Stock reviewer (7) trace movement and layer evidence. A quantity-only result cannot attest financial equality.
+5. Coordinator (1) and Access reviewer (2) are separate security duties. Inspect the prepared responsibilities and enrollments. The exercise signs its scripted approvals with four ephemeral test keys. No live second factor or owner exception. Do not change or suspend assignments during the walkthrough.
+6. Use the [module matrix](#o05b1-visibility-audit) to review the remaining implemented modules. Trading customer, pricing, sales and dispatch, returns, reporting, invoice and credit simulations, day close, receipts and cashier shifts have separate trial evidence. Do not initialize them in the pilot or interpret an advertised link as access. Fiscal submission, funds transfer, accounting, full POS, manufacturing and remaining roadmap work keep their existing gates. Mark each task observed, restricted, failed or skipped. Record owner and employee walkthroughs separately.
+
+### Approval sequence and stopping rules
+
+1. Approve named custodians, independent key access, destination, retention and real monitoring routes separately. Run the [backup and recovery drill](#backup-monitoring-and-recovery) with a tagged, isolated Inventory-only copy and simulated device loss. Log actual delivery and acknowledgment by both people. Include revocation, evidence checks, reconciliation and owner release in elapsed time. Require **at most 120 minutes** and **at most 15 minutes** of proven loss. Current Windows account protection alone cannot establish alternate access. Never store the recovery key with the archive.
+2. Freeze edits, close application clients, leave MongoDB running and run `npm.cmd run pilot:check` privately. Require exact target, historical accounts and audit, no unexplained differences, matching 21/58 including definitions, no conflicting clients and an unchanged fingerprint. Rehearse the exact plan against a newly restored approved copy. Any drift reopens review.
+3. Seek separate storage-only approval bound to the exact checkout, scope, copy and expiry. Use the four validators and seven secondary keys in the table below plus four native unique indexes. Require 25/69, zero new documents, identical original records and prior definitions. A live executor still requires review. The training installer accepts only its own temporary target. Abort before commit on mismatch. On ambiguous outcome inspect first. Retain committed storage disabled and investigate on a separate restore. Never drop or overwrite the source.
+4. With Inventory closed run `npm.cmd run pilot:label` and enter the SKU privately. Match the original creation audit, exact raw-material identity, PCS, one historical conversion, no conflicting purchase settings, no orders, prior stock or pending stock evidence. Check the actual product name and version privately. Only after separate approval use the versioned edit to replace the prefixed label with BUNDLE at the same factor 10. Independently compare every other field, one new update audit and original snapshots. Stop on drift. Never rewrite historical orders or layers.
+5. Approve the two active sites and the [four-person roster](#operational-authorization-contract) with the [exact duty limits](#decisions-in-execution-order). Use separate credentials A 2, B 1, C 4, D 3. Verify actual people, current roles, conflicts, scope, expiry, recovery, distinct factors and trusted key custody privately. Approve MAIN procurement only. Both sites are required for transfers. Remove temporary setup access before activation. Verify fresh sessions and denial after suspension and withdrawal. Rebind to new collection identities after any recovery.
+6. Reconcile the [two opening registers](#opening-evidence) to signed physical counts and source costs. Require every line, conversion, formula, base quantity and exact cent extension independently checked. No default amounts. Approve each site separately. One witnessed sheet per mandate, fresh verification and separate posting review per site. Keep tracked and ambiguous items on hold until eligible. No automatic import.
+7. Approve the dated [five-day shadow schedule](#o05c-and-o05d-gates) separately. At each close require signed independent register, movement, balance, FIFO, purchasing and audit comparisons across both sites. Zero unexplained unit or cent differences, duplicates or missing events. Suspend affected activity on uncertainty, preserve references, reconcile from the original register, verify recovery and obtain explicit restart consent. Require five accepted days and owner and employee sign-off before a separate cutover decision. The existing stock register remains authoritative throughout.
+
 ## O05B.1 commissioning decision
 
 31 December 2026. **Hold live activation, opening stock and Day 1.** This decision

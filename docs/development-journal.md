@@ -1,5 +1,13 @@
 # Development journal
 
+## 31 December 2026 · O05B.2 supervised commissioning preparation
+
+- **Runtime.** Doctor passed offline. Verified clean 237cd47 matching the release candidate and draft PR #2, CI 261/262. No launcher listened on either expected port. No evidence establishes the cause of the earlier exit. Added checkout and health checks, private status and fictional start/stop guidance.
+- **Access.** 8d46645 passes the signed training directory through the ordinary development launcher. Four fictional people, ten credentials, no live trust. Opening all duty windows exposed a stale scripted reviewer token after normal rotation. Acquire and prove current access before suspension, then reject read and refresh. The backend protections did not change.
+- **Recovery.** 6ac2046 tests lost-key recovery, tamper refusal and two local acknowledgments. No off-device or human acceptance inferred.
+- **Storage.** Disposable interruption and retry retained 21/58 then proved 25/69. A separate read-only label plan checks both layouts. A versioned fictional edit retained 10 and the original audit. No real change.
+- **Decision.** [Operating sequence, guided owner checks and gates](phase-2-stock-acceptance.md#o05b2-supervised-commissioning-decision). Retain the existing register. No commissioning, live access, shadow pilot or cutover. See [acceptance evidence](stage-11-operational-acceptance.md#o05b2-verification).
+
 ## 31 December 2026 · O05B.1 publication
 
 Published the five reviewed commits from df4b22f through [12c4a63](https://github.com/NdunguPaul16/Inventory-Management-System/commit/12c4a6304c12916be60206e652c470d6e6d65a6b) by normal fast-forward on integration/phase-3.1-release-candidate. Verified the remote SHA and [open draft PR 2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2). [Push 259](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52989761676) and [PR 260](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52989767967) both passed. Each log confirms 165 shared, 605 backend, 291 frontend and five separate index checks. Both builds passed. The Node 20 action runtime warning remains for a separate workflow review. The workflow and provider configuration did not change.
