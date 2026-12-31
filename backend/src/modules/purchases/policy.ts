@@ -36,6 +36,11 @@ const assignment = binding.extend({
 });
 export type Assignment = z.infer<typeof assignment>;
 export const charter = z.strictObject({
+  // Pin the privately verified sheet without copying costs into access or audit records.
+  openingDigest: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   operations: z.array(assignment).min(1).max(60).optional(),
   reviewerCopies: z
     .array(z.enum([poPermissions.audit, poPermissions.export]))
@@ -83,6 +88,7 @@ export function ensure(value: unknown): asserts value {
 // verified mandate, not a database name, client header or test switch.
 export interface OperationalTrust {
   reference: string;
+  openingSheet?: unknown;
   secondFactor: Verification['secondFactor'];
 }
 // The server must supply both independent evidence and a fresh action-bound factor.
@@ -173,6 +179,7 @@ const allowed = {
 export const receivingDuty = (a: Assignment) => a.duty === 'receiver' || a.duty === 'inspector';
 function validateOperations(p: Policy) {
   const { operations, reviewerCopies, sites } = p.charter;
+  if (p.charter.openingDigest) ensure(operations);
   if (reviewerCopies) ensure(operations && new Set(reviewerCopies).size === reviewerCopies.length);
   const full = directory(p.charter);
   ensure(new Set(full.map((m) => m.account)).size === full.length);

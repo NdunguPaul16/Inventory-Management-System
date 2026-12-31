@@ -2,6 +2,7 @@ import mongoose, { type ClientSession } from 'mongoose';
 import type { AuthContext } from '../../middleware/require-permission.js';
 import type { AuthUser } from '@ims/shared';
 import { Session } from '../auth/model.js';
+import { verifyOpening } from '../inventory/opening-sheet.js';
 import { grantSchema, inspectReceiving, stores } from '../receiving/storage.js';
 import { purchasingActor } from './authority.js';
 import {
@@ -152,7 +153,7 @@ export async function assignStock(auth: AuthContext) {
   auth.permissions = entry.permissions;
   if (receivingDuty(entry)) return;
   auth.stockSites = entry.sites;
-  auth.stockGuard = async (session, makers = []) => {
+  auth.stockGuard = async (session, makers = [], opening) => {
     await purchasingActor(auth, session);
     const current = await governed(auth, session);
     ensure(current && current.version === p.version);
@@ -160,6 +161,16 @@ export async function assignStock(auth: AuthContext) {
     for (const account of makers) {
       const maker = current.bindings.find((m) => m.account === account);
       ensure(maker && maker.duty === 'clerk' && maker.person !== entry.person);
+    }
+    if (opening) {
+      ensure(entry.permissions.includes('inventory.costs.read'));
+      await verifyOpening(
+        session,
+        opening,
+        entry.sites,
+        current.charter.openingDigest,
+        auth.operations?.openingSheet,
+      );
     }
   };
 }

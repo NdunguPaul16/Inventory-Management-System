@@ -1,4 +1,10 @@
-import { visibleAction, type StockSites, type StockGuard } from './visibility.js';
+import { isDeepStrictEqual } from 'node:util';
+import {
+  visibleAction,
+  type StockSites,
+  type StockGuard,
+  type OpeningCheck,
+} from './visibility.js';
 import mongoose, { Types } from 'mongoose';
 import { Decimal } from 'decimal.js';
 import type {
@@ -85,6 +91,17 @@ function publicAction(action: StockActionDoc) {
   };
 }
 
+function opening(
+  type: StockActionType,
+  payload: unknown,
+  actionId?: string,
+  movementIds?: string[],
+): OpeningCheck | undefined {
+  if (type === 'OPENING' || type === 'OPENING_BATCH') {
+    return { type, payload, ...(actionId && { actionId }), ...(movementIds && { movementIds }) };
+  }
+}
+
 export async function createStockAction(
   actionType: StockActionType,
   payload: ActionPayload,
@@ -113,7 +130,7 @@ export async function createStockAction(
   const session = await mongoose.startSession();
   try {
     const result = await session.withTransaction(async () => {
-      await guard?.(session);
+      await guard?.(session, [], opening(actionType, payload));
       const actionNo = await nextDocumentNumber('STKACT', { session });
       const [action] = await StockAction.create(
         [
@@ -259,7 +276,11 @@ export async function approveStockAction(
       requireActionPermission(permissions, action.actionType, 'approve');
       if (action.status !== 'PENDING_APPROVAL')
         throw AppError.conflict('Request is not pending approval');
-      await guard?.(session, [String(action.requestedBy)]);
+      await guard?.(
+        session,
+        [String(action.requestedBy)],
+        opening(action.actionType, action.payload, String(action._id)),
+      );
       let bootstrapOverride = false;
       if (action.requestedBy.equals(approver)) {
         const operationalStockExists = await StockMovement.exists({
@@ -471,7 +492,23 @@ export async function postStockAction(
     if (!current.approvedBy?.equals(id(actorId, 'actorId'))) {
       throw AppError.forbidden('The approver must post this request');
     }
-    await guard?.(session, [String(current.requestedBy)]);
+    if (
+      guard &&
+      (current.actionType !== action.actionType ||
+        !isDeepStrictEqual(current.payload, action.payload))
+    ) {
+      throw AppError.conflict('Request changed while posting');
+    }
+    await guard?.(
+      session,
+      [String(current.requestedBy)],
+      opening(
+        current.actionType,
+        current.payload,
+        String(current._id),
+        movements.map((m) => String(m._id)),
+      ),
+    );
     const before = publicAction(current);
     current.status = 'POSTED';
     current.postedBy = id(actorId, 'actorId');

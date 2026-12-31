@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, sign as signSheet, verify } from 'node:crypto';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { expect, it, vi } from 'vitest';
@@ -17,6 +17,7 @@ import { loginRateLimiter, MemoryRateLimitStore } from '../src/modules/auth/rate
 import { disposable, draft, rehearseReceipts } from './receiving-fixture.js';
 import { rehearseOrderStorage } from './order-storage.js';
 import { position } from './outbound-reconciliation.js';
+import { recoverClose } from './operational-recovery.js';
 import { Role } from '../src/modules/roles/model.js';
 import { seedDefaultRoles } from '../src/modules/roles/service.js';
 import { configuredStorageReady } from '../src/config/runtime-storage.js';
@@ -46,6 +47,8 @@ import {
 } from '../src/modules/inventory/engine/models.js';
 import { StockCount } from '../src/modules/inventory/count-model.js';
 import { StockAction } from '../src/modules/inventory/action-model.js';
+import { openingDigest, verifyOpening } from '../src/modules/inventory/opening-sheet.js';
+import { Item } from '../src/modules/inventory/items/model.js';
 import { Supplier } from '../src/modules/suppliers/model.js';
 
 const inv = '/inventory',
@@ -167,6 +170,39 @@ async function fixture() {
     ).body.data.id as string;
   const a = await warehouse('MAIN'),
     b = await warehouse('BRANCH');
+  const conversions = [{ unit: 'BOX', baseQuantity: '10' }];
+  const itemId = (
+    await post(catalogue, inv + '/items', {
+      type: 'TRADING_GOOD',
+      name: 'Fictional latch',
+      sku: 'LATCH',
+      baseUnit: 'PCS',
+      unitConversions: conversions,
+      preferredPurchaseUnit: 'BOX',
+      allowFractionalPacks: true,
+    }).expect(201)
+  ).body.data.id as string;
+  // Keep the short simulated opening window on one Nairobi day even in midnight CI runs.
+  const cutoff = iso(90000);
+  const day = iso(10800000).slice(0, 10);
+  const sheet = {
+    reference: 'OPEN',
+    site: a,
+    day,
+    cutoff,
+    lines: [
+      {
+        itemId,
+        sku: 'LATCH',
+        unit: 'PCS',
+        conversions,
+        quantity: '4',
+        kes: '8.05',
+        totalCents: 3220,
+      },
+    ],
+  };
+  options.operations!.openingSheet = sheet;
   const admin = await identity('System', ['*'], 'Admin');
   const author = await identity('Coordinator', [accessControls.request]);
   const control = await identity('Security', [accessControls.review]);
@@ -226,6 +262,7 @@ async function fixture() {
     permissions: who.permissions,
   });
   const data: Charter = {
+    openingDigest: openingDigest(sheet),
     mode: 'standard',
     version: 0,
     reference,
@@ -255,7 +292,20 @@ async function fixture() {
       op(restricted, 'receiver', [b]),
     ],
   };
-  const verifier: Verification = { db, attest: async () => data, secondFactor };
+  // Ephemeral fictional witness. The application receives only the attested digest.
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const signature = signSheet(null, Buffer.from(data.openingDigest!), privateKey);
+  const verified = (input: unknown) =>
+    verify(null, Buffer.from(openingDigest(input)), publicKey, signature);
+  expect(verified({ ...sheet, reference: 'OTHER' })).toBe(false);
+  const verifier: Verification = {
+    db,
+    attest: async () => {
+      if (!verified(sheet)) throw new Error('Opening evidence changed');
+      return data;
+    },
+    secondFactor,
+  };
   const pre = await clerk.login();
   await get(pre, inv + '/balances').expect(403);
   await commission(verifier, 'commission', 0);
@@ -272,6 +322,7 @@ async function fixture() {
     expiresAt: iso(120000),
   };
   return {
+    sheet,
     db,
     options,
     secondFactor,
@@ -296,8 +347,18 @@ async function fixture() {
   };
 }
 
-it('binds verified operators, reviews and copies to the independently approved sites throughout a two-store working day', async () => {
+it('binds verified operators, reviews and copies to the independently approved sites throughout a two-store working day', async ({
+  onTestFinished,
+}) => {
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  if (iso(10800000).slice(0, 10) !== iso(10800000 + 120000).slice(0, 10)) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() - 180000);
+  }
   const {
+    sheet,
     db,
     options,
     secondFactor,
@@ -440,29 +501,134 @@ it('binds verified operators, reviews and copies to the independently approved s
   await get(limited, inv + '/locations/' + b).expect(404);
   await get(limited, inv + '/balances/export?locationId=' + b).expect(403);
   await get(worker, inv + '/balances/export').expect(403);
-  const itemId = (
-    await post(catalogue, inv + '/items', {
-      type: 'TRADING_GOOD',
-      name: 'Fictional latch',
-      sku: 'LATCH',
-      baseUnit: 'PCS',
-      unitConversions: [{ unit: 'BOX', baseQuantity: '10' }],
-      preferredPurchaseUnit: 'BOX',
-      allowFractionalPacks: true,
-    }).expect(201)
-  ).body.data.id as string;
+  const itemId = sheet.lines[0]!.itemId;
   const supplier = (
     await post(catalogue, '/suppliers', {
       name: 'Fictional fittings',
       supportedCurrencies: ['KES'],
     }).expect(201)
   ).body.data;
-  const controlled = async (path: string, input: object) => {
-    const id = (await post(worker, inv + path, input).expect(201)).body.data.id;
+  const opening = inv + '/opening-stock';
+  const openingTime = Date.now();
+  const shifted = vi.isFakeTimers();
+  if (!shifted) vi.useFakeTimers({ toFake: ['Date'] });
+  const line = { itemId, locationId: a, quantity: '4', unitCost: 805 };
+  const submit = () => post(worker, opening, { ...line, sourceDoc: source('OPEN') });
+  const proof = async (evidence: typeof sheet, actionId?: string) =>
+    db.client.withSession((session) =>
+      verifyOpening(
+        session,
+        {
+          type: 'OPENING',
+          payload: { ...line, sourceDoc: source('OPEN') },
+          ...(actionId && { actionId }),
+        },
+        [a],
+        openingDigest(evidence),
+        evidence,
+      ),
+    );
+  await proof(sheet);
+  for (const change of [
+    { kes: '8.055' },
+    { totalCents: 3221 },
+    { unit: 'BOX' },
+    { conversions: [] },
+  ]) {
+    await expect(proof({ ...sheet, lines: [{ ...sheet.lines[0]!, ...change }] })).rejects.toThrow(
+      /approved opening sheet/,
+    );
+  }
+  await post(root, opening, { ...line, sourceDoc: source('OPEN') }).expect(403);
+  for (const patch of [
+    { quantity: '5' },
+    { unitCost: 80500 },
+    { locationId: b },
+    { sourceDoc: source('OTHER') },
+    { receivedAt: '2020-01-01T00:00:00.000Z' },
+  ])
+    await post(worker, opening, { ...line, sourceDoc: source('OPEN'), ...patch }).expect(409);
+  await post(worker, opening + '/batches', {
+    sourceDoc: source('OPEN'),
+    lines: ['1', '2'].map((lineId) => ({ ...line, lineId })),
+  }).expect(409);
+  const original = await Item.findById(itemId).lean().orFail();
+  for (const patch of [
+    { trackBatch: true },
+    { trackSerial: true },
+    { unitConversions: [{ unit: '1 BOX', baseQuantity: '10' }] },
+  ]) {
+    await Item.updateOne(
+      { _id: itemId },
+      { $set: { trackBatch: false, trackSerial: false, ...patch } },
+      { timestamps: false },
+    );
+    await submit().expect(409);
+  }
+  await Item.updateOne(
+    { _id: itemId },
+    { $set: { trackSerial: false, trackBatch: false, unitConversions: original.unitConversions } },
+    { timestamps: false },
+  );
+  expect(await Item.findById(itemId).lean()).toEqual(original);
+  const unverified = createApp({
+    ...options,
+    operations: { ...options.operations!, openingSheet: { ...sheet, cutoff: iso(180000) } },
+  });
+  await request(unverified)
+    .post('/api/v1' + opening)
+    .set('Authorization', worker)
+    .send({ ...line, sourceDoc: source('OPEN') })
+    .expect(403);
+  expect(await StockAction.countDocuments()).toBe(0);
+  const results = await Promise.all([
+    submit(),
+    submit(),
+    post(worker, opening + '/batches', {
+      sourceDoc: source('OPEN'),
+      lines: [{ ...line, lineId: '1' }],
+    }),
+    post(worker, opening + '/imports', {
+      sourceDoc: source('OPEN'),
+      lines: [{ sku: 'LATCH', locationCode: 'MAIN', quantity: '4', unitCost: 805, lineId: '1' }],
+    }),
+  ]);
+  expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409]);
+  const accepted = results.find((r) => r.status === 201)!.body.data;
+  expect(await StockAction.countDocuments()).toBe(1);
+  const controlled = async (id: string) => {
     const url = inv + '/requests/' + id;
     await post(worker, url + '/approve').expect(403);
+    if (id === accepted.id) {
+      const reviewLine = (await get(checker, url).expect(200)).body.data.payload;
+      expect(reviewLine.sourceDoc.number).toBe(sheet.reference);
+      expect(reviewLine.lines?.[0] ?? reviewLine).toMatchObject(line);
+      const redacted = (await get(limited, url).expect(200)).body;
+      expect(redacted.data.payload).not.toHaveProperty('unitCost');
+      expect(JSON.stringify(redacted)).not.toContain('unitCost');
+      await request(unverified)
+        .post('/api/v1' + url + '/approve')
+        .set('Authorization', checker)
+        .send({})
+        .expect(403);
+      vi.setSystemTime(Date.parse(sheet.cutoff));
+      await post(checker, url + '/approve').expect(409);
+      vi.setSystemTime(openingTime);
+    }
     await post(checker, url + '/approve').expect(200);
     await post(worker, url + '/post').expect(403);
+    if (id === accepted.id) {
+      try {
+        vi.setSystemTime(Date.parse(sheet.cutoff));
+        await post(checker, url + '/post').expect(409);
+      } finally {
+        vi.setSystemTime(openingTime);
+      }
+      for (const name of ['stock_movements', 'cost_layers', 'stock_balances', 'posting_requests'])
+        expect(await db.collection(name).countDocuments()).toBe(0);
+      expect(await AuditLog.countDocuments({ entityId: id, action: 'stock.action.post' })).toBe(0);
+      expect((await StockAction.findById(id).orFail()).status).toBe('APPROVED');
+    }
     const first = (await post(checker, url + '/post').expect(201)).body.data.posting;
     expect((await post(checker, url + '/post').expect(201)).body.data.posting).toMatchObject({
       movementIds: first.movementIds,
@@ -471,13 +637,15 @@ it('binds verified operators, reviews and copies to the independently approved s
     expect(await AuditLog.countDocuments({ entityId: id, action: 'stock.action.post' })).toBe(1);
     return url;
   };
-  await controlled('/opening-stock', {
-    itemId,
-    locationId: a,
-    quantity: '4',
-    unitCost: 805,
-    sourceDoc: source('OPEN'),
-  });
+  try {
+    await controlled(accepted.id);
+    await submit().expect(409);
+    // Exclude the request itself to establish the independent prior-movement block.
+    await expect(proof(sheet, accepted.id)).rejects.toThrow(/stock history/);
+  } finally {
+    if (!shifted) vi.useRealTimers();
+  }
+  await position(db, itemId, a)('4', 3220);
   const orderDraft = {
     warehouseId: a,
     warehouseUpdatedAt: (await get(catalogue, inv + '/locations/' + a).expect(200)).body.data
@@ -556,14 +724,18 @@ it('binds verified operators, reviews and copies to the independently approved s
   await send(limited, { ...move, fromLocationId: b, toLocationId: a }).expect(403);
   expect((await send(worker).expect(201)).body.data.movements[0].totalCost).toBe(4 * 805 + 1000);
   expect((await send(worker).expect(201)).body.data.replayed).toBe(true);
-  const adj = await controlled('/adjustments', {
-    itemId,
-    locationId: b,
-    direction: 'OUT',
-    reason: 'Counted damaged pack',
-    quantity: '1',
-    sourceDoc: source('SHORT'),
-  });
+  const adj = await controlled(
+    (
+      await post(worker, inv + '/adjustments', {
+        itemId,
+        locationId: b,
+        direction: 'OUT',
+        reason: 'Counted damaged pack',
+        quantity: '1',
+        sourceDoc: source('SHORT'),
+      }).expect(201)
+    ).body.data.id,
+  );
   await get(limited, adj).expect(404);
   const count = (await post(worker, inv + '/counts', { locationId: b, itemId }).expect(201)).body
     .data;
@@ -581,6 +753,14 @@ it('binds verified operators, reviews and copies to the independently approved s
   expect(quantity[0]).not.toHaveProperty('value');
   const amounts = (await get(auditor, inv + '/balances/export').expect(200)).body.data;
   expect(amounts.map((x: { value: number }) => x.value).sort()).toEqual([3000, 3415]);
+  const pages = [];
+  for (const tail of ['', '&before=' + amounts[0]._id, '&before=' + amounts[1]._id]) {
+    const page = (await get(auditor, inv + '/balances/export?limit=1' + tail).expect(200)).body
+      .data;
+    expect(page).toHaveLength(pages.length === 2 ? 0 : 1);
+    pages.push(...page);
+  }
+  expect(pages).toEqual(amounts);
   expect((await get(auditor, inv + '/reconciliation').expect(200)).body.data).toEqual({
     checked: 2,
     differences: [],
@@ -591,14 +771,15 @@ it('binds verified operators, reviews and copies to the independently approved s
   };
   await check();
   const future = Date.parse(proposal.expiresAt) + 1;
-  vi.useFakeTimers({ toFake: ['Date'] });
+  if (!shifted) vi.useFakeTimers({ toFake: ['Date'] });
   try {
     vi.setSystemTime(future);
     await get(worker, inv + '/balances').expect(403);
     await get(make, gr + '/orders').expect(403);
     await get(buy, po).expect(403);
   } finally {
-    vi.useRealTimers();
+    if (shifted) vi.setSystemTime(openingTime);
+    else vi.useRealTimers();
   }
   const renewal = { ...proposal, version: 3 };
   const live = await Session.findOne({ userId: clerk.account, revokedAt: null }).orFail();
@@ -652,4 +833,14 @@ it('binds verified operators, reviews and copies to the independently approved s
   await check();
   expect(await AuditLog.countDocuments({ action: 'purchase.policy.withdraw' })).toBe(1);
   expect(await configuredStorageReady(db)).toBe(true);
+  await recoverClose(db, {
+    main: a,
+    branch: b,
+    itemId,
+    orderId: approved.id,
+    actionId: accepted.id,
+    pages,
+    manager: manager.account,
+    clerk: clerk.account,
+  });
 }, 60000);

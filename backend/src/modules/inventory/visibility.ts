@@ -6,7 +6,17 @@ export type StockSites = 'all' | readonly string[];
 export type StockAssignment = (userId: string) => StockSites | undefined;
 // The route has checked the requested sites. Recheck that exact authority in
 // the transaction that changes stock, including retries and original makers.
-export type StockGuard = (session: ClientSession, makers?: readonly string[]) => Promise<void>;
+export type OpeningCheck = {
+  type: 'OPENING' | 'OPENING_BATCH';
+  payload: unknown;
+  actionId?: string;
+  movementIds?: string[];
+};
+export type StockGuard = (
+  session: ClientSession,
+  makers?: readonly string[],
+  opening?: OpeningCheck,
+) => Promise<void>;
 
 // Only the trusted application composition can provide scope. Never derive it from a role,
 // a client-selected site, purchasing enrollment or a wildcard.
