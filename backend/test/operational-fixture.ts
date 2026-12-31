@@ -232,7 +232,17 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
       'counts.post',
       'requests.read',
       'costs.read',
-      ...(compact ? ['balances.read', 'reconciliation.read', 'locations.read', 'counts.read'] : []),
+      ...(compact
+        ? [
+            'balances.read',
+            'reconciliation.read',
+            'locations.read',
+            'counts.read',
+            'items.read',
+            'movements.read',
+            'layers.read',
+          ]
+        : []),
     ),
     'Owner / Manager',
   );
@@ -296,7 +306,7 @@ export async function fixture(mode: Charter['mode'] = 'standard') {
       op(manager, 'stockReviewer'),
       op(receiver, 'receiver', [a]),
       op(inspector, 'inspector', [a]),
-      op(restricted, 'receiver', [b]),
+      ...(!compact ? [op(restricted, 'receiver', [b])] : []),
     ],
   };
   // Ephemeral fictional witness. The application receives only the attested digest.

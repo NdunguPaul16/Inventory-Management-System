@@ -30,6 +30,11 @@ it('opens the same SKU at two sites only under distinct signed mandates and inde
     clerk,
     manager,
     observer,
+    buyer,
+    reviewer,
+    receiver,
+    inspector,
+    get,
     author,
     control,
     data,
@@ -112,7 +117,7 @@ it('opens the same SKU at two sites only under distinct signed mandates and inde
         actorId: manager.account,
       }),
     ).toBe(1);
-    return { coordinator, worker };
+    return { coordinator, worker, controlToken };
   };
   vi.stubEnv('NODE_ENV', 'development');
   const old = await run(first, 1, main);
@@ -166,6 +171,19 @@ it('opens the same SKU at two sites only under distinct signed mandates and inde
   await position(db, itemId, a)('4', 3220);
   await position(db, itemId, b)('2', 1850);
   const auditor = await manager.login(second);
+  // Cross-check valuation independently even though the reviewer's aggregate
+  // reconciliation deliberately excludes value differences.
+  for (const [site, actual] of [
+    [a, 3220],
+    [b, 1850],
+  ] as const) {
+    const detail = '/inventory/items/' + itemId + '/';
+    const layers = await get(auditor, detail + 'layers?locationId=' + site, second).expect(200);
+    expect(layers.body.data).toMatchObject([{ remainingValue: actual }]);
+    const moves = await get(auditor, detail + 'movements?locationId=' + site, second).expect(200);
+    expect(moves.body.data).toMatchObject([{ totalCost: actual }]);
+    await get(current.worker, detail + 'layers?locationId=' + site, second).expect(403);
+  }
   const values = (
     await request(second)
       .get(route + '/inventory/balances/export')
@@ -187,6 +205,49 @@ it('opens the same SKU at two sites only under distinct signed mandates and inde
     .set('Authorization', current.worker)
     .expect(200);
   expect(valued.body.data).toEqual({ checked: 2, differences: [] });
+  // Procurement remains at Main, even when the second opening was at Branch.
+  const po = '/purchase-orders';
+  for (const who of [buyer, reviewer]) {
+    const target = { userId: who.account, policyVersion: 7 };
+    const proposal = {
+      ...target,
+      action: 'request',
+      duty: who === buyer ? 'Buyer' : 'Independent Reviewer',
+      version: 0,
+    };
+    await submit(second, current.coordinator, po + '/enrollment', {
+      ...proposal,
+      warehouseId: b,
+    }).expect(403);
+    await submit(second, current.coordinator, po + '/enrollment', {
+      ...proposal,
+      warehouseId: a,
+    }).expect(200);
+    await submit(second, current.controlToken, po + '/enrollment', {
+      ...target,
+      action: 'approve',
+      version: 1,
+    }).expect(200);
+    const rights = await get(await who.login(second), po + '/access', second).expect(200);
+    expect(rights.body.data).toEqual(
+      who === buyer
+        ? ['read', 'create', 'edit', 'submit']
+        : ['read', 'approve', 'reject', 'audit', 'export'],
+    );
+  }
+  for (const who of [receiver, inspector]) {
+    const rights = await get(
+      await who.login(second),
+      '/goods-received-notes/access',
+      second,
+    ).expect(200);
+    expect(rights.body.data.sort()).toEqual(
+      (who === receiver
+        ? ['read', 'prepare', 'submit']
+        : ['read', 'review', 'post', 'costs.read', 'export', 'audit', 'reconcile']
+      ).sort(),
+    );
+  }
   expect(await StockMovement.countDocuments()).toBe(2);
   await submit(second, current.coordinator, board, { action: 'withdraw', version: 7 }).expect(200);
   await submit(second, current.worker, open, branch).expect(401);
