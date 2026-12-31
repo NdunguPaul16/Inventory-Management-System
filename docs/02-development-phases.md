@@ -1,5 +1,9 @@
 # Development Phases
 
+## 31 December 2026 · O05A and O05B
+
+**Assessment and [proposal](phase-2-stock-acceptance.md#o05-commissioning-proposal) only.** Two independently reviewed fictional site openings reconciled. Prioritize a separately approved isolated rehearsal of a real trust handoff and off-device recovery within agreed limits. In parallel obtain private verified registers, roster and site scope. O05C awaits separate commissioning and pilot approval. O05D requires five reconciled days and separate owner acceptance. Retain the sequence, modules and shared architecture below.
+
 ## 31 December 2026 · Stock and Purchasing pilot
 
 **O01 passed in authenticated disposable development.** Both the purchasing baseline and complete receiving extension can start under the reviewed guards. [Acceptance and remaining limits](stage-11-operational-acceptance.md#o01-receiving-storage-verification) supersede the launcher finding below. No persistent change or operational go-live.

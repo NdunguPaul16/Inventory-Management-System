@@ -1,5 +1,69 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## O05 commissioning proposal
+
+31 December 2026. **Hold commissioning.** [O05 evidence](stage-11-operational-acceptance.md#o05-operating-evidence) supports planning only. Use two warehouse aliases, 20–30 active SKUs and 20–50 movements per working day as planning assumptions. Confirm actual sites, people, custody, quantities and dates privately. The original register remains authoritative, including during every shadow day. No installation, enrollment, live opening, shadow operation or cutover is authorized here.
+
+### Decisions in execution order
+
+1. **Prove operational trust in isolation first.** Both shipped launchers explicitly supply `operations: null`. The existing commissioning writer requires an isolated test database. Development route checks can exercise a verified reference but the simulated factor and temporary signer cannot authenticate employees. Separately review an offline signed, version-bound commissioning path and a trusted runtime reference, fresh second-factor challenge and exact private sheet loader. No HTTP trust input, debug bypass or test mode on operational data. Demonstrate expiry, denial on loss of verification, stale session revocation, identity recovery, independent re-enrollment and the real launcher under fault in an isolated clone before any activation. Validate warehouse scope and matched cost copies from both presentation modes. Keep trial-only reporting off the critical path.
+2. **Prove recovery and freeze the baseline.** Complete the custody drill below. Under a separately authorized window stop clients, retain the shared service, rerun `npm run pilot:check` privately and compare against the approved private inventory. A PASS describes a stable before/after comparison, not exclusivity. Investigate any drift. Take a fresh encrypted Inventory-only copy, verify plaintext and archive checksums privately, restore isolated and compare raw records, protected namespace, IDs, options, indexes, roles, audit, fulfillment, movements, layer quantities and cents. Rehearse the precise change there. No unattended retry.
+3. **Separate storage-only approval.** If the expected purchasing layout is still present, propose one guarded transaction adding only the four empty collections below with exact validators from [receiving storage](../backend/src/modules/receiving/storage.ts). Each gets its native unique `_id` index. Four plus seven secondary indexes take 21 collections and 58 indexes to 25 and 69. Verify exact names, key order, uniqueness, validators, zero new documents and byte-equivalent existing records and definitions. Never recreate a ready layout. Stop on partial installation, any mismatch or ambiguous commit and inspect before deciding recovery. No grant, old record rewrite, catalogue fix or business transaction in this step.
+4. **Separate site and identity approval.** Verify or create only the approved active `WAREHOUSE` sites MAIN and BRANCH. Map stable IDs privately. Start with purchase orders and delivery notes at MAIN only, transfer to BRANCH with both legs matched. A Branch opening needs a Branch sheet. It does not grant Branch procurement. Rehearse and approve a separate selection and site-specific receiving accounts before direct Branch purchases. Enroll only the reviewed named accounts, role sets and durations below. Verify new sessions, profile restrictions, denials, assignments, history and withdrawal after activation. Keep onboarding and stock writes separate.
+5. **Separate opening and pilot decisions.** Review the signed physical registers and exact source evidence. Require specific approval for both site batches and a dated shadow window. Close a site to changes until its opening agrees. Never infer a zero or amount from the empty ledger. Keep cutover under its own later decision.
+
+| Empty collection | Secondary keys in order, ascending unless marked descending |
+| --- | --- |
+| goods_received_notes | unique grn_number on note.number, unique grn_delivery on note.supplierId and noteKey, grn_site on note.order.warehouseId and _id descending, grn_order on note.order.orderId, note.status and note.sequence descending |
+| goods_receipt_revisions | unique grn_revision on note.id and note.version descending, unique grn_retry on actor and requestId |
+| purchase_fulfillment | none beyond _id |
+| receiving_authorities | nonunique grn_person on person |
+
+### Proposed duties and access
+
+Four independently verified people in Compact can cover the following operational sides using separate, personal credentials per account. The verified signatory and witness must be two further distinct people outside the binding history. Check the entire retained history, including replacement accounts. Standard keeps administration and coordination with different people. No shared passwords, wildcard operating rights or single-owner approval. Both configurations retain the full product.
+
+| Person | Separate account duties | Proposed limits |
+| --- | --- | --- |
+| A | Existing verified system administrator and separate coordinator | Preserve the administrator and verify ownership. Coordinator only requests access. No stock, purchasing or independent approval through Admin. |
+| B | Access reviewer | Review access only. Check A's proposals, exact duty, site and expiration. Never prepare or approve a business transaction. |
+| C | Buyer, stock clerk, MAIN receiver | Buyer reads, creates, edits and submits orders. Receiver reads, prepares and submits deliveries without costs. Clerk reads both sites, items, balances, requests, counts and costs, requests opening and adjustments, posts transfers and freezes and enters counts. Subject to explicit financial approval, read valuation, reconcile and export both sites for independent checking. |
+| D | Independent order reviewer, stock reviewer, MAIN inspector | Review orders with read, approve, reject, history and copy access. Inspector reads, reviews, posts, reconciles and obtains authorized receipt history, costs and copies. Stock reviewer reads requests, counts, sites, balances and costs, approves and posts openings, adjustments and counts and reconciles quantities. Scope the pinned Owner / Manager profile and separate cost-only grant to those exact operations. Deny valuation export to this profile. |
+
+Propose a separate limited catalogue login for C for item and supplier read/create and location read only. Limit location creation to separate supervised site setup. Test the precise roster including catalogue duties, removal of setup access and all cross-account denials before approving it. Exclude cancellation, grant delegation, unrestricted edits and unrelated rights. Require D to independently rebuild the closing values from signed sources and compare C's controlled export to the authoritative register. If an independent in-app valuation reader is required, add a fifth verified observer outside those four sides with just balance read/export, valuation and reconciliation at both sites. Never reuse a preparer as observer.
+
+Record ownership, credential custody and independent factor enrollment privately. Bind a dated shift to the charter and an earlier or equal expiry. Propose then independently approve the selection, request and independently approve the exact PO enrollments, verify receiving projections and require fresh login. Suspend on loss of a device, identity or assignment. Withdraw, revoke sessions, verify denials, preserve prior bindings, reproof independently and require a fresh reviewed mandate before resuming. No automatic rollover.
+
+### Opening evidence
+
+Use a separate private workbook per site. Both quantities and valuations are pending. Collect a unique uppercase reference, Nairobi date and cutoff, preparer and independent counter, source cost document, exact SKU, current base unit and conversions, positive physical quantity and positive KES per base unit. Keep original evidence and signed, read-only versions outside source control. A spreadsheet is a preparation aid. Verify the final private sheet against immutable site/item IDs, exact conversions, quantities and integer-cent extensions before independent signature. Reject any fraction of a cent, duplicated line or reference, prior request or activity, changed unit, expired window, service, inactive, batch or serial item. Hold ambiguous historical labels for separate audited correction and recheck. Preserve existing conversions.
+
+Use one exact complete batch per site (up to 100 lines). Bind MAIN first, verify C's request against the full sheet, D reviews and posts once, reconcile quantities, layer cost and audit. Withdraw and check revoked sessions. Independently re-attest BRANCH under a new reference and current version, approve again and sign in again. Recheck MAIN after BRANCH. Do not reuse an opening for later additions. Use approved PO receipts or a documented independently reviewed adjustment. For uncertain responses look up the original reference and ledger first.
+
+Read the field denomination before entry. KES 8.05 is 805 cents. Use KES on orders and the opening KES option, or whole cents on the opening cents option and cents-based imports, positive adjustments and count surplus cost fields. Compare totals to source evidence before approval. Never combine unlike units or authorize a changed price from an Excel recalculation.
+
+### Backup, monitoring and recovery
+
+Proposed limits are at most 120 minutes to restore and reconcile and 15 minutes of loss. Off-device encryption and a second custodian remain unverified. Require two authorized custodians, separately recoverable keys and access logs. Propose encrypted nightly Inventory-only snapshots retained for 30 days and continuous recoverable transaction history with encrypted off-device checkpoints at least every five minutes for seven days. Confirm feasibility, isolation and retention approval first. No access to unrelated application data. A nightly dump alone misses the loss target.
+
+Measure latest **verified recoverable** point each five minutes. Alert primary and alternate on missed checkpoints, backup or copy failure, replica or Redis failure, authentication anomalies, stalled audit, storage drift, reconciliation error and low capacity. Verify actual delivery and acknowledgment. Warn at ten minutes of lag. Suspend affected entries immediately on unavailable protection, unknown recovery point or any forecast breach. Exercise monthly and before commissioning. Time detection and isolation (15 minutes), recovery to a clean isolated target (60), revocation and independent register checks (30), decision and communication (15). Prove both limits with tagged committed transactions and a simulated loss of the original device.
+
+On uncertainty stop writes, preserve logs and copies, withdraw authority and revert to the authoritative register. For an aborted installation verify the prior layout. After commit retain additive storage in a disabled state pending review. Never drop collections or overwrite the source. Restore separately, quarantine restored credentials and sessions, apply current revocations, verify latest committed point and compare every document since that point. Resolve uncertain references before any approved replay. Retain the failed original, require independent sign-off and explicit approval for any replacement, corrective entry or restart.
+
+### O05C and O05D gates
+
+| Working day after separate approval | Controlled exercise and evidence |
+| --- | --- |
+| 1 | Match catalogue, supplier and both sites. Compare both independently approved opening batches, their cost layers and signed originals. |
+| 2 | Match approved MAIN orders, partial GRNs, delivery references and outstanding line units. Verify one receipt per delivery, no stock from an order alone. |
+| 3 | Match additions, both transfer legs and independently justified adjustments to source documents. Explain all FIFO allocations in cents. |
+| 4 | Freeze the counted scope, recount independently, investigate discrepancies before any separately authorized correction and check history. |
+| 5 | Rebuild both closing registers, open PO quantities and remaining layers. Compare authorized printouts and Excel re-computation, verify recovery and owner and staff walkthroughs. |
+
+Each day C prepares, D independently compares and the owner records the decision before the next day. Per SKU, site and base unit, opening plus net receipts and inbound transfers less outbound transfers plus signed adjustments and count corrections must equal closing on hand. Verify reservations separately. Check movement chronology, remaining FIFO quantity and cents, source values, delivery references, linked approvals and audit completeness. Transfers cancel across sites. Keep original exports and use separate editable copies. Stop affected activity on any unexplained variance, duplicate, missing evidence or failed control. Investigate from the original documents before resuming.
+
+Require five signed daily comparisons with zero unexplained units or cents, zero duplicates or unmatched transfers, every relevant transaction traced to source, authorization and audit, complete site balances, successful recovery within both limits, and recorded owner and employee walkthroughs. Obtain separate owner acceptance before cutover. No pilot day has been run.
+
 ## Operational O02 commissioning gates
 
 [Disposable evidence](stage-11-operational-acceptance.md#operational-o02) supersedes the earlier site and enrollment implementation gaps below for the rehearsal only. Keep historical audit findings O02 and O03 separate. The actual operating database and register have not changed.

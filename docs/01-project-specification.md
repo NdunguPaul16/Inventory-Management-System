@@ -1,5 +1,9 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## O05 operating boundary
+
+Use the [commissioning proposal](phase-2-stock-acceptance.md#o05-commissioning-proposal) for the two-site pilot. A stable private comparison permits assessment only. Each location needs independently attested evidence with a unique reference, exact original unit definitions, positive quantities and exact integer-cent extensions. A single verified charter pins a single complete sheet. Withdraw before switching sheets and verify renewed access before posting. Preserve the prior ledger and all approval evidence. Neither mode selection nor system administration confers a site or a financial right. The existing register remains authoritative through separate cutover approval.
+
 ## O03 and O04 · one disposable stock day
 
 The independently verified operational mandate can pin one private opening sheet by digest. The trusted server supplies the sheet. Neither the digest nor the sheet comes from the operator. Match its dated Nairobi window, unique reference, warehouse, complete set of stock items, SKUs, base units, conversions, quantities, KES prices and independently extended integer cents. For this pilot accept only verified untracked goods with a positive valuation and exact whole-cent extensions. Exclude historical unit warnings, serials, batches and previous movement at the site. Recheck inside each request, approval and posting transaction. Keep rejected requests and permit rejection after cutoff. Recover a committed post by the same request. A second load requires a new independently reviewed scope.

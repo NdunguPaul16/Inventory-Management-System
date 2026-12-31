@@ -1,5 +1,13 @@
 # Development journal
 
+## 31 December 2026 · O05A and O05B
+
+Started with offline doctor in the authoritative review worktree at `a1f287b`. The candidate and draft PR #2 matched. Retained the prior 1,057 checks and evidence from CI 251–254. No application code, hosting, rights or persistent records changed.
+
+- `ced81f0` adds a private read-only pilot assessment and times disposable database readiness. Owner confirmed PASS/0. The two-site rehearsal and larger stress scan had zero differences. Local compatibility passed 3/3.
+- `d824d89` shares the operational fixture and adds a Compact opening test without changing the Standard day assertions. The initial check expected the stock reviewer to see the full reconciliation. The response correctly marked quantity-only access. Verify the restricted response and the separately authorized financial check. Corrected the test assignment type after type checking identified an overly narrow UUID inference. Both focused tests passed. Types, lint, formatting, production build and four release controls passed. Full and production audits found zero vulnerabilities.
+- [Evidence](stage-11-operational-acceptance.md#o05-operating-evidence) and [owner decision packet](phase-2-stock-acceptance.md#o05-commissioning-proposal) separate database compatibility from operational trust and real recovery. Keep the original register authoritative. No shadow day, implementation of a live verifier or operational activation.
+
 ## 31 December 2026 · Coordinated O03 and O04
 
 **Published and verified.** A normal fast-forward from `00d5177` published `b1569ac`, `7a457ab` and [7adea33](https://github.com/NdunguPaul16/Inventory-Management-System/commit/7adea334e36c975c4a77ac7c834cfcf700ea9ddb) to `integration/phase-3.1-release-candidate`. GitHub and draft PR #2 matched. [Push #251](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52930350339) and [PR #252](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52930356444) each passed 165 shared, 602 backend, 290 frontend and five index checks, lint, formatting, types and build. The [draft checks](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2/checks) track this evidence-only follow-up. No activation, merge or deployment.

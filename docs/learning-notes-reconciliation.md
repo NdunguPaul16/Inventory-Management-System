@@ -1,5 +1,11 @@
 # Learning notes — repository and scope reconciliation
 
+## 31 December 2026 · Two independent opening sheets
+
+A signature proves which quantities someone reviewed. A different warehouse or unit conversion changes that evidence. Keep one complete sheet per site. Finish and check the first, withdraw its mandate and review the next separately. Look up an uncertain posting by its original reference before doing anything else.
+
+An employee who sees a cost on one request may only see quantities on a reconciliation screen. Test each operation and each copy with its own account. A quick local restore measures one part of recovery. Reaching the recovery target also requires a recent independent copy, keys, clean equipment, revoked sessions and a checked register.
+
 ## 31 December 2026 · One opening and one recovery point
 
 A clerk may click twice after losing a connection. Returning the original movement for the same request solves one problem. Uploading the same sheet with a new request number solves nothing. The reviewed sheet and warehouse identify the business operation. Manual, batch and import routes must check the same evidence inside the same transaction. The first submission wins. Recover the original request before doing anything else.

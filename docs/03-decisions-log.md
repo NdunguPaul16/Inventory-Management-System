@@ -1,5 +1,15 @@
 # Decisions Log
 
+## 31 December 2026 · O05 findings
+
+Keep a single site and sheet per opening mandate. Distinct reviewed charters and revocation work with the existing controls. Extending the mandate to accept a second document implicitly would defeat the digest check. Compact combines only compatible duties across separate accounts. It does not combine a preparer and reviewer, or replace the independent external signatory and witness. A stock approver with cost access can still receive quantity-only reconciliation. Test valuation separately and require a second person to reconstruct it from source documents. Independent in-app observation requires its own person.
+
+Retain the locked launcher and isolated commissioning boundary. Approve a production-capable proofing process and test recovery independently before requesting live changes. Private counts, amounts, identities and recovery material stay outside Git. The [proposal](phase-2-stock-acceptance.md#o05-commissioning-proposal) distinguishes the two-hour recovery and fifteen-minute loss objectives from demonstrated capability.
+
+## 31 December 2026 · O05A and O05B boundary
+
+Class D operational decisions remain with the owner. Limit this increment to private read-only inspection, isolated authenticated verification and a commissioning proposal. The existing order installation check intentionally stops on populated orders. Add a separate aggregate inventory check using the established runtime guard and compare source evidence before and after. Rehearse independently signed openings for two sites with actual reviewed mandates in isolation. Preserve the single-sheet guard and test whether the approved recovery process supports the second mandate. Never assume that a simulated identity verifier, measured fixture time or empty ledger permits operational opening.
+
 ## 31 December 2026 · O03 and O04 coordinated rehearsal boundary
 
 Class D, limited to the approved authenticated disposable exercise. A stock clerk and a different reviewer need one independently checked opening and a recoverable two-site close. A request retry key alone cannot distinguish a second submission of the same paper sheet. Test a frozen, signed fictional sheet at request, approval and posting under the O02 transaction fence. Compare the same closing register after isolated recovery. Keep the integer-cent contract and legacy entry path, offer an explicit KES conversion preview and retain all existing permissions. No persistent charter, schema, launcher, FIFO rule, security provider or live grant changes. Keep the operational register authoritative. A real signing process, recovery targets and commissioning remain owner decisions.
