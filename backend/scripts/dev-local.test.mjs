@@ -401,12 +401,30 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
     );
     await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_ADMIN/);
     await users.updateOne(ownerFilter, { $set: { isActive: true } });
+    // Exercise the actual development launcher with a full receiving extension and no grants.
+    const {
+      stores,
+      layout: receiptLayout,
+      storeKeys,
+      validator,
+    } = await import('../src/modules/receiving/storage.ts');
+    const receipts = stores(db);
+    for (const key of storeKeys) {
+      const c = await db.createCollection(receipts[key].collectionName, {
+        validator: validator(key),
+      });
+      if (receiptLayout[key].indexes.length) await c.createIndexes(receiptLayout[key].indexes);
+    }
+    commands.clear();
     let owned;
     session = await launch(db, { webPort, apiPort: 0 }, async () => {
       owned = await startRedis();
       return owned;
     });
     session.enableServing();
+    const access = session.origin + '/api/v1/goods-received-notes/access';
+    assert.equal((await fetch(access)).status, 401);
+    assertOnlyReads();
     const beforeLoss = await fetch(auth + 'login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -416,6 +434,9 @@ test('Windows preview, prepared administrator, real sign-in and scoped shutdown 
     const loginToken = (await beforeLoss.json()).data.accessToken;
     const headers = { authorization: 'Bearer ' + loginToken };
     assert.equal((await fetch(auth + 'me', { headers })).status, 200);
+    assert.equal((await fetch(access, { headers })).status, 403);
+    for (const c of Object.values(receipts)) assert.equal(await c.countDocuments(), 0);
+    t.diagnostic('Receiving layout opened without writes. Missing and wildcard authority denied.');
     const countBefore = await db.collection('audit_logs').countDocuments();
     const interrupted = assert.rejects(
       supervise(session, new Promise(() => {})),

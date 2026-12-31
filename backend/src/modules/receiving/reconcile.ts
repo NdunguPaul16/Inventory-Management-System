@@ -1,6 +1,12 @@
-import type { ClientSession } from 'mongoose';
+import type { ClientSession, mongo } from 'mongoose';
 import { Decimal } from 'decimal.js';
-import { combineQuantity, cumulativeCents, type Receipt } from '@ims/shared';
+import {
+  combineQuantity,
+  cumulativeCents,
+  type Receipt,
+  type PurchaseOrder,
+  type LineProgress,
+} from '@ims/shared';
 import { AppError } from '../../lib/errors.js';
 import {
   CostLayer,
@@ -14,6 +20,185 @@ import { isDeepStrictEqual } from 'node:util';
 import { reconcileBalancesInSession } from '../inventory/engine/service.js';
 import { AuditLog } from '../audit/model.js';
 const D = Decimal.clone({ precision: 120 });
+
+// Both the startup check and an operator's detailed reconciliation use the same
+// original line positions, conversion factors and cumulative cent targets.
+function addPostedLines(
+  order: PurchaseOrder | undefined,
+  note: Receipt,
+  sum: LineProgress[],
+  issues: Set<string>,
+) {
+  for (const l of note.lines) {
+    const current = sum[l.lineIndex],
+      line = order?.lines[l.lineIndex];
+    if (!current || !line) {
+      issues.add('Order line missing');
+      continue;
+    }
+    if (
+      !isDeepStrictEqual(current, l.prior) ||
+      l.itemId !== line.itemId ||
+      l.factor !== line.factor ||
+      l.netCents !== line.grossCents - line.discountCents ||
+      !new D(l.quantity).mul(l.inBase ? 1 : l.factor).eq(l.baseQuantity) ||
+      note.order.version !== order?.version
+    )
+      issues.add('Order terms or delivery sequence differ');
+    current.quantity = combineQuantity(current.quantity, l.baseQuantity);
+    current.cents += l.allocatedCents;
+    if (
+      !new D(current.quantity).lte(line.baseQuantity) ||
+      current.cents !== cumulativeCents(l.netCents, line.baseQuantity, current.quantity)
+    )
+      issues.add('Delivery allocations differ');
+  }
+}
+
+// Startup checks the order/receipt boundary in one committed snapshot. A missing
+// extension is safe only when there is no evidence of prior receipt activity.
+export async function fulfillmentReady(db: mongo.Db, installed: boolean) {
+  const { orders, history: approvals } = orderStorage(db);
+  const { notes, progress, history } = stores(db);
+  return db.client.withSession((session) =>
+    session.withTransaction(
+      async () => {
+        const fenced = { receiptFence: { $exists: true } };
+        const movements = db.collection('stock_movements');
+        const receiptTypes = { $in: ['GOODS_RECEIPT', 'GOODS_RECEIPT_REVERSAL'] };
+        if (!installed) {
+          const opts = { session, projection: { _id: 1 } };
+          return (
+            !(await orders.findOne(fenced, opts)) &&
+            !(await movements.findOne({ 'sourceDoc.type': receiptTypes }, opts)) &&
+            !(await db.collection('audit_logs').findOne({ entityType: 'goods_receipt' }, opts))
+          );
+        }
+        const issues = new Set<string>();
+        let positions = 0,
+          settled = 0,
+          movementCount = 0;
+        for await (const { _id, order, receiptFence } of orders.find(fenced, { session })) {
+          const tally = await progress.findOne({ _id }, { session });
+          if (
+            !tally ||
+            order.id !== _id ||
+            !order.approved ||
+            !Number.isSafeInteger(receiptFence) ||
+            tally.version !== receiptFence ||
+            tally.version < 1
+          )
+            return false;
+          const approval = await approvals.findOne(
+            { 'order.id': _id, action: 'approve' },
+            { session },
+          );
+          if (
+            !approval ||
+            !isDeepStrictEqual(approval.order.lines, order.lines) ||
+            (order.status === 'Approved' && !isDeepStrictEqual(approval.order, order))
+          )
+            return false;
+          const sum = order.lines.map(() => ({ quantity: '0', cents: 0 }));
+          let version = 0;
+          const deliveries = notes
+            .find(
+              {
+                'note.order.orderId': _id,
+                'note.status': { $in: ['Posted', 'Reversed'] },
+              },
+              { session },
+            )
+            .sort({ 'note.sequence': 1 });
+          let previousSequence = 0;
+          for await (const row of deliveries) {
+            const n = row.note;
+            if (
+              n.id !== row._id ||
+              !n.sequence ||
+              n.sequence <= previousSequence ||
+              n.sequence > tally.version ||
+              n.order.version !== approval.order.version ||
+              n.order.warehouseId !== order.warehouse.id ||
+              n.supplierId !== order.supplier.id ||
+              !n.lines.length ||
+              !n.postedAt
+            )
+              return false;
+            previousSequence = n.sequence;
+            const reversed = n.status === 'Reversed';
+            const saved = await history.findOne(
+              { 'note.id': n.id, 'note.version': n.version },
+              { session },
+            );
+            if (
+              !saved ||
+              saved.action !== (reversed ? 'reverse' : 'post') ||
+              !isDeepStrictEqual(saved.note, n)
+            )
+              return false;
+            const links = await movements
+              .find(
+                { 'sourceDoc.type': receiptTypes, 'sourceDoc.id': n.id },
+                {
+                  session,
+                  projection: {
+                    'sourceDoc.type': 1,
+                    'sourceDoc.lineId': 1,
+                    itemId: 1,
+                    locationId: 1,
+                    totalCost: 1,
+                    quantity: 1,
+                  },
+                },
+              )
+              .toArray();
+            const byId = new Map(links.map((m) => [String(m._id), m]));
+            for (const l of n.lines) {
+              for (const id of reversed ? [l.movementId, l.reversalId] : [l.movementId]) {
+                const m = id && byId.get(id);
+                if (
+                  !m ||
+                  !byId.delete(id) ||
+                  m.sourceDoc.type !==
+                    (id === l.movementId ? 'GOODS_RECEIPT' : 'GOODS_RECEIPT_REVERSAL') ||
+                  m.sourceDoc.lineId !== String(l.lineIndex) ||
+                  String(m.itemId) !== l.itemId ||
+                  String(m.locationId) !== n.order.warehouseId ||
+                  m.totalCost !== l.allocatedCents ||
+                  !new D(m.quantity.toString()).eq(l.baseQuantity)
+                )
+                  return false;
+              }
+            }
+            if (byId.size) return false;
+            const events = reversed ? 2 : 1;
+            version += events;
+            movementCount += events * n.lines.length;
+            settled++;
+            if (reversed) continue;
+            if (order.status !== 'Approved') return false;
+            addPostedLines(order, n, sum, issues);
+            if (issues.size) return false;
+          }
+          if (version !== tally.version || !isDeepStrictEqual(sum, tally.lines)) return false;
+          positions++;
+        }
+        return (
+          positions === (await progress.countDocuments({}, { session })) &&
+          settled ===
+            (await notes.countDocuments(
+              { 'note.status': { $in: ['Posted', 'Reversed'] } },
+              { session },
+            )) &&
+          movementCount ===
+            (await movements.countDocuments({ 'sourceDoc.type': receiptTypes }, { session }))
+        );
+      },
+      { readConcern: { level: 'snapshot' } },
+    ),
+  );
+}
 
 export async function reconcileReceipt(note: Receipt, session: ClientSession) {
   if (!['Posted', 'Reversed'].includes(note.status))
@@ -71,31 +256,7 @@ export async function reconcileReceipt(note: Receipt, session: ClientSession) {
   });
   flag(!balances.result.differences.length, 'Stock balances differ');
   const sum = parent?.order.lines.map(() => ({ quantity: '0', cents: 0 })) ?? [];
-  for (const row of receipts)
-    for (const l of row.note.lines) {
-      const current = sum[l.lineIndex],
-        line = parent?.order.lines[l.lineIndex];
-      if (!current || !line) {
-        issues.add('Order line missing');
-        continue;
-      }
-      flag(
-        isDeepStrictEqual(current, l.prior) &&
-          l.itemId === line.itemId &&
-          l.factor === line.factor &&
-          l.netCents === line.grossCents - line.discountCents &&
-          new D(l.quantity).mul(l.inBase ? 1 : l.factor).eq(l.baseQuantity) &&
-          row.note.order.version === parent?.order.version,
-        'Order terms or delivery sequence differ',
-      );
-      current.quantity = combineQuantity(current.quantity, l.baseQuantity);
-      current.cents += l.allocatedCents;
-      flag(
-        new D(current.quantity).lte(line.baseQuantity) &&
-          current.cents === cumulativeCents(l.netCents, line.baseQuantity, current.quantity),
-        'Delivery allocations differ',
-      );
-    }
+  for (const row of receipts) addPostedLines(parent?.order, row.note, sum, issues);
   flag(
     parent && tally && parent.receiptFence === tally.version && isDeepStrictEqual(sum, tally.lines),
     'Order fulfillment differs',

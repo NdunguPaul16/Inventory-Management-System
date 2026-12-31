@@ -101,6 +101,9 @@ export const layout: Record<keyof ReturnType<typeof stores>, Layout> = {
   },
 };
 export const storeKeys = Object.keys(layout) as (keyof typeof layout)[];
+export function receivingCollections(db: mongo.Db) {
+  return Object.values(stores(db)).map((c) => c.collectionName);
+}
 export function validator(k: keyof typeof layout) {
   const properties = Object.fromEntries(
     layout[k].required.map((name) => [
@@ -127,7 +130,7 @@ export function validator(k: keyof typeof layout) {
 export async function inspectReceiving(db: mongo.Db) {
   const store = stores(db);
   const definitions = await db
-    .listCollections({ name: { $in: Object.values(store).map((c) => c.collectionName) } })
+    .listCollections({ name: { $in: receivingCollections(db) } })
     .toArray();
   if (!definitions.length) return 'absent';
   for (const k of storeKeys) {
@@ -141,28 +144,32 @@ export async function inspectReceiving(db: mongo.Db) {
     )
       return 'drift';
     const indexes = await c.listIndexes().toArray();
-    if (
-      indexes.length !== layout[k].indexes.length + 1 ||
-      !indexes.some((i) => i.name === '_id_' && isDeepStrictEqual(i.key, { _id: 1 }))
-    )
-      return 'drift';
-    for (const spec of layout[k].indexes) {
+    const expected: mongo.IndexDescription[] = [
+      { name: '_id_', key: { _id: 1 } },
+      ...layout[k].indexes,
+    ];
+    if (indexes.length !== expected.length) return 'drift';
+    for (const spec of expected) {
       const i = indexes.find((r) => r.name === spec.name);
       if (
         !i ||
         !isDeepStrictEqual(Object.entries(i.key), Object.entries(spec.key)) ||
-        !!spec.unique !== !!i.unique ||
-        i.sparse ||
-        i.hidden ||
-        i.expireAfterSeconds !== undefined ||
-        i.partialFilterExpression ||
-        i.collation ||
-        i.prepareUnique
+        i.unique !== spec.unique ||
+        Object.keys(i).some((field) => !['v', 'name', 'key', 'unique'].includes(field))
       )
         return 'drift';
     }
   }
   return 'ready';
+}
+
+// Receiving is an optional extension of a complete order layout. Never infer readiness
+// from the number of namespaces, or treat an interrupted installation as absent.
+export async function inspectProcurement(db: mongo.Db) {
+  const purchaseState = await inspectOrders(db);
+  const receiving = await inspectReceiving(db);
+  const receivingState = receiving === 'ready' && purchaseState !== 'ready' ? 'drift' : receiving;
+  return { purchaseState, receivingState } as const;
 }
 export function requireReceipt(value: unknown): asserts value {
   if (!value) throw AppError.forbidden('Current independent receiving authority is required.');

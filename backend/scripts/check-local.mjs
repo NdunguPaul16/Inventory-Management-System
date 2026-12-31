@@ -74,21 +74,6 @@ export async function terminalPrompt(label, { visible = false } = {}) {
   }
 }
 
-function matchesIndex(index, [key, options]) {
-  const name = options.name ?? Object.entries(key).flat().join('_');
-  return (
-    index.name === name &&
-    isDeepStrictEqual(Object.entries(index.key), Object.entries(key)) &&
-    Boolean(index.unique) === Boolean(options.unique) &&
-    Boolean(index.sparse) === Boolean(options.sparse) &&
-    index.expireAfterSeconds === options.expireAfterSeconds &&
-    isDeepStrictEqual(index.partialFilterExpression, options.partialFilterExpression) &&
-    !index.hidden &&
-    !index.collation &&
-    !index.prepareUnique
-  );
-}
-
 // Register exactly the API's models without invoking its startup entry point.
 // The first-install authorization covered only the original 16 models.
 export function initialModels() {
@@ -112,21 +97,30 @@ export async function inspectCatalog(db, { initial = false } = {}) {
     db.listCollections().toArray(),
   );
   const counts = Object.fromEntries([...models.keys(), 'audit_log'].map((n) => [n, null]));
-  const { inspectOrders, orderCollections } = await import('../src/modules/purchases/storage.ts');
-  const purchaseState = initial
-    ? 'absent'
-    : await checkedRead('PURCHASE_SCHEMA - verify purchasing collection and index metadata.', () =>
-        inspectOrders(db),
+  const { matchesIndex } = await import('../src/config/runtime-storage.ts');
+  const { orderCollections } = await import('../src/modules/purchases/storage.ts');
+  const { inspectProcurement, receivingCollections } =
+    await import('../src/modules/receiving/storage.ts');
+  const { purchaseState, receivingState } = initial
+    ? { purchaseState: 'absent', receivingState: 'absent' }
+    : await checkedRead('PURCHASE_SCHEMA - verify order and receipt definitions and indexes.', () =>
+        inspectProcurement(db),
       );
   const purchases = new Set(purchaseState === 'ready' ? orderCollections(db) : []);
+  const receiving = new Set(receivingState === 'ready' ? receivingCollections(db) : []);
   const unmatchedKeys = {};
   const unexpected = [];
   const nonstandard = [];
   let extraIndexes = 0;
   for (const { name, type, options } of entries) {
-    const known = models.has(name) || purchases.has(name) || name === 'audit_log';
+    const known =
+      models.has(name) || purchases.has(name) || receiving.has(name) || name === 'audit_log';
     // Never run a view pipeline or print arbitrary namespace names or definitions.
-    if (type !== 'collection' || Object.keys(options ?? {}).length || name.startsWith('system.')) {
+    if (
+      type !== 'collection' ||
+      (!receiving.has(name) && Object.keys(options ?? {}).length) ||
+      name.startsWith('system.')
+    ) {
       nonstandard.push({ name: known ? name : 'unrecognized', type });
       continue;
     }
@@ -161,6 +155,7 @@ export async function inspectCatalog(db, { initial = false } = {}) {
   return {
     namespaceCount: entries.length,
     ...(purchaseState !== 'absent' && { purchaseState }),
+    ...(receivingState !== 'absent' && { receivingState }),
     counts,
     unexpected,
     nonstandard,
@@ -173,6 +168,7 @@ export async function inspectCatalog(db, { initial = false } = {}) {
 export function needsReview(result) {
   return Boolean(
     result.purchaseState === 'drift' ||
+    result.receivingState === 'drift' ||
     result.nonstandard.length ||
     result.unexpected.length ||
     result.extraIndexes ||
@@ -191,7 +187,7 @@ export async function inspectInventory(db, options) {
   const catalog = await inspectCatalog(db, options);
   if (catalog.nonstandard.length) return catalog;
   const { counts } = catalog;
-  const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');
+  const { missingSystemRoles } = await import('../src/config/runtime-storage.ts');
   const { reconcileBalances } = await import('../src/modules/inventory/engine/service.ts');
   const roles = await checkedRead('ROLES_READ — verify role read access.', () =>
     db
@@ -199,17 +195,7 @@ export async function inspectInventory(db, options) {
       .find({}, { projection: { name: 1, isSystem: 1, permissions: 1 } })
       .toArray(),
   );
-  const pendingRoles = DEFAULT_ROLES.filter(
-    (def) =>
-      !roles.some(
-        (role) =>
-          role.name === def.name &&
-          role.isSystem === true &&
-          Array.isArray(role.permissions) &&
-          JSON.stringify([...role.permissions].sort()) ===
-            JSON.stringify([...def.permissions].sort()),
-      ),
-  ).length;
+  const pendingRoles = missingSystemRoles(roles);
   const { checked, differences } = await checkedRead(
     'LEDGER_READ — check snapshot transaction and replica availability.',
     reconcileBalances,

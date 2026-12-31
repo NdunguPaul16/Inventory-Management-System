@@ -29,16 +29,22 @@ export async function inspectRuntimePlan(db) {
   await validateTarget(db);
   const r = await inspectInventory(db);
   const baseline = r.missingCollections.length === 1 && r.missingCollections[0] === 'categories';
+  const purchasing = r.purchaseState === 'ready';
+  const receiving = r.receivingState === 'ready';
+  const expectedCount = baseline ? 17 : receiving ? 25 : purchasing ? 21 : 18;
   guard(
     !r.nonstandard.length &&
       r.purchaseState !== 'drift' &&
-      r.namespaceCount === (baseline ? 17 : r.purchaseState === 'ready' ? 21 : 18) &&
+      r.receivingState !== 'drift' &&
+      (!receiving || purchasing) &&
+      (!baseline || !purchasing) &&
+      r.namespaceCount === expectedCount &&
       (baseline || !r.missingCollections.length) &&
       r.counts.audit_log === null &&
       r.unexpected.length === 1,
-    'RUNTIME_CATALOG — inspect the initialized catalog. Do not rerun setup.',
+    'RUNTIME_CATALOG — inspect the catalogue, purchase orders and receiving definitions. Do not rerun setup.',
   );
-  await readPrior(db, undefined, r.purchaseState === 'ready');
+  await readPrior(db, undefined, purchasing, r.receivingState ?? 'absent');
   const { DEFAULT_ROLES } = await import('../src/modules/roles/service.ts');
   const specs = Object.values(mongoose.models)
     .map((m) => [m.collection.name, m.schema.indexes()])
@@ -66,6 +72,10 @@ export async function inspectRuntimePlan(db) {
     !r.pendingRoles && !r.invalidAuditShape && !r.ledgerDifferences,
     'RUNTIME_DATA — inspect roles, audit history and ledger consistency.',
   );
+  const { fulfillmentReady } = await import('../src/modules/receiving/reconcile.ts');
+  const guidance =
+    'RUNTIME_FULFILLMENT - check order quantities, receipt history and stock evidence. Do not retry setup.';
+  guard(await checkedRead(guidance, () => fulfillmentReady(db, receiving)), guidance);
   const roles = await db
     .collection('roles')
     .find({ isSystem: true }, { projection: { _id: 1 } })

@@ -8,9 +8,9 @@ import { validateTarget, readPrior } from './diagnose-local.mjs';
 import { checkRuntimeDatabase } from './dev-local.mjs';
 
 // Only the digest is compared. Never report raw records, credentials or URIs.
-async function snapshot(db) {
+async function snapshot(db, exclude = []) {
   const hash = createHash('sha256');
-  const entries = await db.listCollections().toArray();
+  const entries = (await db.listCollections().toArray()).filter((e) => !exclude.includes(e.name));
   let indexes = 0;
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const c = db.collection(entry.name);
@@ -43,7 +43,7 @@ async function readOnly(db, counts, exercise) {
   }
 }
 
-test('[A] O01 compare order-only and receiving runtime guards on a private disposable replica', async () => {
+test('[C] O01 compare order-only and receiving runtime guards on a private disposable replica', async (t) => {
   // These are the existing fixture-only identity values required by validateTarget.
   const database = 'test_ims_preinit_source',
     replica = 'test_preinit_source',
@@ -94,10 +94,9 @@ test('[A] O01 compare order-only and receiving runtime guards on a private dispo
     const { seedDefaultRoles } = await import('../src/modules/roles/service.ts');
     const { bootstrapAdministrator } = await import('../src/modules/users/service.ts');
     await seedDefaultRoles({ initialOnly: true });
-    await bootstrapAdministrator(
-      { name: 'Fixture owner', email: randomUUID() + '@example.test', password: key() },
-      { preparedSchema: true },
-    );
+    const owner = { name: 'Fixture owner', email: randomUUID() + '@example.test', password: key() };
+    assert.equal(await bootstrapAdministrator(owner, { preparedSchema: true }), true);
+    const { configuredStorageReady } = await import('../src/config/runtime-storage.ts');
     const {
       orderStorage,
       layout: orderLayout,
@@ -113,11 +112,45 @@ test('[A] O01 compare order-only and receiving runtime guards on a private dispo
       await db.createCollection(collection.collectionName);
       await collection.createIndexes(definitions);
     }
+    const { Item } = await import('../src/modules/inventory/items/model.ts');
+    const { Supplier } = await import('../src/modules/suppliers/model.ts');
+    const { Location } = await import('../src/modules/inventory/locations/model.ts');
+    const { postOpeningStock } = await import('../src/modules/inventory/engine/service.ts');
+    const item = await Item.create({
+      sku: randomUUID(),
+      name: 'Fixture sheets',
+      type: 'RAW_MATERIAL',
+      baseUnit: 'PCS',
+      unitConversions: [{ unit: '1 BUNDLE', baseQuantity: '10' }],
+    });
+    await Supplier.create({
+      name: 'Fixture supplier',
+      nameKey: randomUUID(),
+      supportedCurrencies: ['KES'],
+    });
+    const site = await Location.create({
+      name: 'Fixture store',
+      code: randomUUID(),
+      type: 'WAREHOUSE',
+    });
+    const actor = await db.collection('users').findOne({ email: owner.email });
+    await postOpeningStock({
+      itemId: String(item._id),
+      locationId: String(site._id),
+      postedBy: String(actor._id),
+      sourceDoc: { type: 'FIXTURE', number: 'OPEN', id: randomUUID() },
+      quantity: '3',
+      unitCost: 805,
+      idempotencyKey: randomUUID(),
+    });
     await readOnly(db, [21, 58], async () => {
       assert.equal(await inspectOrders(db), 'ready');
       assert.equal(await inspectReceiving(db), 'absent');
+      assert.equal(await configuredStorageReady(db), true);
       assert.equal((await checkRuntimeDatabase(db)).preview, false);
     });
+    const original = await readPrior(db, undefined, true);
+    const purchasing = await snapshot(db);
     const collections = stores(db);
     assert.deepEqual(
       storeKeys.map((k) => collections[k].collectionName),
@@ -128,35 +161,85 @@ test('[A] O01 compare order-only and receiving runtime guards on a private dispo
         'receiving_authorities',
       ],
     );
+    const drift = async (counts) =>
+      readOnly(db, counts, async () => {
+        assert.equal(await inspectReceiving(db), 'drift');
+        await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_CATALOG/);
+        await assert.rejects(readPrior(db, undefined, true), /RECEIVING_SCHEMA/);
+        assert.equal(await configuredStorageReady(db), false);
+      });
     for (const k of storeKeys) {
       const c = await db.createCollection(collections[k].collectionName, {
         validator: validator(k),
       });
-      if (k === 'notes') {
-        await readOnly(db, [22, 59], async () => {
-          assert.equal(await inspectReceiving(db), 'drift');
-          await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_CATALOG/);
-        });
-      }
+      if (k === 'notes') await drift([22, 59]);
+      if (k === 'grants') await drift([25, 68]);
       if (layout[k].indexes.length) await c.createIndexes(layout[k].indexes);
     }
+    const originals = () =>
+      snapshot(
+        db,
+        storeKeys.map((k) => collections[k].collectionName),
+      );
+    assert.deepEqual(await originals(), purchasing);
     await readOnly(db, [25, 69], async () => {
       assert.equal(await inspectOrders(db), 'ready');
       assert.equal(await inspectReceiving(db), 'ready');
       const catalog = await inspectCatalog(db);
       assert.equal(catalog.namespaceCount, 25);
-      assert.equal(catalog.nonstandard.length, 4);
+      assert.equal(catalog.nonstandard.length, 0);
       assert.equal(catalog.unexpected.length, 1);
       assert.deepEqual(catalog.missingCollections, []);
-      // Current incompatibility, not desired acceptance. Change to a positive check with Stage 4.
-      await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_CATALOG/);
-      await assert.rejects(readPrior(db, undefined, true), /PRIOR_COUNT/);
+      assert.equal(catalog.receivingState, 'ready');
+      assert.equal(await configuredStorageReady(db), true);
+      assert.equal((await checkRuntimeDatabase(db)).preview, false);
+      assert.deepEqual(await readPrior(db, undefined, true), original);
+      await assert.rejects(readPrior(db, undefined, true, 'absent'), /RECEIVING_SCHEMA/);
     });
-    await collections.progress.createIndex({ version: 1 });
-    await readOnly(db, [25, 70], async () => {
-      assert.equal(await inspectReceiving(db), 'drift');
-      await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_CATALOG/);
-    });
+    await t.test(
+      'rejects same-count receiving substitutions and a missing uniqueness constraint',
+      async () => {
+        const delivery = layout.notes.indexes.find((i) => i.name === 'grn_delivery');
+        await collections.notes.dropIndex(delivery.name);
+        await drift([25, 68]);
+        for (const bad of [
+          { name: delivery.name, key: delivery.key },
+          { ...delivery, key: { noteKey: 1, 'note.supplierId': 1 } },
+          { ...delivery, key: { 'note.supplierId': 1, noteKey: -1 } },
+          { ...delivery, partialFilterExpression: { noteKey: { $exists: true } } },
+          { ...delivery, sparse: true },
+          { ...delivery, hidden: true },
+          { ...delivery, name: 'other_delivery' },
+        ]) {
+          await collections.notes.createIndexes([bad]);
+          await drift([25, 69]);
+          await collections.notes.dropIndex(bad.name);
+        }
+        await collections.notes.createIndexes([delivery]);
+        await collections.progress.createIndex({ version: 1 });
+        await drift([25, 70]);
+        await collections.progress.dropIndex('version_1');
+        assert.equal((await checkRuntimeDatabase(db)).preview, false);
+        assert.deepEqual(await originals(), purchasing);
+      },
+    );
+    await t.test(
+      'preserves the private namespace checks and fails closed on altered system roles',
+      async () => {
+        const prior = db.collection('preserved_fixture');
+        const extra = await prior.insertOne({ _id: randomUUID() });
+        await readOnly(db, [25, 69], async () => {
+          await assert.rejects(checkRuntimeDatabase(db), /PRIOR_DOCUMENTS/);
+        });
+        await prior.deleteOne({ _id: extra.insertedId });
+        const roles = db.collection('roles');
+        await roles.updateOne({ name: 'Admin' }, { $set: { permissions: [] } });
+        await readOnly(db, [25, 69], async () => {
+          await assert.rejects(checkRuntimeDatabase(db), /RUNTIME_DATA/);
+          assert.equal(await configuredStorageReady(db), false);
+        });
+      },
+    );
   } finally {
     try {
       await mongoose.disconnect();

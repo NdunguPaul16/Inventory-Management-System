@@ -5,6 +5,7 @@ import { downstreamState } from './order-effects.js';
 import { AuditLog } from '../src/modules/audit/model.js';
 import { StockMovement } from '../src/modules/inventory/engine/models.js';
 import { inspectReceiving } from '../src/modules/receiving/storage.js';
+import { fulfillmentReady } from '../src/modules/receiving/reconcile.js';
 import { inspectOrders } from '../src/modules/purchases/storage.js';
 import { position, restoreSnapshot } from './outbound-reconciliation.js';
 import mongoose from 'mongoose';
@@ -269,9 +270,11 @@ it('closes a two-warehouse pilot day against signed quantities, layer slices and
     differences: [],
   });
   await assertStockInvariants();
+  expect(await fulfillmentReady(mongoose.connection.db!, true)).toBe(true);
   await restoreSnapshot(mongoose.connection.db!, async (copy) => {
     expect(await inspectOrders(copy)).toBe('ready');
     expect(await inspectReceiving(copy)).toBe('ready');
+    expect(await fulfillmentReady(copy, true)).toBe(true);
     for (const [itemId, locationId, , physical, cents] of register)
       await position(copy, itemId, locationId)(String(physical), cents);
     expect(await copy.collection('audit_logs').countDocuments({ action: 'stock.count.post' })).toBe(

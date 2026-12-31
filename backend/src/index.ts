@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import mongoose from 'mongoose';
 import { appInfo } from './config/app-info.js';
 import { connectDbWithRetry, disconnectDb } from './config/db.js';
+import { configuredStorageReady } from './config/runtime-storage.js';
 import { EnvValidationError, loadEnvFile, parseEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import { auditReady } from './modules/audit/readiness.js';
@@ -73,7 +74,9 @@ async function main(): Promise<void> {
   // Connect in the background so /health can report the DB as down instead of the API crashing.
   void connectDbWithRetry(mongoUri, {
     dbName: env.MONGODB_DB_NAME,
-    autoIndex: env.NODE_ENV !== 'production',
+    // Only an ephemeral replica created by this process may bootstrap itself.
+    autoCreate: Boolean(stopInMemoryDb),
+    autoIndex: Boolean(stopInMemoryDb),
     logger,
   })
     .then(async () => {
@@ -83,12 +86,18 @@ async function main(): Promise<void> {
         await Category.createIndexes();
       }
       const db = mongoose.connection.db;
+      if (db && !stopInMemoryDb && !(await configuredStorageReady(db))) {
+        logger.error(
+          'Storage or system role definitions require review. Automatic setup is disabled.',
+        );
+        return;
+      }
       if (!db || (await inspectCategories(db)) !== 'ready') {
         logger.error('Category storage requires a separate approved initialization.');
         return;
       }
       if (!(await auditReady(db, logger))) return;
-      await seedDefaultRoles();
+      if (stopInMemoryDb) await seedDefaultRoles({ initialOnly: true });
       prepared = true;
     })
     .catch(() =>

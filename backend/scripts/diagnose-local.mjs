@@ -123,12 +123,21 @@ export async function validate(db) {
   guard(!socketProblem, socketProblem);
 }
 
-export async function readPrior(db, expected = undefined, purchases = false) {
+export async function readPrior(db, expected = undefined, purchases = false, expectedReceiving) {
   const models = new Set(Object.values(mongoose.models).map((m) => m.collection.name));
   if (purchases) {
-    const { inspectOrders, orderCollections } = await import('../src/modules/purchases/storage.ts');
-    guard((await inspectOrders(db)) === 'ready', 'PURCHASE_SCHEMA - recheck order indexes.');
+    const { orderCollections } = await import('../src/modules/purchases/storage.ts');
+    const { inspectProcurement, receivingCollections } =
+      await import('../src/modules/receiving/storage.ts');
+    const { purchaseState, receivingState } = await inspectProcurement(db);
+    guard(purchaseState === 'ready', 'PURCHASE_SCHEMA - recheck order indexes.');
+    guard(
+      receivingState !== 'drift' &&
+        (expectedReceiving === undefined || receivingState === expectedReceiving),
+      'RECEIVING_SCHEMA - receipt storage changed or is incomplete. Keep closed for review.',
+    );
     for (const name of orderCollections(db)) models.add(name);
+    if (receivingState === 'ready') for (const name of receivingCollections(db)) models.add(name);
   }
   const entries = await checkedRead('PRIOR_LIST — verify the catalog can be read again.', () =>
     db.listCollections().toArray(),
