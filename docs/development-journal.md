@@ -1,5 +1,17 @@
 # Development journal
 
+## 31 December 2026 · Operational O02
+
+**O02.1** — Doctor passed offline. The clean inventory-category-review worktree, fetched release candidate and [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) agreed on `d4a807b`. Retained all eleven worktrees, the O01 evidence, 1,051 prior tests and all release gates.
+
+**O02.2–4** — Stock previously depended on a test callback and receiving grants were fixture-provisioned. Reused the audited purchasing charter, dedicated order enrollment, protected directory and receiving authority. Added reviewed stock sites, exact permissions, scoped copy access, GRN projection and in-transaction stock authorization. A verifier reference must match. Only the protected fictional rehearsal supplies commissioning and factor evidence. No live provider, environment change or schema installation.
+
+**O02.5** — A narrow system role in the first fixture would have failed configured startup. The final rehearsal uses the original roles and restricts effective access to the reviewed subset. It checks storage readiness before and after. The initial simulated clock expired the access token before the assignment. Shortening only the fictional assignment tested the intended forbidden response independently of the unauthorized response for revoked sessions. Conflicting grants rolled back. A delayed request failed after withdrawal. Failed checks never justified skipping an assertion.
+
+**O02.6–7** — Reviewers see warehouse codes and permission labels before deciding. Simple and Advanced share the same operations, close instructions, warnings and server checks. Two stores closed at seven pieces and KES 64.15 with no differences. [Calculation, security and browser evidence](stage-11-operational-acceptance.md#operational-o02) and [commissioning gates](phase-2-stock-acceptance.md#operational-o02-commissioning-gates). Preserve the earlier printable and Excel evidence.
+
+**O02.8** — Local changes `78e277b` (access, contracts and connected rehearsal) and `386bf48` (daily operations, copy labels and interface tests) passed the [verification record](stage-11-operational-acceptance.md#o02-verification). The first parallel run exposed fixture/schema skew and time-sensitive tests. A clean rerun without edits passed 165 shared, 602 backend and 288 frontend tests. Use separate local runs on resource-constrained systems. No timing limit or assertion was relaxed. Publication target is the existing [draft PR #2](https://github.com/NdunguPaul16/Inventory-Management-System/pull/2) against dfstock. No merge or operational activation.
+
 ## 31 December 2026 · O01 receiving storage compatibility
 
 **Published and automatically verified.** The normal fast-forward from `96e696f` published `88a3019` and [06dfb01](https://github.com/NdunguPaul16/Inventory-Management-System/commit/06dfb01e4d6f4f0111b782b154c00963a50728bd) to `integration/phase-3.1-release-candidate`. GitHub and draft PR #2 agreed on the exact head. [Push #243](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52905045622) and [PR #244](https://github.com/NdunguPaul16/Inventory-Management-System/actions/runs/52905051196) each passed 165 shared, 601 backend and 285 frontend tests plus five isolated stock-index checks, lint, format, types and build. The Node 20 action warning remains separate. No deployment or merge.

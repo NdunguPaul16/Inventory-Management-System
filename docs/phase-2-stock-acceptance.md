@@ -1,10 +1,19 @@
 # Phase 2 stock acceptance and reconciliation operations
 
+## Operational O02 commissioning gates
+
+[Disposable evidence](stage-11-operational-acceptance.md#operational-o02) supersedes the earlier site and enrollment implementation gaps below for the rehearsal only. Keep historical audit findings O02 and O03 separate. The actual operating database and register have not changed.
+
+1. **O03 proposal** — freeze a dated, signed opening sheet per site. Require a unique load identifier, concurrent duplicate checks, no earlier movement for the pair, an explicit closing time and independent review. Enter KES clearly, show exact cents before approval, reject fractional cents and prove a new request cannot repeat the load. Review the historical pack label privately. Restrict the first pilot to verified units and untracked goods until batch and serial traceability pass.
+2. **O04 proposal** — reuse the same two-store run and signed expected values. Restore an encrypted copy to an isolated target. Compare all definitions, original records, outstanding purchase quantities, grants, sessions, audit links, FIFO layers, balances and every exported page. Simulate interrupted operations, expired credentials, lost connectivity and alert delivery. Measure recovery time and data loss against owner-approved limits. Require an independent reviewer to sign the comparison and prove rollback leaves no duplicate posting or revived access.
+3. **Before commissioning** — approve the specific roster, duty combinations, verifier, second factor, copy custody, distinct named sites, opening window, cost evidence and recovery authority. Verify real identity ownership and fresh credentials privately. Confirm service isolation, backup retention, startup volume, monitoring, incident response and revocation. Review the pinned system approver and separate cost-only right, never grant a broad role as the pilot shortcut. Independently rehearse the exact launcher with its intended identity service. Authorize any installation, commissioning or live changes separately.
+4. **Shadow operation** — request separate approval for the five comparison days below. Reconcile quantities and KES, receipt references, outstanding deliveries, both transfer legs and audit evidence daily. Stop on mismatch, missing review, unknown access, failed backup or unresolved duplicate. Keep the existing register authoritative until a separate cutover decision.
+
 ## Receiving compatibility decision · 31 December 2026
 
 [O01 verification](stage-11-operational-acceptance.md#o01-receiving-storage-verification) closes the software recognition defect on authenticated disposable replicas. Purchasing remains usable without receiving. An incomplete receiving installation stops business startup. Nothing was installed on an operational database. The last approved persistent evidence remains 21 collections and 58 indexes. The existing register remains authoritative.
 
-**Proposed operational O02.** Combine stock site assignments and purchasing and receiving enrollment checks in one two-warehouse fictional trial. Reuse identity verification, expiry, revocation and session tests. Keep the grant sets and independent duties separate. Include authorized PO history and copy access only under an approved policy. Do not use the historical audit finding O02 as an access approval.
+**Operational O02 follow-up.** The fictional trial combined both sites with independent purchasing, receiving and stock duties. The copy checks used explicit fictional grants. See the commissioning gates above.
 
 Next, combine opening safeguards with clear KES versus cents entry and independent quantity and value close on one signed fictional sheet. Keep unverified pack labels and tracked goods out until their individual gates pass. Combine backup, isolated restore, monitoring and recovery timing into one readiness exercise. Retain separate approvals for storage, identities, opening, five shadow days and cutover.
 

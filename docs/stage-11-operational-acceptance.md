@@ -1,5 +1,37 @@
 # Stage 11 operational acceptance — 14 December 2026
 
+## Operational O02
+
+31 December 2026 · [Connected rehearsal](../backend/test/operational-access.test.ts) using a temporary authenticated MongoDB replica, real application sign-ins, fresh fictional secrets, the development Express configuration, unchanged default system roles and a simulated server verifier. Access proof and commissioning remain separate. The isolated writer prepared the initial mandate. Operators used the ordinary authenticated routes. Both shipped entry points remain uncommissioned. No persistent connection, live user, real business document, security setting or deployment changed.
+
+| Scope | Verified result |
+| --- | --- |
+| 1–4 · sites and stock duties | Explicit site lists limit selectors, details, exports and changes. The one-site identity could neither send to nor receive from the second warehouse. The clerk could request but could not approve or post the request. Stock approval still required the system approver and the exact authorized subset. No bootstrap or wildcard stock exception was available. |
+| 5–8 · purchasing and receipts | A verified coordinator and independent reviewer proposed and approved duties. Both buyer and order reviewer went through individual enrollment. The buyer could not approve. A separate receipt preparer submitted a partial delivery. An independent cost-authorized inspector posted and reconciled it. The other site could not retrieve the order source or note. |
+| 9–10 · financial evidence | Explicit order history and export on the independent reviewer and receipt history and export on the inspector returned the reviewed snapshots. The buyer and receiving preparer could not export. A receiving clerk saw no total. A one-site balance export excluded valuation and the other site. The assigned valuation reviewer could export both sites. Separate grants govern transaction costs and valuation. No general reporting or finance trial was activated. |
+| 11–13 · withdrawal and identities | Missing and incorrect trust, a failed second factor, changes to a bound role, an administrative role substitution, an expired assignment with a valid token and revoked sessions were denied. Prior verified-person bindings prevented conflicting duties across aliases, including an uppercase UUID. Compact retained the existing coordinator exception and compatible preparation duties. Standard ran the full day. A conflicting GRN authority rolled back activation with no approval event or partial grant. One duplicate approval won. Withdrawal competed with approval. A delayed stock request admitted before renewal could not write afterwards. |
+| 14 · ledger | Both endpoints of the rehearsal passed configured storage readiness. Supplier and item registration, opening, PO and partial GRN, transfer, approved shortage adjustment, count, two-pair reconciliation and single audit records for posted actions passed. Replays created no extra stock. The same ledger checks passed after withdrawal. |
+| 15 · usability | The complete assignment, sites and copy rights stay visible before review. Keyboard switching preserves results, the quantity-only warning and required controls. Zero pairs never earns a clean close. An offline Edge check of production assets at 360 and 1366 pixels with fictional HTTP responses passed keyboard reconciliation, switching without a duplicate read, no page overflow and a fresh authorized Excel download. The two-row workbook contained editable availability, cents-to-KES and page total formulas. Prior pilot A4 and Excel 16 evidence remains applicable to unchanged generators. No new physical print or live-user acceptance claimed. |
+
+### Independent register
+
+Main opened with four pieces at 805 cents each. One approved box of ten cost 10,000 cents. Four received pieces added 4,000 cents and left six outstanding. The five-piece transfer carried 4 × 805 + 1,000 = 4,220 cents. A one-piece outbound adjustment removed the oldest 805-cent piece. The count confirmed four pieces at the branch with no variance posting.
+
+| Warehouse | Closing pieces | Expected and observed FIFO value |
+| --- | ---: | ---: |
+| Main | 3 | KES 30.00 |
+| Branch | 4 | KES 34.15 |
+| Total for the same item and unit | 7 | KES 64.15 |
+
+Balance, reserved quantity of zero, remaining layer quantity and value, and signed movements agreed at each site. The existing register remains authoritative. [O03 and O04 proposals and commissioning gates](phase-2-stock-acceptance.md#operational-o02-commissioning-gates) retain independent verification, opening protection, cost sign-off, tracked goods, backup retention, restore, monitoring, staging isolation and separate authorization for any real use.
+
+### O02 verification
+
+- The final source at `386bf48` includes `78e277b`. Doctor, lint with zero warnings, Prettier, workspace types and production builds passed. Full and production npm audits each reported zero vulnerabilities. Release content passed 4/4 across 292 backend, 172 shared and 60 frontend files. Windows launcher and Redis recovery passed 5/5. Stock index fixtures passed 5/5.
+- Retained 1,051 prior tests plus one connected workday and three interface cases. The focused policy, storage and pilot run passed 15/15, the focused interface run 34/34. The final suites passed 165 shared, 602 backend and 288 frontend, totaling **1,055**.
+- During overlapping local runs, the first backend process used the previous strict schema after the fixture added a cost role. It rejected that key. Three existing commercial cases reached 30 seconds, leaving 598/602. With the checkout stable the one-worker backend suite passed all 46 files. The initial frontend result was 285/288. Count and picking views missed render assertions and the settlement test reached five seconds. Those three files passed 34/34 in isolation and the complete 35-file rerun passed. Timing under contention is plausible. No independent timing cause established, no assertion removed, no existing timeout increased.
+- The O01 compatibility test now explicitly binds its pre-provisioned receiving grants to its isolated replica. All O01 assertions remain. The operational path uses a server-pinned mandate in development without a stock callback, a commercial trial or the test purchasing adapter. Its proof provider and people remain fictional. The previous server and hosted release gates still apply.
+
 ## O01 receiving storage verification
 
 31 December 2026 · Authenticated disposable development only. Supersedes earlier statements that the exact receiving extension is rejected. Preserves the last approved operational evidence at 21 collections and 58 indexes without querying that database.

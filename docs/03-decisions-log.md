@@ -1,5 +1,19 @@
 # Decisions Log
 
+## 31 December 2026 · O02 implementation decision
+
+Extend the existing audited purchasing policy with optional reviewed assignments. Use the policy version and transaction fence to serialize business changes with access changes. Store receiving grants in the existing authority collection. Compare person, role, site, exact permissions, start and expiry at use. Missing scope denies stock. Site-bound access never derives from Admin. The original O01 receipt fixture must explicitly identify its authenticated temporary database in development. Neither shipped entry point provides it. The commissioning writer still requires isolation.
+
+The protected stock approver role also carries preparation and other permissions. A narrower replacement would fail the O01 role check. Keep the seeded definition unchanged, intersect the signed-in profile and all authenticated requests with the approved subset, and accept only an optional dedicated cost-only role alongside it. Preserve the system approver test and prohibit self-approval. Operational assignments share expiry and suspension, favoring containment over availability in this small trial. Keep separate named accounts for each duty, distinct verified people across conflicting duties, and the existing Compact administrator/coordinator exception only. Copy rights and transaction costs require explicit review. Validate these choices before any commissioning.
+
+Recovery starts with suspension, fresh private verification and reconciliation against the last approved policy and the audit witness. Do not grant access by editing an authority document, switching to test mode or rolling the application back while operators remain signed in. Preserve unresolved records for review. No new schema installation, new system roles, feature switch or financial calculation.
+
+## 31 December 2026 · Operational O02 impact before implementation (D)
+
+The owner authorized fictional Stock and Purchasing access on authenticated disposable replicas only. A stock callback supplies site IDs in tests. A check at the HTTP boundary alone cannot order approval against concurrent withdrawal. The earlier purchasing charter knows the people behind dedicated logins. Receiving verifies a person but its grants have only been supplied by fixtures. A wildcard must never open the pilot.
+
+Reuse the independent purchasing review, active users, role contents, session checks, receipt authority, stock site filters and transaction services. Require trusted evidence for operational enrollment. Verify withdrawal against real transactions, both transfer sites, original actors, financial redaction, history and copies. Preserve both experiences, both business configurations, existing ledger arithmetic and the same collection and index definitions. No live verifier, accounts, provisioning or data conversion. Withhold commissioning on missing evidence. On failure revoke or suspend through reviewed controls, preserve history and reconcile before retrying. This increment is separate from the historical audit finding O02.
+
 ## 31 December 2026 · O01 receiving compatibility (C)
 
 The owner authorized read-only runtime recognition and authenticated disposable verification. The original guard rejects legitimate validators, counts four receipt stores as unknown and caps the local layout at 21 collections. A configured API could also create model storage and rewrite roles on startup. Accept only the complete, defined receiving extension over verified orders. Keep the protected local record separate. Disable automatic setup for configured targets and refuse drift. Only the self-created temporary runtime can initialize itself. This lets an operator start after a future approved installation without a repair or test flag.

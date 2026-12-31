@@ -1,5 +1,13 @@
 # Learning notes — repository and scope reconciliation
 
+## 31 December 2026 · Why a role is only part of warehouse access
+
+An employee can have permission to transfer stock and still lack permission for the destination. Check both stores before moving anything. To approve an opening, compare the verified people behind the two accounts. A second login can belong to the same person.
+
+Access can change while a request is waiting. A stock transaction updates the same policy version and session that withdrawal touches. If withdrawal wins, the old request cannot commit its stock changes. The audit entry and stock update succeed or fail together. A new approval needs a fresh login. A login expiring before an assignment tests a different control, so the rehearsal checks assignment expiry with a still-valid token.
+
+Five pieces sent between warehouses can have two costs. Four pieces at KES 8.05 and one at KES 10.00 carry KES 42.20 in total. Removing the oldest piece leaves KES 34.15. Compare each site independently. A correct company total can hide a transfer recorded against the wrong site.
+
 ## 31 December 2026 · Why two databases with 69 indexes can behave differently
 
 Imagine one supplier submits a delivery reference twice. A unique supplier and reference index prevents a duplicate. A regular index with exactly the same name and fields can still help search, but it allows that duplicate. Both databases report 69 indexes. The [O01 checks](stage-11-operational-acceptance.md#o01-receiving-storage-verification) compare the rules each index enforces.

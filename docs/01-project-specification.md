@@ -1,5 +1,13 @@
 # Project Specification — Inventory, Manufacturing & Sales System
 
+## Operational O02 · access contract for the fictional pilot
+
+Stock and Purchasing can use a single independently verified roster. The server supplies the expected reference and a verifier for recent, action-specific authentication. A coordinator proposes named buyers, order reviewers, site and expiry. A different access reviewer sees the complete preverified operational assignment, including all sites and copy rights, before deciding. No client supplies verified-person evidence or edits the roster. The policy snapshot, approval, session revocation and receipt authorities share a transaction. Individual purchase grants still require separate request and approval.
+
+Stock preparation and approval remain separate by verified person. The server checks every requested site and both transfer ends. Existing stock approval requires the protected system role plus exact reviewed rights. Quantity, transaction costs, valuation and export remain separate. The directory, role definitions, audited mandate, session and current selection must agree. Both Standard and Compact support the same tasks. Simple and Advanced share all controls. The shared catalogue has its own permissions.
+
+The [operational evidence and limitations](stage-11-operational-acceptance.md#operational-o02) apply only to disposable development. Both shipping entry points remain uncommissioned. No live roster, second factor provider, permission changes, storage installation, financial activation or rollout follows.
+
 ## 30 December 2026 · Operating boundaries
 
 Stock and Purchasing may progress independently of POS, manufacturing and accounting. [Controlled comparison](phase-2-stock-acceptance.md#operational-decision--30-december-2026) requires two assigned sites, independent opening checks, preserved conversion snapshots, matched goods notes and three-way ledger reconciliation against a separate physical register. The register remains authoritative until an explicit cutover.

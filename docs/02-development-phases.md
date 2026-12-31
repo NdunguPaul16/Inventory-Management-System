@@ -4,7 +4,7 @@
 
 **O01 passed in authenticated disposable development.** Both the purchasing baseline and complete receiving extension can start under the reviewed guards. [Acceptance and remaining limits](stage-11-operational-acceptance.md#o01-receiving-storage-verification) supersede the launcher finding below. No persistent change or operational go-live.
 
-**Next proposed increment, operational O02.** Prove trusted site assignment and independent order and receipt duties together across two fictional warehouses. Then combine opening and value checks, followed by recovery and [controlled shadow operation](phase-2-stock-acceptance.md#receiving-compatibility-decision--31-december-2026). Keep the priorities below, phases 0–10 and [shared Finance, Accounting and POS direction](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). Standard and Compact retain the same modules. Permissions govern access in both Simple and Advanced.
+**Operational O02 exercised on fictional data.** [Evidence](stage-11-operational-acceptance.md#operational-o02) covers scope, independent review, expiry, withdrawal, two warehouses and daily reconciliation. No real enrollment. Next proposed work combines O03 opening and value checks with O04 restore and recovery evidence in one disposable rehearsal. Require separate decisions for installation, people, opening, [shadow operation](phase-2-stock-acceptance.md#operational-o02-commissioning-gates) and cutover. Keep the priorities below, phases 0–10 and [shared Finance, Accounting and POS direction](https://github.com/NdunguPaul16/Inventory-Management-System/issues/3). Standard and Compact retain the same modules. Permissions govern access in both Simple and Advanced.
 
 ## 30 December 2026 · Trading MVP priorities after TRD-7
 
