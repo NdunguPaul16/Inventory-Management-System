@@ -17,6 +17,7 @@ import {
   type OpeningBatchRecord,
 } from '../api/opening-import';
 import { parseOpeningFile } from '../opening-import';
+import { openingValue } from '../opening-cost';
 
 type Lines = Awaited<ReturnType<typeof parseOpeningFile>>;
 
@@ -197,7 +198,7 @@ export function OpeningImportWizard() {
                       <th className="p-2">SKU</th>
                       <th className="p-2">Location</th>
                       <th className="p-2">Quantity</th>
-                      <th className="p-2">Cost (cents)</th>
+                      <th className="p-2">Unit cost and total</th>
                       <th className="p-2">Received</th>
                       <th className="p-2">Serial numbers</th>
                     </tr>
@@ -209,7 +210,7 @@ export function OpeningImportWizard() {
                         <td className="p-2">{line.sku}</td>
                         <td className="p-2">{line.locationCode}</td>
                         <td className="p-2">{line.quantity}</td>
-                        <td className="p-2">{line.unitCost}</td>
+                        <td className="p-2">{openingValue(line.quantity, line.unitCost)}</td>
                         <td className="p-2">{line.receivedAt?.slice(0, 10) ?? '—'}</td>
                         <td className="p-2">{line.serialNumbers?.join('; ') ?? '—'}</td>
                       </tr>
@@ -308,7 +309,7 @@ export function OpeningImportWizard() {
                               <th className="p-2">Location</th>
                               <th className="p-2">Quantity</th>
                               {user?.permissions.includes('inventory.costs.read') && (
-                                <th className="p-2">Cost (cents)</th>
+                                <th className="p-2">Unit cost and total</th>
                               )}
                               <th className="p-2">Received</th>
                               <th className="p-2">Serials</th>
@@ -322,7 +323,11 @@ export function OpeningImportWizard() {
                                 <td className="p-2">{line.locationCode ?? line.locationId}</td>
                                 <td className="p-2">{line.quantity}</td>
                                 {user?.permissions.includes('inventory.costs.read') && (
-                                  <td className="p-2">{line.unitCost ?? 'Unavailable'}</td>
+                                  <td className="p-2">
+                                    {line.unitCost === undefined
+                                      ? 'Unavailable'
+                                      : openingValue(line.quantity, line.unitCost)}
+                                  </td>
                                 )}
                                 <td className="p-2">{line.receivedAt?.slice(0, 10) ?? '—'}</td>
                                 <td className="p-2">{line.serialNumbers?.join('; ') ?? '—'}</td>

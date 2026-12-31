@@ -103,6 +103,7 @@ describe('opening-stock import wizard', () => {
     });
     await userEvent.upload(input, file);
     expect(await screen.findByText(/Review 1 rows from initial.csv/)).toBeInTheDocument();
+    expect(screen.getByText(/KES 1.01 .*101 cents.*Fractional cent/)).toBeVisible();
     expect(
       fetchMock.mock.calls.filter(([url]) => url === '/api/v1/inventory/opening-stock/imports'),
     ).toHaveLength(0);

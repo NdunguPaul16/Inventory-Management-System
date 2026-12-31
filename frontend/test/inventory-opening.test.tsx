@@ -96,6 +96,47 @@ function mockApi(
 }
 
 describe('opening stock page', () => {
+  it('clears the old denomination, previews the reviewed sheet and sends only exact cents', async () => {
+    const api = mockApi(['inventory.opening.request'], []);
+    renderRoute('/inventory/opening-stock');
+    await screen.findByRole('option', { name: 'CUE-1 — Cue' }, lazyRouteWait);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Item' }), ITEM_ID);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Location' }), LOCATION_ID);
+    await userEvent.type(screen.getByRole('textbox', { name: /Quantity in/ }), '4');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Source reference' }), 'OPEN');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Unit cost (cents)' }), '805');
+    expect(screen.getByText(/KES 8.05 .*805 cents.*Total KES 32.20/)).toBeVisible();
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Enter unit cost in' }),
+      'KES',
+    );
+    const field = screen.getByRole('textbox', { name: 'Unit cost (KES)' });
+    expect(field).toHaveValue('');
+    await userEvent.type(field, '8.055');
+    const submit = screen.getByRole('button', { name: 'Submit opening request' });
+    await userEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('two decimal places');
+    expect(api.mock.calls.some(([u]) => u === '/api/v1/inventory/opening-stock')).toBe(false);
+    await userEvent.clear(field);
+    await userEvent.type(field, '8.05');
+    expect(screen.getByText(/KES 8.05 .*805 cents.*Total KES 32.20/)).toBeVisible();
+    await userEvent.click(submit);
+    expect(await screen.findByText(/submitted for approval/)).toBeVisible();
+    const sent = api.mock.calls.filter(([u]) => u === '/api/v1/inventory/opening-stock');
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(String(sent[0]?.[1]?.body))).toMatchObject({ quantity: '4', unitCost: 805 });
+  });
+  it('keeps authorized review values visible and withholds financials from quantity readers', async () => {
+    mockApi(['inventory.requests.read', 'inventory.costs.read']);
+    renderRoute('/inventory/opening-stock');
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: /KES 5.00 .*500 cents.*Total KES 10.00/ },
+        lazyRouteWait,
+      ),
+    ).toBeVisible();
+  });
   it('denies an unrelated role before inventory requests', async () => {
     const fetchMock = mockApi(['dashboard.read']);
     renderRoute('/inventory/opening-stock');
@@ -119,6 +160,7 @@ describe('opening stock page', () => {
       // The denied route above does not load this protected module. Wait for its first render.
       await screen.findByRole('heading', { name: 'Opening-stock requests' }, lazyRouteWait);
       await screen.findByRole('heading', { name: /STKACT-0001/ });
+      expect(screen.queryByText(/500 cents/)).not.toBeInTheDocument();
       expect(
         fetchMock.mock.calls.some(
           ([url]) => url === '/api/v1/inventory/requests?actionType=OPENING&limit=20',

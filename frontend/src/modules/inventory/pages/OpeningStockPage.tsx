@@ -1,5 +1,6 @@
 import { stockReadOptions } from '../api/balances';
 import { FormulaHelp } from './FormulaHelp';
+import { openingCents, openingValue } from '../opening-cost';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import {
@@ -49,6 +50,11 @@ export function OpeningStockPage() {
   const [locationId, setLocationId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unitCost, setUnitCost] = useState('');
+  const [useKes, setUseKes] = useState(false);
+  const cents = openingCents(unitCost, useKes);
+  const costHint = useKes
+    ? 'Enter KES with up to two decimal places, for example 8.05.'
+    : 'Enter whole cents, for example 805 for KES 8.05.';
   const [reference, setReference] = useState('');
   const [receivedDate, setReceivedDate] = useState('');
   const [serials, setSerials] = useState('');
@@ -108,11 +114,15 @@ export function OpeningStockPage() {
       setError('Enter a valid receipt date.');
       return;
     }
+    if (cents === null) {
+      setError(costHint);
+      return;
+    }
     const input: OpeningStockInput = {
       itemId: item.id,
       locationId,
       quantity: quantity.trim(),
-      unitCost: Number(unitCost),
+      unitCost: cents,
       sourceDoc: {
         type: 'OPENING_STOCK_ENTRY',
         id: globalThis.crypto.randomUUID(),
@@ -186,8 +196,8 @@ export function OpeningStockPage() {
         <div className="mb-5">
           <Card title="Request opening stock">
             <p className="mb-4 text-sm text-slate-600">
-              This creates a request. Stock changes only after approval and posting. Cost is in
-              cents per base unit.
+              Use the reference on your opening sheet. Check the cost per base unit before
+              submitting. Stock changes only after approval and posting.
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               <StockItemSelect value={item} onChange={setItem} />
@@ -214,17 +224,42 @@ export function OpeningStockPage() {
                 />
               </label>
               <label className="text-sm font-medium text-slate-700">
-                Unit cost (cents)
+                Enter unit cost in
+                <select
+                  value={useKes ? 'KES' : 'cents'}
+                  onChange={(event) => {
+                    setUseKes(event.target.value === 'KES');
+                    setUnitCost('');
+                    setError(null);
+                  }}
+                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+                >
+                  <option value="cents">Cents</option>
+                  <option value="KES">Kenyan shillings (KES)</option>
+                </select>
+              </label>
+              <label className="text-sm font-medium text-slate-700">
+                {useKes ? 'Unit cost (KES)' : 'Unit cost (cents)'}
                 <input
-                  type="number"
-                  min="0"
-                  step="1"
+                  type={useKes ? 'text' : 'number'}
+                  inputMode={useKes ? 'decimal' : 'numeric'}
+                  min={useKes ? undefined : '0'}
+                  step={useKes ? undefined : '1'}
+                  aria-describedby="opening-cost-preview"
+                  aria-invalid={!!unitCost && cents === null}
                   value={unitCost}
                   onChange={(event) => setUnitCost(event.target.value)}
                   required
                   className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
               </label>
+              <p
+                id="opening-cost-preview"
+                aria-live="polite"
+                className="break-words text-sm text-slate-700"
+              >
+                {cents === null ? costHint : openingValue(quantity, cents)}
+              </p>
               <FormulaHelp kind="opening" />
               <label className="text-sm font-medium text-slate-700">
                 Source reference
@@ -344,7 +379,7 @@ export function OpeningStockPage() {
                           {record.actionNo} · {record.payload.quantity}
                           {user?.permissions.includes('inventory.costs.read') &&
                             record.payload.unitCost !== undefined &&
-                            ' at ' + record.payload.unitCost + ' cents'}
+                            ' at ' + openingValue(record.payload.quantity, record.payload.unitCost)}
                         </h3>
                         <p className="text-sm text-slate-600">
                           {record.payload.sourceDoc.number} · {formatDateTime(record.createdAt)}
